@@ -15,6 +15,8 @@ Letecké souboje nad Doverským průlivem v létě 1940, v prohlížeči a se sk
   dosahují rychlostí, stoupavosti a poloměrů zatáček naměřených v letech 1938–1940 a liší se tak, jak
   je popisovali piloti: Merlin při potlačení vynechá, Messerschmitt ne.
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
+- **Vzlétni a přistaň** na travnatých letištích: odpružená kola, brzdy a ocas, který se chce stočit
+  dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
 - **Zbraně** se skutečnou balistikou a poškození po částech: únik chladicí kapaliny, požár, ulomená
   křídla.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
@@ -52,6 +54,7 @@ integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny
 | Náklon, směrovka           | A / D, Q / E            | levá páčka, LB / RB |
 | Rozhlížení, sledování cíle | C, X                    | pravá páčka         |
 | Kokpit nebo pohled zvenku  | V                       | Y                   |
+| Podvozek, brzdy kol        | G, B                    | kříž vlevo, vpravo  |
 | Klapky, padák              | F, J                    | B, –                |
 | Pauza, zvuk, přístroje     | Esc, M, H               | Start               |
 

@@ -29,6 +29,8 @@ The simulation runs at 120 steps per second.
 2. The instructor (`flight/instructor.ts`) turns the command into deflections of the controls.
 3. The flight model (`flight/dynamics.ts`) turns deflections into forces, moments and motion.
 
+   Close to the ground `flight/gear.ts` adds what wheels and hull feel.
+
 4. Guns fire, damage goes on (leaks, fire, overstress), lost aircraft are credited.
 5. All bullets move and are tested against every aircraft near them, both moving during the step.
 
@@ -45,6 +47,14 @@ A bullet is tested against thin sheets (wings, tail) and capsules (hull, engine,
 pilot) in the axes of the aircraft (`battle/hits.ts`). Behind the skin it goes on for a random depth
 and may find something that matters. `battle/damage.ts` turns collected damage into what the flight
 model feels.
+
+## Airfields
+
+A map lists its strips (`MapSpec.fields`). When the map is read, `layFields` lays each one into the
+land as the plane that fits best and blends the ground around it, so the simulation and the picture
+meet the same surface. `battle/landing.ts` judges every contact with the ground: rolling, a forced
+landing, or a crash; at home it mends and reloads an aircraft that stands still.
+`battle/bot/airfield.ts` flies take-offs, circuits and landings with the same commands a player has.
 
 ## Effects in the client
 
