@@ -107,9 +107,10 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   const { wheels } = s.touch;
   if (wheels[0] + wheels[1] === 0 || cmd.gear)
     s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
-  // Standing with the throttle closed, the brakes stay on.
-  const parked =
-    cmd.throttle < 0.05 && speed < 5.5 && s.touch.clearance < frame.gear.standing + 0.5;
+  // With the throttle closed the instructor brakes once the wings no longer carry.
+  const rolling = s.touch.clearance < frame.gear.standing + 0.5;
+  const slow = speed < (cmd.mode === 'assisted' ? 0.7 * stallSpeed(frame, rho) : 5.5);
+  const parked = cmd.throttle < 0.05 && rolling && slow;
   s.brakes = moveTowards(s.brakes, cmd.brakes || parked ? 1 : 0, dt * 3);
 }
 

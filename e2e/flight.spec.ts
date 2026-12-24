@@ -52,6 +52,7 @@ test('takes off from an airfield, lands there again and is made ready', async ({
   await page.keyboard.press('KeyF', { delay: 0 });
   await page.keyboard.down('KeyS');
   const down = await play(page, (g) => {
+    g.run(2);
     const { plane } = g.player();
     const f = g.session.ground.fields[0]!;
     const sin = Math.sin(f.heading);
@@ -60,7 +61,6 @@ test('takes off from an airfield, lands there again and is made ready', async ({
     s.position = { x: f.x - 330 * sin, y: f.y + 330 * 0.0145 + 11, z: f.z + 330 * cos };
     s.velocity = { x: 44 * sin, y: -2, z: -44 * cos };
     s.flaps = 1;
-    s.throttle = 0;
     g.run(45);
     g.paint();
     return {
