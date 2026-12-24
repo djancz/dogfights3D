@@ -21,7 +21,7 @@ export const free: Mode = {
     }));
   },
 
-  things: (_, ground) => theatre(ground, { guns: false, convoy: true }),
+  things: (ground) => theatre(ground, { guns: false, convoy: true }),
 
   place(m, seat, first) {
     const ring = (n: number, of: number): ReturnType<typeof inArena> => {

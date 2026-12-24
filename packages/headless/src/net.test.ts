@@ -1,5 +1,6 @@
-import { Match, DEFAULT_MATCH } from '@df3d/match';
-import { BattleHost, Mirror, writeCommands } from '@df3d/net';
+import { missionById } from '@df3d/campaign';
+import { Match, DEFAULT_MATCH, readSetup, type MatchSetup } from '@df3d/match';
+import { BattleHost, Mirror, viewOf, writeCommands } from '@df3d/net';
 import { distance, vec } from '@df3d/shared';
 import { idleCommand } from '@df3d/sim';
 import { describe, expect, it } from 'vitest';
@@ -32,8 +33,8 @@ describe('eight players on a slow and uneven line', () => {
 });
 
 describe('the host of a battle', () => {
-  const begin = () => {
-    const match = new Match({ ...DEFAULT_MATCH, planes: 2 }, land, 3);
+  const begin = (setup: Partial<MatchSetup> = { planes: 2 }) => {
+    const match = new Match(readSetup({ ...DEFAULT_MATCH, ...setup }), land, 3);
     const seat = match.join('Ada', { team: 1 })!;
     const host = new BattleHost(match);
     host.connect(1, seat);
@@ -107,6 +108,30 @@ describe('the host of a battle', () => {
     run(1);
     expect(mirror.flying).toBe(true);
     expect(mirror.correction).toBeLessThan(0.05);
+  });
+
+  it('brings what a mission adds later, and tells who flies with the players', () => {
+    const { match, seat, mirror, run } = begin({
+      mode: 'mission',
+      mission: 'ramp',
+      start: 'field',
+    });
+    run(1);
+    const before = mirror.things.length;
+    expect(viewOf(match).story).toMatchObject({ stage: 'opening', way: { name: 'Meeting point' } });
+    const mate = match.world.planes[1]!;
+    expect(mirror.plane(mate.id)).toMatchObject({ group: 'wing', pilot: 'bot' });
+    // The leader is suddenly at the meeting point, and somebody takes over the second aircraft.
+    Object.assign(match.planeOf(seat)!.flight.position, missionById('ramp')!.own.at);
+    match.join('Bo');
+    run(1);
+    expect(mirror.things.length).toBe(match.world.things.length);
+    expect(mirror.things.length).toBeGreaterThan(before + 5);
+    expect(mirror.things.some((t) => t.group === 'ramp')).toBe(true);
+    expect(mirror.plane(mate.id)).toMatchObject({ group: 'player', pilot: 'player', name: 'Bo' });
+    const { story } = JSON.parse(JSON.stringify(viewOf(match))) as ReturnType<typeof viewOf>;
+    expect(story).toMatchObject({ stage: 'action', outcome: null });
+    expect(story!.goals[0]).toMatchObject({ text: 'Destroy the ramp', state: 'open' });
   });
 
   it('ignores commands from the far future and follows a clock that was set back', () => {

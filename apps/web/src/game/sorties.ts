@@ -38,9 +38,10 @@ export class Sorties {
     this.flew = false;
     if (!o.seat || o.seat.flying) return null;
     this.down += dt;
-    return phase === 'flying' && !this.asked && this.down > LAST_LOOK && !o.table?.end
-      ? 'down'
-      : null;
+    // Nothing is left to choose once it is over, or once the mission is.
+    const over = o.table?.end || o.table?.story?.outcome;
+    // Whoever has a menu open is told as well that nothing flies straight on any more.
+    return phase !== 'waiting' && !this.asked && this.down > LAST_LOOK && !over ? 'down' : null;
   }
 
   /** The aircraft in the middle of the picture: the own one, and after its end that of a friend. */

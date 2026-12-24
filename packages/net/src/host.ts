@@ -1,5 +1,5 @@
 import { distance, type Vec3 } from '@df3d/shared';
-import { TICK_RATE, isThing, type BattleEvent, type Thing } from '@df3d/sim';
+import { TICK_RATE, isThing, type BattleEvent, type Plane, type Thing } from '@df3d/sim';
 import type { Match, Seat } from '@df3d/match';
 import { readCommands, type TimedCommand } from './command.ts';
 import {
@@ -106,9 +106,9 @@ export class BattleHost {
       const flies = own?.pilot === 'player' && own.status === 'flying' && c.seat?.flying === true;
       const from = own?.flight.position;
       const intros = world.planes
-        .filter((p) => c.names.get(p.id) !== `${p.pilot} ${p.name}`)
+        .filter((p) => c.names.get(p.id) !== nameplate(p))
         .map((p) => {
-          c.names.set(p.id, `${p.pilot} ${p.name}`);
+          c.names.set(p.id, nameplate(p));
           return packIntro(p);
         });
       out.set(
@@ -137,6 +137,9 @@ export class BattleHost {
     return out;
   }
 }
+
+/** What a client is told of an aircraft when it appears, and again when it changes. */
+const nameplate = (p: Plane): string => `${p.pilot} ${p.group} ${p.name}`;
 
 /** A thing the client does not know yet, or that has changed in another way than by moving on. */
 function news(c: Client, t: Thing): boolean {

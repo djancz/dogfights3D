@@ -1,4 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
+import { hasSides, type MatchSetup } from '@df3d/match';
 import type { SeatView } from '@df3d/net';
 import { condition, TEAM, type Plane } from '@df3d/sim';
 import { t } from '../i18n.ts';
@@ -10,6 +11,8 @@ export interface TableRow {
   /** Shorter name of the aircraft. */
   aircraft: string;
   victories: number;
+  /** Things on the ground and at sea; null where nobody is after them. */
+  targets: number | null;
   losses: number;
   mine: boolean;
   friend: boolean;
@@ -43,17 +46,22 @@ export const clockOf = (seconds: number): string => {
 
 export const nameOf = (s: SeatView): string => s.player ?? t('Bot {id}', { id: s.id });
 
+/** There is something to attack besides aircraft. */
+const hasTargets = ({ mode }: MatchSetup): boolean => mode === 'assault' || mode === 'mission';
+
 /** Best first; teams stay together, the own one on top. */
 export function rowsOf(o: Pick<Online, 'table' | 'seatId' | 'setup'>): TableRow[] {
   const seats = o.table?.seats ?? [];
   const own = seats.find((s) => s.id === o.seatId)?.team ?? 0;
   const solo = o.setup.mode === 'free';
+  const targets = hasTargets(o.setup);
+  const score = (s: SeatView): number => s.victories + (targets ? s.destroyed : 0);
   return seats
     .filter((s) => s.player !== null || o.setup.bots !== null)
     .sort(
       (a, b) =>
         (solo ? 0 : Number(b.team === own) - Number(a.team === own)) ||
-        b.victories - a.victories ||
+        score(b) - score(a) ||
         a.losses - b.losses,
     )
     .map((s) => ({
@@ -61,6 +69,7 @@ export function rowsOf(o: Pick<Online, 'table' | 'seatId' | 'setup'>): TableRow[
       name: nameOf(s),
       aircraft: AIRCRAFT[s.type].shortName,
       victories: s.victories,
+      targets: targets ? s.destroyed : null,
       losses: s.losses,
       mine: s.id === o.seatId,
       friend: s.team === own,
@@ -73,14 +82,17 @@ export function rowsOf(o: Pick<Online, 'table' | 'seatId' | 'setup'>): TableRow[
 export function resultOfMatch(o: Pick<Online, 'table' | 'setup'>): string | null {
   const end = o.table?.end;
   if (!end) return null;
+  if (o.setup.mode === 'mission')
+    return end.team === 0 ? t('The mission has failed') : t('Mission accomplished');
   if (end.team === 0) return t('Nobody has won');
   if (o.setup.mode !== 'free') return t('{team} has won', { team: teamName(end.team) });
   const best = o.table!.seats.find((s) => s.team === end.team)!;
   return t('{name} has won', { name: nameOf(best) });
 }
 
-/** An aircraft its pilot had better take home. */
-const worn = (p: Plane): boolean => condition(p) < 0.7 || p.rounds.every((r) => r === 0);
+/** An aircraft its pilot had better take home, or one that needs new bombs. */
+const worn = (p: Plane): boolean =>
+  condition(p) < 0.7 || p.rounds.every((r) => r === 0) || (p.load > 0 && p.bombs === 0);
 
 export function matchHud(
   o: Online,
@@ -92,21 +104,26 @@ export function matchHud(
   const { table, seat, setup } = o;
   const rows = rowsOf(o);
   const result = resultOfMatch(o);
+  const crew = setup.mode === 'mission';
+  const over = result !== null || (table?.story?.outcome ?? null) !== null;
   let note: string | null = null;
-  if (seat && !seat.flying && !result) {
+  if (seat && !seat.flying && !over) {
     const wait = Math.ceil(seat.back - now);
-    if (!asked) note = t('Press R to fly again at once');
+    if (!asked)
+      note = crew
+        ? t('Press R to take over the next aircraft of the flight')
+        : t('Press R to fly again at once');
     else if (wait > 0) note = t('Back in the air in {n} s', { n: wait });
     else note = t('Waiting for an aircraft');
   } else if (seat?.away) note = t('A bot flies for you: you get the controls back at once');
-  else if (own && o.mayGoHome && worn(own))
+  else if (!crew && own && o.mayGoHome && worn(own))
     note = t('Nobody is near: press Enter to fly home and save the aircraft');
   const teams =
-    setup.mode === 'free'
-      ? []
-      : (table?.stock ?? [])
+    hasSides(setup) && table
+      ? table.stock
           .map(([team, left]) => ({ name: teamName(team), left, friend: team === seat?.team }))
-          .sort((a, b) => Number(b.friend) - Number(a.friend));
+          .sort((a, b) => Number(b.friend) - Number(a.friend))
+      : [];
   return {
     teams,
     rank:

@@ -1,4 +1,5 @@
 import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
+import { shownIn } from '@df3d/campaign';
 import { distance, rotate, sub, vec, type Vec3 } from '@df3d/shared';
 import { heartOf, leadPoint, type Plane, type Thing } from '@df3d/sim';
 import type * as THREE from 'three';
@@ -14,7 +15,7 @@ export interface Mark {
 /** Aircraft worth a mark on the display, nearest last so that they are drawn on top. */
 export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
   const out: Mark[] = [];
-  const shown = session.run?.shown();
+  const shown = session.story && shownIn(session.story, own.team);
   for (const v of session.views()) {
     const p = v.plane;
     if (p === own || p.status !== 'flying') continue;
@@ -42,7 +43,7 @@ const LOOKOUT = { bombs: 9000, guns: 2600 };
 /** The nearest enemy things worth an attack. */
 export function groundMarks(session: Session, own: Plane, from: Vec3, most = 9): GroundMark[] {
   const reach = own.bombs > 0 ? LOOKOUT.bombs : LOOKOUT.guns;
-  const shown = session.run?.shown();
+  const shown = session.story && shownIn(session.story, own.team);
   return session.things
     .filter((t) => t.team !== own.team && t.status === 'whole')
     .map((thing) => ({

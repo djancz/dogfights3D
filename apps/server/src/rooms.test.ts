@@ -90,6 +90,35 @@ it('somebody may join a battle that goes on, and the founder may leave it', () =
   expect(rooms.counts).toEqual({ rooms: 0, players: 0, battles: 0 });
 });
 
+it('players fly a mission together, as many as it has places', () => {
+  const rooms = new Rooms(land, 3);
+  const [ada, bo, cy] = [player(rooms, 1, 'Ada'), player(rooms, 2, 'Bo'), player(rooms, 3, 'Cy')];
+  const patrol = { ...DEFAULT_MATCH, mode: 'mission', mission: 'patrol' };
+  ada.say({ t: 'create', open: false, setup: { ...DEFAULT_MATCH, planes: 2 } });
+  const { code } = ada.room();
+  bo.say({ t: 'join', code });
+  bo.say({ t: 'wish', wish: { team: 2 } });
+  ada.say({ t: 'setup', setup: patrol });
+  // Both fly for the same side now, whatever one of them has chosen before.
+  expect(ada.room()).toMatchObject({
+    setup: { mode: 'mission', planes: 2, weather: 'scattered' },
+    members: [{ team: null }, { team: null, type: 'spitfire1a' }],
+  });
+  cy.say({ t: 'join', code });
+  expect(cy.last('refused')?.why).toBe('full');
+  ada.say({ t: 'begin' });
+  run(rooms, 3);
+  const { match } = bo.last('match')!;
+  expect(match.seats.map((s) => [s.player, s.team])).toEqual([
+    ['Ada', 1],
+    ['Bo', 1],
+  ]);
+  expect(match.stock).toEqual([]);
+  expect(match.story).toMatchObject({ stage: 'action', field: 'Hawkinge', outcome: null });
+  expect(match.story!.goals.map((g) => g.needed)).toEqual([true, false]);
+  expect(match.story!.radio.length).toBe(1);
+});
+
 it('says why something cannot be done', () => {
   const rooms = new Rooms(land, 1);
   const why = (p: ReturnType<typeof player>): string | undefined => p.last('refused')?.why;

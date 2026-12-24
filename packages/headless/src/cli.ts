@@ -14,6 +14,7 @@ import { inThreads } from './threads.ts';
  *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5+800 [battles] [first seed]
  *   node packages/headless/src/cli.ts mission 1…10|all [easy|medium|hard] [flights] [first seed] [skill|idle]
  *   node packages/headless/src/cli.ts match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …
+ *   node packages/headless/src/cli.ts match mode=assault scenario=ramp | mode=mission mission=convoy …
  *   node packages/headless/src/cli.ts net [seconds]         players on lines of different quality
  */
 const [command, ...args] = process.argv.slice(2);
@@ -121,7 +122,7 @@ if (command === 'mission') {
   console.error(
     'usage: cli.ts flight [aircraft …] | duel <team> <team> [battles] [first seed]\n' +
       '       | mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]\n' +
-      '       | match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …\n' +
+      '       | match [mode=team|free|assault|mission] [year=1944] [planes=4] [battles=8] [seed=1] …\n' +
       '       | net [seconds]',
   );
   process.exitCode = 1;

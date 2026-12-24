@@ -1,6 +1,7 @@
 import type { Plane, World } from '@df3d/sim';
 import type { Ground } from '@df3d/world';
-import type { Failure, MissionRun } from './run.ts';
+import type { MissionRun } from './run.ts';
+import type { Failure } from './story.ts';
 import type { Level } from './types.ts';
 
 /** What a line of the final account is for. */

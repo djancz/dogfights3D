@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { DEFAULT_MATCH, readSetup, typesFor } from './setup.ts';
+import { SCENARIOS } from './scenarios.ts';
+import { DEFAULT_MATCH, placesOf, readSetup, typesFor } from './setup.ts';
 
 it('takes a setup from outside item by item', () => {
   expect(readSetup(null)).toEqual(DEFAULT_MATCH);
@@ -28,4 +29,36 @@ it('lets the members of a team fly only its aircraft', () => {
     'bf109e4',
     'spitfire1a',
   ]);
+});
+
+it('lets a mission or a scenario decide what belongs to it', () => {
+  const mission = readSetup({
+    ...DEFAULT_MATCH,
+    mode: 'mission',
+    mission: 'flying-bombs',
+    planes: 8,
+    bots: null,
+    weather: 'overcast',
+    level: 2,
+  });
+  expect(mission).toMatchObject({ year: 1944, planes: 2, bots: 1, weather: 'scattered', level: 2 });
+  expect(placesOf(mission)).toBe(2);
+  expect(typesFor(mission, 2)).toEqual(['mustang3']);
+  // A scramble cannot begin in the air.
+  expect(readSetup({ mode: 'mission', mission: 'scramble', start: 'air' }).start).toBe('field');
+  expect(readSetup({ mode: 'mission', mission: '__proto__', level: 7 })).toMatchObject({
+    mission: DEFAULT_MATCH.mission,
+    level: 1,
+  });
+
+  const assault = readSetup({
+    mode: 'assault',
+    scenario: 'ramp',
+    planes: 6,
+    year: 1940,
+    minutes: 5,
+  });
+  expect(assault).toMatchObject({ year: 1944, planes: 6, minutes: SCENARIOS.ramp.minutes });
+  expect(placesOf(assault)).toBe(12);
+  expect(readSetup({ mode: 'assault', planes: 8 }).planes).toBe(4);
 });

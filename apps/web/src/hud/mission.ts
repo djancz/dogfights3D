@@ -1,4 +1,4 @@
-import type { GoalState } from '@df3d/campaign';
+import type { GoalView } from '@df3d/campaign';
 import { t } from '../i18n.ts';
 import type { MissionView } from '../game/mission-view.ts';
 
@@ -16,9 +16,8 @@ const LOST = '#ff7a5c';
 const QUIET = 'rgba(244,240,226,0.78)';
 
 /** How far a goal is: what is still missing, or what may still be lost. */
-function progress({ goal, now, of }: GoalState): string {
-  if (!goal.tally) return '';
-  const guards = goal.lost?.kind === 'destroyed' && goal.lost.group === goal.tally.group;
+function progress({ guards, now, of }: GoalView): string {
+  if (of === 0) return '';
   return guards ? t('lost {n}, at most {m}', { n: now, m: of - 1 }) : `${Math.min(now, of)}/${of}`;
 }
 
@@ -38,13 +37,12 @@ export function wrap(g: CanvasRenderingContext2D, s: string, width: number): str
   return line ? [...lines, line] : lines;
 }
 
-function goals(pen: Pen, list: readonly GoalState[]): void {
+function goals(pen: Pen, list: readonly GoalView[]): void {
   const { g } = pen;
   const wide = Math.min(330, pen.width * 0.34);
   let y = 34;
   for (const s of list) {
-    const colour =
-      s.state === 'done' ? DONE : s.state === 'lost' ? LOST : s.goal.needed ? INK : QUIET;
+    const colour = s.state === 'done' ? DONE : s.state === 'lost' ? LOST : s.needed ? INK : QUIET;
     // A ring while it is open, a full disc when it is done, a cross when it is lost.
     g.strokeStyle = g.fillStyle = colour;
     g.lineWidth = 2;
@@ -60,9 +58,9 @@ function goals(pen: Pen, list: readonly GoalState[]): void {
       if (s.state === 'done') g.fill();
       else g.stroke();
     }
-    g.font = `${s.goal.needed ? 600 : 500} ${s.goal.needed ? 15 : 14}px system-ui, sans-serif`;
+    g.font = `${s.needed ? 600 : 500} ${s.needed ? 15 : 14}px system-ui, sans-serif`;
     const count = s.state === 'open' ? progress(s) : '';
-    for (const line of wrap(g, t(s.goal.text) + (count ? `  ${count}` : ''), wide)) {
+    for (const line of wrap(g, t(s.text) + (count ? `  ${count}` : ''), wide)) {
       pen.text(line, 46, y, colour);
       y += 19;
     }

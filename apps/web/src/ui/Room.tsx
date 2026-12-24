@@ -1,5 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { CHOICES, typesFor, type BotLevel, type MatchSetup } from '@df3d/match';
+import { fromFields, hasSides, typesFor, type MatchSetup } from '@df3d/match';
 import type { Member, RoomView, Wish } from '@df3d/net';
 import { TEAM } from '@df3d/sim';
 import { useRef, useState } from 'react';
@@ -8,22 +8,13 @@ import { resultOfMatch, rowsOf, teamName, type TableRow } from '../game/match-vi
 import type { Online } from '../game/session.ts';
 import { t } from '../i18n.ts';
 import type { Line } from '../net/line.ts';
-import { loads, SkyChoice, years } from './Battle.tsx';
+import { loads } from './Battle.tsx';
 import { Choice } from './Choice.tsx';
 import { TroubleNote } from './Online.tsx';
-
-const same = <T extends number>(list: readonly T[], unit = ''): [T, string][] =>
-  list.map((n) => [n, `${n}${unit}`]);
-
-const levels = (): [number, string][] => [
-  [-1, t('None|bots')],
-  [0, t('Beginners')],
-  [1, t('Regulars')],
-  [2, t('Veterans')],
-  [3, t('Aces')],
-];
+import { Orders, SetupChoice, setupText, sideName } from './RoomSetup.tsx';
 
 export function Scores(p: { rows: readonly TableRow[] }) {
+  const targets = p.rows[0]?.targets != null;
   return (
     <table className="roster">
       <thead>
@@ -31,6 +22,7 @@ export function Scores(p: { rows: readonly TableRow[] }) {
           <th scope="col">{t('Pilot')}</th>
           <th scope="col">{t('Aircraft|table')}</th>
           <th scope="col">{t('Victories')}</th>
+          {targets && <th scope="col">{t('Targets')}</th>}
           <th scope="col">{t('Losses')}</th>
         </tr>
       </thead>
@@ -40,6 +32,7 @@ export function Scores(p: { rows: readonly TableRow[] }) {
             <th scope="row">{r.name}</th>
             <td>{r.aircraft}</td>
             <td>{r.victories}</td>
+            {targets && <td>{r.targets}</td>}
             <td>{r.losses}</td>
           </tr>
         ))}
@@ -75,94 +68,6 @@ function Invitation(p: { code: string }) {
   );
 }
 
-/** What the founder decides. */
-function SetupChoice(p: { setup: MatchSetup; change(next: Partial<MatchSetup>): void }) {
-  const { setup: s, change } = p;
-  const solo = s.mode === 'free';
-  return (
-    <>
-      <Choice
-        label={t('Kind of battle')}
-        value={s.mode}
-        options={[
-          ['team', t('Teams')],
-          ['free', t('Everybody for himself')],
-        ]}
-        change={(mode) => change({ mode, planes: mode === 'free' ? 6 : 4 })}
-      />
-      <Choice
-        label={t('Year')}
-        value={s.year}
-        options={years()}
-        change={(year) => change({ year })}
-      />
-      <Choice
-        label={solo ? t('Aircraft in the air') : t('Aircraft of each team')}
-        value={s.planes}
-        options={same<number>(CHOICES.planes[s.mode])}
-        change={(planes) => change({ planes })}
-      />
-      <Choice
-        label={t('Bots in empty places')}
-        value={s.bots ?? -1}
-        options={levels()}
-        change={(n) => change({ bots: n < 0 ? null : (n as BotLevel) })}
-      />
-      {solo ? (
-        <Choice
-          label={t('Victories to win')}
-          value={s.target}
-          options={same<number>(CHOICES.target)}
-          change={(target) => change({ target })}
-        />
-      ) : (
-        <Choice
-          label={t('Stock of aircraft for each team')}
-          value={s.stock}
-          options={same<number>(CHOICES.stock)}
-          change={(stock) => change({ stock })}
-        />
-      )}
-      <Choice
-        label={t('Longest time')}
-        value={s.minutes}
-        options={same<number>(CHOICES.minutes, ' min')}
-        change={(minutes) => change({ minutes })}
-      />
-      <Choice
-        label={t('Altitude')}
-        value={s.altitude}
-        options={same<number>(CHOICES.altitude, ' m')}
-        change={(altitude) => change({ altitude })}
-      />
-      {!solo && (
-        <Choice
-          label={t('Anti-aircraft guns')}
-          value={s.guns ? 'on' : 'off'}
-          options={[
-            ['on', t('Yes')],
-            ['off', t('No')],
-          ]}
-          change={(v) => change({ guns: v === 'on' })}
-        />
-      )}
-      <SkyChoice weather={s.weather} time={s.time} change={change} />
-    </>
-  );
-}
-
-/** The same in one sentence for everybody else. */
-function setupText(s: MatchSetup): string {
-  const what =
-    s.mode === 'free'
-      ? t('Everybody for himself, {n} aircraft, {target} victories win', {
-          n: s.planes,
-          target: s.target,
-        })
-      : t('Teams of {n}, {stock} aircraft in stock', { n: s.planes, stock: s.stock });
-  return `${what}; ${s.year}, ${s.altitude} m, ${s.minutes} min`;
-}
-
 /** What a player takes into the air; changes count from the next flight on. */
 export function WishChoice(p: {
   setup: MatchSetup;
@@ -182,15 +87,17 @@ export function WishChoice(p: {
           change={(type) => change({ type })}
         />
       )}
-      <Choice
-        label={t('Start')}
-        value={wish.start}
-        options={[
-          ['air', t('In the air')],
-          ['field', t('On the airfield')],
-        ]}
-        change={(start) => change({ start })}
-      />
+      {fromFields(setup) && (
+        <Choice
+          label={t('Start')}
+          value={wish.start}
+          options={[
+            ['air', t('In the air')],
+            ['field', t('On the airfield')],
+          ]}
+          change={(start) => change({ start })}
+        />
+      )}
       {AIRCRAFT[types.includes(wish.type) ? wish.type : types[0]!].bombs && (
         <Choice
           label={t('Load|weapons')}
@@ -206,7 +113,7 @@ export function WishChoice(p: {
 function Members(p: { room: RoomView; id: number }) {
   const { room } = p;
   const teamOf = (m: Member): string =>
-    room.setup.mode === 'free' ? '' : m.team === null ? t('where fewer are') : teamName(m.team);
+    !hasSides(room.setup) ? '' : m.team === null ? t('where fewer are') : teamName(m.team);
   return (
     <ul className="members">
       {room.members.map((m) => (
@@ -247,19 +154,19 @@ export function RoomPage(p: { line: Line; room: RoomView; leave(): void }) {
       )}
       <Invitation code={room.code} />
       <Members room={room} id={line.id} />
-      {me && setup.mode === 'team' && (
+      {me && hasSides(setup) && (
         <Choice
           label={t('Your team')}
           value={me.team ?? 0}
           options={[
             [0, t('Where fewer are')],
-            [TEAM.allies, teamName(TEAM.allies)],
-            [TEAM.axis, teamName(TEAM.axis)],
+            [TEAM.allies, sideName(setup, TEAM.allies)],
+            [TEAM.axis, sideName(setup, TEAM.axis)],
           ]}
           change={(n) => line.say({ t: 'wish', wish: { team: n === 0 ? null : n } })}
         />
       )}
-      {me && (
+      {me && setup.mode !== 'mission' && (
         <WishChoice
           setup={setup}
           team={me.team}
@@ -268,6 +175,7 @@ export function RoomPage(p: { line: Line; room: RoomView; leave(): void }) {
         />
       )}
       {leads ? <SetupChoice setup={setup} change={change} /> : <p>{setupText(setup)}</p>}
+      <Orders setup={setup} />
       <footer>
         {leads ? (
           <button onClick={() => line.say({ t: 'begin' })}>{t('Begin the battle')}</button>
@@ -282,10 +190,17 @@ export function RoomPage(p: { line: Line; room: RoomView; leave(): void }) {
   );
 }
 
+/** Only the founder may do that. */
+export function EndForAll({ line }: { line: Line }) {
+  if (line.room?.founder !== line.id) return null;
+  return <button onClick={() => line.say({ t: 'stop' })}>{t('End the battle for all')}</button>;
+}
+
 /** Between two flights: what to take next. */
 export function NextFlight(p: { game: Game; online: Online }) {
   const { game, online } = p;
   const { seat, setup } = online;
+  const crew = setup.mode === 'mission';
   const [wish, setWish] = useState({
     type: seat?.type ?? typesFor(setup, TEAM.allies)[0]!,
     start: seat?.start ?? ('air' as const),
@@ -293,18 +208,25 @@ export function NextFlight(p: { game: Game; online: Online }) {
   });
   return (
     <main className="panel">
-      <h2>{t('Next flight')}</h2>
-      <WishChoice
-        setup={setup}
-        team={seat?.team ?? null}
-        wish={wish}
-        change={(next) => {
-          setWish({ ...wish, ...next });
-          game.line.say({ t: 'wish', wish: next });
-        }}
-      />
-      <button onClick={() => game.ask()}>{t('Fly again')}</button>
+      <h2>{crew ? t('Your aircraft is lost') : t('Next flight')}</h2>
+      {crew ? (
+        <p>{t('You can take over an aircraft of the flight as long as a bot flies one.')}</p>
+      ) : (
+        <WishChoice
+          setup={setup}
+          team={seat?.team ?? null}
+          wish={wish}
+          change={(next) => {
+            setWish({ ...wish, ...next });
+            game.line.say({ t: 'wish', wish: next });
+          }}
+        />
+      )}
+      <button onClick={() => game.ask()}>
+        {crew ? t('Take over an aircraft') : t('Fly again')}
+      </button>
       <Scores rows={rowsOf(online)} />
+      <EndForAll line={game.line} />
       <button className="quiet" onClick={() => game.leave()}>
         {t('Leave the battle')}
       </button>

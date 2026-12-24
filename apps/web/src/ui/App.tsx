@@ -13,7 +13,7 @@ import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
 import { BriefingPage, MissionsPage, type MissionChoice } from './Missions.tsx';
 import { OnlinePage } from './Online.tsx';
-import { NextFlight, RoomPage } from './Room.tsx';
+import { EndForAll, NextFlight, RoomPage } from './Room.tsx';
 
 /** `orders` is the briefing of the next mission in a career. */
 type Page =
@@ -220,13 +220,11 @@ export function App() {
           <button onClick={() => game.current?.resume()}>
             {online ? t('Take the controls') : t('Continue')}
           </button>
-          {game.current?.session?.run?.outcome === 'won' && (
-            <button onClick={() => game.current?.finish()}>{t('Finish the mission')}</button>
+          {game.current?.session?.story?.outcome === 'won' && (!online || online.flying) && (
+            <button onClick={() => game.current?.goHome()}>{t('Finish the mission')}</button>
           )}
           {!online && <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>}
-          {online && line?.room?.founder === line?.id && (
-            <button onClick={() => line?.say({ t: 'stop' })}>{t('End the battle for all')}</button>
-          )}
+          {online && line && <EndForAll line={line} />}
           <button className="quiet" onClick={() => game.current?.leave()}>
             {online ? t('Leave the battle') : t('Leave the flight')}
           </button>

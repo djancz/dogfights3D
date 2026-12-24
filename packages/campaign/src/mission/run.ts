@@ -1,5 +1,5 @@
 import { AIRCRAFT, type Side } from '@df3d/aircraft';
-import { clamp, createRng, vec, type Rng } from '@df3d/shared';
+import { clamp, createRng, msg, vec, type Rng } from '@df3d/shared';
 import {
   besideLeader,
   homeField,
@@ -12,12 +12,15 @@ import {
 import { indicatedToTrue, type Ground } from '@df3d/world';
 import { WING_CALLS } from '../missions/places.ts';
 import { theatre } from '../theatre.ts';
+import { guide } from './guide.ts';
+import type { Failure, RadioLine, Stage, Story } from './story.ts';
 import {
   scaled,
   type FlightPlan,
   type Goal,
   type Level,
   type Mission,
+  type OwnFlight,
   type Test,
 } from './types.ts';
 
@@ -42,6 +45,11 @@ export interface MissionOptions {
   /** A bot of this skill flies instead of the player: for tests and for the balance. */
   bot?: number;
   wing?: readonly Wingman[];
+  /**
+   * Several players fly together: whatever they fly belongs to the group `player`, the rest of
+   * the flight to `wing`. The mission goes on as long as anybody of the flight does.
+   */
+  crew?: boolean;
 }
 
 export interface GoalState {
@@ -52,17 +60,6 @@ export interface GoalState {
   of: number;
 }
 
-export interface RadioLine {
-  from: string;
-  /** The pilot behind the call, when he has a name of his own. */
-  name?: string;
-  text: string;
-  at: number;
-}
-
-/** Why a mission was lost: the player went down, a goal failed, or time ran out. */
-export type Failure = 'down' | 'goal' | 'late';
-
 /**
  * A mission being flown: puts everybody in place, lets others enter in time, and judges the
  * goals. All it knows comes from the battle, so a mission repeats exactly like the battle itself.
@@ -72,8 +69,7 @@ export class MissionRun {
   readonly options: MissionOptions;
   readonly goals: GoalState[];
   readonly radio: RadioLine[] = [];
-  /** `opening`: on the way to the meeting point; `return`: everything needed is done. */
-  stage: 'opening' | 'action' | 'return' = 'opening';
+  stage: Stage = 'opening';
   outcome: 'won' | 'lost' | null = null;
   failure: Failure | null = null;
   landed = false;
@@ -107,7 +103,12 @@ export class MissionRun {
     return this.options.start === 'field' || this.mission.own.scramble === true;
   }
 
-  private get side(): Side {
+  /** Aircraft of the own flight, that of the player among them. */
+  get size(): number {
+    return 1 + scaled(this.mission.own.wingmen, this.options.level);
+  }
+
+  get side(): Side {
     return AIRCRAFT[this.mission.own.type].side;
   }
 
@@ -145,8 +146,8 @@ export class MissionRun {
 
   private own(): Entry[] {
     const { own } = this.mission;
-    const { level, bot, wing = [] } = this.options;
-    const count = 1 + scaled(own.wingmen, level);
+    const { bot, wing = [] } = this.options;
+    const count = this.size;
     const speed = indicatedToTrue(105, own.at.y);
     this.first.set('player', 0).set('wing', 1);
     if (this.onField) this.parked.set(own.field, count);
@@ -218,32 +219,44 @@ export class MissionRun {
   /** To be called after every step of the battle. */
   watch(world: World): void {
     if (world.tick % EVERY !== 0) return;
-    const player = world.planes[0]!;
-    if (this.stage === 'opening') this.open(world, player);
+    if (this.stage === 'opening') this.open(world);
     if (this.stage === 'opening') {
-      if (player.lost && !this.outcome) this.fail('down', world);
+      if (this.beaten(world) && !this.outcome) this.fail('down', world);
       return;
     }
     this.pull(world);
-    this.judge(world, player);
+    this.judge(world);
     if (this.stage === 'return' && !this.landed && this.test({ kind: 'landed' }, world))
       this.landed = true;
     const shown = this.shown();
     for (const p of world.planes)
       if (p.mind && (p.group === 'player' || p.group === 'wing')) p.mind.focus = shown;
-    if (player.mind && this.recalled === Infinity) this.guide(world, player, shown);
+    if (this.recalled === Infinity)
+      for (const p of this.planes('player', world)) guide(world, p, shown);
     // Those who still have something to do may finish it.
     if (world.time > this.recalled + (shown.size > 0 ? 150 : 12)) this.sendHome(world);
   }
 
-  private open(world: World, player: Plane): void {
-    if (!player.grounded && this.airborne === Infinity) this.airborne = world.time;
+  /** Those who can begin the mission and lose it: the player, or everybody of a crew who flies. */
+  private leading(world: World): Plane[] {
+    if (!this.options.crew) return [world.planes[0]!];
+    return world.planes.filter(
+      (p) => (p.group === 'player' || p.group === 'wing') && p.status === 'flying',
+    );
+  }
+
+  private beaten(world: World): boolean {
+    return this.leading(world).every((p) => p.lost);
+  }
+
+  private open(world: World): void {
     const { own, flights } = this.mission;
-    const { x, z } = player.flight.position;
+    const leading = this.leading(world);
+    if (this.airborne === Infinity && leading.some((p) => !p.grounded)) this.airborne = world.time;
+    const near = ({ flight: { position: q } }: Plane): boolean =>
+      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING;
     const there =
-      !this.waitsForPlayer() ||
-      Math.hypot(x - own.at.x, z - own.at.z) < MEETING ||
-      world.time - this.airborne > LONGEST_CLIMB;
+      !this.waitsForPlayer() || leading.some(near) || world.time - this.airborne > LONGEST_CLIMB;
     if (!there) return;
     this.stage = 'action';
     this.began = world.time;
@@ -251,9 +264,24 @@ export class MissionRun {
     for (const f of flights) if (!f.waits) this.enter(world, f);
     for (const t of this.manned(this.special(world.ground))) world.place(t);
     for (const p of world.planes) {
-      const plan = p.group === 'player' ? own.duty : p.group === 'wing' ? own.wing : undefined;
-      if (plan?.orders) world.order(p, plan.orders);
+      const orders = this.planOf(p)?.orders;
+      if (orders) world.order(p, orders);
     }
+  }
+
+  /** What a bot in this place of the own flight has to do. */
+  private planOf(p: Plane): OwnFlight['wing'] {
+    const { own } = this.mission;
+    return p.group === 'player' ? own.duty : p.group === 'wing' ? own.wing : undefined;
+  }
+
+  /** Tells a bot that has just taken over an aircraft of the own flight what it is there for. */
+  brief(world: World, p: Plane): void {
+    const plan = this.planOf(p);
+    if (!p.mind || !plan) return;
+    p.mind.prefer = plan.prefer ?? null;
+    p.mind.only = plan.only ?? null;
+    if (plan.orders && this.stage === 'action') world.order(p, plan.orders);
   }
 
   /** Lets the triggers go whose time has come. */
@@ -279,8 +307,9 @@ export class MissionRun {
       this.radio.push({ ...line, at: world.time });
       return;
     }
-    const wing = this.planes('wing', world);
-    const flying = (i: number): boolean => wing[i]?.status === 'flying';
+    // Behind the leader, in the order of their calls; players speak for themselves.
+    const wing = world.planes.slice(1, this.size);
+    const flying = (i: number): boolean => wing[i]?.status === 'flying' && wing[i].group === 'wing';
     const i = flying(call) ? call : wing.findIndex((_, k) => flying(k));
     if (i < 0) return;
     const { name, type } = wing[i]!;
@@ -292,7 +321,7 @@ export class MissionRun {
     });
   }
 
-  private judge(world: World, player: Plane): void {
+  private judge(world: World): void {
     for (const g of this.goals) {
       if (g.goal.tally) g.now = this.gone(g.goal.tally.group, world);
       if (g.state !== 'open') continue;
@@ -306,7 +335,7 @@ export class MissionRun {
       this.stage = 'return';
       this.decide('won', world);
     } else if (needed.some((g) => g.state === 'lost')) this.fail('goal', world);
-    else if (player.lost) this.fail('down', world);
+    else if (this.beaten(world)) this.fail('down', world);
     else if (world.time - this.began > this.mission.limit) this.fail('late', world);
   }
 
@@ -321,33 +350,45 @@ export class MissionRun {
     this.recalled = Math.min(this.recalled, world.time);
   }
 
-  /** A bot in the seat of the player is told where the enemy is, as the display tells a player. */
-  private guide(world: World, player: Plane, shown: ReadonlySet<string>): void {
-    const mind = player.mind!;
-    if (mind.mode !== 'cruise' || mind.attack) return;
-    const { x, z } = player.flight.position;
-    let least = Infinity;
-    for (const q of world.planes) {
-      if (!shown.has(q.group) || q.status !== 'flying') continue;
-      const { position: at, velocity: v } = q.flight;
-      const away = Math.hypot(at.x - x, at.z - z);
-      if (away > least) continue;
-      least = away;
-      // Meets them on their way, a little higher.
-      const time = away / 280;
-      mind.route = [vec(at.x + v.x * time, at.y + 300, at.z + v.z * time)];
-      mind.leg = 0;
-    }
-  }
-
-  /** Groups the player should look at now. */
-  shown(): ReadonlySet<string> {
+  /** Groups that matter now. */
+  private shown(): ReadonlySet<string> {
     return new Set(this.goals.flatMap((g) => (g.state === 'open' ? (g.goal.shows ?? []) : [])));
   }
 
-  /** Everything is done but the way back. */
-  get homeward(): boolean {
-    return this.stage === 'return' || this.recalled < Infinity;
+  /** Seconds until it is too late for the goals. */
+  left(now: number): number {
+    return Math.max(0, this.mission.limit - (this.stage === 'opening' ? 0 : now - this.began));
+  }
+
+  /** What the display shows. */
+  story(ground: Ground): Story {
+    const { own } = this.mission;
+    const field = ground.fields.find((f) => f.name === own.field);
+    // Everything is done but the way back.
+    const homeward = this.stage === 'return' || this.recalled < Infinity;
+    return {
+      goals: this.goals.map(({ goal: g, state, now, of }) => ({
+        text: g.text,
+        needed: g.needed,
+        state,
+        now,
+        of,
+        guards: g.lost?.kind === 'destroyed' && g.lost.group === g.tally?.group,
+        shows: g.shows ?? [],
+      })),
+      radio: this.radio,
+      way:
+        this.stage === 'opening'
+          ? { name: msg('Meeting point'), ...own.at }
+          : homeward && field
+            ? { name: field.name, x: field.x, y: field.y + 40, z: field.z }
+            : null,
+      stage: this.stage,
+      field: own.field,
+      outcome: this.outcome,
+      failure: this.failure,
+      landed: this.landed,
+    };
   }
 
   /** The others turn home when nobody is left to fight. */
@@ -411,10 +452,10 @@ export class MissionRun {
           ) || this.things(t.group, world).some((o) => o.status === 'whole' && close(o.position))
         );
       }
-      case 'landed': {
-        const p = world.planes[0]!;
-        return p.status === 'flying' && p.still > 1.5 && homeField(p, world.ground) !== null;
-      }
+      case 'landed':
+        return this.planes('player', world).some(
+          (p) => p.status === 'flying' && p.still > 1.5 && homeField(p, world.ground) !== null,
+        );
       case 'done':
         return this.goals.some((g) => g.goal.id === t.goal && g.state === 'done');
       case 'for': {

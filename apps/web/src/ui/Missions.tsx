@@ -65,6 +65,55 @@ export interface MissionChoice {
   start: 'air' | 'field';
 }
 
+/** What a mission is about, and what has to be done. */
+export function Briefing(p: { mission: Mission }) {
+  const { mission: m } = p;
+  return (
+    <>
+      {m.briefing.map((s) => (
+        <p key={s}>{t(s)}</p>
+      ))}
+      <ul className="goals">
+        {m.goals.map((g) => (
+          <li key={g.id} className={g.needed ? '' : 'extra'}>
+            {t(g.text)}
+            {!g.needed && ` (${t('for more points')})`}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** How hard it is and where it begins. */
+export function MissionChoices(p: {
+  mission: Mission;
+  choice: MissionChoice;
+  change(next: Partial<MissionChoice>): void;
+}) {
+  return (
+    <>
+      <Choice
+        label={t('Difficulty')}
+        value={p.choice.level}
+        options={LEVEL_NAMES.map((name, i) => [i as Level, t(name)] as const)}
+        change={(level) => p.change({ level })}
+      />
+      {!p.mission.own.scramble && (
+        <Choice
+          label={t('Start')}
+          value={p.choice.start}
+          options={[
+            ['air', t('Near the action')],
+            ['field', t('On the airfield')],
+          ]}
+          change={(start) => p.change({ start })}
+        />
+      )}
+    </>
+  );
+}
+
 export function BriefingPage(p: {
   id: string;
   land: Land;
@@ -81,34 +130,8 @@ export function BriefingPage(p: {
       <h2>{t(m.title)}</h2>
       <p className="small">{`${dayOf(m)} · ${AIRCRAFT[m.own.type].name}`}</p>
       <MissionMap mission={m} land={p.land} level={p.choice.level} />
-      {m.briefing.map((s) => (
-        <p key={s}>{t(s)}</p>
-      ))}
-      <ul className="goals">
-        {m.goals.map((g) => (
-          <li key={g.id} className={g.needed ? '' : 'extra'}>
-            {t(g.text)}
-            {!g.needed && ` (${t('for more points')})`}
-          </li>
-        ))}
-      </ul>
-      <Choice
-        label={t('Difficulty')}
-        value={p.choice.level}
-        options={LEVEL_NAMES.map((name, i) => [i as Level, t(name)] as const)}
-        change={(level) => p.change({ level })}
-      />
-      {!m.own.scramble && (
-        <Choice
-          label={t('Start')}
-          value={p.choice.start}
-          options={[
-            ['air', t('Near the action')],
-            ['field', t('On the airfield')],
-          ]}
-          change={(start) => p.change({ start })}
-        />
-      )}
+      <Briefing mission={m} />
+      <MissionChoices mission={m} choice={p.choice} change={p.change} />
       {p.children}
       <details>
         <summary>{t('What really happened')}</summary>

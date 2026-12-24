@@ -132,11 +132,26 @@ may start again, and what decides.
 - In a battle of teams every loss takes an aircraft from the stock. When none is left on the ground, a
   player gets one that a bot flies.
 - An aircraft far from every enemy may be flown home: that costs a pause, but no aircraft.
-- The arena lies half way between the nearest airfields of both sides.
+- The arena lies half way between the nearest airfields of both sides, or around a target.
 
-`pnpm match [mode=team|free] [year=1944] [planes=4] [battles=8] …` lets bots fight such battles. Between
-equal bots the tighter turning types win, so the bots of the Luftwaffe are more experienced
-(`EXPERIENCE` in `modes/team.ts`).
+Two kinds have goals, and everything a display needs to know about them is a `Story`
+(`packages/campaign/src/mission/story.ts`): goals, radio, the way. In the page `MissionRun` makes it, from
+a server it comes with the table, so the display draws both in the same way.
+
+- **A mission together** (`modes/together.ts`): players sit where bots would fly beside a single player.
+  The `Match` runs a `MissionRun` with `crew`: whatever players fly belongs to the group `player`, the
+  rest of the flight to `wing`, and both change with the pilot. Nobody comes back, but whoever is shot
+  down takes over the next aircraft a bot flies. It is lost when nobody of the flight is left. It does
+  not count for a career.
+- **Attack and defence** (`modes/assault.ts`): the battles in `scenarios.ts` say who attacks, what, how
+  many targets have to go, in how many minutes, and how many aircraft each side may use up. Half of the
+  attacking bots carry bombs, drop them, fly home and come back with new ones; the others escort them.
+  The defending bots are told where the bombs are, as the display tells a player.
+
+`pnpm match [mode=team|free] [year=1944] [planes=4] [battles=8] …` lets bots fight such battles, also
+`mode=assault scenario=ramp` and `mode=mission mission=convoy`. Between equal bots the tighter turning
+types win, so in a battle of teams the bots of the Luftwaffe are more experienced (`EXPERIENCE` in
+`modes/team.ts`). A scenario is balanced by the number of targets, by time and stock.
 
 ## Online
 

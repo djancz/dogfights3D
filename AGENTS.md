@@ -19,6 +19,7 @@ pnpm test:e2e     # browser tests against a production build (run `pnpm build` f
 pnpm flight       # flight tests of every aircraft against the historical figures
 pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5   # bot against bot
 pnpm match mode=team year=1944 battles=4       # battles with the rules of online play
+pnpm match mode=assault scenario=ramp battles=8   # attack and defence: convoy, radar, ramp, marck
 pnpm net          # eight players on slow and uneven lines, in a time of its own
 pnpm server       # server for online play on :5188, with the built client
 node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"   # screenshots

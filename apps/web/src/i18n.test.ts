@@ -5,9 +5,13 @@ import { CS, detectLang, pluralIndex, setLang, t } from './i18n.ts';
 
 afterEach(() => setLang('en', false));
 
-/** Every sentence handed to `t()` or `msg()` in the client and in the missions. */
+/** Every sentence handed to `t()` or `msg()` in the client, the missions and the battles. */
 function sentences(): Set<string> {
-  const roots = [import.meta.dirname, join(import.meta.dirname, '../../../packages/campaign/src')];
+  const packages = join(import.meta.dirname, '../../../packages');
+  const roots = [
+    import.meta.dirname,
+    ...['campaign', 'match'].map((name) => join(packages, name, 'src')),
+  ];
   const files = roots.flatMap((root) =>
     readdirSync(root, { recursive: true, encoding: 'utf8' }).map((f) => join(root, f)),
   );

@@ -396,8 +396,18 @@ export class Game {
     if (this.ending >= wait) this.finish();
   }
 
-  /** Shows what the flight has brought. A mission that is won can be ended at any time. */
-  finish(): void {
+  /** Ends a mission that is won; online, also any other flight far from everybody. */
+  goHome(): void {
+    const { online, story } = this.session!;
+    if (online) {
+      if (!online.mayGoHome) return;
+      this.line.say({ t: 'home' });
+      if (this.phase === 'paused') this.resume();
+    } else if (story?.outcome === 'won') this.finish();
+  }
+
+  /** Shows what the flight has brought. */
+  private finish(): void {
     this.outcome = outcomeOf(this.flight, this.session!, this.player()!.plane);
     this.setPhase('over');
   }
@@ -441,6 +451,18 @@ export class Game {
       this.hud.clear();
       return;
     }
+    const match =
+      session.online &&
+      matchHud(
+        session.online,
+        session.time,
+        mine?.plane,
+        this.sorties.asked,
+        this.keys.isHeld('scores'),
+      );
+    const mission = missionView(session, own.plane, own.position);
+    // There is room for one note only, and what the player can do comes first.
+    if (mission && (match?.note || match?.result)) mission.note = null;
     this.hud.draw({
       flight: s,
       plane: own.plane,
@@ -461,16 +483,8 @@ export class Game {
       inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,
-      mission: missionView(session, own.plane, own.position),
-      match: session.online
-        ? matchHud(
-            session.online,
-            session.time,
-            mine?.plane,
-            this.sorties.asked,
-            this.keys.isHeld('scores'),
-          )
-        : null,
+      mission,
+      match,
       hurry: this.hurry,
       messages: this.log.messages,
       scored: this.log.scored,
@@ -495,10 +509,8 @@ export class Game {
     if (b === 'flaps') this.input.command.flaps = !this.input.command.flaps;
     if (b === 'hud') this.instruments = !this.instruments;
     if (b === 'mute') this.sound.muted = !this.sound.muted;
-    if (b === 'finish' && this.phase === 'flying' && this.session?.run?.outcome === 'won')
-      this.finish();
+    if (b === 'finish' && this.phase === 'flying') this.goHome();
     if (this.session?.online) {
-      if (b === 'finish' && this.session.online.mayGoHome) this.line.say({ t: 'home' });
       if (b === 'restart' && this.session.online.seat?.flying === false) this.ask();
       return;
     }

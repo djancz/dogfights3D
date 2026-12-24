@@ -23,6 +23,13 @@ async function player(browser: Browser, address: string, locale: string): Promis
 const ask = <T>(page: Page, script: (game: TestOnline) => T): Promise<T> =>
   page.evaluate(`(${script.toString()})(window.__df3d)`) as Promise<T>;
 
+/** Without a click the mouse may stay with the browser, and the game offers the controls. */
+async function take(p: Page): Promise<void> {
+  await p.waitForTimeout(600);
+  if ((await ask(p, (g) => g.phase)) === 'paused')
+    await p.getByRole('button', { name: /Take the controls|Převzít řízení/ }).click();
+}
+
 test('two players meet through a link, one shoots the other down, and he flies again', async ({
   browser,
 }) => {
@@ -50,12 +57,6 @@ test('two players meet through a link, one shoots the other down, and he flies a
   await ada.getByRole('button', { name: 'Začít bitvu' }).click();
   for (const p of [ada, bo])
     await expect.poll(() => ask(p, (g) => g.session.views().length)).toBe(2);
-  // Without a click the mouse may stay with the browser, and the game offers the controls.
-  const take = async (p: Page): Promise<void> => {
-    await p.waitForTimeout(600);
-    if ((await ask(p, (g) => g.phase)) === 'paused')
-      await p.getByRole('button', { name: /Take the controls|Převzít řízení/ }).click();
-  };
   await Promise.all([take(ada), take(bo)]);
   expect(await ask(bo, (g) => g.session.views().map((v) => v.plane.name))).toEqual(
     expect.arrayContaining(['Ada', 'Bo']),
@@ -106,6 +107,79 @@ test('two players meet through a link, one shoots the other down, and he flies a
   await ada.getByRole('button', { name: 'Ukončit bitvu pro všechny' }).click();
   await expect(bo.getByRole('heading', { name: /^Room/ })).toBeVisible();
   await expect(ada.getByRole('button', { name: 'Začít bitvu' })).toBeVisible();
+});
+
+test('two players fly a mission together, and one takes over the aircraft of a bot', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const ada = await player(browser, '/?test', 'en');
+  await ada.getByRole('button', { name: 'Online battle' }).click();
+  await ada.getByLabel('Your name').fill('Ada');
+  await ada.getByRole('button', { name: 'Open a room for friends' }).click();
+  await ada.getByText('Mission together', { exact: true }).click();
+  await ada.getByText('6 The Big Raid', { exact: true }).click();
+  await expect(ada.getByText(/4 pilots fly it together/)).toBeVisible();
+  const code = await ask(ada, (g) => g.line.room!.code);
+
+  const bo = await player(browser, `/?test&room=${code}`, 'cs-CZ');
+  await bo.getByLabel('Tvoje jméno').fill('Bo');
+  await bo.getByRole('button', { name: /Vstoupit do místnosti/ }).click();
+  await expect(bo.getByText('Rozbij svaz', { exact: true })).toBeVisible();
+  await ada.getByRole('button', { name: 'Begin the battle' }).click();
+  for (const p of [ada, bo]) {
+    await expect.poll(() => ask(p, (g) => g.session.story?.goals.length)).toBe(2);
+    await take(p);
+  }
+  const crew = (p: Page): Promise<string[]> =>
+    ask(p, (g) =>
+      g.session
+        .views()
+        .filter((v) => ['player', 'wing'].includes(v.plane.group))
+        .map((v) => `${v.plane.group} ${v.plane.name}`)
+        .sort(),
+    );
+  expect(await crew(bo)).toEqual(['player Ada', 'player Bo', 'wing Spitfire', 'wing Spitfire']);
+
+  // Bo jumps, and flies on in the place of a bot.
+  const first = await ask(bo, (g) => g.session.playerId);
+  await bo.keyboard.down('KeyJ');
+  await expect(bo.getByRole('heading', { name: 'Tvoje letadlo je ztracené' })).toBeVisible();
+  await bo.keyboard.up('KeyJ');
+  await bo.getByRole('button', { name: 'Převzít letadlo' }).click();
+  await expect.poll(() => ask(bo, (g) => g.session.online?.flying)).toBe(true);
+  expect(await ask(bo, (g) => g.session.playerId)).not.toBe(first);
+  await expect.poll(() => ask(ada, (g) => g.session.online?.table?.seats[1]?.losses)).toBe(1);
+  expect(await ask(ada, (g) => g.session.story?.outcome)).toBeNull();
+});
+
+test('attack and defence shows each side what it has to do', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const page = await player(browser, '/?test', 'en');
+  await page.getByRole('button', { name: 'Online battle' }).click();
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByRole('button', { name: 'Open a room for friends' }).click();
+  await page.getByText('Attack and defence', { exact: true }).click();
+  await page.getByText('The site in the woods (1944)', { exact: true }).click();
+  await page.getByText('RAF (attacks)', { exact: true }).click();
+  await page.getByText('Guns and bombs', { exact: true }).click();
+  await page.getByRole('button', { name: 'Begin the battle' }).click();
+  await expect.poll(() => ask(page, (g) => g.player()?.plane.bombs)).toBe(2);
+  const seen = await ask(page, (g) => ({
+    team: g.session.online?.seat?.team,
+    type: g.player()?.plane.type,
+    stock: g.session.online?.table?.stock.length,
+    goals: g.session.story?.goals.map((o) => [o.team, o.guards, o.now]),
+  }));
+  expect(seen).toEqual({
+    team: 1,
+    type: 'mustang3',
+    stock: 2,
+    goals: [
+      [1, false, 0],
+      [2, true, 0],
+    ],
+  });
 });
 
 test('a wrong code and a bad name are explained', async ({ page }) => {

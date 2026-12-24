@@ -1,9 +1,12 @@
 import { DEFAULT_MATCH, type MatchSetup } from '@df3d/match';
+import { vec } from '@df3d/shared';
+import type { Plane } from '@df3d/sim';
 import type { MatchView, SeatView } from '@df3d/net';
 import { describe, expect, it } from 'vitest';
 import { clockOf, matchHud, resultOfMatch, rowsOf } from './match-view.ts';
 import type { Online, PlaneView, Session } from './session.ts';
 import { Sorties } from './sorties.ts';
+import { missionView } from './mission-view.ts';
 
 const seat = (id: number, team: number, over: Partial<SeatView> = {}): SeatView => ({
   id,
@@ -17,6 +20,7 @@ const seat = (id: number, team: number, over: Partial<SeatView> = {}): SeatView 
   flying: true,
   back: 0,
   ready: false,
+  mayLeave: false,
   victories: 0,
   destroyed: 0,
   losses: 0,
@@ -93,6 +97,76 @@ describe('the table of an online battle', () => {
   });
 });
 
+describe('a battle with goals', () => {
+  const story = {
+    goals: [],
+    radio: [],
+    way: null,
+    stage: 'action',
+    field: 'Hawkinge',
+    outcome: null,
+    failure: null,
+    landed: false,
+  } as const;
+  const crew = [seat(1, 1, { victories: 1 }), seat(2, 1, { player: 'Ada', destroyed: 3 })];
+
+  it('counts what was destroyed on the ground, too', () => {
+    const o = online(crew, { mode: 'mission' }, { stock: [], story });
+    expect(rowsOf(o).map((r) => [r.name, r.victories, r.targets])).toEqual([
+      ['Ada', 0, 3],
+      ['Bot 1', 1, 0],
+    ]);
+    expect(rowsOf(online(crew)).map((r) => r.targets)).toEqual([null, null]);
+    expect(matchHud(o, 100, undefined, false, false)).toMatchObject({ teams: [], rank: null });
+  });
+
+  it('a mission is accomplished or not, and offers the next aircraft until then', () => {
+    const lost = [crew[0]!, seat(2, 1, { player: 'Ada', flying: false, back: 90 })];
+    const hud = (table: object) =>
+      matchHud(
+        online(lost, { mode: 'mission' }, { stock: [], story, ...table }),
+        100,
+        undefined,
+        false,
+        false,
+      );
+    expect(hud({}).note).toBe('Press R to take over the next aircraft of the flight');
+    expect(hud({ story: { ...story, outcome: 'won' } }).note).toBeNull();
+    expect(hud({ end: { team: 1, why: 'goals' } }).result).toBe('Mission accomplished');
+    expect(hud({ end: { team: 0, why: 'stock' } }).result).toBe('The mission has failed');
+  });
+
+  it('shows everybody what concerns his team', () => {
+    const goal = (text: string, team?: number) => ({
+      ...{ text, needed: true, state: 'open', now: 1, of: 4, guards: team === 2, shows: [] },
+      ...(team === undefined ? {} : { team }),
+    });
+    const line = (text: string, team: number) => ({ from: 'Control', text, at: 99, team });
+    const o = online(crew, { mode: 'assault' });
+    const session = {
+      time: 100,
+      online: o,
+      story: {
+        ...story,
+        field: '',
+        goals: [goal('Attack', 1), goal('Defend', 2), goal('All')],
+        radio: [line('Go!', 1), line('Stop them!', 2)],
+        way: { name: 'Convoy', team: 1, x: 0, y: 0, z: 8000 },
+      },
+    } as unknown as Session;
+    const own = { team: 1, status: 'flying' } as Plane;
+    const view = missionView(session, own, vec(0, 0, 0))!;
+    expect(view.goals.map((g) => g.text)).toEqual(['Attack', 'All']);
+    expect(view.radio?.text).toBe('Go!');
+    expect(view.pointer).toMatchObject({ name: 'Convoy', distance: 8000 });
+    expect(
+      missionView({ ...session, online: null }, { ...own, team: 2 }, vec())!.pointer,
+    ).toBeNull();
+    // Nobody needs a sign to a place he sees below him.
+    expect(missionView(session, own, vec(0, 0, 7000))!.pointer).toBeNull();
+  });
+});
+
 describe('between two flights', () => {
   const o = (over: Partial<Online>): Online => ({ ...online([]), ...over });
   const lost = o({ flying: false, seat: seat(2, 1, { flying: false }) });
@@ -108,6 +182,14 @@ describe('between two flights', () => {
     expect(s.advance(lost, 'flying', 1)).toBeNull();
     expect(s.advance(o({}), 'flying', 0.1)).toBe('up');
     expect(s.asked).toBe(false);
+  });
+
+  it('comes up in place of an open menu, too, but not when the mission is over', () => {
+    const s = new Sorties();
+    s.advance(o({}), 'paused', 0.1);
+    expect(s.advance(lost, 'paused', 4)).toBe('down');
+    const over = { ...lost, table: { ...lost.table!, story: { outcome: 'won' } } } as Online;
+    expect(new Sorties().advance(over, 'flying', 4)).toBeNull();
   });
 
   it('whoever leaves a menu open hands over to a bot, and is back at once', () => {
