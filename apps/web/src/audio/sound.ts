@@ -121,6 +121,7 @@ export class Sound {
   private shake!: GainNode;
   private lastShot = new Map<string, number>();
   private voices = 0;
+  private heard = 0;
 
   /** Browsers allow sound only after a click. */
   start(): void {
@@ -209,6 +210,10 @@ export class Sound {
   handle(events: readonly BattleEvent[], session: Session, ear: Ear): void {
     const { c } = this;
     if (!c) return;
+    const said = session.run?.radio.length ?? 0;
+    // The set crackles when somebody presses the button to speak.
+    if (said > this.heard) this.burst(ear.position, ear, 0.35, 0.16, 2100, 0, true);
+    this.heard = said;
     for (const e of events) {
       if (e.kind === 'shot') this.shot(e.weapon, e.at, e.plane === session.playerId, ear);
       else if (e.kind === 'hit') {

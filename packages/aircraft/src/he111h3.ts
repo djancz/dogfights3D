@@ -181,13 +181,13 @@ export const he111h3: AircraftSpec = {
     { module: 'body', a: [0, 0.2, 5], b: [0, 0.4, 9], r: 0.32 },
   ],
   toughness: {
-    engine: 17,
+    engine: 12,
     tank: 22,
     radiator: 4,
     pilot: 3,
-    body: 125,
-    wing: 80,
-    tail: 45,
+    body: 95,
+    wing: 54,
+    tail: 54,
     armour: 0.6,
   },
   references: [

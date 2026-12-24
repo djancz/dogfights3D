@@ -107,6 +107,7 @@ function battery(
   x: number,
   z: number,
   guns: readonly ('heavyGun' | 'mediumGun' | 'lightGun')[],
+  group = 'guns',
 ): Placement[] {
   return guns.map((kind, i) => {
     const a = (i / guns.length) * Math.PI * 2 + x;
@@ -114,7 +115,7 @@ function battery(
     return {
       kind,
       side,
-      group: 'guns',
+      group,
       position: vec(x + Math.cos(a) * r, 0, z + Math.sin(a) * r),
       heading: a,
     };
@@ -139,8 +140,8 @@ export function defences(ground: Ground): Placement[] {
       const a = fromField(f, -f.length / 2 - 40, f.width / 2 + 60);
       const b = fromField(f, f.length / 2 + 40, -f.width / 2 - 60);
       return [
-        ...battery(f.side, a.x, a.z, ['mediumGun', 'lightGun']),
-        ...battery(f.side, b.x, b.z, ['mediumGun', 'lightGun']),
+        ...battery(f.side, a.x, a.z, ['mediumGun', 'lightGun'], `guns ${f.name}`),
+        ...battery(f.side, b.x, b.z, ['mediumGun', 'lightGun'], `guns ${f.name}`),
       ];
     }),
   ];

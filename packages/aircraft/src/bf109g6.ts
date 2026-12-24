@@ -134,7 +134,7 @@ export const bf109g6: AircraftSpec = {
     pilot: 2.5,
     body: 46,
     wing: 29,
-    tail: 16,
+    tail: 28,
     armour: 0.8,
   },
   references: [

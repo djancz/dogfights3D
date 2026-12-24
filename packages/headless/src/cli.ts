@@ -1,12 +1,16 @@
 import { AIRCRAFT, AIRCRAFT_IDS, type AircraftId } from '@df3d/aircraft';
+import { LEVELS, MISSIONS } from '@df3d/campaign';
 import { tally, type Team } from './duel.ts';
 import { LEVEL_GROUND } from '@df3d/world';
 import { landing, takeOff } from './field-tests.ts';
 import { bestTurn, checkReference, rollRate } from './flight-tests.ts';
+import type { MissionOutcome, MissionTask } from './mission.ts';
+import { inThreads } from './threads.ts';
 
 /**
  *   node packages/headless/src/cli.ts flight [aircraft …]   flight tests against the references
- *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5 [battles] [first seed]
+ *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5+800 [battles] [first seed]
+ *   node packages/headless/src/cli.ts mission 1…10|all [easy|medium|hard] [flights] [first seed] [skill|idle]
  */
 const [command, ...args] = process.argv.slice(2);
 
@@ -40,14 +44,60 @@ function flight(ids: AircraftId[]): void {
   }
 }
 
-/** `4xspitfire1a@0.5` = four Spitfires with skill 0.5. */
+/** `4xspitfire1a@0.5+800` = four Spitfires with skill 0.5, starting 800 m above the others. */
 function team(text: string | undefined): Team {
-  const m = /^(\d+)x(\w+)@([\d.]+)$/.exec(text ?? '');
+  const m = /^(\d+)x(\w+)@([\d.]+)(?:\+(\d+))?$/.exec(text ?? '');
   if (!m || !(m[2]! in AIRCRAFT)) throw new Error(`not a team: ${text}`);
-  return { count: Number(m[1]), type: m[2] as AircraftId, skill: Number(m[3]) };
+  return {
+    count: Number(m[1]),
+    type: m[2] as AircraftId,
+    skill: Number(m[3]),
+    above: Number(m[4] ?? 0),
+  };
 }
 
-if (command === 'duel') {
+const LEVEL_NAMES = ['easy', 'medium', 'hard'];
+
+/** Flies a mission several times with a bot, or with nobody, in the seat of the player. */
+async function mission(number: number, level: string, flights: number, first: number, who: string) {
+  const bot = who === 'idle' ? null : Number(who);
+  const at = LEVELS[LEVEL_NAMES.indexOf(level)];
+  if (at === undefined || !MISSIONS[number - 1]) throw new Error(`no mission ${number} ${level}`);
+  const seeds = Array.from({ length: flights }, (_, i) => first + i);
+  const all = await inThreads<MissionTask, MissionOutcome>(
+    './mission-worker.ts',
+    seeds,
+    (part) => ({
+      number,
+      level: at,
+      seeds: part,
+      bot,
+    }),
+  );
+  const won = all.filter((o) => o.outcome === 'won');
+  const mean = (f: (o: MissionOutcome) => number): string =>
+    (all.reduce((n, o) => n + f(o), 0) / all.length).toFixed(1);
+  const why = ['down', 'goal', 'late']
+    .map((k) => `${k} ${all.filter((o) => o.failure === k).length}`)
+    .join(', ');
+  const goals = MISSIONS[number - 1]!.goals.map(
+    ({ id, tally }) =>
+      `${id} ${all.filter((o) => o.goals[id] === 'done').length}` +
+      (tally ? ` (${all.map((o) => o.tallies[id]).join(' ')})` : ''),
+  );
+  console.log(
+    `${number} ${MISSIONS[number - 1]!.title} (${level}, ${who}): won ${won.length} of ${flights}` +
+      ` (lost: ${why})\n   goals: ${goals.join(', ')}\n   decided after ${mean((o) => Math.min(o.decided, o.seconds))} s,` +
+      ` own victories ${mean((o) => o.victories)}, things ${mean((o) => o.destroyed)},` +
+      ` friends lost ${mean((o) => o.friendsLost)}, enemies lost ${mean((o) => o.enemiesLost)}`,
+  );
+}
+
+if (command === 'mission') {
+  const [which = 'all', level = 'medium', flights = '8', first = '1', who = '0.75'] = args;
+  const numbers = which === 'all' ? MISSIONS.map((_, i) => i + 1) : [Number(which)];
+  for (const n of numbers) await mission(n, level, Number(flights), Number(first), who);
+} else if (command === 'duel') {
   const [a, b, battles = '10', first = '1'] = args;
   const r = await tally(team(a), team(b), Number(battles), Number(first));
   console.log(
@@ -60,6 +110,9 @@ if (command === 'duel') {
   if (unknown.length > 0) throw new Error(`unknown aircraft: ${unknown.join(', ')}`);
   flight(args.length > 0 ? (args as AircraftId[]) : AIRCRAFT_IDS);
 } else {
-  console.error('usage: cli.ts flight [aircraft …] | duel <team> <team> [battles] [first seed]');
+  console.error(
+    'usage: cli.ts flight [aircraft …] | duel <team> <team> [battles] [first seed]\n' +
+      '       | mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]',
+  );
   process.exitCode = 1;
 }

@@ -1,3 +1,4 @@
+import type { Role } from '@df3d/aircraft';
 import type { Rng, Vec3 } from '@df3d/shared';
 import type { FieldTask } from './airfield.ts';
 
@@ -16,7 +17,8 @@ export interface Contact {
 /** An attack on things: `group` names them, see `Placement`. */
 export interface Orders {
   group: string;
-  how: 'dive' | 'level' | 'strafe';
+  /** `chase` is for things that fly. */
+  how: 'dive' | 'level' | 'strafe' | 'chase';
   /** Runs against it after the bombs are gone. */
   runs?: number;
   /** Flies home when it is done, instead of joining the fight. */
@@ -56,6 +58,11 @@ export interface BotMind {
   side: 1 | -1;
   route: readonly Vec3[];
   leg: number;
+  leaves: boolean;
+  prefer: Role | null;
+  only: Role | null;
+  /** Groups that matter most just now; whoever leads the mission changes them. */
+  focus: ReadonlySet<string>;
   leader: number;
   slot: Vec3;
   /** When the pilot decided to jump; 0 = not yet. */
@@ -70,7 +77,7 @@ export function takeOrders(o: Orders, skill: number, rng: Rng): Attack {
   const off = (1.15 - skill) * 95;
   return {
     ...o,
-    runs: o.runs ?? (o.how === 'level' ? 0 : 2),
+    runs: o.runs ?? (o.how === 'level' ? 0 : o.how === 'chase' ? Infinity : 2),
     thenHome: o.thenHome ?? false,
     goal: 0,
     stage: 'approach',
@@ -80,6 +87,8 @@ export function takeOrders(o: Orders, skill: number, rng: Rng): Attack {
     bias: { x: rng.range(-off, off), y: rng.range(-off, off) },
   };
 }
+
+const NOBODY: ReadonlySet<string> = new Set();
 
 export function createMind(
   skill: number,
@@ -102,6 +111,10 @@ export function createMind(
     side: rng.next() < 0.5 ? 1 : -1,
     route,
     leg: 0,
+    leaves: false,
+    prefer: null,
+    only: null,
+    focus: NOBODY,
     leader,
     slot,
     jumpAt: 0,

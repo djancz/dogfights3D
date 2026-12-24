@@ -129,6 +129,9 @@ export interface FlightState {
   /** Last aim of the pilot and how fast it moves (world axes, rad/s). */
   aim: Vec3;
   aimRate: Vec3;
+  /** Seconds since the aim last moved, and how long it took from one move to the next. */
+  aimAge: number;
+  aimEvery: number;
   /** The instructor is pushing the nose down instead of rolling over. */
   pushing: boolean;
   health: Health;
@@ -172,6 +175,8 @@ export function createFlight(
     pilot: 1,
     aim: vec(),
     aimRate: vec(),
+    aimAge: 0,
+    aimEvery: 0,
     pushing: false,
     health: intact(AIRCRAFT[type].engine.mounts.length),
   };

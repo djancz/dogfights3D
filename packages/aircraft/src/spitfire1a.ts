@@ -140,7 +140,7 @@ export const spitfire1a: AircraftSpec = {
     pilot: 2.5,
     body: 46,
     wing: 29,
-    tail: 16,
+    tail: 28,
     armour: 0.75,
   },
   references: [

@@ -1,3 +1,6 @@
+/** Moves made this soon (ms) after the pointer was taken are not the player's. */
+const SETTLING = 200;
+
 /** The mouse while the game holds the pointer. */
 export class Mouse {
   private dx = 0;
@@ -7,12 +10,14 @@ export class Mouse {
   zoom = false;
 
   private readonly element: HTMLElement;
+  /** Time of the page until which moves do not count. */
+  private settled = 0;
 
   constructor(element: HTMLElement, released: () => void) {
     this.element = element;
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
-      // Some browsers report a wild jump right after the lock.
+      // Browsers report the way to where they put the pointer as a wild jump right after the lock.
+      if (!this.locked || e.timeStamp < this.settled) return;
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
       this.dx += e.movementX;
       this.dy += e.movementY;
@@ -30,8 +35,11 @@ export class Mouse {
     element.addEventListener('wheel', (e) => (this.wheel += Math.sign(e.deltaY)), {
       passive: true,
     });
-    document.addEventListener('pointerlockchange', () => {
-      if (this.locked) return;
+    document.addEventListener('pointerlockchange', (e) => {
+      if (this.locked) {
+        this.settled = e.timeStamp + SETTLING;
+        return;
+      }
       this.fire = false;
       this.zoom = false;
       released();
@@ -43,6 +51,7 @@ export class Mouse {
   }
 
   lock(): void {
+    if (!this.locked) this.settled = Infinity;
     // Refused without a click or in automated browsers; the keyboard still works.
     void Promise.resolve(this.element.requestPointerLock()).catch(() => undefined);
   }

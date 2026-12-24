@@ -54,6 +54,8 @@ const used = (ground: Ground, t: FieldTask): Field => {
 /** Glide path of an approach, and where on the strip it ends. */
 const GLIDE = 0.075;
 const touchPoint = (f: Field): number => -f.length / 2 + 80;
+/** Farther than this (m) from the strip nobody slows down yet. */
+const CRUISE = 9000;
 /** Beginning of the final approach: metres before that point. */
 const FINAL = 3600;
 
@@ -173,15 +175,22 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
       c.throttle = 1;
       return;
     }
+    const flat = Math.hypot(goal.x - position.x, goal.z - position.z);
+    // The way back from the other coast is flown at a cruise, well above the sea.
+    const cruise = t.stage === 'outbound' && flat > CRUISE;
     // Everybody has a height of his own until he lines up.
     const stack = t.stage === 'outbound' ? (p.id % 5) * 45 : 0;
-    const height = base.y + Math.min(left, FINAL + 400) * GLIDE + 40 + stack;
-    const flat = Math.hypot(goal.x - position.x, goal.z - position.z);
+    const height = base.y + (cruise ? 600 : Math.min(left, FINAL + 400) * GLIDE + 40) + stack;
     const steepest = slow ? 0.07 : 0.15;
     const drop = clamp(height - position.y, -0.16 * flat, steepest * flat);
     const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
     c.aim = clearGround(p, s, aim, mind.skill);
-    c.throttle = slow ? 1 : clamp(0.55 + (1.85 * stall - speed) * 0.04, fast ? 0 : 0.15, 0.85);
+    if (cruise && !slow) c.gear = false;
+    c.throttle = slow
+      ? 1
+      : cruise
+        ? 0.88
+        : clamp(0.55 + (1.85 * stall - speed) * 0.04, fast ? 0 : 0.15, 0.85);
     const lined = left < FINAL + 900 && Math.abs(place.across - t.lane) < 260;
     const high = position.y - (base.y + left * GLIDE);
     if (t.stage !== 'inbound' || !lined || fast || high < -70 || high > 170) return;

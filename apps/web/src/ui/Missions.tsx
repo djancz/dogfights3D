@@ -1,0 +1,122 @@
+import { AIRCRAFT } from '@df3d/aircraft';
+import { missionById, MISSIONS, type Level, type Mission } from '@df3d/campaign';
+import type { Land } from '@df3d/world';
+import { useEffect, useRef } from 'react';
+import { getLang, msg, t } from '../i18n.ts';
+import { Choice } from './Choice.tsx';
+import { drawMap } from './map-picture.ts';
+
+/** `10 July 1940` in the language of the game. */
+export const dayOf = (m: Mission): string =>
+  new Intl.DateTimeFormat(getLang() === 'cs' ? 'cs' : 'en-GB', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${m.date}T00:00:00Z`));
+
+export const LEVEL_NAMES = [msg('Easy'), msg('Medium|difficulty'), msg('Hard')] as const;
+
+export function MissionsPage(p: { choose(id: string): void; back(): void }) {
+  return (
+    <>
+      <h2>{t('Missions')}</h2>
+      <ol className="missions">
+        {MISSIONS.map((m, i) => (
+          <li key={m.id}>
+            <button onClick={() => p.choose(m.id)}>
+              <span className="number">{i + 1}</span>
+              <span>
+                {t(m.title)}
+                <small>{`${dayOf(m)} · ${AIRCRAFT[m.own.type].shortName}`}</small>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="small">
+        {t(
+          'The missions follow what happened over the Strait of Dover in those two summers. The squadron, its pilots and the enemy aces are fictional.',
+        )}
+      </p>
+      <button className="quiet" onClick={p.back}>
+        {t('Back')}
+      </button>
+    </>
+  );
+}
+
+function MissionMap(p: { mission: Mission; land: Land; level: Level }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const lang = getLang();
+  useEffect(() => {
+    drawMap(canvas.current!, p.land, p.mission, p.level);
+  }, [p.mission, p.land, p.level, lang]);
+  return (
+    <canvas
+      ref={canvas}
+      className="map"
+      role="img"
+      aria-label={t('Map: your way in blue, the enemy in red')}
+    />
+  );
+}
+
+export interface MissionChoice {
+  level: Level;
+  start: 'air' | 'field';
+}
+
+export function BriefingPage(p: {
+  id: string;
+  land: Land;
+  choice: MissionChoice;
+  change(next: Partial<MissionChoice>): void;
+  start(): void;
+  back(): void;
+}) {
+  const m = missionById(p.id)!;
+  return (
+    <>
+      <h2>{t(m.title)}</h2>
+      <p className="small">{`${dayOf(m)} · ${AIRCRAFT[m.own.type].name}`}</p>
+      <MissionMap mission={m} land={p.land} level={p.choice.level} />
+      {m.briefing.map((s) => (
+        <p key={s}>{t(s)}</p>
+      ))}
+      <ul className="goals">
+        {m.goals.map((g) => (
+          <li key={g.id} className={g.needed ? '' : 'extra'}>
+            {t(g.text)}
+            {!g.needed && ` (${t('for more points')})`}
+          </li>
+        ))}
+      </ul>
+      <Choice
+        label={t('Difficulty')}
+        value={p.choice.level}
+        options={LEVEL_NAMES.map((name, i) => [i as Level, t(name)] as const)}
+        change={(level) => p.change({ level })}
+      />
+      {!m.own.scramble && (
+        <Choice
+          label={t('Start')}
+          value={p.choice.start}
+          options={[
+            ['air', t('Near the action')],
+            ['field', t('On the airfield')],
+          ]}
+          change={(start) => p.change({ start })}
+        />
+      )}
+      <details>
+        <summary>{t('What really happened')}</summary>
+        <p>{t(m.history)}</p>
+      </details>
+      <footer>
+        <button onClick={p.start}>{t('Take off')}</button>
+        <button className="quiet" onClick={p.back}>
+          {t('Back')}
+        </button>
+      </footer>
+    </>
+  );
+}

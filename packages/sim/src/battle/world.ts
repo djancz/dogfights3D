@@ -27,8 +27,8 @@ import {
 import { headHome, parkingPlace, useField } from './bot/airfield.ts';
 import { flyAttack } from './bot/attack.ts';
 import { flyBomber, stepTurrets } from './bot/bomber.ts';
-import { flyFighter, type Surroundings } from './bot/fighter.ts';
-import { createMind, takeOrders } from './bot/mind.ts';
+import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
+import { createMind, takeOrders, type Orders } from './bot/mind.ts';
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
 import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
 import {
@@ -74,6 +74,9 @@ export interface WorldSetup {
   sight?: Sight;
 }
 
+/** No railway of a map climbs higher (m). */
+const HILLS = 400;
+
 /** Aircraft suffer this share of the damage of an explosion; they are light and move with it. */
 const BLAST_ON_PLANES = 0.25;
 
@@ -94,6 +97,9 @@ export class World {
   private events: BattleEvent[] = [];
   private nextId = 1;
   private nextBomb = 1;
+  /** Things that fly or hang in the air, and the height over which there is nothing else to hit. */
+  private readonly aloft: Thing[] = [];
+  private roof = 0;
   private readonly flak: FlakScene;
   private readonly report = (e: BattleEvent): void => void this.events.push(e);
 
@@ -143,6 +149,7 @@ export class World {
       type: e.type,
       pilot: e.pilot,
       name: e.name ?? spec.shortName,
+      group: e.group ?? '',
       flight,
       command: idleCommand(),
       status: 'flying',
@@ -152,7 +159,8 @@ export class World {
       damage: noDamage(spec.engine.mounts.length),
       rounds: arms.map((g) => g.rounds),
       cooldown: arms.map(() => this.rng.range(0, 0.06)),
-      bombs: e.bombs ? (spec.bombs?.places.length ?? 0) : 0,
+      bombs: 0,
+      load: e.bombs ? (spec.bombs?.places.length ?? 0) : 0,
       bombPause: 0,
       victories: 0,
       destroyed: 0,
@@ -163,18 +171,48 @@ export class World {
           ? createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng)
           : null,
     };
-    if (plane.mind && e.orders)
-      plane.mind.attack = takeOrders(e.orders, plane.mind.skill, this.rng);
+    plane.bombs = plane.load;
+    if (plane.mind) {
+      plane.mind.leaves = e.leaves ?? false;
+      plane.mind.prefer = e.prefer ?? null;
+      plane.mind.only = e.only ?? null;
+      if (e.orders) this.order(plane, e.orders);
+    }
     plane.flight.burden = burdenOf(plane);
     this.planes.push(plane);
     if (e.parked) this.park(plane, e.parked.field, e.parked.slot);
     return plane;
   }
 
+  /** Sends a bot against something else. */
+  order(p: Plane, o: Orders): void {
+    if (p.mind) p.mind.attack = takeOrders(o, p.mind.skill, this.rng);
+  }
+
+  /** Takes an aircraft that has left the battlefield, and whoever follows it, out of the battle. */
+  retire(p: Plane): void {
+    if (p.status !== 'flying') return;
+    p.status = 'gone';
+    this.report({ kind: 'left', plane: p.id });
+    for (const o of this.planes)
+      if (o.mind?.leader === p.id && o.mind.mode === 'cruise') this.retire(o);
+  }
+
+  /** Stops everything of a group where it is, like the wagons behind a dead locomotive. */
+  halt(group: string): void {
+    for (const t of this.things) {
+      if (t.group !== group) continue;
+      t.speed = 0;
+      set(t.velocity, 0, 0, 0);
+    }
+  }
+
   /** Adds something on the ground, at sea or in the air. */
   place(p: Placement): Thing {
     const t = placeThing(FIRST_THING + this.things.length, p, this.ground);
     this.things.push(t);
+    if (TARGETS[t.kind].on === 'air') this.aloft.push(t);
+    else this.roof = Math.max(this.roof, (t.track ? HILLS : t.position.y) + thingReach(t.kind) + 8);
     return t;
   }
 
@@ -265,9 +303,11 @@ export class World {
     followWithEyes(p, mind, this.planes, this.sight, s.now);
     if (mind.mode === 'home') mind.task ??= headHome(p, this.ground);
     if (useField(p, mind, s, this.frame(p))) return;
+    tremble(mind, this.rng, THINK_EVERY * TICK);
     if (flyAttack(p, mind, s)) return;
     if (AIRCRAFT[p.type].role === 'bomber') flyBomber(p, mind, s);
-    else flyFighter(p, mind, s, THINK_EVERY * TICK);
+    else flyFighter(p, mind, s);
+    if (mind.leaves && mind.mode === 'cruise' && mind.leg >= mind.route.length) this.retire(p);
   }
 
   /** Decides whether an aircraft is lost and whether its pilot jumps. */
@@ -539,7 +579,7 @@ export class World {
     const x = shots.x[i]!;
     const y = shots.y[i]!;
     const z = shots.z[i]!;
-    for (const t of this.things) {
+    for (const t of y > this.roof ? this.aloft : this.things) {
       if (t.status !== 'whole' || t.id === shots.owner[i]) continue;
       const { x: tx, y: ty, z: tz } = t.position;
       const r = thingReach(t.kind) + 8;
@@ -577,7 +617,7 @@ export class World {
     unrotate(b, attitude, b);
     const weapon = WEAPON_LIST[shots.weapon[i]!]!;
     const w = WEAPONS[weapon];
-    const depth = w.explosive ? 0.7 : -Math.log(1 - this.rng.next() * 0.98) * 1.9;
+    const depth = w.explosive ? 0.7 : -Math.log(1 - this.rng.next() * 0.98) * 3.2;
     const hit = strike(AIRCRAFT[p.type], p.flight.health, a, b, depth);
     if (!hit) return false;
     const speed = Math.sqrt(

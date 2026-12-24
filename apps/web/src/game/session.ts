@@ -1,4 +1,5 @@
 import { AIRCRAFT, type Year } from '@df3d/aircraft';
+import { resultOf, type MissionResult, type MissionRun } from '@df3d/campaign';
 import { copy, copyQuat, lerpVec, quat, slerp, vec, type Quat, type Vec3 } from '@df3d/shared';
 import {
   TICK,
@@ -40,9 +41,12 @@ export interface Session {
   advance(seconds: number, command: PilotCommand): void;
   views(): readonly PlaneView[];
   drainEvents(): BattleEvent[];
+  /** The mission this battle belongs to, and what it has brought so far. */
+  readonly run: MissionRun | null;
+  result(): MissionResult | null;
 }
 
-/** Longest real time caught up at once; a longer pause is dropped, not replayed. */
+/** Longest time caught up at once; a longer pause is dropped, not replayed. */
 const MOST_CATCH_UP = 0.1;
 
 interface Tracked extends PlaneView {
@@ -52,12 +56,14 @@ interface Tracked extends PlaneView {
 export class LocalSession implements Session {
   readonly world: World;
   readonly playerId: number;
+  readonly run: MissionRun | null;
   private pending = 0;
   private readonly tracked = new Map<number, Tracked>();
   private list: Tracked[] = [];
 
-  constructor(setup: WorldSetup) {
+  constructor(setup: WorldSetup, run: MissionRun | null = null) {
     this.world = new World(setup);
+    this.run = run;
     this.playerId = this.world.planes.find((p) => p.pilot === 'player')?.id ?? -1;
     this.remember();
   }
@@ -97,12 +103,17 @@ export class LocalSession implements Session {
       this.pending -= TICK;
       this.remember();
       this.world.step();
+      this.run?.watch(this.world);
     }
     const t = this.pending / TICK;
     for (const v of this.list) {
       lerpVec(v.position, v.before.position, v.plane.flight.position, t);
       slerp(v.attitude, v.before.attitude, v.plane.flight.attitude, t);
     }
+  }
+
+  result(): MissionResult | null {
+    return this.run && resultOf(this.run, this.world);
   }
 
   views(): readonly PlaneView[] {

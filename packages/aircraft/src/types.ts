@@ -222,13 +222,15 @@ export interface Reference {
   source: string;
 }
 
+export type Role = 'fighter' | 'bomber';
+
 export interface AircraftSpec {
   id: AircraftId;
   name: string;
   shortName: string;
   nation: Nation;
   side: Side;
-  role: 'fighter' | 'bomber';
+  role: Role;
   /** Battles of this year are its own. */
   year: Year;
   length: number;

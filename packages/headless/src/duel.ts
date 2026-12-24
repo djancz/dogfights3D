@@ -1,14 +1,16 @@
-import { Worker } from 'node:worker_threads';
 import { AIRCRAFT, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, distance, vec } from '@df3d/shared';
 import { TICK_RATE, World, type BattleEvent, type Entry } from '@df3d/sim';
 import { LEVEL_GROUND } from '@df3d/world';
+import { inThreads } from './threads.ts';
 
 /** Battles of bots without any picture, for balance and for finding faults. */
 export interface Team {
   type: AircraftId;
   count: number;
   skill: number;
+  /** Starts so much higher than the other team (m). */
+  above?: number;
 }
 
 export interface DuelResult {
@@ -45,7 +47,7 @@ export function duel(a: Team, b: Team, seed: number, limit = 300): DuelResult {
         // Passing each other well apart: no side starts with the better position.
         position: vec(
           place * 900 + Math.ceil(i / 2) * (i % 2 ? 160 : -160),
-          altitude + rng.range(-60, 60),
+          altitude + (team.above ?? 0) + rng.range(-60, 60),
           place * 1500 + i * 40 * place,
         ),
         heading: place > 0 ? 0 : Math.PI,
@@ -131,19 +133,12 @@ export async function tally(
   limit = 300,
 ): Promise<Tally> {
   const seeds = Array.from({ length: battles }, (_, i) => firstSeed + i);
-  const threads = Math.min(4, battles);
-  const parts = await Promise.all(
-    Array.from({ length: threads }, (_, k) => {
-      const task: Task = { a, b, seeds: seeds.filter((_, i) => i % threads === k), limit };
-      return new Promise<DuelResult[]>((resolve, reject) => {
-        const worker = new Worker(new URL('./duel-worker.ts', import.meta.url), {
-          workerData: task,
-          execArgv: [],
-        });
-        worker.once('message', resolve);
-        worker.once('error', reject);
-      });
-    }),
+  return sum(
+    await inThreads<Task, DuelResult>('./duel-worker.ts', seeds, (part) => ({
+      a,
+      b,
+      seeds: part,
+      limit,
+    })),
   );
-  return sum(parts.flat());
 }

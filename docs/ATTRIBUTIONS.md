@@ -35,3 +35,8 @@ Messerschmitt data sheet of the Bf 109 E. For 1944: A&AEE trials of Mustang III 
 flight tests of the Bf 109 G-6 W.Nr. 16476 and the comparison of the G variants, and RAF Middle East
 trials of the Bf 109 G, read from the transcriptions at wwiiaircraftperformance.org and kurfurst.org.
 Turn times from Soviet trials of the Bf 109 G are quoted from secondary sources.
+
+The notes "What really happened" in the missions follow battleofbritain1940.com (11, 12 and 15 August
+and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar
+station, the British statement of November 1944 on flying bombs shot down, and accounts of Operation
+Undergo. The missions themselves are invented.

@@ -12,6 +12,8 @@ export interface Sight {
 }
 
 const RANGE = { fighter: 5200, bomber: 9000 };
+/** Closer than this (m) a target takes up all the attention. */
+const FIXED = 700;
 const toOther = vec();
 const nose = vec();
 const up = vec();
@@ -63,6 +65,10 @@ export function lookAround(
   rng: Rng,
   now: number,
 ): void {
+  // Whoever closes in on a target sees little else, the beginner nothing at all.
+  const chased = mind.mode === 'attack' && mind.contacts.find((c) => c.id === mind.target);
+  const near = chased && distance(p.flight.position, believed(chased, now)) < FIXED;
+  const others = near ? 0.12 + 0.4 * mind.skill : 1;
   for (const q of planes) {
     if (q.side === p.side) continue;
     const i = mind.contacts.findIndex((c) => c.id === q.id);
@@ -72,7 +78,10 @@ export function lookAround(
     }
     const known = mind.contacts[i];
     // Keeping an eye on something is easier than finding it.
-    const chance = noticing(p, q, mind.skill, sight) * (known ? 2.2 : 0.3 + 0.4 * mind.skill);
+    const chance =
+      noticing(p, q, mind.skill, sight) *
+      (known ? 2.2 : 0.3 + 0.4 * mind.skill) *
+      (q.id === mind.target ? 1 : others);
     const felt =
       p.damage.lastHitBy === q.id && distance(p.flight.position, q.flight.position) < 700;
     if (!felt && rng.next() > chance) continue;

@@ -37,7 +37,13 @@ The simulation runs at 120 steps per second.
 
 Bots think twenty times a second and look around four times a second. What they know is a list of
 contacts with the last seen position and motion (`battle/bot/`): nobody shoots at what he has not
-seen.
+seen, and whoever closes in on a target hardly notices anybody else.
+
+Commands arrive less often than steps, so the instructor measures how fast an aim moves from one
+change to the next. Without that the nose trails behind every turning target.
+
+Between equal pilots at the same height the aircraft that turns tighter wins. Height, numbers and
+experience make up for it; the difficulty of a battle is set with those, not with secret bonuses.
 
 `FlightState` is plain data: it can be copied, sent over a network and stepped again, which is what
 prediction in online play needs.
@@ -69,10 +75,31 @@ them on the map: convoy, radar station, balloons with their cables, airfields an
 - `battle/flak.ts` lets crews pick targets they can see. Heavy guns set a time fuse for the place
   where the target will be, light ones fire tracers and correct what they see.
 - An explosion hurts everything around it, and what goes up with it can set off more.
-- `battle/bot/attack.ts` dives with bombs, strafes, and aims the sticks of level bombers.
+- `battle/bot/attack.ts` dives with bombs, strafes, chases flying bombs, and aims the sticks of level
+  bombers.
+- `battle/bot/lead.ts` hands the lead of a formation on when its leader is lost.
 
 Numbers of things start at 1001, so that a bullet's owner is always clear. In the client each kind is
 one instanced mesh (`scene/objects/`).
+
+## Missions
+
+A mission is data (`packages/campaign/src/missions/`): groups of aircraft with routes and orders,
+things to attack or to protect, goals, and triggers that let others enter or somebody speak on the
+radio. Goals and triggers are made of tests such as "so many of this group are destroyed" or "somebody
+of that group is near this place" (`mission/types.ts`).
+
+`MissionRun` (`mission/run.ts`) puts everybody in place and looks at the battle ten times a second. It
+only reads the world and uses the same few calls as anybody else (`enter`, `place`, `order`, `halt`),
+so a mission repeats exactly like a battle. After a take-off the enemy waits until the player is near
+the meeting point. `mission/result.ts` adds up the points.
+
+The sentences of a mission stand in its file in English, marked with `msg()`; a test makes sure that
+each has a Czech entry in `apps/web/src/i18n-cs-missions.ts`.
+
+`pnpm mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]` flies missions
+with a bot in the seat of the player. At medium difficulty a bot of skill 0.75 should win at least
+half of its flights, and a player who does nothing none.
 
 ## Effects in the client
 

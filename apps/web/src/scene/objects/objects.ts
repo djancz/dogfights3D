@@ -1,4 +1,4 @@
-import { TARGETS, type TargetId, type Year } from '@df3d/aircraft';
+import { TARGETS, type TargetId } from '@df3d/aircraft';
 import { TICK, type Thing } from '@df3d/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -7,6 +7,7 @@ import type { Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
 import { standing } from '../land/standing.ts';
 import { modelOf } from './models.ts';
+import { railway } from './railway.ts';
 import { wakeMaterial } from './wake.ts';
 
 /** Farther away (m) nobody sees them any more. */
@@ -33,6 +34,8 @@ export class Objects {
   private readonly kinds: Kind[] = [];
   private readonly material: THREE.MeshStandardMaterial;
   private readonly foam: THREE.ShaderMaterial;
+  private readonly ballast: THREE.MeshStandardMaterial;
+  private line: THREE.Mesh | null = null;
   private readonly geometry = new Map<string, THREE.BufferGeometry>();
   private things: readonly Thing[] | null = null;
   private count = -1;
@@ -40,10 +43,14 @@ export class Objects {
   constructor(air: Air, clouds: CloudLayer) {
     this.material = standing(air, clouds, SEEN);
     this.foam = wakeMaterial(air);
+    this.ballast = standing(air, clouds);
+    // The land is drawn coarser far away and would hide a flat strip here and there.
+    this.ballast.polygonOffset = true;
+    this.ballast.polygonOffsetFactor = this.ballast.polygonOffsetUnits = -8;
   }
 
   /** Sorts the things of a new battle by kind; each kind is one draw call. */
-  private gather(things: readonly Thing[], year: Year): void {
+  private gather({ things, year, ground }: Session): void {
     this.clear();
     this.things = things;
     this.count = things.length;
@@ -51,6 +58,12 @@ export class Objects {
     for (const t of things) {
       const key = `${t.kind} ${t.side}`;
       byKind.set(key, [...(byKind.get(key) ?? []), t]);
+    }
+    const train = things.find((t) => t.kind === 'locomotive' && t.track);
+    if (train) {
+      this.line = new THREE.Mesh(railway(train.track!, ground), this.ballast);
+      this.line.frustumCulled = false;
+      this.group.add(this.line);
     }
     for (const [of, list] of byKind) {
       const { kind, side } = list[0]!;
@@ -77,6 +90,11 @@ export class Objects {
   }
 
   private clear(): void {
+    if (this.line) {
+      this.group.remove(this.line);
+      this.line.geometry.dispose();
+      this.line = null;
+    }
     for (const k of this.kinds) {
       this.group.remove(k.mesh);
       k.mesh.dispose();
@@ -90,7 +108,7 @@ export class Objects {
 
   update(session: Session): void {
     const { things, time } = session;
-    if (things !== this.things || things.length !== this.count) this.gather(things, session.year);
+    if (things !== this.things || things.length !== this.count) this.gather(session);
     this.foam.uniforms['uTime']!.value = time;
     // Aircraft are drawn between the last two steps; so is everything that moves.
     const late = session.ahead - TICK;
@@ -118,6 +136,7 @@ export class Objects {
     for (const g of this.geometry.values()) g.dispose();
     this.material.dispose();
     this.foam.dispose();
+    this.ballast.dispose();
   }
 }
 

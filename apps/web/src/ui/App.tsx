@@ -7,8 +7,9 @@ import { BenchPanel } from './Bench.tsx';
 import { BattlePage, FreeFlightPage } from './Battle.tsx';
 import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
+import { BriefingPage, MissionsPage, type MissionChoice } from './Missions.tsx';
 
-type Page = 'start' | 'battle' | 'free' | 'controls';
+type Page = 'start' | 'missions' | 'briefing' | 'battle' | 'free' | 'controls';
 
 export function App() {
   const host = useRef<HTMLDivElement>(null);
@@ -19,6 +20,8 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [battle, setBattle] = useState<QuickBattle>(DEFAULT_BATTLE);
   const [page, setPage] = useState<Page>('start');
+  const [mission, setMission] = useState('patrol');
+  const [choice, setChoice] = useState<MissionChoice>({ level: 1, start: 'air' });
   const [, redraw] = useState(0);
 
   useEffect(() => {
@@ -64,6 +67,7 @@ export function App() {
           <h1>Dogfights 3D</h1>
           {page === 'start' && (
             <nav>
+              <button onClick={() => setPage('missions')}>{t('Missions')}</button>
               <button onClick={() => setPage('battle')}>{t('Quick battle')}</button>
               <button onClick={() => setPage('free')}>{t('Free flight')}</button>
               <button onClick={() => setPage('controls')}>{t('Controls and help')}</button>
@@ -83,6 +87,25 @@ export function App() {
                 ))}
               </div>
             </nav>
+          )}
+          {page === 'missions' && (
+            <MissionsPage
+              choose={(id) => {
+                setMission(id);
+                setPage('briefing');
+              }}
+              back={() => setPage('start')}
+            />
+          )}
+          {page === 'briefing' && (
+            <BriefingPage
+              id={mission}
+              land={game.current!.land!}
+              choice={choice}
+              change={(next) => setChoice({ ...choice, ...next })}
+              start={() => go((g) => g.mission(mission, choice.level, choice.start))}
+              back={() => setPage('missions')}
+            />
           )}
           {page === 'battle' && (
             <BattlePage
@@ -119,6 +142,9 @@ export function App() {
         <main className="panel">
           <h2>{t('Paused')}</h2>
           <button onClick={() => game.current?.resume()}>{t('Continue')}</button>
+          {game.current?.session?.run?.outcome === 'won' && (
+            <button onClick={() => game.current?.finish()}>{t('Finish the mission')}</button>
+          )}
           <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>
           <button className="quiet" onClick={() => game.current?.leave()}>
             {t('Leave the flight')}
@@ -129,7 +155,14 @@ export function App() {
         <Debriefing
           outcome={game.current.outcome}
           again={() => go((g) => g.again())}
-          leave={() => game.current?.leave()}
+          next={() => {
+            setPage('missions');
+            game.current?.leave();
+          }}
+          leave={() => {
+            setPage('start');
+            game.current?.leave();
+          }}
         />
       )}
     </div>

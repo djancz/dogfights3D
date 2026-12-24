@@ -1,18 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CS } from './i18n-cs.ts';
-import { detectLang, pluralIndex, setLang, t } from './i18n.ts';
+import { CS, detectLang, pluralIndex, setLang, t } from './i18n.ts';
 
 afterEach(() => setLang('en', false));
 
-/** Every sentence handed to `t()` or `msg()` in the client. */
+/** Every sentence handed to `t()` or `msg()` in the client and in the missions. */
 function sentences(): Set<string> {
-  const root = import.meta.dirname;
+  const roots = [import.meta.dirname, join(import.meta.dirname, '../../../packages/campaign/src')];
+  const files = roots.flatMap((root) =>
+    readdirSync(root, { recursive: true, encoding: 'utf8' }).map((f) => join(root, f)),
+  );
   const out = new Set<string>();
-  for (const f of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
-    if (!/\.tsx?$/.test(f) || f.includes('.test.') || f.endsWith('i18n-cs.ts')) continue;
-    const src = readFileSync(join(root, f), 'utf8').replace(/^\s*(\*|\/\/).*$/gm, '');
+  for (const f of files) {
+    if (!/\.tsx?$/.test(f) || f.includes('.test.') || f.includes('i18n-cs')) continue;
+    const src = readFileSync(f, 'utf8').replace(/^\s*(\*|\/\/).*$/gm, '');
     for (const m of src.matchAll(/\b(?:t|msg)\(\s*(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")/g))
       out.add((m[1] ?? m[2]!).replace(/\\(['"])/g, '$1'));
   }

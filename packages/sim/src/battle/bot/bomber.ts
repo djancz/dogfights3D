@@ -18,6 +18,7 @@ import type { Projectiles } from '../projectiles.ts';
 import type { BattleEvent, Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
 import { aimBombs, bombingCourse } from './attack.ts';
+import { leaderOf } from './lead.ts';
 import type { BotMind } from './mind.ts';
 import { believed } from './perception.ts';
 import { clearGround, keepFlying } from './safety.ts';
@@ -32,7 +33,7 @@ export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
   c.boost = false;
   const level = normalize(vec(), vec(f.velocity.x, 0, f.velocity.z));
   let aim: Vec3 = level;
-  const leader = s.planes.find((o) => o.id === mind.leader && o.status === 'flying');
+  const leader = leaderOf(mind, s.planes);
   if (leader) {
     const l = leader.flight;
     const heading = normalize(vec(), vec(l.velocity.x, 0, l.velocity.z));
