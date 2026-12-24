@@ -7,6 +7,7 @@ import {
   type Level,
   type Wingman,
 } from '@df3d/campaign';
+import type { MatchSetup } from '@df3d/match';
 import { vec } from '@df3d/shared';
 import type { WorldSetup } from '@df3d/sim';
 import type { Conditions, Land } from '@df3d/world';
@@ -25,12 +26,15 @@ export type Flight =
       start: 'air' | 'field';
       /** Pilots of the squadron who fly along in a career; null = a mission on its own. */
       wing: readonly Wingman[] | null;
-    };
+    }
+  /** A battle on a server, which puts everybody in place. */
+  | { kind: 'online'; setup: MatchSetup };
 
 const FINE: Conditions = { weather: 'scattered', time: 'morning' };
 
 export function conditionsOf(f: Flight): Conditions {
   if (f.kind === 'battle') return f.battle;
+  if (f.kind === 'online') return f.setup;
   const m = f.kind === 'mission' ? missionById(f.id) : undefined;
   return m ? { weather: m.weather, time: m.time } : FINE;
 }
@@ -41,7 +45,7 @@ const homeOf = (land: Land, id: AircraftId): string =>
 
 /** Puts everybody in place; a mission also brings the run that watches over it. */
 export function prepare(
-  f: Flight,
+  f: Exclude<Flight, { kind: 'online' }>,
   ground: Land,
   sky: Scenery,
   seed: number,

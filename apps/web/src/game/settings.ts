@@ -1,3 +1,4 @@
+import { readName } from '@df3d/net';
 import type { QualityId } from '../scene/graphics.ts';
 
 /** Choices of the player that outlive the page. */
@@ -14,6 +15,8 @@ export interface Settings {
   quality: QualityId;
   /** 0…1. */
   volume: number;
+  /** Name in online battles; empty until the player has chosen one. */
+  nick: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showLead: true,
   quality: 'medium',
   volume: 0.7,
+  nick: '',
 };
 
 const KEY = 'df3d-settings';
@@ -48,6 +52,7 @@ export function decodeSettings(json: string | null): Settings {
     if (typeof r[k] === 'boolean') s[k] = r[k];
   if (typeof r['volume'] === 'number' && Number.isFinite(r['volume']))
     s.volume = Math.min(1, Math.max(0, r['volume']));
+  s.nick = readName(r['nick']) ?? '';
   const q = r['quality'];
   if (q === 'low' || q === 'medium' || q === 'high' || q === 'ultra') s.quality = q;
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];

@@ -249,6 +249,12 @@ importers:
       '@df3d/campaign':
         specifier: workspace:*
         version: link:../../packages/campaign
+      '@df3d/match':
+        specifier: workspace:*
+        version: link:../../packages/match
+      '@df3d/net':
+        specifier: workspace:*
+        version: link:../../packages/net
       '@df3d/shared':
         specifier: workspace:*
         version: link:../../packages/shared

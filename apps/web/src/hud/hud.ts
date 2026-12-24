@@ -4,8 +4,10 @@ import { LOCKED, serviceDone, type FlightState, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
+import type { MatchHud } from '../game/match-view.ts';
 import type { MissionView, Pointer } from '../game/mission-view.ts';
-import { drawMission, lastName } from './mission.ts';
+import { drawMatch } from './match.ts';
+import { drawMission, lastName, type Pen } from './mission.ts';
 import { THING_NAMES } from './names.ts';
 import { sightOnThing, sightPoint, type GroundMark, type Mark } from './targets.ts';
 
@@ -14,7 +16,7 @@ const WARN = '#ffb03a';
 const DANGER = '#ff5a3c';
 const ENEMY = '#ff7a5c';
 const FRIEND = '#9fd0ff';
-/** Closer than this (m) pilots of the own squadron have their names beside them. */
+/** Closer than this (m) players and pilots of the own squadron have their names beside them. */
 const NAMED = 1200;
 
 export interface HudFrame {
@@ -44,6 +46,8 @@ export interface HudFrame {
   showLead: boolean;
   /** Goals, radio and the way, when a mission is flown. */
   mission: MissionView | null;
+  /** Score, time and table of a battle against others. */
+  match: MatchHud | null;
   /** Time runs faster. */
   hurry: boolean;
   messages: readonly { text: string; good: boolean; age: number }[];
@@ -114,19 +118,20 @@ export class Hud {
       this.instruments(f);
       this.messages(f);
       if (f.mission) {
-        drawMission(
-          {
-            g,
-            width: this.width,
-            height: this.height,
-            text: (s, x, y, colour) => this.text(s, x, y, colour),
-          },
-          f.mission,
-        );
+        drawMission(this.pen(), f.mission);
         if (f.mission.pointer) this.signpost(f.mission.pointer, f.camera);
       }
     }
     if (f.aim) this.aimRing(f);
+    if (f.match) {
+      if (!f.instruments) this.messages(f);
+      drawMatch(this.pen(), f.match);
+    }
+  }
+
+  private pen(): Pen {
+    const { g, width, height } = this;
+    return { g, width, height, text: (s, x, y, colour) => this.text(s, x, y, colour) };
   }
 
   /** Point in the world → screen, or null behind the camera. */
@@ -233,12 +238,22 @@ export class Hud {
               ? `${fx(m.distance / 1000, 1)} km`
               : `${Math.round(m.distance / 10) * 10} m`;
           g.font = '600 13px system-ui, sans-serif';
-          this.text(`${AIRCRAFT[m.plane.type].shortName}  ${away}`, p.x, p.y - size - 7, colour);
-        } else if (m.friend && m.distance < NAMED && m.plane.group === 'wing') {
+          const { shortName } = AIRCRAFT[m.plane.type];
+          const who = m.plane.pilot === 'player' ? `${m.plane.name}, ${shortName}` : shortName;
+          this.text(`${who}  ${away}`, p.x, p.y - size - 7, colour);
+        } else if (
+          m.distance < NAMED &&
+          (m.plane.pilot === 'player' || (m.friend && m.plane.group === 'wing'))
+        ) {
           const { name, type } = m.plane;
           g.font = '500 12px system-ui, sans-serif';
           if (name !== AIRCRAFT[type].shortName)
-            this.text(lastName(name), p.x, p.y - size - 6, colour);
+            this.text(
+              m.plane.group === 'wing' ? lastName(name) : name,
+              p.x,
+              p.y - size - 6,
+              colour,
+            );
         }
       } else if (chosen) this.arrow(m.at, f.camera, ENEMY);
     }

@@ -1,5 +1,7 @@
 import { AIRCRAFT, type Year } from '@df3d/aircraft';
 import { resultOf, type MissionResult, type MissionRun } from '@df3d/campaign';
+import type { MatchSetup } from '@df3d/match';
+import type { MatchView, SeatView } from '@df3d/net';
 import { copy, copyQuat, lerpVec, quat, slerp, vec, type Quat, type Vec3 } from '@df3d/shared';
 import {
   TICK,
@@ -21,9 +23,25 @@ export interface PlaneView {
   attitude: Quat;
 }
 
+/** What only a battle on a server has: places, a table, and a time that never stands still. */
+export interface Online {
+  readonly setup: MatchSetup;
+  readonly seatId: number;
+  /** The table, and the line of the player in it; null until it has arrived. */
+  readonly table: MatchView | null;
+  readonly seat: SeatView | null;
+  /** The player holds the controls: he is in the air and no bot flies for him. */
+  readonly flying: boolean;
+  /** The flight may end here without a loss. */
+  readonly mayGoHome: boolean;
+  /** There and back (ms). */
+  readonly delay: number;
+  silent: boolean;
+}
+
 /**
  * The only way the client talks to a battle. The local one runs the simulation in the
- * page; an online one will predict the own plane and follow the server for the others.
+ * page; the one in `net/remote-session.ts` flies the own aircraft ahead of a server.
  */
 export interface Session {
   readonly playerId: number;
@@ -44,6 +62,7 @@ export interface Session {
   /** The mission this battle belongs to, and what it has brought so far. */
   readonly run: MissionRun | null;
   result(): MissionResult | null;
+  readonly online: Online | null;
 }
 
 /** Longest time caught up at once; a longer pause is dropped, not replayed. */
@@ -57,6 +76,7 @@ export class LocalSession implements Session {
   readonly world: World;
   readonly playerId: number;
   readonly run: MissionRun | null;
+  readonly online = null;
   private pending = 0;
   private readonly tracked = new Map<number, Tracked>();
   private list: Tracked[] = [];

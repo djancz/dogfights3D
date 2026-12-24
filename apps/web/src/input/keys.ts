@@ -24,6 +24,7 @@ export const BINDINGS = {
   bailOut: ['KeyJ'],
   fast: ['KeyN'],
   finish: ['Enter', 'NumpadEnter'],
+  scores: ['Tab'],
   restart: ['KeyR'],
   pause: ['Escape', 'KeyP'],
 } as const satisfies Record<string, readonly string[]>;
@@ -52,7 +53,8 @@ export const ACTION_NAMES: Record<Action, string> = {
   mute: msg('Sound on or off'),
   bailOut: msg('Jump with the parachute'),
   fast: msg('Let time run faster (hold, away from the enemy)'),
-  finish: msg('End a mission that is won'),
+  finish: msg('End a mission that is won; online, fly home from outside the battle'),
+  scores: msg('Table and radio calls of an online battle (hold)'),
   restart: msg('Start again'),
   pause: msg('Pause'),
 };
@@ -80,13 +82,17 @@ export function keyLabel(code: string): string {
 export class Keys {
   private readonly held = new Set<Action>();
   private pressed: Action[] = [];
+  private digits: number[] = [];
   /** Off while a menu is open. */
   enabled = false;
 
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => {
+      if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
+      if (digit && !e.repeat) this.digits.push(Number(digit));
       const action = BY_CODE.get(e.code);
-      if (!action || !this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!action) return;
       e.preventDefault();
       if (!e.repeat) this.pressed.push(action);
       this.held.add(action);
@@ -113,8 +119,16 @@ export class Keys {
     return p;
   }
 
+  /** Number keys pressed since the last time. */
+  takeDigits(): number[] {
+    const d = this.digits;
+    this.digits = [];
+    return d;
+  }
+
   clear(): void {
     this.held.clear();
+    this.digits = [];
     this.pressed = [];
   }
 }

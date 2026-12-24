@@ -35,6 +35,10 @@ export class BattleLog {
   scored = Infinity;
   struck = Infinity;
 
+  add(text: string, good: boolean): void {
+    this.messages.unshift({ text, good, age: 0 });
+  }
+
   clear(): void {
     this.messages = [];
     this.scored = this.struck = Infinity;
@@ -43,29 +47,35 @@ export class BattleLog {
   handle(events: readonly BattleEvent[], session: Session): void {
     const find = (id: number) => session.views().find((v) => v.plane.id === id)?.plane;
     const own = find(session.playerId);
-    if (!own) return;
+    const team = own?.team ?? session.online?.seat?.team;
+    if (team === undefined) return;
     for (const e of events) {
       if (e.kind === 'hit') {
-        if (e.by === own.id && e.plane !== own.id) this.scored = 0;
-        if (e.plane === own.id) this.struck = 0;
+        if (e.by === own?.id && e.plane !== own.id) this.scored = 0;
+        if (e.plane === own?.id) this.struck = 0;
       } else if (e.kind === 'destroyed') {
         const thing = session.things.find((o) => o.id === e.thing);
-        if (thing && e.by === own.id)
+        if (thing && e.by === own?.id)
           this.messages.unshift({
             text: t('Destroyed: {thing}', { thing: t(THING_NAMES[thing.kind]) }),
             good: true,
             age: 0,
           });
       } else if (e.kind === 'strike') {
-        if (e.by === own.id) this.scored = 0;
+        if (e.by === own?.id) this.scored = 0;
       } else if (e.kind === 'serviced') {
-        if (e.plane === own.id)
+        if (e.plane === own?.id)
           this.messages.unshift({ text: t('Repaired, refuelled and rearmed'), good: true, age: 0 });
       } else if (e.kind === 'lost') {
         const p = find(e.plane);
         if (!p || p === own) continue;
-        const enemy = p.team !== own.team;
-        this.messages.unshift({ text: lossOf(p, enemy, e.by === own.id), good: enemy, age: 0 });
+        const enemy = p.team !== team;
+        const by = session.online ? find(e.by) : undefined;
+        if (by && by !== own && by.team !== p.team) {
+          this.add(`${by.name} → ${p.name}`, enemy);
+          continue;
+        }
+        this.messages.unshift({ text: lossOf(p, enemy, e.by === own?.id), good: enemy, age: 0 });
       }
     }
     this.messages.length = Math.min(this.messages.length, 5);

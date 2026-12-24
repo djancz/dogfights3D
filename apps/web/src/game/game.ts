@@ -1,11 +1,15 @@
 import type { AircraftId } from '@df3d/aircraft';
 import type { Level, Wingman } from '@df3d/campaign';
-import { fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
-import { homeField, impactPoint } from '@df3d/sim';
+import { fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
+import { CALLS } from '@df3d/net';
+import type { MatchSetup } from '@df3d/match';
+import { homeField, impactPoint, type PilotCommand, type Plane } from '@df3d/sim';
 import type { Land } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
+import { CALL_TEXTS } from '../hud/calls.ts';
 import { Hud } from '../hud/hud.ts';
 import { chooseTarget, groundMarks, marks, type Mark } from '../hud/targets.ts';
+import { t } from '../i18n.ts';
 import { Keys } from '../input/keys.ts';
 import { Mouse } from '../input/mouse.ts';
 import { Pad } from '../input/pad.ts';
@@ -18,14 +22,20 @@ import { loadDover, scenery } from './battlefield.ts';
 import { conditionsOf, prepare, type Flight } from './flights.ts';
 import { BattleLog } from './log.ts';
 import { BENCH_SCENES, cardName, rate, type BenchReport } from './bench.ts';
+import { Line } from '../net/line.ts';
+import { RemoteSession } from '../net/remote-session.ts';
+import { matchHud, nameOf } from './match-view.ts';
 import { missionView, quiet } from './mission-view.ts';
 import { epilogue, outcomeOf, type Outcome } from './outcome.ts';
 import { DEFAULT_BATTLE, type QuickBattle } from './quick-battle.ts';
 import { Resolution } from './resolution.ts';
-import { LocalSession, type PlaneView, type Session } from './session.ts';
+import { LocalSession, type Online, type PlaneView, type Session } from './session.ts';
 import type { Settings } from './settings.ts';
+import { Sorties } from './sorties.ts';
 
-export type Phase = 'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'over' | 'bench';
+/** `waiting`: between two flights of an online battle. */
+export type Phase =
+  'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'waiting' | 'over' | 'bench';
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -57,6 +67,9 @@ export class Game {
   /** Results of the measurement, and what is being measured now. */
   report: BenchReport | null = null;
   progress = '';
+  readonly line = new Line();
+  onLine: () => void = () => undefined;
+  private readonly sorties = new Sorties();
   private readonly resolution = new Resolution();
   private times: number[] | null = null;
   private last = 0;
@@ -87,6 +100,21 @@ export class Game {
       if (this.phase === 'flying') this.setPhase('paused');
     });
     this.input = new PilotInput(this.keys, this.mouse, new Pad());
+    this.line.onChange = () => {
+      const { room } = this.line;
+      if (this.session?.online && room?.stage !== 'battle') this.background();
+      this.onLine();
+    };
+    this.line.onBattle = (setup, seat) => this.online(setup, seat);
+    this.line.onSnapshot = (bytes) => {
+      if (this.session instanceof RemoteSession) this.session.receive(bytes);
+    };
+    this.line.onCall = (seat, call) => {
+      const from = this.line.match?.seats.find((s) => s.id === seat);
+      if (!from) return;
+      this.log.add(`${nameOf(from)}: ${t(CALL_TEXTS[call])}`, true);
+      this.sound.crackle(this.ear());
+    };
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
     void this.load();
@@ -102,8 +130,7 @@ export class Game {
       this.setPhase('failed');
       return;
     }
-    this.freeFlight('spitfire1a');
-    this.setPhase('menu');
+    this.background();
     requestAnimationFrame((now) => this.frame(now));
     if (new URLSearchParams(location.search).has('bench')) void this.bench();
   }
@@ -139,28 +166,65 @@ export class Game {
     this.start();
   }
 
+  /** The battle on the server begins, or the player enters it. */
+  private online(setup: MatchSetup, seat: number): void {
+    this.flight = { kind: 'online', setup };
+    this.sorties.reset();
+    this.begin(new RemoteSession(this.land!, setup, seat, this.line));
+    this.setPhase('flying');
+    this.grab();
+    // Browsers give the mouse away only shortly after a click.
+    setTimeout(() => {
+      if (this.session?.online && this.phase === 'flying' && !this.mouse.locked)
+        this.setPhase('paused');
+    }, 400);
+  }
+
+  /** The player wants to fly again, with what he has chosen. */
+  ask(): void {
+    this.sorties.asked = true;
+    this.line.say({ t: 'ask' });
+    this.setPhase('flying');
+    this.grab();
+  }
+
+  /** A quiet flight behind the menu. */
+  private background(): void {
+    this.freeFlight('spitfire1a');
+    this.setPhase('menu');
+  }
+
   /** Flies the same thing again with other chances. */
   again(): void {
     this.start();
   }
 
   private start(): void {
+    if (this.flight.kind === 'online') return;
     const ground = this.land!;
     const seed = 1 + ++this.flights * 97 + (this.held ? 0 : Math.floor(Math.random() * 1e6));
     const sky = scenery(ground, conditionsOf(this.flight));
     const { setup, run } = prepare(this.flight, ground, sky, seed);
-    this.session = new LocalSession(setup, run);
-    this.stage.setScenery(sky);
-    const { grounded, flight } = this.player()!.plane;
-    this.input.reset(grounded);
+    this.begin(new LocalSession(setup, run));
+    this.takeControls(this.player()!.plane);
+    this.setPhase('flying');
+  }
+
+  private begin(session: Session): void {
+    this.session = session;
+    this.stage.setScenery(scenery(this.land!, conditionsOf(this.flight)));
     this.log.clear();
     this.target = 0;
     this.ending = 0;
     this.outcome = null;
+  }
+
+  /** The player gets an aircraft into his hands. */
+  private takeControls({ grounded, flight }: Plane): void {
+    this.input.reset(grounded);
     // On the ground the nose points at the sky, but the pilot looks along the strip.
     const nose = rotate(vec(), flight.attitude, vec(0, 0, -1));
     this.aim.reset(grounded ? fromHeading(quat(), Math.atan2(nose.x, -nose.z)) : flight.attitude);
-    this.setPhase('flying');
   }
 
   /** Flies the same three scenes at every level of quality and counts frames. */
@@ -217,7 +281,8 @@ export class Game {
   }
 
   leave(): void {
-    this.setPhase('menu');
+    if (this.session?.online) this.line.say({ t: 'quit' });
+    else this.setPhase('menu');
   }
 
   player(): PlaneView | undefined {
@@ -250,7 +315,8 @@ export class Game {
   private frame(now: number): void {
     if (this.held) return;
     requestAnimationFrame((next) => this.frame(next));
-    const dt = Math.min((now - this.last) / 1000, 0.1);
+    // A battle on a server does not wait for a slow picture.
+    const dt = Math.min((now - this.last) / 1000, this.session?.online ? 1 : 0.1);
     this.last = now;
     if (dt <= 0) return;
     this.times?.push(dt);
@@ -263,13 +329,17 @@ export class Game {
   private advance(dt: number): void {
     const { session, input } = this;
     const own = this.player();
-    if (!session || !own) return;
+    if (!session) return;
+    const { online } = session;
+    if (!own && !online) return;
     for (const b of input.update(dt, this.aim, this.settings)) this.button(b);
-    if (this.phase === 'paused') {
+    for (const n of this.keys.takeDigits())
+      if (online && CALLS[n - 1]) this.line.say({ t: 'call', call: CALLS[n - 1]! });
+    if (this.phase === 'paused' && !online) {
       this.sound.rest();
       return;
     }
-    if (this.phase === 'menu') {
+    if (this.phase === 'menu' && own) {
       // A wide circle at a steady height behind the menu.
       const turn = -0.75 + session.time * 0.055;
       const climb = Math.max(-0.12, Math.min(0.12, (900 - own.position.y) * 0.0006));
@@ -277,7 +347,8 @@ export class Game {
       input.command.throttle = 0.8;
       input.command.firePrimary = input.command.fireSecondary = false;
     }
-    this.hurry = this.phase === 'flying' && input.fast && quiet(session, own.plane);
+    if (online && this.phase !== 'flying') handsOff(input.command, own);
+    this.hurry = !online && this.phase === 'flying' && input.fast && quiet(session, own!.plane);
     for (let i = this.hurry ? FAST : 1; i > 0; i--) session.advance(dt, input.command);
     const events = session.drainEvents();
     this.stage.handle(events, session);
@@ -291,9 +362,21 @@ export class Game {
       this.sound.update(session, ear);
     }
     this.log.update(dt);
-    if (this.phase === 'flying') this.judge(dt, own);
-    if (input.scheme === 'mouse' && this.phase !== 'menu') this.aim.level(dt);
-    else this.aim.follow(own.attitude, dt, 3.6);
+    if (online) this.follow(online, dt);
+    else if (this.phase === 'flying') this.judge(dt, own!);
+    const seen = online ? this.sorties.watched(session, this.player()) : own;
+    const steers = seen === own && this.phase !== 'menu' && this.phase !== 'waiting';
+    if (input.scheme === 'mouse' && steers) this.aim.level(dt);
+    else if (seen) this.aim.follow(seen.attitude, dt, 3.6);
+  }
+
+  private follow(online: Online, dt: number): void {
+    if (this.phase !== 'flying' && this.phase !== 'paused' && this.phase !== 'waiting') return;
+    const news = this.sorties.advance(online, this.phase, dt);
+    if (news === 'down') this.setPhase('waiting');
+    if (news !== 'up') return;
+    this.takeControls(this.player()!.plane);
+    if (this.phase === 'waiting') this.setPhase('flying');
   }
 
   /** The player hears from where he sees. */
@@ -321,10 +404,12 @@ export class Game {
 
   paint(dt = 1 / 60): void {
     const { session, input } = this;
-    const own = this.player();
-    if (!session || !own) return;
+    if (!session) return;
+    const mine = this.player();
+    const own = session.online ? this.sorties.watched(session, mine) : mine;
+    if (!own) return;
     const s = own.plane.flight;
-    const alive = this.phase === 'flying' && own.plane.status === 'flying';
+    const alive = this.phase === 'flying' && own === mine && own.plane.status === 'flying';
     const view = alive ? this.view : 'outside';
     const list = marks(session, own.plane, own.position);
     const target = chooseTarget(list, this.stage.camera, this.target);
@@ -351,7 +436,7 @@ export class Game {
       session.ground,
       dt,
     );
-    this.stage.render(session, this.pose, view, dt);
+    this.stage.render(session, this.pose, view, dt, own.plane.id);
     if (this.phase === 'menu' || this.phase === 'bench' || this.studio !== null) {
       this.hud.clear();
       return;
@@ -363,7 +448,7 @@ export class Game {
       attitude: own.attitude,
       aim: input.command.aim && alive ? rotate(vec(), this.aim.attitude, vec(0, 0, -1)) : null,
       camera: this.stage.camera,
-      instruments: this.instruments && this.phase !== 'over',
+      instruments: this.instruments && this.phase !== 'over' && own === mine,
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
       marks: list,
       target,
@@ -377,6 +462,15 @@ export class Game {
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,
       mission: missionView(session, own.plane, own.position),
+      match: session.online
+        ? matchHud(
+            session.online,
+            session.time,
+            mine?.plane,
+            this.sorties.asked,
+            this.keys.isHeld('scores'),
+          )
+        : null,
       hurry: this.hurry,
       messages: this.log.messages,
       scored: this.log.scored,
@@ -403,10 +497,24 @@ export class Game {
     if (b === 'mute') this.sound.muted = !this.sound.muted;
     if (b === 'finish' && this.phase === 'flying' && this.session?.run?.outcome === 'won')
       this.finish();
+    if (this.session?.online) {
+      if (b === 'finish' && this.session.online.mayGoHome) this.line.say({ t: 'home' });
+      if (b === 'restart' && this.session.online.seat?.flying === false) this.ask();
+      return;
+    }
     // A mission of a career is over once it is won.
     if (b === 'restart' && !(this.outcome?.career && this.outcome.mission?.won)) {
       this.again();
       this.grab();
     }
   }
+}
+
+/** Straight on and level while the player has a menu open; on the ground it stands still. */
+function handsOff(c: PilotCommand, own: PlaneView | undefined): void {
+  const nose = rotate(vec(), own?.attitude ?? quat(), vec(0, 0, -1));
+  c.aim = normalize(vec(), vec(nose.x, 0.02, nose.z));
+  c.pitch = c.roll = c.yaw = 0;
+  c.throttle = own?.plane.grounded ? 0 : 0.85;
+  c.boost = c.firePrimary = c.fireSecondary = c.dropBomb = c.bailOut = false;
 }

@@ -1,6 +1,6 @@
 import type { Side } from '@df3d/aircraft';
 import { distance, vec, type Vec3 } from '@df3d/shared';
-import { parkingPlace, type World } from '@df3d/sim';
+import { parkingPlace, type Plane, type World } from '@df3d/sim';
 import { fromField, type Field, type Ground } from '@df3d/world';
 
 /** Where a battle takes place: half way between the nearest airfields of both sides. */
@@ -88,4 +88,20 @@ export function freeSlot(f: Field, world: World): number | null {
     if (!taken) return slot;
   }
   return null;
+}
+
+/** Whoever flies home is out of the battle this far (m) from the middle, and from every enemy. */
+const OUT = 7000;
+const UNSEEN = 4500;
+
+/** An aircraft is so far away that its flight can end without a loss. */
+export function outOfBattle(p: Plane, planes: readonly Plane[], a: Arena): boolean {
+  const at = p.flight.position;
+  return (
+    p.status === 'flying' &&
+    Math.hypot(at.x - a.x, at.z - a.z) > OUT &&
+    planes.every(
+      (o) => o.team === p.team || o.status !== 'flying' || distance(o.flight.position, at) > UNSEEN,
+    )
+  );
 }

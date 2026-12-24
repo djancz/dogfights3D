@@ -50,6 +50,20 @@ export interface TestGame {
     ground: { fields: { x: number; y: number; z: number; heading: number }[] };
   };
   aim: { turn(right: number, up: number): void; reset(q: object): void };
+  line: { room: { code: string } | null };
+}
+
+/** The part of an online battle the tests use. */
+export interface TestOnline {
+  phase: string;
+  run(seconds: number): void;
+  aim: { reset(q: object): void };
+  player(): { plane: { flight: TestPlane['flight']; status: string } } | undefined;
+  session: {
+    playerId: number;
+    online: { flying: boolean; seat: { victories: number; losses: number } | null } | null;
+    views(): { plane: { id: number; status: string; name: string; flight: TestPlane['flight'] } }[];
+  };
 }
 
 /** Runs in the page, whose clock stands still, so software rendering does not slow the test down. */

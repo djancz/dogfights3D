@@ -171,7 +171,6 @@ export const CS: Record<string, string | [string, string, string]> = {
   'lost {n}, at most {m}': 'ztráty {n}, nejvýš {m}',
   'Time runs four times faster': 'Čas běží čtyřikrát rychleji',
   'Let time run faster (hold, away from the enemy)': 'Zrychlit čas (držet, daleko od nepřítele)',
-  'End a mission that is won': 'Ukončit splněnou misi',
   'Further goals': 'Další úkoly',
   'Landing at home': 'Přistání doma',
   'Own aircraft lost': 'Ztráta vlastního letadla',

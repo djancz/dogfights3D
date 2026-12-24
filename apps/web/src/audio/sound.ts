@@ -190,7 +190,11 @@ export class Sound {
         ear.inside && mine,
       );
     });
-    if (!own) return;
+    if (!own) {
+      this.wind.gain.gain.setTargetAtTime(0, t, 0.2);
+      this.shake.gain.setTargetAtTime(0, t, 0.2);
+      return;
+    }
     const s = own.plane.flight;
     const alive = own.plane.status !== 'gone' ? 1 : 0;
     const speed = Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z);
@@ -207,12 +211,16 @@ export class Sound {
     this.shake.gain.setTargetAtTime(alive * Math.max(buffet, rumble), t, 0.05);
   }
 
+  /** The set crackles when somebody presses the button to speak. */
+  crackle(ear: Ear): void {
+    if (this.c) this.burst(ear.position, ear, 0.35, 0.16, 2100, 0, true);
+  }
+
   handle(events: readonly BattleEvent[], session: Session, ear: Ear): void {
     const { c } = this;
     if (!c) return;
     const said = session.run?.radio.length ?? 0;
-    // The set crackles when somebody presses the button to speak.
-    if (said > this.heard) this.burst(ear.position, ear, 0.35, 0.16, 2100, 0, true);
+    if (said > this.heard) this.crackle(ear);
     this.heard = said;
     for (const e of events) {
       if (e.kind === 'shot') this.shot(e.weapon, e.at, e.plane === session.playerId, ear);

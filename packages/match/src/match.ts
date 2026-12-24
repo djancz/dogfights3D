@@ -13,7 +13,7 @@ import {
 import { indicatedToTrue, type Ground } from '@df3d/world';
 import { free } from './modes/free.ts';
 import { team } from './modes/team.ts';
-import { arenaOf, freeSlot, type Arena, type Place } from './places.ts';
+import { arenaOf, freeSlot, outOfBattle, type Arena, type Place } from './places.ts';
 import { typesFor, type MatchSetup, type ModeId } from './setup.ts';
 
 /** What a pilot takes when he starts the next time. */
@@ -75,9 +75,6 @@ const MODE: Record<ModeId, Mode> = { team, free };
 const EVERY = 12;
 /** Pause (s) after an aircraft that came home. */
 const TURNAROUND = 10;
-/** Whoever flies home is out of the battle this far (m) from every enemy, and from the middle. */
-const OUT_OF_SIGHT = 4500;
-const OUT_OF_BATTLE = 7000;
 /** What is left of an aircraft stays so long (s). */
 const REMAINS = 12;
 const WRECKS = 90;
@@ -207,7 +204,7 @@ export class Match {
   /** Whether a player may end his flight here without a loss: nobody is near who could stop him. */
   mayLeave(s: Seat): boolean {
     const p = this.planeOf(s);
-    return s.flying && p?.status === 'flying' && this.outOfSight(p);
+    return s.flying && p !== undefined && outOfBattle(p, this.world.planes, this.arena);
   }
 
   /** Flies home, out of the battle; the aircraft is saved. */
@@ -290,7 +287,8 @@ export class Match {
   private follow(s: Seat): void {
     const p = this.planeOf(s);
     if (p?.status === 'flying') {
-      if (p.mind?.mode === 'home' && this.outOfSight(p)) this.world.retire(p);
+      if (p.mind?.mode === 'home' && outOfBattle(p, this.world.planes, this.arena))
+        this.world.retire(p);
       else return;
     }
     s.flying = false;
@@ -301,21 +299,6 @@ export class Match {
     if (!p?.lost) return;
     s.losses++;
     this.mode.lost?.(this, s);
-  }
-
-  private outOfSight(p: Plane): boolean {
-    const { x, y, z } = p.flight.position;
-    return (
-      Math.hypot(x - this.arena.x, z - this.arena.z) > OUT_OF_BATTLE &&
-      this.world.planes.every((o) => {
-        const q = o.flight.position;
-        return (
-          o.team === p.team ||
-          o.status !== 'flying' ||
-          Math.hypot(q.x - x, q.y - y, q.z - z) > OUT_OF_SIGHT
-        );
-      })
-    );
   }
 
   private start(s: Seat, first: boolean): void {

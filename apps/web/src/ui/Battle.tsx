@@ -1,5 +1,6 @@
 import { AIRCRAFT, fighterOf, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { useState } from 'react';
+import type { Conditions } from '@df3d/world';
 import type { QuickBattle } from '../game/quick-battle.ts';
 import { t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
@@ -11,16 +12,46 @@ const counts = (from: number, to: number): [number, string][] =>
 const facesBombers = (id: AircraftId): boolean =>
   AIRCRAFT[id].side === 'allies' && AIRCRAFT[id].year === 1940;
 
-const years = (): [Year, string][] => [
+export const years = (): [Year, string][] => [
   [1940, t('Summer 1940')],
   [1944, t('Summer 1944')],
 ];
 
-type Load = 'none' | 'bombs';
-const loads = (): [Load, string][] => [
+export type Load = 'none' | 'bombs';
+export const loads = (): [Load, string][] => [
   ['none', t('Guns only')],
   ['bombs', t('Guns and bombs')],
 ];
+
+/** Weather and time of day, for every page that sets up a battle. */
+export function SkyChoice(p: Conditions & { change(next: Partial<Conditions>): void }) {
+  return (
+    <>
+      <Choice
+        label={t('Weather')}
+        value={p.weather}
+        options={[
+          ['clear', t('Clear')],
+          ['scattered', t('Scattered clouds')],
+          ['broken', t('Broken clouds')],
+          ['overcast', t('Overcast')],
+        ]}
+        change={(weather) => p.change({ weather })}
+      />
+      <Choice
+        label={t('Time of day')}
+        value={p.time}
+        options={[
+          ['dawn', t('Dawn')],
+          ['morning', t('Morning')],
+          ['noon', t('Noon')],
+          ['evening', t('Evening')],
+        ]}
+        change={(time) => p.change({ time })}
+      />
+    </>
+  );
+}
 
 export function BattlePage(p: {
   battle: QuickBattle;
@@ -122,28 +153,7 @@ export function BattlePage(p: {
         ]}
         change={(v) => change({ guns: v === 'on' })}
       />
-      <Choice
-        label={t('Weather')}
-        value={b.weather}
-        options={[
-          ['clear', t('Clear')],
-          ['scattered', t('Scattered clouds')],
-          ['broken', t('Broken clouds')],
-          ['overcast', t('Overcast')],
-        ]}
-        change={(weather) => change({ weather })}
-      />
-      <Choice
-        label={t('Time of day')}
-        value={b.time}
-        options={[
-          ['dawn', t('Dawn')],
-          ['morning', t('Morning')],
-          ['noon', t('Noon')],
-          ['evening', t('Evening')],
-        ]}
-        change={(time) => change({ time })}
-      />
+      <SkyChoice weather={b.weather} time={b.time} change={change} />
       <footer>
         <button disabled={empty} onClick={p.start}>
           {empty ? t('Choose at least one enemy') : t('Take off')}

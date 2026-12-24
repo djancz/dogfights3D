@@ -12,9 +12,11 @@
   },
   "dependencies": {
     "@df3d/aircraft": "workspace:*",
+    "@df3d/campaign": "workspace:*",
+    "@df3d/match": "workspace:*",
+    "@df3d/net": "workspace:*",
     "@df3d/shared": "workspace:*",
     "@df3d/sim": "workspace:*",
-    "@df3d/campaign": "workspace:*",
     "@df3d/world": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
