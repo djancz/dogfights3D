@@ -106,6 +106,7 @@ export function stepTurrets(
     along.z += gauss(s.rng) * error;
     p.cooldown[slot] = p.cooldown[slot]! + 60 / WEAPONS[t.weapon].roundsPerMinute;
     const left = --p.rounds[slot]!;
-    fire(shots, p, t.weapon, t, along, left % WEAPONS[t.weapon].tracerEvery === 0, s.rng, report);
+    const tracer = left % WEAPONS[t.weapon].tracerEvery === 0;
+    fire(shots, p, t.weapon, t, along, tracer, s.rng, report, true);
   });
 }

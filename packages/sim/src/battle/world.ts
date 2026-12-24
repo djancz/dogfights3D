@@ -22,6 +22,7 @@ import {
   stepControls,
   stepFlight,
   type Airframe,
+  type FlightState,
   type PilotCommand,
 } from '../flight/index.ts';
 import { headHome, leaveFrom, parkingPlace, useField } from './bot/airfield.ts';
@@ -81,6 +82,43 @@ const HILLS = 400;
 const BLAST_ON_PLANES = 0.25;
 
 const CLEAR_DAY: Sight = { sun: normalize(vec(), vec(0.45, 0.62, 0.42)), clear: () => 1 };
+
+/** An aircraft as it comes from the works. */
+export function newPlane(
+  id: number,
+  e: Pick<Entry, 'side' | 'team' | 'type' | 'pilot' | 'name' | 'group'>,
+  flight: FlightState,
+): Plane {
+  const spec = AIRCRAFT[e.type];
+  const arms = [...spec.guns, ...spec.turrets];
+  return {
+    id,
+    side: e.side,
+    team: e.team ?? TEAM[e.side],
+    type: e.type,
+    pilot: e.pilot,
+    name: e.name ?? spec.shortName,
+    group: e.group ?? '',
+    flight,
+    command: idleCommand(),
+    status: 'flying',
+    lost: false,
+    jumped: false,
+    grounded: false,
+    still: 0,
+    damage: noDamage(spec.engine.mounts.length),
+    rounds: arms.map((g) => g.rounds),
+    cooldown: arms.map(() => 0),
+    bombs: 0,
+    load: 0,
+    bombPause: 0,
+    victories: 0,
+    destroyed: 0,
+    shots: 0,
+    hits: 0,
+    mind: null,
+  };
+}
 
 /** A battle: advances only by `step`, and depends only on its setup and the commands. */
 export class World {
@@ -142,37 +180,11 @@ export class World {
     if (leader && e.parked) slot = formationPlace(e.parked.slot, spec.role === 'bomber');
     else if (leader)
       unrotate(slot, leader.flight.attitude, sub(slot, e.position, leader.flight.position));
-    const arms = [...spec.guns, ...spec.turrets];
-    const plane: Plane = {
-      id: this.nextId++,
-      side: e.side,
-      team: e.team ?? TEAM[e.side],
-      type: e.type,
-      pilot: e.pilot,
-      name: e.name ?? spec.shortName,
-      group: e.group ?? '',
-      flight,
-      command: idleCommand(),
-      status: 'flying',
-      lost: false,
-      jumped: false,
-      grounded: false,
-      still: 0,
-      damage: noDamage(spec.engine.mounts.length),
-      rounds: arms.map((g) => g.rounds),
-      cooldown: arms.map(() => this.rng.range(0, 0.06)),
-      bombs: 0,
-      load: e.bombs ? (spec.bombs?.places.length ?? 0) : 0,
-      bombPause: 0,
-      victories: 0,
-      destroyed: 0,
-      shots: 0,
-      hits: 0,
-      mind:
-        e.pilot === 'bot'
-          ? createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng)
-          : null,
-    };
+    const plane = newPlane(this.nextId++, e, flight);
+    plane.cooldown = plane.cooldown.map(() => this.rng.range(0, 0.06));
+    plane.load = e.bombs ? (spec.bombs?.places.length ?? 0) : 0;
+    if (e.pilot === 'bot')
+      plane.mind = createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng);
     plane.bombs = plane.load;
     if (plane.mind) {
       plane.mind.leaves = e.leaves ?? false;

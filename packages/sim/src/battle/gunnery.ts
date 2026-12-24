@@ -1,15 +1,5 @@
 import { AIRCRAFT, WEAPONS, type GunSpec, type WeaponId } from '@df3d/aircraft';
-import {
-  addScaled,
-  dot,
-  normalize,
-  rotate,
-  set,
-  vec,
-  type Quat,
-  type Rng,
-  type Vec3,
-} from '@df3d/shared';
+import { addScaled, dot, normalize, rotate, set, vec, type Rng, type Vec3 } from '@df3d/shared';
 import { GRAVITY } from '@df3d/world';
 import { flightOf, type Projectiles } from './projectiles.ts';
 import type { BattleEvent, Plane } from './types.ts';
@@ -27,7 +17,7 @@ export function barrel(out: Vec3, gun: Pick<GunSpec, 'weapon' | 'x' | 'y' | 'z'>
   return normalize(out, set(out, -gun.x, drop - gun.y, -CONVERGENCE - gun.z));
 }
 
-/** Fires one round along a body direction and adds the spread of the weapon. */
+/** Fires one round along a body direction, adds the spread; `turned` = from a movable gun. */
 export function fire(
   shots: Projectiles,
   p: Plane,
@@ -37,7 +27,7 @@ export function fire(
   tracer: boolean,
   rng: Rng,
   report: (e: BattleEvent) => void,
-  attitude: Quat = p.flight.attitude,
+  turned = false,
 ): void {
   const w = WEAPONS[weapon];
   const spread = (w.spreadMrad / 1000) * 1.2;
@@ -47,13 +37,19 @@ export function fire(
     along.y + gauss(rng) * spread,
     along.z + gauss(rng) * spread * 0.3,
   );
-  rotate(direction, attitude, normalize(direction, direction));
+  rotate(direction, p.flight.attitude, normalize(direction, direction));
   rotate(muzzle, p.flight.attitude, at);
   addScaled(muzzle, p.flight.position, muzzle, 1);
   addScaled(velocity, p.flight.velocity, direction, w.muzzleSpeed);
   shots.add(weapon, p.id, tracer, muzzle, velocity);
   p.shots++;
-  report({ kind: 'shot', plane: p.id, weapon, at: { ...muzzle } });
+  report({
+    kind: 'shot',
+    plane: p.id,
+    weapon,
+    at: { ...muzzle },
+    velocity: turned ? { ...velocity } : null,
+  });
 }
 
 /** Roughly normal number with a standard deviation of 1. */

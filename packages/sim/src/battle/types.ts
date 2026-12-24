@@ -84,7 +84,8 @@ export type BlastPlace = 'air' | 'land' | 'water';
 
 /** What happened in a step, for sound, effects, messages and score. */
 export type BattleEvent =
-  | { kind: 'shot'; plane: number; weapon: WeaponId; at: Vec3 }
+  /** `velocity` only for guns that somebody turns; the others shoot along the nose. */
+  | { kind: 'shot'; plane: number; weapon: WeaponId; at: Vec3; velocity: Vec3 | null }
   | { kind: 'hit'; plane: number; by: number; weapon: WeaponId; module: string; at: Vec3 }
   | { kind: 'fire'; plane: number }
   | { kind: 'break'; plane: number; part: Part; at: Vec3 }
