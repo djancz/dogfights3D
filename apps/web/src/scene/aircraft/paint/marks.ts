@@ -69,5 +69,48 @@ export function cross(d: Drawing, at: Point, size: number, arm: number, edge: nu
   }
 }
 
+/** The late, plain form of the cross: only its four white angles. */
+export function openCross(d: Drawing, at: Point, size: number, arm: number, edge: number): void {
+  const [a, b] = at;
+  for (const u of [1, -1])
+    for (const v of [1, -1]) {
+      const p = (x: number, y: number): Point => [a + u * x, b + v * y];
+      d.fill(
+        [
+          p(arm / 2, arm / 2),
+          p(size / 2, arm / 2),
+          p(size / 2, arm / 2 + edge),
+          p(arm / 2 + edge, arm / 2 + edge),
+          p(arm / 2 + edge, size / 2),
+          p(arm / 2, size / 2),
+        ],
+        '#d5d3c8',
+      );
+    }
+}
+
+/** Soft spots sprayed by hand; `at` picks their places, `tones` are red, green and blue. */
+export function mottle(
+  d: Drawing,
+  count: number,
+  at: () => Point,
+  tones: readonly string[],
+  size: Point,
+  strength: Point,
+  random: () => number,
+): void {
+  const g = d.colour;
+  for (let i = 0; i < count; i++) {
+    const [x, v] = d.place(...at());
+    const r = (size[0] + size[1] * random()) * d.scale;
+    const s = g.createRadialGradient(x, v, 0, x, v, r);
+    const tone = tones[Math.floor(random() * tones.length)]!;
+    s.addColorStop(0, `rgba(${tone},${strength[1] * random() + strength[0]})`);
+    s.addColorStop(1, `rgba(${tone},0)`);
+    g.fillStyle = s;
+    g.fillRect(x - r, v - r, r * 2, r * 2);
+  }
+}
+
 /** Zigzag of straight lines between −1 and 1, for camouflage with sharp corners. */
 export const zigzag = (u: number): number => Math.abs((((u % 1) + 1) % 1) - 0.5) * 4 - 1;

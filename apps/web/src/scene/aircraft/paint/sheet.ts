@@ -149,22 +149,37 @@ export class Drawing {
 
 export type Painter = (view: View, d: Drawing) => void;
 
-/** Colours an area by a function of the place, for camouflage. */
+/**
+ * Colours an area by a function of the place, for camouflage. The pattern is drawn small and
+ * enlarged, which gives its borders the soft edge of a spray gun.
+ */
 export function camouflage(
   d: Drawing,
   from: Point,
   to: Point,
   colourAt: (a: number, b: number) => string,
-  step = 0.03,
+  step = 0.025,
 ): void {
-  const g = d.colour;
-  const size = Math.ceil(step * d.scale) + 1;
-  for (let a = from[0]; a < to[0]; a += step)
-    for (let b = from[1]; b < to[1]; b += step) {
-      const [x, y] = d.place(a, b);
-      g.fillStyle = colourAt(a, b);
-      g.fillRect(x - size / 2, y - size / 2, size, size);
+  const wide = Math.ceil((to[0] - from[0]) / step);
+  const high = Math.ceil((to[1] - from[1]) / step);
+  const small = document.createElement('canvas');
+  small.width = wide;
+  small.height = high;
+  const s = small.getContext('2d')!;
+  for (let i = 0; i < wide; i++)
+    for (let k = 0; k < high; k++) {
+      s.fillStyle = colourAt(from[0] + (i + 0.5) * step, from[1] + (k + 0.5) * step);
+      s.fillRect(i, k, 1, 1);
     }
+  const [x0, y0] = d.place(...from);
+  const [x1, y1] = d.place(from[0] + wide * step, from[1] + high * step);
+  const g = d.colour;
+  g.save();
+  g.imageSmoothingEnabled = true;
+  g.translate(x0, y0);
+  g.scale((x1 - x0) / wide, (y1 - y0) / high);
+  g.drawImage(small, 0, 0);
+  g.restore();
 }
 
 /** Layers of the finished texture. */

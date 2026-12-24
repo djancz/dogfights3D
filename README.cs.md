@@ -2,7 +2,8 @@
 
 [English](README.md) · **Čeština**
 
-Letecké souboje nad Doverským průlivem v létě 1940, v prohlížeči a se skutečným letovým modelem.
+Letecké souboje nad Doverským průlivem v létě 1940 a 1944, v prohlížeči a se skutečným letovým
+modelem.
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
@@ -12,8 +13,9 @@ Letecké souboje nad Doverským průlivem v létě 1940, v prohlížeči a se sk
 | ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                 |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
-  dosahují rychlostí, stoupavosti a poloměrů zatáček naměřených v letech 1938–1940 a liší se tak, jak
-  je popisovali piloti: Merlin při potlačení vynechá, Messerschmitt ne.
+  z roku 1940 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí a stoupavosti naměřených při
+  zkouškách a liší se tak, jak je popisovali piloti: raný Merlin při potlačení vynechá, Messerschmitt
+  ne; Mustang je rychlejší a křidélka mu slouží i ve střemhlavém letu, Gustav mu ustoupá.
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
 - **Vzlétni a přistaň** na travnatých letištích: odpružená kola, brzdy a ocas, který se chce stočit
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.

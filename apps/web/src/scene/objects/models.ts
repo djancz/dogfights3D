@@ -1,4 +1,4 @@
-import { AIRCRAFT, type Side, type TargetId } from '@df3d/aircraft';
+import { AIRCRAFT, fighterOf, type Side, type TargetId, type Year } from '@df3d/aircraft';
 import { buildAirframe } from '@df3d/sim';
 import * as THREE from 'three';
 import { loftBody } from '../aircraft/body.ts';
@@ -64,12 +64,12 @@ function fuelStore(): Part[] {
 }
 
 /** A fighter of the side on its wheels, simple enough to stand there by the dozen. */
-function parked(side: Side): Part[] {
-  const id = side === 'allies' ? 'spitfire1a' : 'bf109e4';
+function parked(side: Side, year: Year): Part[] {
+  const id = fighterOf(side, year);
   const shape = SHAPES[id];
   const spec = AIRCRAFT[id];
   const { standing, standingPitch } = buildAirframe(spec).gear;
-  const top = side === 'allies' ? 0x46483a : 0x5a5e55;
+  const top = year === 1940 ? (side === 'allies' ? 0x46483a : 0x5a5e55) : 0x4b5254;
   const dark = 0x1c1c1a;
   const parts: Part[] = [
     paint(loftBody(shape.fuselage, 18, 14), top),
@@ -101,16 +101,17 @@ function parked(side: Side): Part[] {
       surfacePiece(shape.fin, { ...piece, side: 1 })
         .rotateZ(Math.PI / 2)
         .translate(0, shape.finBase, 0),
-      side === 'allies' ? top : 0xb08a2a,
+      side === 'axis' && year === 1940 ? 0xb08a2a : top,
     ),
   );
-  const r = spec.engine.propeller.diameter / 2;
-  for (let i = 0; i < 3; i++)
+  const { diameter, blades } = spec.engine.propeller;
+  const r = diameter / 2;
+  for (let i = 0; i < blades; i++)
     parts.push(
       paint(
         new THREE.BoxGeometry(0.2, r, 0.05)
           .translate(0, r / 2, 0)
-          .rotateZ((i * Math.PI * 2) / 3 + 0.4)
+          .rotateZ((i * Math.PI * 2) / blades + 0.4)
           .translate(0, 0, shape.spinner.base - 0.2),
         dark,
       ),
@@ -261,7 +262,7 @@ function gunSite(size: number, barrel: number, calibre: number, barrels: number)
   return parts;
 }
 
-const MODELS: Record<TargetId, (side: Side) => Part[]> = {
+const MODELS: Record<TargetId, (side: Side, year: Year) => Part[]> = {
   steamer,
   destroyer,
   mast: () => mast(110, 13),
@@ -281,4 +282,4 @@ const MODELS: Record<TargetId, (side: Side) => Part[]> = {
 };
 
 /** Parts of a kind around its own origin: x right, y up, z back. */
-export const modelOf = (kind: TargetId, side: Side): Part[] => MODELS[kind](side);
+export const modelOf = (kind: TargetId, side: Side, year: Year): Part[] => MODELS[kind](side, year);

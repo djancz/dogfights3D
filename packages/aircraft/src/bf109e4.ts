@@ -11,6 +11,7 @@ export const bf109e4: AircraftSpec = {
   nation: 'DE',
   side: 'axis',
   role: 'fighter',
+  year: 1940,
   length: 8.76,
   height: 2.45,
   mass: {

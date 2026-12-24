@@ -63,7 +63,14 @@ export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'):
   const t = airborne(id, altitude, 150);
   t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
   t.cmd.boost = rating === 'emergency';
-  fly(t, 110, holder(t, altitude));
+  // Clean aircraft need minutes to gain the last few metres per second.
+  const pilot = holder(t, altitude);
+  fly(t, 90, pilot);
+  for (let i = 0; i < 12; i++) {
+    const before = length(t.state.velocity);
+    fly(t, 20, pilot);
+    if (Math.abs(length(t.state.velocity) - before) < 0.15) break;
+  }
   return length(t.state.velocity);
 }
 

@@ -51,23 +51,41 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 `pnpm flight` flies every aircraft with a simple test pilot through the same model as the game.
 `references.test.ts` fails when a figure leaves its tolerance.
 
-| Aircraft       | Figure                   | Reference | Tolerance | Source                    |
-| -------------- | ------------------------ | --------- | --------- | ------------------------- |
-| Spitfire Mk Ia | speed at 3048 m          | 143.3 m/s | 5 %       | A&AEE, N.3171             |
-| Spitfire Mk Ia | speed at 5761 m          | 158.3 m/s | 5 %       | A&AEE, N.3171             |
-| Spitfire Mk Ia | speed at 7925 m          | 152.7 m/s | 5 %       | A&AEE, N.3171             |
-| Spitfire Mk Ia | climb at 610 m           | 14.3 m/s  | 10 %      | A&AEE, N.3171             |
-| Spitfire Mk Ia | climb at 3048 m          | 14.7 m/s  | 10 %      | A&AEE, N.3171             |
-| Spitfire Mk Ia | climb at 6096 m          | 9.3 m/s   | 10 %      | A&AEE, N.3171             |
-| Spitfire Mk Ia | tightest turn at 3658 m  | 212 m     | 10 %      | RAE, R&M 2361             |
-| Bf 109 E       | speed at sea level       | 138.9 m/s | 5 %       | Messerschmitt data sheet  |
-| Bf 109 E       | speed at 2000 m          | 147.2 m/s | 5 %       | Messerschmitt data sheet  |
-| Bf 109 E       | speed at 5000 m          | 158.3 m/s | 5 %       | Messerschmitt data sheet  |
-| Bf 109 E       | climb at 1500 m          | 17.5 m/s  | 10 %      | Messerschmitt data sheet  |
-| Bf 109 E       | climb at 4500 m          | 15.2 m/s  | 12 %      | Messerschmitt data sheet  |
-| Bf 109 E       | tightest turn at 3658 m  | 270 m     | 10 %      | RAE, R&M 2361             |
-| Bf 109 E       | quickest turn, sea level | 18.9 s    | 10 %      | Messerschmitt calculation |
+| Aircraft       | Figure                        | Reference | Tolerance | Source                      |
+| -------------- | ----------------------------- | --------- | --------- | --------------------------- |
+| Spitfire Mk Ia | speed at 3048 m               | 143.3 m/s | 5 %       | A&AEE, N.3171               |
+| Spitfire Mk Ia | speed at 5761 m               | 158.3 m/s | 5 %       | A&AEE, N.3171               |
+| Spitfire Mk Ia | speed at 7925 m               | 152.7 m/s | 5 %       | A&AEE, N.3171               |
+| Spitfire Mk Ia | climb at 610 m                | 14.3 m/s  | 10 %      | A&AEE, N.3171               |
+| Spitfire Mk Ia | climb at 3048 m               | 14.7 m/s  | 10 %      | A&AEE, N.3171               |
+| Spitfire Mk Ia | climb at 6096 m               | 9.3 m/s   | 10 %      | A&AEE, N.3171               |
+| Spitfire Mk Ia | tightest turn at 3658 m       | 212 m     | 10 %      | RAE, R&M 2361               |
+| Bf 109 E       | speed at sea level            | 138.9 m/s | 5 %       | Messerschmitt data sheet    |
+| Bf 109 E       | speed at 2000 m               | 147.2 m/s | 5 %       | Messerschmitt data sheet    |
+| Bf 109 E       | speed at 5000 m               | 158.3 m/s | 5 %       | Messerschmitt data sheet    |
+| Bf 109 E       | climb at 1500 m               | 17.5 m/s  | 10 %      | Messerschmitt data sheet    |
+| Bf 109 E       | climb at 4500 m               | 15.2 m/s  | 12 %      | Messerschmitt data sheet    |
+| Bf 109 E       | tightest turn at 3658 m       | 270 m     | 10 %      | RAE, R&M 2361               |
+| Bf 109 E       | quickest turn, sea level      | 18.9 s    | 10 %      | Messerschmitt calculation   |
+| Mustang III    | speed at sea level            | 160.9 m/s | 5 %       | A&AEE, +18 lb/sq in         |
+| Mustang III    | speed at sea level, emergency | 174.3 m/s | 5 %       | A&AEE, +25 lb/sq in         |
+| Mustang III    | speed at 4724 m               | 189.5 m/s | 5 %       | A&AEE, FX.953               |
+| Mustang III    | speed at 8534 m               | 201.2 m/s | 5 %       | A&AEE, FX.953               |
+| Mustang III    | speed at 6279 m, climb rating | 181.5 m/s | 5 %       | A&AEE, FX.953               |
+| Mustang III    | climb at 3231 m               | 18.3 m/s  | 10 %      | A&AEE, FX.953               |
+| Mustang III    | climb at 7132 m               | 13.7 m/s  | 10 %      | A&AEE, FX.953               |
+| Mustang III    | climb at 5090 m, climb rating | 10.5 m/s  | 10 %      | A&AEE, FX.953               |
+| Bf 109 G-6     | speed at sea level            | 136.1 m/s | 5 %       | Augsburg, W.Nr. 16476       |
+| Bf 109 G-6     | speed at 6420 m               | 169.4 m/s | 5 %       | Augsburg, W.Nr. 16476       |
+| Bf 109 G-6     | climb at sea level            | 17.5 m/s  | 10 %      | Messerschmitt, G variants   |
+| Bf 109 G-6     | climb at 2700 m               | 17.3 m/s  | 10 %      | RAF Middle East             |
+| Bf 109 G-6     | quickest turn at 1000 m       | 21.2 s    | 10 %      | NII VVS, quoted second-hand |
 
 Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
 figures and the Messerschmitt turn time were calculated by their authors from measured performance.
 Moments of inertia are estimates.
+
+The Mustang has no stalling speed among its references: the speeds in its trials were read off an
+indicator with a large error at such angles, so its largest lift is an estimate. Its turn is checked
+only against the Bf 109 G-6, which it out-turns as in the tactical trials of 1944. The thrust of the
+exhausts, worth much at height, is counted in the efficiency of its propeller.

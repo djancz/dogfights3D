@@ -1,7 +1,7 @@
 import { createRng } from '@df3d/shared';
 import { stationAt } from '../body.ts';
 import { SHAPES } from '../shapes.ts';
-import { cross, guide, outline, zigzag } from './marks.ts';
+import { cross, guide, mottle, outline, zigzag } from './marks.ts';
 import { camouflage, type Drawing, type Extent, type Painter } from './sheet.ts';
 
 export const MESSERSCHMITT_EXTENT: Extent = {
@@ -161,21 +161,22 @@ function side(d: Drawing, right: boolean): void {
     if (!tail && y < border(z)) return LIGHT;
     return tail ? LIGHT : isDark(right ? 0.4 : -0.4, z) ? DARK : GREY;
   });
-  const g = d.colour;
-  for (let i = 0; i < 620; i++) {
-    const z = -0.6 + random() * 6.3;
-    const b = stationAt(shape.fuselage, Math.min(5.1, z));
-    const y =
-      z > 4.5 ? 0.3 + random() * 1.1 : b.bottom + (0.22 + 0.55 * random()) * (b.top - b.bottom);
-    const [x, v] = d.place(z, y);
-    const r = (0.03 + 0.07 * random()) * d.scale;
-    const s = g.createRadialGradient(x, v, 0, x, v, r);
-    const tone = random() < 0.5 ? '102,105,90' : '70,78,64';
-    s.addColorStop(0, `rgba(${tone},${0.34 * random() + 0.08})`);
-    s.addColorStop(1, `rgba(${tone},0)`);
-    g.fillStyle = s;
-    g.fillRect(x - r, v - r, r * 2, r * 2);
-  }
+  mottle(
+    d,
+    620,
+    () => {
+      const z = -0.6 + random() * 6.3;
+      const b = stationAt(shape.fuselage, Math.min(5.1, z));
+      return [
+        z,
+        z > 4.5 ? 0.3 + random() * 1.1 : b.bottom + (0.22 + 0.55 * random()) * (b.top - b.bottom),
+      ];
+    },
+    ['102,105,90', '70,78,64'],
+    [0.03, 0.07],
+    [0.08, 0.34],
+    random,
+  );
   d.fill(
     [
       [-2.5, 0.7],

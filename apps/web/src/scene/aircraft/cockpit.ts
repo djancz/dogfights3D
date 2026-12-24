@@ -1,15 +1,37 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { rotate, vec } from '@df3d/shared';
 import type { FlightState } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import type { Air } from '../air/air.ts';
 import { inAir, type Veil } from '../air/in-air.ts';
-import type { Shape } from './shapes.ts';
+import type { Shape } from './plans.ts';
 
 const WIDTH = 1024;
 const HEIGHT = 560;
 const INK = '#d8d2bd';
+
+/** What differs from one cockpit to the next, apart from the units of the nation. */
+const FITTINGS: Record<
+  AircraftId,
+  { wall: number; grip: 'ring' | 'pistol'; boost: string; speeds: readonly number[] }
+> = {
+  spitfire1a: { wall: 0x56634a, grip: 'ring', boost: '+12', speeds: [80, 160, 240, 320, 400] },
+  mustang3: { wall: 0x47513a, grip: 'pistol', boost: '+25', speeds: [100, 200, 300, 400, 500] },
+  bf109e4: {
+    wall: 0x4a5054,
+    grip: 'pistol',
+    boost: '1.4',
+    speeds: [100, 200, 300, 400, 500, 600, 700],
+  },
+  bf109g6: {
+    wall: 0x44494c,
+    grip: 'pistol',
+    boost: '1.4',
+    speeds: [100, 200, 300, 400, 500, 600, 700],
+  },
+  he111h3: { wall: 0x4a5054, grip: 'pistol', boost: '1.4', speeds: [100, 200, 300, 400, 500, 600] },
+};
 
 interface Dial {
   x: number;
@@ -34,7 +56,8 @@ function ring(from: number, to: number, values: readonly number[], max: number) 
 function dials(s0: FlightState): Dial[] {
   const british = AIRCRAFT[s0.type].nation === 'GB';
   const speed = british ? 2.23694 : 3.6;
-  const most = british ? 480 : 800;
+  const { speeds, boost } = FITTINGS[s0.type];
+  const most = speeds.at(-1)! + speeds[0]!;
   const feet = british ? 3.28084 : 1;
   const spec = AIRCRAFT[s0.type].engine;
   const heading = (s: FlightState): number => {
@@ -48,12 +71,7 @@ function dials(s0: FlightState): Dial[] {
       r: 84,
       title: british ? 'M.P.H.' : 'km/h',
       needle: (s) => 0.04 + 0.9 * Math.min(1, (speedOf(s) * speed) / most),
-      marks: ring(
-        0.04,
-        0.94,
-        british ? [80, 160, 240, 320, 400] : [100, 200, 300, 400, 500, 600, 700],
-        most,
-      ),
+      marks: ring(0.04, 0.94, speeds, most),
     },
     {
       x: 330,
@@ -117,7 +135,7 @@ function dials(s0: FlightState): Dial[] {
         [0.81, ''],
         [1, ''],
         [1.19, ''],
-        [1.38, british ? '+12' : '1.4'],
+        [1.38, boost],
       ],
     },
     {
@@ -185,7 +203,7 @@ export class Cockpit {
         veil,
         `inside ${side}`,
       );
-    const green = AIRCRAFT[s.type].nation === 'GB' ? 0x56634a : 0x4a5054;
+    const fittings = FITTINGS[s.type];
     const { eye } = shape;
     const add = (
       g: THREE.BufferGeometry,
@@ -203,14 +221,14 @@ export class Cockpit {
     };
     const dark = plain(0x1b1c1a, 0.9);
     const black = plain(0x131312, 0.55);
-    const wall = plain(green, 0.85, THREE.BackSide);
+    const wall = plain(fittings.wall, 0.85, THREE.BackSide);
     const metal = plain(0x7c7f7c, 0.45);
 
     // The tub: walls and floor seen from the inside, the seat behind the pilot.
     add(new THREE.BoxGeometry(0.72, 0.95, 1.25), wall, 0, 0.1, 0.18);
     for (const x of [-0.352, 0.352])
       for (const z of [-0.25, 0.1, 0.45])
-        add(new THREE.BoxGeometry(0.02, 0.9, 0.03), plain(green * 1, 0.8), x, 0.1, z);
+        add(new THREE.BoxGeometry(0.02, 0.9, 0.03), plain(fittings.wall, 0.8), x, 0.1, z);
 
     // Panel and the padded edge above it.
     const panel = add(
@@ -253,7 +271,7 @@ export class Cockpit {
     // Stick with a ring grip, as in the Spitfire, or a pistol grip.
     this.stick.position.set(0, -0.34, -0.12);
     add(new THREE.CylinderGeometry(0.014, 0.018, 0.5, 10), metal, 0, 0.25, 0, this.stick);
-    if (AIRCRAFT[s.type].nation === 'GB')
+    if (fittings.grip === 'ring')
       add(new THREE.TorusGeometry(0.055, 0.015, 10, 24), black, 0, 0.545, 0, this.stick);
     else add(new THREE.CapsuleGeometry(0.02, 0.09, 6, 12), black, 0, 0.53, 0, this.stick);
     this.group.add(this.stick);
@@ -264,7 +282,7 @@ export class Cockpit {
     add(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 8), metal, 0, 0.06, 0, this.throttle);
     add(new THREE.SphereGeometry(0.02, 14, 10), black, 0, 0.125, 0, this.throttle);
     this.group.add(this.throttle);
-    this.group.position.set(eye.x, 0, eye.z - 0.18);
+    this.group.position.set(eye.x, eye.y - 0.7, eye.z - 0.18);
   }
 
   update(s: FlightState, dt: number): void {

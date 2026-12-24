@@ -31,6 +31,27 @@ test('a quick battle can be set up, fought and won', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Victories/ })).toContainText('1');
 });
 
+test('a battle of 1944 is fought in the aircraft of 1944', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Quick battle' }).click();
+  await page.getByText('Summer 1944', { exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Enemy bombers' })).toBeHidden();
+  await page.getByText('Guns and bombs', { exact: true }).click();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  const seen = await play(page, (g) => {
+    g.run(1);
+    g.paint();
+    return g.session.world.planes.map((p) => [p.type, p.bombs]);
+  });
+  expect(seen[0]).toEqual(['mustang3', 2]);
+  expect(
+    seen
+      .slice(1)
+      .map(([type]) => type)
+      .sort(),
+  ).toEqual(['bf109g6', 'bf109g6', 'mustang3']);
+});
+
 test('the pilot can jump, which ends the battle', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Quick battle' }).click();
@@ -47,7 +68,7 @@ test('a fighter with a bomb sinks a ship of the convoy', async ({ page }) => {
   await page.getByRole('button', { name: 'Free flight' }).click();
   await page.getByText('Guns and bombs', { exact: true }).click();
   await expect(page.getByRole('button', { name: /Spitfire/ })).toBeDisabled();
-  await page.getByRole('button', { name: /Bf 109/ }).click();
+  await page.getByRole('button', { name: /Bf 109 E/ }).click();
   // Straight over a steamer and diving at it.
   const before = await play(page, (g) => {
     const { plane } = g.player();

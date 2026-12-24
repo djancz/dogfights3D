@@ -262,18 +262,19 @@ export class Sound {
     const key = `${weapon}${mine ? '!' : Math.round(at.x / 40)}`;
     const last = this.lastShot.get(key) ?? 0;
     const cannon = WEAPONS[weapon].explosive;
+    const heavy = !cannon && WEAPONS[weapon].calibre > 10;
     if (c.currentTime - last < (cannon ? 0.05 : 0.017)) return;
     this.lastShot.set(key, c.currentTime);
     if (this.lastShot.size > 200) this.lastShot.clear();
     const far = distance(at, ear.position);
     if (far > 1800) return;
-    const loud = (cannon ? 1 : 0.55) * (mine ? (ear.inside ? 0.7 : 0.9) : 1.2);
+    const loud = (cannon ? 1 : heavy ? 0.75 : 0.55) * (mine ? (ear.inside ? 0.7 : 0.9) : 1.2);
     this.burst(
       at,
       ear,
       loud,
-      cannon ? 0.13 : 0.055,
-      cannon ? 320 : weapon === 'browning303' ? 1500 : 1150,
+      cannon ? 0.13 : heavy ? 0.075 : 0.055,
+      cannon ? 320 : heavy ? 760 : weapon === 'browning303' ? 1500 : 1150,
       mine ? 0 : P.delayOf(far),
       mine,
     );
@@ -282,8 +283,8 @@ export class Sound {
         at,
         ear,
         loud * 0.8,
-        cannon ? 82 : 130,
-        cannon ? 0.12 : 0.05,
+        cannon ? 82 : heavy ? 104 : 130,
+        cannon ? 0.12 : heavy ? 0.08 : 0.05,
         mine ? 0 : P.delayOf(far),
       );
   }

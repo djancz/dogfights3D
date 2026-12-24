@@ -1,6 +1,6 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import * as THREE from 'three';
-import type { Shape } from '../shapes.ts';
+import type { Shape } from '../plans.ts';
 import { bar, RUBBER, STEEL, wheel, type Trim } from './parts.ts';
 
 /** One main leg around its hinge, hanging down; the model swings and lifts it. */
@@ -40,7 +40,7 @@ export function mainLeg(id: AircraftId, shape: Shape, side: 1 | -1): Leg {
       .rotateZ(Math.PI / 2)
       .translate(axle.x, axle.y, axle.z),
   );
-  if (folds === 'outward') {
+  if (folds !== 'back') {
     // A single leg on the inner side of the wheel, its cover plate on the outer side.
     const foot = { x: axle.x - side * wheelWidth * 0.75, y: axle.y, z: axle.z };
     const knee = { x: foot.x * 0.45, y: axle.y * 0.52, z: axle.z * 0.52 };
@@ -76,15 +76,24 @@ export function mainLeg(id: AircraftId, shape: Shape, side: 1 | -1): Leg {
         new THREE.BoxGeometry(0.02, 0.5, 1.5).rotateZ(s * 0.16).translate(s * 0.44, -0.28, 0.35),
       );
   }
-  return {
-    pivot: hinge,
-    axis: folds === 'outward' ? new THREE.Vector3(0, 0, side) : new THREE.Vector3(-1, 0, 0),
-    fold: folds === 'outward' ? 1.54 : 1.5,
-    parts,
-  };
+  const axis = {
+    outward: new THREE.Vector3(0, 0, side),
+    inward: new THREE.Vector3(0, 0, -side),
+    back: new THREE.Vector3(-1, 0, 0),
+  }[folds];
+  return { pivot: hinge, axis, fold: folds === 'back' ? 1.5 : 1.54, parts };
 }
 
-/** The tail wheel, which stays out, with its strut. */
+/** A tail wheel that swings forward into the hull. */
+export function tailLeg(id: AircraftId): Leg {
+  const { tail } = AIRCRAFT[id].gear;
+  const pivot = new THREE.Vector3(0, 0.02, tail.z - 0.2);
+  const parts = tailWheel(id);
+  for (const p of parts) p.geometry.translate(-pivot.x, -pivot.y, -pivot.z);
+  return { pivot, axis: new THREE.Vector3(1, 0, 0), fold: 1.5, parts };
+}
+
+/** The tail wheel with its strut. */
 export function tailWheel(id: AircraftId): Trim[] {
   const { tail } = AIRCRAFT[id].gear;
   const y = tail.y + tail.radius + 0.04;

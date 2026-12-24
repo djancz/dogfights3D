@@ -1,4 +1,4 @@
-import { TARGETS, type TargetId } from '@df3d/aircraft';
+import { TARGETS, type TargetId, type Year } from '@df3d/aircraft';
 import { TICK, type Thing } from '@df3d/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -43,7 +43,7 @@ export class Objects {
   }
 
   /** Sorts the things of a new battle by kind; each kind is one draw call. */
-  private gather(things: readonly Thing[]): void {
+  private gather(things: readonly Thing[], year: Year): void {
     this.clear();
     this.things = things;
     this.count = things.length;
@@ -52,10 +52,11 @@ export class Objects {
       const key = `${t.kind} ${t.side}`;
       byKind.set(key, [...(byKind.get(key) ?? []), t]);
     }
-    for (const [key, list] of byKind) {
+    for (const [of, list] of byKind) {
       const { kind, side } = list[0]!;
+      const key = `${of} ${year}`;
       let g = this.geometry.get(key);
-      if (!g) this.geometry.set(key, (g = mergeGeometries(modelOf(kind, side))));
+      if (!g) this.geometry.set(key, (g = mergeGeometries(modelOf(kind, side, year))));
       const mesh = new THREE.InstancedMesh(g, this.material, list.length);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -89,7 +90,7 @@ export class Objects {
 
   update(session: Session): void {
     const { things, time } = session;
-    if (things !== this.things || things.length !== this.count) this.gather(things);
+    if (things !== this.things || things.length !== this.count) this.gather(things, session.year);
     this.foam.uniforms['uTime']!.value = time;
     // Aircraft are drawn between the last two steps; so is everything that moves.
     const late = session.ahead - TICK;

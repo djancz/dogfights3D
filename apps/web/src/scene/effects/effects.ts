@@ -21,8 +21,11 @@ const STILL = vec();
 
 const TRACER = {
   browning303: colour(0xffcf8a, 11),
+  browning50: colour(0xffb27a, 14),
   mg17: colour(0xffe9a0, 11),
   mgffm: colour(0xff8a3a, 16),
+  mg131: colour(0xffdc88, 13),
+  mg151: colour(0xff9444, 17),
   mg15: colour(0xb8ffa8, 9),
   flak38: colour(0xffb060, 15),
   bofors: colour(0xff7040, 20),

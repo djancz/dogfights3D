@@ -1,6 +1,6 @@
-import { AIRCRAFT, type AircraftId, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, vec } from '@df3d/shared';
-import type { Entry } from '@df3d/sim';
+import { formationPlace, type Entry } from '@df3d/sim';
 import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
 
 /** Choices for a battle flown right away. */
@@ -38,8 +38,6 @@ export const DEFAULT_BATTLE: QuickBattle = {
 
 export const SKILLS = [0.15, 0.45, 0.72, 0.95] as const;
 
-const FIGHTER: Record<Side, AircraftId> = { allies: 'spitfire1a', axis: 'bf109e4' };
-
 /** Places both sides around a point of the map. */
 export function battleEntries(
   b: QuickBattle,
@@ -48,7 +46,7 @@ export function battleEntries(
   centre: { x: number; z: number } = { x: 0, z: 0 },
 ): Entry[] {
   const rng = createRng(seed);
-  const own = AIRCRAFT[b.aircraft].side;
+  const { side: own, year } = AIRCRAFT[b.aircraft];
   const other: Side = own === 'allies' ? 'axis' : 'allies';
   const skill = SKILLS[b.level];
   const floor = ground.height(centre.x, centre.z) + b.altitude;
@@ -71,21 +69,18 @@ export function battleEntries(
   ): void => {
     const first = entries.length;
     const bomber = AIRCRAFT[type].role === 'bomber';
-    const gap = bomber ? 48 : 95;
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
     for (let i = 0; i < count; i++) {
-      // Finger-four: everybody a little behind and beside the one in front.
-      const place = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-      const back = Math.ceil(i / 2) * gap * 0.75;
-      const sin = Math.sin(heading);
-      const cos = Math.cos(heading);
+      const at = formationPlace(i, bomber);
       entries.push({
         side,
         type,
         pilot: playerFirst && i === 0 ? 'player' : 'bot',
         position: vec(
-          centre.x + x + place * gap * cos - back * sin,
-          y + (bomber ? place * 6 : place * 18),
-          centre.z + z + place * gap * sin + back * cos,
+          centre.x + x + at.x * cos - at.z * sin,
+          y + at.y,
+          centre.z + z + at.x * sin + at.z * cos,
         ),
         heading,
         speed,
@@ -117,7 +112,7 @@ export function battleEntries(
   if (b.fighters > 0)
     group(
       other,
-      FIGHTER[other],
+      fighterOf(other, year),
       b.fighters,
       rng.range(-900, 900),
       floor + (b.bombers > 0 ? 450 : 0),

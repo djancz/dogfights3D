@@ -92,11 +92,11 @@ birth; the vertex shader works out its path and size, so thousands cost one draw
 
 ## Aircraft
 
-`scene/aircraft/shapes.ts` holds outlines read from three-view drawings; fuselages are lofted through
-them and wings follow the plan form of the simulation. `details/` adds what makes a type
-recognisable. `paint/` draws the livery in metres as seen from above, below and both sides; the
-shader projects these drawings onto the model. A new aircraft needs its data, an outline, its details
-and a livery.
+`scene/aircraft/shapes.ts` holds outlines read from three-view drawings, `plans.ts` turns them into
+plan forms; fuselages are lofted through them and wings follow the plan form of the simulation.
+`details/` adds what makes a type recognisable. `paint/` draws the livery in metres as seen from above, below and both sides; the
+shader projects these drawings onto the model. A new aircraft needs its data with a year, an outline, its
+details, a livery and the fittings of its cockpit; quick battles then pair the fighters of one year.
 
 ## Maps
 

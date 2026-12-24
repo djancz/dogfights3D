@@ -1,0 +1,237 @@
+import type { AircraftSpec, GunSpec } from './types.ts';
+import { feet, feetPerMinute, hp, mph, pounds, squareFeet } from './units.ts';
+
+const A_AEE = 'A&AEE trials of Mustang III FX.953 (V-1650-3, 9200 lb), June 1944';
+const BOOST = 'A&AEE, Mustang III with +18 and +25 lb/sq in (150 grade fuel), 1943 and 1944';
+
+const guns: GunSpec[] = [2.28, 2.5].flatMap((x, i) =>
+  [-1, 1].map((side) => ({
+    weapon: 'browning50' as const,
+    x: side * x,
+    y: -0.5 + x * 0.087,
+    z: -0.82,
+    rounds: i === 0 ? 350 : 280,
+    group: 'primary' as const,
+  })),
+);
+
+export const mustang3: AircraftSpec = {
+  id: 'mustang3',
+  name: 'North American Mustang III',
+  shortName: 'Mustang',
+  nation: 'GB',
+  side: 'allies',
+  role: 'fighter',
+  year: 1944,
+  length: 9.83,
+  height: 3.71,
+  mass: {
+    loaded: pounds(9200),
+    fuel: pounds(1080),
+    inertia: { pitch: 12800, yaw: 19600, roll: 7800 },
+  },
+  wing: {
+    span: feet(37.03),
+    area: squareFeet(233.2),
+    plan: { kind: 'taper', tipOverRoot: 0.48 },
+    dihedralDeg: 5,
+    incidenceDeg: 1,
+    washoutDeg: 1.9,
+    zeroLiftDeg: -1.3,
+    clMaxRoot: 1.42,
+    clMaxTip: 1.34,
+    efficiency: 0.84,
+    aileron: { from: 0.59, to: 0.96 },
+    flap: { to: 0.58, clGain: 0.85, cdGain: 0.09 },
+    rootY: -0.5,
+    quarterZ: -0.1,
+    thickness: { root: 0.15, tip: 0.114 },
+  },
+  tailplane: { area: squareFeet(41), span: feet(13.18), back: 4.95, up: 0.36, clMax: 1.05 },
+  fin: { area: squareFeet(20.1), span: 1.7, back: 5.25, up: 0.75, clMax: 1.05 },
+  fuselage: { sideArea: 7.4, sideCentreBack: -0.3 },
+  staticMargin: 0.07,
+  drag: { cd0: 0.0157, gear: 0.024, machCritical: 0.76 },
+  gear: {
+    main: { x: 1.8, y: -2, z: -0.64, radius: 0.34 },
+    tail: { y: -0.66, z: 4.55, radius: 0.16 },
+    tailRetracts: true,
+    stroke: 0.25,
+    sink: 3.6,
+  },
+  engine: {
+    name: 'Packard Merlin V-1650-3',
+    cylinders: 12,
+    layout: 'vee',
+    mounts: [{ x: 0, y: 0, z: -2.85 }],
+    // Two peaks: one for each gear of the supercharger.
+    climb: {
+      power: [
+        [0, hp(990)],
+        [5100, hp(1110)],
+        [6300, hp(960)],
+        [8900, hp(920)],
+        [10500, hp(700)],
+        [12500, hp(485)],
+      ],
+      rpm: 2700,
+      heat: 0.86,
+    },
+    combat: {
+      power: [
+        [0, hp(1480)],
+        [3200, hp(1600)],
+        [5000, hp(1300)],
+        [6900, hp(1330)],
+        [8500, hp(1060)],
+        [10500, hp(775)],
+        [12500, hp(535)],
+      ],
+      rpm: 3000,
+      heat: 0.8,
+    },
+    emergency: {
+      power: [
+        [0, hp(1830)],
+        [1650, hp(1910)],
+        [3700, hp(1580)],
+        [5300, hp(1610)],
+        [6900, hp(1330)],
+        [8500, hp(1060)],
+        [10500, hp(775)],
+        [12500, hp(535)],
+      ],
+      rpm: 3000,
+      heat: 0.96,
+    },
+    carburettor: 'injection',
+    propeller: {
+      diameter: feet(11.17),
+      blades: 4,
+      gear: 0.479,
+      efficiency: 0.87,
+      direction: 1,
+      inertia: 26,
+    },
+  },
+  controls: {
+    rollHelix: 0.074,
+    aileronReversal: mph(700),
+    elevatorDeg: 25,
+    rudderDeg: 28,
+    fullAileronTo: mph(265),
+    fullElevatorTo: mph(300),
+    fullRudderTo: mph(230),
+  },
+  limits: { neverExceed: mph(505), loadPositive: 10, loadNegative: -5 },
+  guns,
+  turrets: [],
+  bombs: {
+    bomb: 'gp500',
+    places: [
+      [-2.02, -0.74, -0.02],
+      [2.02, -0.74, -0.02],
+    ],
+    cd: 0.0052,
+    counted: false,
+    every: 0.25,
+  },
+  hull: [
+    { module: 'engine', a: [0, -0.02, -2.5], b: [0, -0.02, -1.35], r: 0.4 },
+    { module: 'tank', a: [0.75, -0.46, 0.2], b: [1.5, -0.4, 0.2], r: 0.22, index: 0 },
+    { module: 'tank', a: [-0.75, -0.46, 0.2], b: [-1.5, -0.4, 0.2], r: 0.22, index: 1 },
+    { module: 'pilot', a: [0, 0.7, 0.55], b: [0, 0.05, 0.47], r: 0.2 },
+    { module: 'radiator', a: [0, -0.72, 1.55], b: [0, -0.7, 2.35], r: 0.27 },
+    { module: 'body', a: [0, -0.05, -0.9], b: [0, 0.05, 1.8], r: 0.52 },
+    { module: 'body', a: [0, 0.05, 1.8], b: [0, 0.1, 3.7], r: 0.38 },
+    { module: 'body', a: [0, 0.1, 3.7], b: [0, 0.16, 5.4], r: 0.2 },
+  ],
+  toughness: {
+    engine: 13,
+    tank: 13,
+    radiator: 3.4,
+    pilot: 2.5,
+    body: 56,
+    wing: 36,
+    tail: 19,
+    armour: 0.8,
+  },
+  references: [
+    {
+      kind: 'speed',
+      altitude: 0,
+      value: mph(360),
+      within: 0.05,
+      source: `${BOOST}, 130 grade fuel`,
+    },
+    { kind: 'speed', altitude: feet(15500), value: mph(424), within: 0.05, source: A_AEE },
+    { kind: 'speed', altitude: feet(28000), value: mph(450), within: 0.05, source: A_AEE },
+    {
+      kind: 'speed',
+      altitude: 0,
+      value: mph(390),
+      rating: 'emergency',
+      within: 0.05,
+      source: BOOST,
+    },
+    {
+      kind: 'speed',
+      altitude: feet(20600),
+      value: mph(406),
+      rating: 'climb',
+      within: 0.05,
+      source: `${A_AEE}, 2700 rpm and 46 in Hg`,
+    },
+    {
+      kind: 'climb',
+      altitude: feet(10600),
+      value: feetPerMinute(3610),
+      rating: 'combat',
+      within: 0.1,
+      source: A_AEE,
+    },
+    {
+      kind: 'climb',
+      altitude: feet(23400),
+      value: feetPerMinute(2690),
+      rating: 'combat',
+      within: 0.1,
+      source: A_AEE,
+    },
+    {
+      kind: 'climb',
+      altitude: feet(16700),
+      value: feetPerMinute(2060),
+      rating: 'climb',
+      within: 0.1,
+      source: `${A_AEE}, 2700 rpm and 46 in Hg`,
+    },
+  ],
+  sources: {
+    dimensions: { provenance: 'verified', note: 'published dimensions of the P-51B' },
+    mass: { provenance: 'verified', note: A_AEE },
+    inertia: { provenance: 'estimated', note: 'radii of gyration usual for fighters of the class' },
+    aerodynamics: {
+      provenance: 'derived',
+      note:
+        'drag fitted to the flight tests in `references`; largest lift estimated, because the ' +
+        'stalling speeds of the trials carry the error of the airspeed indicator',
+    },
+    gear: {
+      provenance: 'estimated',
+      note: 'track 3.6 m published; heights read from drawings, strength usual for fighters',
+    },
+    engine: {
+      provenance: 'derived',
+      note:
+        'full-throttle heights from the climbs and level speeds of FX.953; power at +18 lb/sq in ' +
+        'from published ratings of the V-1650-3, at +25 lb/sq in raised with the pressure; the ' +
+        'efficiency of the propeller includes the thrust of the exhausts',
+    },
+    controls: {
+      provenance: 'estimated',
+      note: 'light ailerons at high speed as described in the tactical trials',
+    },
+    guns: { provenance: 'estimated', note: 'muzzle positions read from drawings' },
+  },
+};

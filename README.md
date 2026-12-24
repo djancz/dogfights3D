@@ -2,7 +2,8 @@
 
 **English** · [Čeština](README.cs.md)
 
-Air combat over the Strait of Dover in the summer of 1940, in the browser, with a real flight model.
+Air combat over the Strait of Dover in the summers of 1940 and 1944, in the browser, with a real
+flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
@@ -12,9 +13,10 @@ Air combat over the Strait of Dover in the summer of 1940, in the browser, with 
 | ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                    |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
-  Spitfire Mk Ia and the Bf 109 E reach the speeds, climb rates and turning circles measured in
-  1938–1940, and differ the way their pilots described: the Merlin cuts out in a push, the
-  Messerschmitt does not.
+  Spitfire Mk Ia and Bf 109 E of 1940 and the Mustang III and Bf 109 G-6 of 1944 reach the speeds
+  and climb rates measured in their trials, and differ the way their pilots described: the early
+  Merlin cuts out in a push, the Messerschmitt does not; the Mustang is faster and keeps its ailerons
+  in a dive, the Gustav climbs away.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
