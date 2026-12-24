@@ -94,7 +94,7 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
     vec2 q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
     vec2 block = vec2(74.0, 46.0);
     vec2 b = abs(fract(q / block) - 0.5) * block;
-    float street = 1.0 - smoothstep(3.0, 3.0 + max(1.0, px), min(block.x * 0.5 - b.x, block.y * 0.5 - b.y));
+    float street = 1.0 - smoothstep(2.4, 2.4 + max(0.8, px), min(block.x * 0.5 - b.x, block.y * 0.5 - b.y));
     vec2 lot = vec2(9.5, 15.0);
     vec2 id = floor(q / lot);
     vec2 in_ = abs(fract(q / lot) - 0.5);
@@ -102,7 +102,7 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
     vec3 tile = mix(vec3(0.24, 0.095, 0.055), vec3(0.15, 0.145, 0.15), step(0.62, hash1(id + 5.0)));
     tile *= 0.75 + 0.5 * hash1(id + 11.0);
     vec3 built = mix(vec3(0.09, 0.12, 0.045), tile, roof);
-    built = mix(built, vec3(0.2, 0.19, 0.175), street);
+    built = mix(built, vec3(0.135, 0.13, 0.12), street);
     vec3 mean = vec3(0.15, 0.115, 0.085);
     c = mix(c, mix(built, mean, smoothstep(4.0, 16.0, px)), town);
   }

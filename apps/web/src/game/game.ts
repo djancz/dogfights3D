@@ -1,7 +1,8 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { quat, rotate, sub, unrotate, vec } from '@df3d/shared';
+import { fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import type { WorldSetup } from '@df3d/sim';
 import type { Land } from '@df3d/world';
+import { Sound, type Ear } from '../audio/sound.ts';
 import { Hud } from '../hud/hud.ts';
 import { chooseTarget, marks, type Mark } from '../hud/targets.ts';
 import { Keys } from '../input/keys.ts';
@@ -14,11 +15,13 @@ import { QUALITIES } from '../scene/graphics.ts';
 import { AimFrame } from './aim-frame.ts';
 import { loadDover, scenery, sightIn, type Conditions } from './battlefield.ts';
 import { BattleLog } from './log.ts';
+import { BENCH_SCENES, cardName, rate, type BenchReport } from './bench.ts';
 import { battleEntries, DEFAULT_BATTLE, type QuickBattle } from './quick-battle.ts';
+import { Resolution } from './resolution.ts';
 import { LocalSession, type PlaneView, type Session } from './session.ts';
 import type { Settings } from './settings.ts';
 
-export type Phase = 'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'over';
+export type Phase = 'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'over' | 'bench';
 
 /** How a flight ended, for the panel after it. */
 export interface Outcome {
@@ -35,6 +38,8 @@ type Flight = { kind: 'free'; aircraft: AircraftId } | { kind: 'battle'; battle:
 /** Over the harbour of Dover, where most quick battles are fought. */
 const DOVER_ROADS = { x: -7500, z: -7500 };
 const FINE: Conditions = { weather: 'scattered', time: 'morning' };
+
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Time to look at the end before the panel comes up (s). */
 const EPILOGUE = 5;
@@ -54,12 +59,18 @@ export class Game {
   private readonly input: PilotInput;
   private readonly aim = new AimFrame();
   private readonly log = new BattleLog();
+  private readonly sound = new Sound();
   private readonly pose: CameraPose = { position: vec(), attitude: quat(), fov: 58 };
   private readonly host: HTMLElement;
   /** Photographs the own aircraft from this distance (m) without any display. */
   studio: number | null = null;
   private instruments = true;
   private held = false;
+  /** Results of the measurement, and what is being measured now. */
+  report: BenchReport | null = null;
+  progress = '';
+  private readonly resolution = new Resolution();
+  private times: number[] | null = null;
   private last = 0;
   private flight: Flight = { kind: 'free', aircraft: 'spitfire1a' };
   private target = 0;
@@ -99,13 +110,17 @@ export class Game {
     this.freeFlight('spitfire1a');
     this.setPhase('menu');
     requestAnimationFrame((now) => this.frame(now));
+    if (new URLSearchParams(location.search).has('bench')) void this.bench();
   }
 
   /** Takes over changed settings; a new level of quality rebuilds the picture. */
   configure(s: Settings): void {
     const redraw = s.quality !== this.settings.quality;
     this.settings = s;
-    if (redraw) this.stage.setQuality(QUALITIES[s.quality]);
+    if (!redraw) return;
+    this.resolution.reset();
+    this.stage.setScale(1);
+    this.stage.setQuality(QUALITIES[s.quality]);
   }
 
   freeFlight(aircraft: AircraftId): void {
@@ -158,8 +173,51 @@ export class Game {
     this.setPhase('flying');
   }
 
+  /** Flies the same three scenes at every level of quality and counts frames. */
+  async bench(settle = 1500, measure = 3500): Promise<void> {
+    const chosen = this.settings.quality;
+    const rows: BenchReport['rows'] = [];
+    this.report = null;
+    this.stage.setScale(1);
+    for (const quality of ['low', 'medium', 'high', 'ultra'] as const) {
+      this.stage.setQuality(QUALITIES[quality]);
+      const all: number[] = [];
+      for (const s of BENCH_SCENES) {
+        this.progress = `${quality} · ${s.name}`;
+        this.flight = {
+          kind: 'battle',
+          battle: { ...DEFAULT_BATTLE, friends: 3, fighters: 4, weather: s.weather, time: s.time },
+        };
+        this.start();
+        const f = this.player()!.plane.flight;
+        const [x, y, z] = s.position;
+        Object.assign(f.position, { x, y, z });
+        fromHeading(f.attitude, s.heading);
+        rotate(f.velocity, f.attitude, vec(0, 0, -115));
+        this.aim.reset(f.attitude);
+        this.setPhase('bench');
+        // Shaders are built and textures sent in the first moments.
+        await wait(settle);
+        this.times = [];
+        await wait(measure);
+        all.push(...this.times);
+        this.times = null;
+      }
+      rows.push({ quality, ...rate(all) });
+    }
+    const { width, height } = this.stage.renderer.domElement;
+    this.report = {
+      rows,
+      card: cardName(this.stage.renderer.getContext()),
+      pixels: `${width} × ${height}`,
+    };
+    this.stage.setQuality(QUALITIES[chosen]);
+    this.onPhase('bench');
+  }
+
   /** Takes the mouse; must be called from a click. */
   grab(): void {
+    this.sound.start();
     this.mouse.lock();
   }
 
@@ -205,6 +263,9 @@ export class Game {
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     if (dt <= 0) return;
+    this.times?.push(dt);
+    if (this.phase !== 'bench' && this.resolution.frame(dt))
+      this.stage.setScale(this.resolution.scale);
     this.advance(dt);
     this.paint(dt);
   }
@@ -214,7 +275,10 @@ export class Game {
     const own = this.player();
     if (!session || !own) return;
     for (const b of input.update(dt, this.aim, this.settings)) this.button(b);
-    if (this.phase === 'paused') return;
+    if (this.phase === 'paused') {
+      this.sound.rest();
+      return;
+    }
     if (this.phase === 'menu') {
       input.command.aim = null;
       input.command.roll = 0.12;
@@ -225,10 +289,26 @@ export class Game {
     this.stage.handle(events, session);
     this.stage.advance(session, dt);
     this.log.handle(events, session);
+    this.sound.volume = this.settings.volume;
+    if (this.phase === 'menu' || this.phase === 'bench') this.sound.rest();
+    else {
+      const ear = this.ear();
+      this.sound.handle(events, session, ear);
+      this.sound.update(session, ear);
+    }
     this.log.update(dt);
     if (this.phase === 'flying') this.judge(dt, own);
     if (input.scheme === 'mouse' && this.phase !== 'menu') this.aim.level(dt);
     else this.aim.follow(own.attitude, dt, 3.6);
+  }
+
+  /** The player hears from where he sees. */
+  private ear(): Ear {
+    return {
+      position: this.pose.position,
+      attitude: this.pose.attitude,
+      inside: this.view === 'cockpit' && this.phase === 'flying',
+    };
   }
 
   /** Ends the flight some time after it has been decided. */
@@ -286,7 +366,7 @@ export class Game {
       dt,
     );
     this.stage.render(session, this.pose, view, dt);
-    if (this.phase === 'menu' || this.studio !== null) {
+    if (this.phase === 'menu' || this.phase === 'bench' || this.studio !== null) {
       this.hud.clear();
       return;
     }
@@ -325,6 +405,7 @@ export class Game {
     if (b === 'view') this.view = this.view === 'outside' ? 'cockpit' : 'outside';
     if (b === 'flaps') this.input.command.flaps = !this.input.command.flaps;
     if (b === 'hud') this.instruments = !this.instruments;
+    if (b === 'mute') this.sound.muted = !this.sound.muted;
     if (b === 'restart') {
       this.again();
       this.grab();

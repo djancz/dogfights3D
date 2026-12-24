@@ -3,6 +3,7 @@ import { Game, type Phase } from '../game/game.ts';
 import { DEFAULT_BATTLE, type QuickBattle } from '../game/quick-battle.ts';
 import { loadSettings, saveSettings, type Settings } from '../game/settings.ts';
 import { getLang, LANG_LABELS, LANGS, setLang, t } from '../i18n.ts';
+import { BenchPanel } from './Bench.tsx';
 import { BattlePage, FreeFlightPage } from './Battle.tsx';
 import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
@@ -23,7 +24,10 @@ export function App() {
   useEffect(() => {
     if (game.current) return;
     const g = new Game(host.current!, picture.current!, overlay.current!, loadSettings());
-    g.onPhase = setPhase;
+    g.onPhase = (next) => {
+      setPhase(next);
+      redraw((n) => n + 1);
+    };
     game.current = g;
     // `?test` gives tests a handle and stops the clock, `?test=live` leaves it running.
     const test = new URLSearchParams(location.search).get('test');
@@ -95,9 +99,21 @@ export function App() {
             />
           )}
           {page === 'controls' && (
-            <Controls settings={settings} change={change} back={() => setPage('start')} />
+            <Controls
+              settings={settings}
+              change={change}
+              back={() => setPage('start')}
+              measure={() => void game.current?.bench()}
+            />
           )}
         </main>
+      )}
+      {phase === 'bench' && (
+        <BenchPanel
+          report={game.current?.report ?? null}
+          progress={game.current?.progress ?? ''}
+          back={() => game.current?.leave()}
+        />
       )}
       {phase === 'paused' && (
         <main className="panel">

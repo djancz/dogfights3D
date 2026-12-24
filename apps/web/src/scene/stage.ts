@@ -11,6 +11,8 @@ import { Debris } from './effects/debris.ts';
 import { Effects } from './effects/effects.ts';
 import { depthGlsl, Frame } from './frame.ts';
 import type { Quality } from './graphics.ts';
+import { Landmarks } from './land/landmarks.ts';
+import { Scatter } from './land/scatter.ts';
 import { Terrain } from './land/terrain.ts';
 
 export interface Scenery {
@@ -30,6 +32,9 @@ export class Stage {
   private readonly craft = new THREE.Scene();
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+  /** The same light for what stands on the land; it needs no shadows of its own. */
+  private readonly landSun = new THREE.DirectionalLight(0xffffff, 1);
+  private readonly landFill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   private readonly models = new Map<number, AircraftModel>();
   private readonly effects = new Effects();
   private readonly debris = new Debris();
@@ -38,10 +43,13 @@ export class Stage {
   private quality: Quality;
   private frame: Frame;
   private terrain: Terrain | null = null;
+  private scatter: Scatter | null = null;
+  private landmarks: Landmarks | null = null;
   private layer: CloudLayer | null = null;
   private volume: CloudVolume | null = null;
   private scenery: Scenery | null = null;
   private readonly bounce = new THREE.Color();
+  private scale = 1;
   private size = { width: 4, height: 4 };
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
@@ -64,7 +72,7 @@ export class Stage {
     this.depth = depthGlsl(renderer.capabilities.reversedDepthBuffer ? 'reversed' : 'logarithmic');
     this.environment = new THREE.PMREMGenerator(renderer);
     this.frame = new Frame(quality);
-    this.world.add(this.air.dome);
+    this.world.add(this.air.dome, this.landSun, this.landFill);
     const { sun } = this;
     sun.castShadow = true;
     const s = sun.shadow.camera;
@@ -87,6 +95,7 @@ export class Stage {
     this.sun.shadow.map = null;
     this.sun.shadow.mapSize.setScalar(quality.shadowMap);
     if (this.layer) this.buildClouds(this.layer);
+    if (this.scenery) this.plant(this.scenery.land);
     this.resize(this.size.width, this.size.height);
   }
 
@@ -104,8 +113,22 @@ export class Stage {
       this.terrain = new Terrain(s.land, this.air, this.layer);
       this.world.add(this.terrain.mesh);
       this.light();
+      this.plant(s.land);
     }
     this.scenery = s;
+  }
+
+  /** Trees, houses and landmarks. */
+  private plant(land: Land): void {
+    if (this.scatter) this.world.remove(this.scatter.group);
+    this.scatter?.dispose();
+    const { distance, density } = this.quality.scatter;
+    this.scatter = new Scatter(land, this.air, this.layer!, distance, density);
+    this.world.add(this.scatter.group);
+    if (this.landmarks) this.world.remove(this.landmarks.group);
+    this.landmarks?.dispose();
+    this.landmarks = new Landmarks(land, this.air, this.layer!);
+    this.world.add(this.landmarks.group);
   }
 
   private buildClouds(layer: CloudLayer): void {
@@ -172,9 +195,17 @@ export class Stage {
     return this.renderer.getDrawingBufferSize(new THREE.Vector2());
   }
 
+  /** Draws this share of the pixels, for slow graphics cards. */
+  setScale(scale: number): void {
+    this.scale = scale;
+    this.resize(this.size.width, this.size.height);
+  }
+
   resize(width: number, height: number): void {
     this.size = { width, height };
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatio));
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, this.quality.pixelRatio) * this.scale,
+    );
     this.renderer.setSize(width, height, false);
     const p = this.pixels();
     this.frame.resize(p.x, p.y);
@@ -202,6 +233,9 @@ export class Stage {
     renderer.info.reset();
     this.air.update(renderer, camera);
     terrain.update(camera, session.time);
+    this.scatter?.update(camera.position.x, camera.position.z);
+    this.landmarks?.update(session.time);
+    this.landLight();
     this.place(session, view, layer, dt);
     this.effects.update(session, this.air);
 
@@ -214,6 +248,15 @@ export class Stage {
     renderer.render(this.craft, camera);
     frame.develop(renderer, this.exposure());
     renderer.setRenderTarget(null);
+  }
+
+  private landLight(): void {
+    const { uSunDir, uSunLight, uSkyAmbient } = this.air.uniforms;
+    this.landSun.position.copy(uSunDir.value);
+    this.landSun.color.copy(uSunLight.value);
+    // A hemisphere light spreads its colour over π; the ambient is light per direction.
+    this.landFill.color.copy(uSkyAmbient.value).multiplyScalar(Math.PI);
+    this.landFill.groundColor.copy(uSkyAmbient.value).multiplyScalar(1.1);
   }
 
   /** A camera would open up at dusk; eyes do the same. */

@@ -9,7 +9,8 @@ import type { Pad } from './pad.ts';
 /** Radians per pixel of mouse travel at sensitivity 1. */
 const MOUSE_RATE = 0.0016;
 
-export type PilotButton = 'view' | 'flaps' | 'hud' | 'pause' | 'restart';
+const BUTTONS = ['view', 'flaps', 'hud', 'mute', 'pause', 'restart'] as const;
+export type PilotButton = (typeof BUTTONS)[number];
 
 /** Reads all input devices and writes the command of the player. */
 export class PilotInput {
@@ -43,8 +44,7 @@ export class PilotInput {
     const { keys, mouse, command } = this;
     const buttons: PilotButton[] = [];
     for (const a of keys.takePressed())
-      if (a === 'view' || a === 'flaps' || a === 'hud' || a === 'pause' || a === 'restart')
-        buttons.push(a);
+      if ((BUTTONS as readonly string[]).includes(a)) buttons.push(a as PilotButton);
 
     const pad = this.pad.read(navigator.getGamepads?.() ?? []);
     if (pad) buttons.push(...pad.pressed);

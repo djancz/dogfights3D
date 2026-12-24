@@ -12,6 +12,8 @@ export interface Settings {
   showMarks: boolean;
   showLead: boolean;
   quality: QualityId;
+  /** 0…1. */
+  volume: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showMarks: true,
   showLead: true,
   quality: 'medium',
+  volume: 0.7,
 };
 
 const KEY = 'df3d-settings';
@@ -43,6 +46,8 @@ export function decodeSettings(json: string | null): Settings {
     s.mouseSensitivity = Math.min(3, Math.max(0.2, r['mouseSensitivity']));
   for (const k of ['invertMouse', 'invertKeys', 'invertPad', 'showMarks', 'showLead'] as const)
     if (typeof r[k] === 'boolean') s[k] = r[k];
+  if (typeof r['volume'] === 'number' && Number.isFinite(r['volume']))
+    s.volume = Math.min(1, Math.max(0, r['volume']));
   const q = r['quality'];
   if (q === 'low' || q === 'medium' || q === 'high' || q === 'ultra') s.quality = q;
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];

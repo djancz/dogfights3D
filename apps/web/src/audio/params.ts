@@ -1,0 +1,48 @@
+import type { AircraftSpec } from '@df3d/aircraft';
+import { clamp } from '@df3d/shared';
+
+/** Numbers behind the sounds, kept apart from the browser's audio so they can be tested. */
+export const SPEED_OF_SOUND = 340;
+
+/** Turns of the crankshaft pair per second: the lowest tone in the sound of an engine. */
+export const engineTone = (rpm: number): number => Math.max(rpm, 200) / 120;
+
+/** Strokes of the propeller blades per second. */
+export const bladeTone = (rpm: number, spec: AircraftSpec): number =>
+  (Math.max(rpm, 200) / 60) * spec.engine.propeller.gear * spec.engine.propeller.blades;
+
+/**
+ * Strength of the partials of the engine tone. A twelve-cylinder fires six times in a turn,
+ * so every sixth partial stands out; the ones between make it rough. An inverted V with
+ * long exhausts sounds duller than the Merlin with its short stubs.
+ */
+export function partials(spec: AircraftSpec): Float32Array {
+  const n = 64;
+  const out = new Float32Array(n);
+  const strokes = spec.engine.cylinders / 2;
+  const bright = spec.engine.layout === 'vee' ? 1.15 : 1.45;
+  for (let i = 1; i < n; i++) {
+    const main = i % strokes === 0 ? 1 : i % (strokes / 2) === 0 ? 0.42 : 0.13;
+    out[i] = (main * (0.75 + 0.5 * Math.abs(Math.sin(i * 2.3)))) / (i / strokes + 0.35) ** bright;
+  }
+  return out;
+}
+
+/** Change of pitch for a source that comes closer with this speed (m/s). */
+export const doppler = (closing: number): number =>
+  clamp(SPEED_OF_SOUND / (SPEED_OF_SOUND - clamp(closing, -300, 280)), 0.5, 3);
+
+/** Loudness over the distance (m); 1 at the wing tip. */
+export const fade = (distance: number): number =>
+  1 / (1 + (Math.max(distance - 10, 0) / 38) ** 1.35);
+
+/** Air swallows the high tones: cut-off frequency over the distance. */
+export const airFilter = (distance: number): number =>
+  clamp(16_000 / (1 + distance / 220), 300, 16_000);
+
+/** Rush of air around the aircraft at an indicated speed (m/s) and sideslip (rad). */
+export const windLoudness = (indicated: number, slip: number): number =>
+  clamp((indicated / 190) ** 2.2 * (1 + 6 * Math.abs(slip)), 0, 1.4);
+
+/** Sound takes its time: seconds until an event at this distance is heard. */
+export const delayOf = (distance: number): number => Math.min(distance / SPEED_OF_SOUND, 8);

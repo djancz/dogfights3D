@@ -21,6 +21,9 @@ export interface TestGame {
   hold(): void;
   run(seconds: number): void;
   paint(): void;
+  bench(settle: number, measure: number): Promise<void>;
+  settings: { quality: string };
+  stage: { quality: { id: string } };
   player(): { plane: TestPlane };
   session: { time: number; world: { planes: TestPlane[] } };
   aim: { turn(right: number, up: number): void };

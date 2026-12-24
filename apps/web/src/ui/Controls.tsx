@@ -7,6 +7,7 @@ export function Controls(p: {
   settings: Settings;
   change(next: Partial<Settings>): void;
   back(): void;
+  measure(): void;
 }) {
   const { settings: s, change } = p;
   return (
@@ -44,6 +45,17 @@ export function Controls(p: {
         change={(quality) => change({ quality })}
       />
       <label>
+        {t('Volume')}
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={s.volume}
+          onChange={(e) => change({ volume: Number(e.target.value) })}
+        />
+      </label>
+      <label>
         {t('Mouse speed')}
         <input
           type="range"
@@ -80,6 +92,9 @@ export function Controls(p: {
         />
         {t('Fly without the instructor (the stick moves the control surfaces directly)')}
       </label>
+      <button className="quiet" onClick={p.measure}>
+        {t('Measure how fast the picture is (about one minute)')}
+      </button>
       <button onClick={p.back}>{t('Back')}</button>
     </>
   );

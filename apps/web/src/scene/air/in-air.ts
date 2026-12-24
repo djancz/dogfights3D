@@ -24,7 +24,6 @@ export function inAir<T extends THREE.Material>(
 ): T {
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
-    before.call(material, shader, renderer);
     Object.assign(shader.uniforms, air.uniforms, veil);
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -54,6 +53,7 @@ export function inAir<T extends THREE.Material>(
           #endif
         }`,
       );
+    before.call(material, shader, renderer);
   };
   // Programs that differ must not be mixed up in the cache.
   material.customProgramCacheKey = () => `air ${kind}`;
