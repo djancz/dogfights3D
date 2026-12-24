@@ -151,7 +151,8 @@ export function stepFlight(
   const cd =
     spec.drag.cd0 * (1 + 0.6 * (5 - h.leftWing - h.rightWing - h.tailplane - h.fin - h.fuselage)) +
     6 * over * over +
-    spec.drag.gear * s.gear;
+    spec.drag.gear * s.gear +
+    s.burden.cd;
   addScaled(force, force, airBody, (-q * spec.wing.area * cd) / speed);
 
   let running = 0;
@@ -173,11 +174,12 @@ export function stepFlight(
   moment.y -= s.rate.x * angular;
 
   const { mass } = spec;
+  const weight = mass.loaded + s.burden.mass;
   s.angle = Math.atan2(-airBody.y, forward) + frame.wingRigging;
   s.sideslip = Math.asin(clamp(airBody.x / speed, -1, 1));
   s.stall = wingArea > 0 ? stalled / wingArea : 1;
   touchGround(s, ground, frame.gear, sum);
-  s.load = force.y / (mass.loaded * GRAVITY);
+  s.load = force.y / (weight * GRAVITY);
 
   const { pitch: ix, yaw: iy, roll: iz } = mass.inertia;
   const w = s.rate;
@@ -199,7 +201,7 @@ export function stepFlight(
     clamp(w.z, -fastest, fastest),
   );
 
-  rotate(world, s.attitude, scale(force, force, 1 / mass.loaded));
+  rotate(world, s.attitude, scale(force, force, 1 / weight));
   addScaled(world, world, UP, -GRAVITY);
   addScaled(s.velocity, s.velocity, world, dt);
   addScaled(s.position, s.position, s.velocity, dt);

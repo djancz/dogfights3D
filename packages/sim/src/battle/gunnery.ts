@@ -94,6 +94,7 @@ export function leadDirection(
   at: Vec3,
   target: Vec3,
   acceleration: Vec3 | null,
+  farthest = 1800,
 ): number | null {
   let time = 0;
   for (let i = 0; i < 4; i++) {
@@ -105,7 +106,7 @@ export function leadDirection(
       at.z - from.z + (target.z - own.z) * time + (acceleration?.z ?? 0) * t2,
     );
     const distance = Math.sqrt(dot(out, out));
-    if (distance > 1800) return null;
+    if (distance > farthest) return null;
     time = flightOf(weapon, distance, from.y).time;
   }
   normalize(out, out);

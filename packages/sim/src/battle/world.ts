@@ -1,4 +1,4 @@
-import { AIRCRAFT, WEAPONS, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, BOMBS, TARGETS, WEAPONS, type BlastSpec, type Side } from '@df3d/aircraft';
 import {
   createRng,
   distance,
@@ -24,15 +24,38 @@ import {
   type PilotCommand,
 } from '../flight/index.ts';
 import { headHome, parkingPlace, useField } from './bot/airfield.ts';
+import { flyAttack } from './bot/attack.ts';
 import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, type Surroundings } from './bot/fighter.ts';
-import { createMind } from './bot/mind.ts';
+import { createMind, takeOrders } from './bot/mind.ts';
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
-import { applyHit, creditFor, isLost, noDamage, stepDamage, wreck } from './damage.ts';
+import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
+import {
+  applyBlast,
+  applyHit,
+  creditFor,
+  cutBy,
+  isLost,
+  noDamage,
+  stepDamage,
+  wreck,
+} from './damage.ts';
+import { cableAcross, stepFlak, type FlakScene, type Shell } from './flak.ts';
 import { stepGuns } from './gunnery.ts';
 import { reach, strike } from './hits.ts';
 import { meetGround, service } from './landing.ts';
 import { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
+import {
+  enterThing,
+  FIRST_THING,
+  gapToThing,
+  inThing,
+  moveThing,
+  placeThing,
+  thingReach,
+  type Placement,
+  type Thing,
+} from './things.ts';
 import type { BattleEvent, Entry, Plane } from './types.ts';
 
 export const TICK_RATE = 120;
@@ -45,8 +68,12 @@ export interface WorldSetup {
   seed: number;
   ground: Ground;
   entries: readonly Entry[];
+  things?: readonly Placement[];
   sight?: Sight;
 }
+
+/** Aircraft suffer this share of the damage of an explosion; they are light and move with it. */
+const BLAST_ON_PLANES = 0.25;
 
 const CLEAR_DAY: Sight = { sun: normalize(vec(), vec(0.45, 0.62, 0.42)), clear: () => 1 };
 
@@ -54,19 +81,35 @@ const CLEAR_DAY: Sight = { sun: normalize(vec(), vec(0.45, 0.62, 0.42)), clear: 
 export class World {
   readonly ground: Ground;
   readonly planes: Plane[] = [];
+  readonly things: Thing[] = [];
   readonly shots = new Projectiles();
+  readonly bombs: Bomb[] = [];
+  private readonly shells: Shell[] = [];
   tick = 0;
   private readonly rng: Rng;
   private readonly sight: Sight;
   private readonly frames = new Map<string, Airframe>();
   private events: BattleEvent[] = [];
   private nextId = 1;
+  private nextBomb = 1;
+  private readonly flak: FlakScene;
   private readonly report = (e: BattleEvent): void => void this.events.push(e);
 
   constructor(setup: WorldSetup) {
     this.ground = setup.ground;
     this.sight = setup.sight ?? CLEAR_DAY;
     this.rng = createRng(setup.seed);
+    this.flak = {
+      now: 0,
+      planes: this.planes,
+      ground: this.ground,
+      sight: this.sight,
+      shots: this.shots,
+      shells: this.shells,
+      rng: this.rng,
+      report: this.report,
+    };
+    for (const p of setup.things ?? []) this.place(p);
     for (const e of setup.entries) this.enter(e);
   }
 
@@ -110,7 +153,10 @@ export class World {
       damage: noDamage(spec.engine.mounts.length),
       rounds: arms.map((g) => g.rounds),
       cooldown: arms.map(() => this.rng.range(0, 0.06)),
+      bombs: e.bombs ? (spec.bombs?.places.length ?? 0) : 0,
+      bombPause: 0,
       victories: 0,
+      destroyed: 0,
       shots: 0,
       hits: 0,
       mind:
@@ -118,9 +164,23 @@ export class World {
           ? createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng)
           : null,
     };
+    if (plane.mind && e.orders)
+      plane.mind.attack = takeOrders(e.orders, plane.mind.skill, this.rng);
+    plane.flight.burden = burdenOf(plane);
     this.planes.push(plane);
     if (e.parked) this.park(plane, e.parked.field, e.parked.slot);
     return plane;
+  }
+
+  /** Adds something on the ground, at sea or in the air. */
+  place(p: Placement): Thing {
+    const t = placeThing(FIRST_THING + this.things.length, p, this.ground);
+    this.things.push(t);
+    return t;
+  }
+
+  thing(id: number): Thing | undefined {
+    return id >= FIRST_THING ? this.things[id - FIRST_THING] : undefined;
   }
 
   /** Puts an aircraft on its wheels at the end of a strip, engine idling. */
@@ -167,6 +227,7 @@ export class World {
       planes: this.planes,
       ground: this.ground,
       rng: this.rng,
+      things: this.things,
     };
     for (const p of this.planes) {
       if (p.status === 'gone' || p.status === 'down') continue;
@@ -174,6 +235,7 @@ export class World {
         if (p.mind) this.think(p, around);
         stepGuns(p, this.shots, this.rng, this.report, TICK);
         if (p.mind) stepTurrets(p, p.mind, around, this.shots, this.report, TICK);
+        this.release(p);
       }
       const frame = this.frame(p);
       stepControls(p.flight, frame, p.command, TICK);
@@ -183,6 +245,8 @@ export class World {
       this.meetGround(p);
       if (p.still > 0) service(p, this.ground, this.report, TICK);
     }
+    this.stepThings();
+    this.stepBombs();
     this.meetEachOther();
     this.shots.move(TICK);
     this.meetBullets();
@@ -202,6 +266,7 @@ export class World {
     followWithEyes(p, mind, this.planes, this.sight, s.now);
     if (mind.mode === 'home') mind.task ??= headHome(p, this.ground);
     if (useField(p, mind, s, this.frame(p))) return;
+    if (flyAttack(p, mind, s)) return;
     if (AIRCRAFT[p.type].role === 'bomber') flyBomber(p, mind, s);
     else flyFighter(p, mind, s, THINK_EVERY * TICK);
   }
@@ -307,6 +372,10 @@ export class World {
         shots.remove(i);
         continue;
       }
+      if (this.things.length > 0 && this.hitThing(i, a, b)) {
+        shots.remove(i);
+        continue;
+      }
       if (y < 1200 && y < this.ground.height(x, z)) {
         this.report({
           kind: 'splash',
@@ -329,6 +398,169 @@ export class World {
         }
       }
     }
+  }
+
+  /** Lets a bomb go while the pilot holds the button. */
+  private release(p: Plane): void {
+    p.bombPause = Math.max(0, p.bombPause - TICK);
+    if (!p.command.dropBomb || p.bombPause > 0 || p.grounded) return;
+    const bomb = dropBomb(p, this.nextBomb++, this.ground);
+    if (!bomb) return;
+    this.bombs.push(bomb);
+    p.bombPause = AIRCRAFT[p.type].bombs!.every;
+    p.flight.burden = burdenOf(p);
+    this.report({ kind: 'bomb', plane: p.id, at: { ...bomb.at } });
+  }
+
+  private stepThings(): void {
+    this.flak.now = this.time;
+    for (const t of this.things) {
+      if (t.status === 'destroyed' || t.status === 'away') continue;
+      if (moveThing(t, this.ground, TICK)) this.goUp(t);
+      else if (t.status !== 'whole' && t.status !== 'falling')
+        this.report({ kind: 'away', thing: t.id });
+      if (t.status !== 'whole') continue;
+      if (t.crews.length > 0) stepFlak(t, this.flak, TICK);
+      if (TARGETS[t.kind].tethered) this.cable(t);
+    }
+    for (let i = this.shells.length - 1; i >= 0; i--) {
+      const s = this.shells[i]!;
+      if (s.due > this.time) continue;
+      this.shells.splice(i, 1);
+      this.explode(s.at, s.blast, s.by, 'flak');
+    }
+  }
+
+  private cable(t: Thing): void {
+    for (const p of this.planes) {
+      if (p.status !== 'flying') continue;
+      const speed = Math.hypot(p.flight.velocity.x, p.flight.velocity.z);
+      const x = cableAcross(p, t, AIRCRAFT[p.type].wing.span / 2, (speed * TICK) / 2);
+      if (x === null) continue;
+      cutBy(p, x, this.report);
+      // The balloon breaks loose and is gone as well.
+      t.status = 'away';
+      this.report({ kind: 'away', thing: t.id });
+      return;
+    }
+  }
+
+  private stepBombs(): void {
+    const a = vec();
+    const b = vec();
+    for (let i = this.bombs.length - 1; i >= 0; i--) {
+      const m = this.bombs[i]!;
+      m.age += TICK;
+      if (m.landed) m.delay -= TICK;
+      else {
+        const { x, y, z } = m.at;
+        fall(m.kind, m.at, m.velocity, TICK);
+        for (const t of this.things) {
+          if (t.status !== 'whole' && t.status !== 'falling') continue;
+          const r = thingReach(t.kind) + 4;
+          if (Math.abs(x - t.position.x) > r || Math.abs(z - t.position.z) > r) continue;
+          inThing(a, t, x, y, z);
+          inThing(b, t, m.at.x, m.at.y, m.at.z);
+          const k = enterThing(t.kind, a, b);
+          if (k < 0) continue;
+          set(m.at, x + (m.at.x - x) * k, y + (m.at.y - y) * k, z + (m.at.z - z) * k);
+          m.landed = true;
+          break;
+        }
+        const h = this.ground.height(m.at.x, m.at.z);
+        if (m.at.y <= h) {
+          m.at.y = h;
+          m.landed = true;
+        }
+      }
+      if (!m.landed || m.delay > 0) continue;
+      this.bombs.splice(i, 1);
+      this.explode(m.at, BOMBS[m.kind].blast, m.by, 'bomb');
+    }
+  }
+
+  /** An explosion hurts everything around it; what goes up with it may set off more. */
+  private explode(at: Vec3, blast: BlastSpec, by: number, cause: 'bomb' | 'flak' | 'thing'): void {
+    const h = this.ground.height(at.x, at.z);
+    const surface = at.y > h + 8 ? 'air' : this.ground.isWater(at.x, at.z) ? 'water' : 'land';
+    this.report({ kind: 'blast', cause, at: { ...at }, radius: blast.radius, surface });
+    const strength = (gap: number): number =>
+      gap < blast.radius ? blast.damage * (1 - gap / blast.radius) ** 2 : 0;
+    for (const p of this.planes) {
+      if (p.status !== 'flying' && p.status !== 'falling') continue;
+      const amount = strength(Math.max(0, distance(at, p.flight.position) - 2)) * BLAST_ON_PLANES;
+      if (amount > 0.2) applyBlast(p, amount, by, this.rng, this.report);
+    }
+    const local = vec();
+    for (const t of this.things) {
+      if (t.status !== 'whole' && t.status !== 'falling') continue;
+      const { x, y, z } = t.position;
+      const far = blast.radius + thingReach(t.kind);
+      if (Math.abs(at.x - x) > far || Math.abs(at.z - z) > far || Math.abs(at.y - y) > far)
+        continue;
+      const gap = gapToThing(t.kind, inThing(local, t, at.x, at.y, at.z));
+      this.hurt(t, strength(gap) * TARGETS[t.kind].takes.blast, by);
+    }
+  }
+
+  private hurt(t: Thing, amount: number, by: number): void {
+    if (amount <= 0 || t.status !== 'whole') {
+      if (amount > 0 && t.status === 'falling') this.goUp(t);
+      return;
+    }
+    t.damage += amount;
+    t.by[by] = (t.by[by] ?? 0) + amount;
+    const spec = TARGETS[t.kind];
+    if (t.damage < spec.toughness) return;
+    const winner = creditFor({ by: t.by });
+    const plane = this.plane(winner);
+    if (plane && plane.side !== t.side) plane.destroyed++;
+    t.since = this.time;
+    this.report({ kind: 'destroyed', thing: t.id, by: winner, at: { ...t.position } });
+    // Something that flies may only lose its way, and goes up when it hits the ground.
+    if (spec.on === 'air' && !spec.tethered && this.rng.next() < 0.4) {
+      t.status = 'falling';
+      return;
+    }
+    this.goUp(t);
+  }
+
+  /** The end of a thing, with an explosion if there was something in it. */
+  private goUp(t: Thing): void {
+    t.status = 'destroyed';
+    t.speed = 0;
+    const { blast } = TARGETS[t.kind];
+    if (blast) this.explode({ ...t.position }, blast, creditFor({ by: t.by }), 'thing');
+    set(t.velocity, 0, 0, 0);
+  }
+
+  /** Tests one bullet against the things around it. */
+  private hitThing(i: number, a: Vec3, b: Vec3): boolean {
+    const { shots } = this;
+    const x = shots.x[i]!;
+    const y = shots.y[i]!;
+    const z = shots.z[i]!;
+    for (const t of this.things) {
+      if (t.status !== 'whole' || t.id === shots.owner[i]) continue;
+      const { x: tx, y: ty, z: tz } = t.position;
+      const r = thingReach(t.kind) + 8;
+      if (Math.abs(x - tx) > r || Math.abs(z - tz) > r || Math.abs(y - ty) > r) continue;
+      inThing(a, t, shots.px[i]!, shots.py[i]!, shots.pz[i]!);
+      inThing(b, t, x, y, z);
+      if (enterThing(t.kind, a, b) < 0) continue;
+      const weapon = WEAPON_LIST[shots.weapon[i]!]!;
+      const w = WEAPONS[weapon];
+      const speed = Math.hypot(shots.vx[i]!, shots.vy[i]!, shots.vz[i]!);
+      const energy = Math.min(1.2, (speed / w.muzzleSpeed) ** 2);
+      const { takes } = TARGETS[t.kind];
+      const owner = this.plane(shots.owner[i]!);
+      if (owner) owner.hits++;
+      this.report({ kind: 'strike', thing: t.id, by: owner?.id ?? 0, weapon, at: { x, y, z } });
+      const share = w.explosive ? takes.shell * (0.6 + 0.4 * energy) : takes.bullet * energy;
+      this.hurt(t, w.damage * share, owner?.id ?? 0);
+      return true;
+    }
+    return false;
   }
 
   /** Tests one bullet against one aircraft, both moving during the step. */

@@ -95,6 +95,7 @@ export class PilotInput {
     const fire = mouse.fire || keys.isHeld('fire') || (pad?.fire ?? false);
     command.firePrimary = fire;
     command.fireSecondary = fire;
+    command.dropBomb = keys.isHeld('bomb') || (pad?.bomb ?? false);
     return buttons;
   }
 }

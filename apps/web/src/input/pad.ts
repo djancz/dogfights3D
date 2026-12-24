@@ -18,6 +18,7 @@ export interface PadState {
   /** −1…1: change of the throttle. */
   throttle: number;
   fire: boolean;
+  bomb: boolean;
   boost: boolean;
   zoom: boolean;
   track: boolean;
@@ -64,7 +65,8 @@ export class Pad {
       lookX: curve(pad.axes[2] ?? 0),
       lookY: curve(pad.axes[3] ?? 0),
       throttle: (held(12) ? 1 : 0) - (held(13) ? 1 : 0),
-      fire: value(BUTTON.rt) > 0.35 || held(BUTTON.a),
+      fire: value(BUTTON.rt) > 0.35,
+      bomb: held(BUTTON.a),
       boost: held(BUTTON.x),
       zoom: value(BUTTON.lt) > 0.35,
       track: held(11),

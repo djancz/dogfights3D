@@ -17,6 +17,7 @@ import { fire, gauss, leadDirection } from '../gunnery.ts';
 import type { Projectiles } from '../projectiles.ts';
 import type { BattleEvent, Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
+import { aimBombs, bombingCourse } from './attack.ts';
 import type { BotMind } from './mind.ts';
 import { believed } from './perception.ts';
 import { clearGround } from './safety.ts';
@@ -47,16 +48,18 @@ export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
     );
     aim = normalize(vec(), addScaled(vec(), gap, l.velocity, 9));
   } else {
-    const goal = mind.route[mind.leg % Math.max(mind.route.length, 1)];
+    const course = bombingCourse(p, mind, s);
+    const goal = course ?? mind.route[mind.leg % Math.max(mind.route.length, 1)];
     if (goal) {
       const to = sub(vec(), goal, f.position);
       const flat = Math.hypot(to.x, to.z);
-      if (flat < 1200) mind.leg++;
+      if (flat < 1200 && !course) mind.leg++;
       to.y = clamp(to.y, -0.08 * flat, 0.05 * flat);
       aim = normalize(to, to);
     }
   }
   c.aim = clearGround(p, s, aim, mind.skill);
+  aimBombs(p, mind, s);
 }
 
 const facing = vec();

@@ -3,6 +3,7 @@ import { WING_BREAK, type FlightState, type Part } from '@df3d/sim';
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Air } from '../air/air.ts';
+import { bombPaint, bombShape } from '../effects/bombs.ts';
 import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
 import { Cockpit } from './cockpit.ts';
@@ -65,6 +66,8 @@ export class AircraftModel {
     depthWrite: false,
   });
   private readonly legs: { mesh: THREE.Mesh; leg: Leg }[] = [];
+  /** Bombs under the wings and the hull, in the order they are dropped. */
+  private readonly hung: THREE.Mesh[] = [];
   private readonly canopy: THREE.Mesh;
   private readonly crew: THREE.Mesh;
   private readonly air: Air;
@@ -122,6 +125,20 @@ export class AircraftModel {
       this.legs.push({ mesh, leg });
     }
 
+    const load = spec.bombs;
+    if (load && load.cd > 0) {
+      const bomb = bombShape(load.bomb);
+      const iron = inAir(bombPaint(), air, this.veil, 'bomb');
+      for (const [x, y, z] of load.places) {
+        const mesh = new THREE.Mesh(bomb, iron);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.visible = false;
+        this.group.add(mesh);
+        this.hung.push(mesh);
+      }
+    }
+
     this.crew = new THREE.Mesh(
       mergeGeometries(extra.crew.map((p) => paint(p.geometry, p.colour))),
       plain,
@@ -175,6 +192,12 @@ export class AircraftModel {
       this.group.add(this.cockpit.group);
     }
     if (this.cockpit) this.cockpit.group.visible = inside;
+  }
+
+  /** Shows the bombs that are still on board. */
+  carry(left: number): void {
+    const gone = this.hung.length - left;
+    this.hung.forEach((m, i) => (m.visible = i >= gone));
   }
 
   update(s: FlightState, dt: number): void {

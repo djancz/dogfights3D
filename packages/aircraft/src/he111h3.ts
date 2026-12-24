@@ -156,6 +156,17 @@ export const he111h3: AircraftSpec = {
       rounds: 750,
     },
   ],
+  // Eight cells between the spars, each with two bombs here.
+  bombs: {
+    bomb: 'sc50',
+    places: Array.from(
+      { length: 16 },
+      (_, i) => [i % 2 ? 0.45 : -0.45, -0.75, -1.6 + (i >> 1) * 0.28] as const,
+    ),
+    cd: 0,
+    counted: true,
+    every: 0.11,
+  },
   hull: [
     { module: 'engine', a: [-2.6, -0.35, -2.9], b: [-2.6, -0.4, -1.5], r: 0.48, index: 0 },
     { module: 'engine', a: [2.6, -0.35, -2.9], b: [2.6, -0.4, -1.5], r: 0.48, index: 1 },

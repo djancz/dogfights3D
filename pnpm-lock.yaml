@@ -218,6 +218,9 @@ importers:
       '@df3d/aircraft':
         specifier: workspace:*
         version: link:../../packages/aircraft
+      '@df3d/campaign':
+        specifier: workspace:*
+        version: link:../../packages/campaign
       '@df3d/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -259,11 +262,29 @@ importers:
         specifier: workspace:*
         version: link:../shared
 
+  packages/campaign:
+    dependencies:
+      '@df3d/aircraft':
+        specifier: workspace:*
+        version: link:../aircraft
+      '@df3d/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@df3d/sim':
+        specifier: workspace:*
+        version: link:../sim
+      '@df3d/world':
+        specifier: workspace:*
+        version: link:../world
+
   packages/headless:
     dependencies:
       '@df3d/aircraft':
         specifier: workspace:*
         version: link:../aircraft
+      '@df3d/campaign':
+        specifier: workspace:*
+        version: link:../campaign
       '@df3d/shared':
         specifier: workspace:*
         version: link:../shared

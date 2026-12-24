@@ -41,3 +41,40 @@ test('the pilot can jump, which ends the battle', async ({ page }) => {
   await page.keyboard.up('KeyJ');
   await expect(page.getByRole('heading', { name: 'You were shot down' })).toBeVisible();
 });
+
+test('a fighter with a bomb sinks a ship of the convoy', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Free flight' }).click();
+  await page.getByText('Guns and bombs', { exact: true }).click();
+  await expect(page.getByRole('button', { name: /Spitfire/ })).toBeDisabled();
+  await page.getByRole('button', { name: /Bf 109/ }).click();
+  // Straight over a steamer and diving at it.
+  const before = await play(page, (g) => {
+    const { plane } = g.player();
+    const ship = g.session.world.things.find((t) => t.kind === 'steamer')!;
+    const s = plane.flight;
+    s.position = { x: ship.position.x, y: 700, z: ship.position.z + 60 };
+    s.velocity = { x: 0, y: -125, z: -10 };
+    s.attitude = { x: -0.674, y: 0, z: 0, w: 0.739 };
+    g.aim.reset(s.attitude);
+    return { bombs: plane.bombs, status: ship.status };
+  });
+  expect(before).toEqual({ bombs: 1, status: 'whole' });
+  await page.keyboard.down('KeyT');
+  await play(page, (g) => g.run(0.3));
+  await page.keyboard.up('KeyT');
+  const after = await play(page, (g) => {
+    g.aim.turn(0, 1.6);
+    g.run(6);
+    g.paint();
+    const { plane } = g.player();
+    return {
+      bombs: plane.bombs,
+      flying: plane.status,
+      worst: Math.max(...g.session.world.things.map((t) => (t.kind === 'steamer' ? t.damage : 0))),
+    };
+  });
+  expect(after.bombs).toBe(0);
+  expect(after.flying).toBe('flying');
+  expect(after.worst).toBeGreaterThan(300);
+});

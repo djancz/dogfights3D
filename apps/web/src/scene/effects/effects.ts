@@ -1,6 +1,6 @@
-import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
-import { rotate, vec, type Vec3 } from '@df3d/shared';
-import type { BattleEvent, Plane } from '@df3d/sim';
+import { AIRCRAFT, TARGETS, WEAPONS } from '@df3d/aircraft';
+import { distance, rotate, vec, type Vec3 } from '@df3d/shared';
+import type { BattleEvent, Plane, Thing } from '@df3d/sim';
 import * as THREE from 'three';
 import type { PlaneView, Session } from '../../game/session.ts';
 import type { Air } from '../air/air.ts';
@@ -24,6 +24,8 @@ const TRACER = {
   mg17: colour(0xffe9a0, 11),
   mgffm: colour(0xff8a3a, 16),
   mg15: colour(0xb8ffa8, 9),
+  flak38: colour(0xffb060, 15),
+  bofors: colour(0xff7040, 20),
 };
 
 /** Turns events and the state of damaged aircraft into smoke, fire and flying pieces. */
@@ -34,6 +36,7 @@ export class Effects {
   private readonly tracers = new Tracers();
   private readonly chutes = new Chutes();
   private readonly due = new Map<number, number>();
+  private eye: Vec3 = STILL;
 
   constructor() {
     this.group.add(this.smoke.mesh, this.glow.mesh, this.tracers.mesh, this.chutes.group);
@@ -86,11 +89,27 @@ export class Effects {
         if (e.water) this.fountain(now, e.at);
         else this.blast(now, e.at, vec(0, 5, 0), 5.5);
         break;
+      case 'strike': {
+        const big = WEAPONS[e.weapon].explosive;
+        this.fire(now, e.at, STILL, big ? 1.4 : 0.4, 0.07, big ? FLASH : SPARK, 1);
+        this.puff(now, e.at, vec(0, 3, 0), 0.4, big ? 3 : 1.5, 0.9, GREY, 0.45);
+        break;
+      }
+      case 'gunfire':
+        this.fire(now, e.at, vec(0, 8, 0), 3.2, 0.08, FLASH, 1);
+        this.puff(now, e.at, vec(0, 10, 0), 1, 6, 1.6, GREY, 0.4);
+        break;
+      case 'blast':
+        this.explosion(now, e.at, e.radius, e.cause, e.surface);
+        break;
       case 'touchdown':
         for (let i = 0; i < (e.belly ? 14 : 5); i++)
           this.puff(now, e.at, burst(scaled(own, 0.25), 2.5), 0.5, 3.6, 1.8, DUST, 0.42);
         break;
       case 'lost':
+      case 'bomb':
+      case 'destroyed':
+      case 'away':
       case 'serviced':
         break;
     }
@@ -99,11 +118,13 @@ export class Effects {
   /** Lets time pass: new smoke behind the aircraft, parachutes sink. */
   advance(session: Session, dt: number): void {
     for (const v of session.views()) this.trail(v, session.time, dt);
+    for (const t of session.things) this.smoulder(t, session.time, dt);
     this.chutes.update(dt, session.ground);
   }
 
   /** Brings the picture up to date before it is drawn. */
-  update(session: Session, air: Air): void {
+  update(session: Session, air: Air, eye: Vec3): void {
+    this.eye = eye;
     this.tracers.update(session.shots, session.ahead, TRACER);
     this.smoke.update(session.time + session.ahead, air);
     this.glow.update(session.time + session.ahead, air);
@@ -189,6 +210,78 @@ export class Effects {
       }
     }
     this.due.set(plane.id, due);
+  }
+
+  /** Fires that go on after something was destroyed, smoke of ships, the jet of a flying bomb. */
+  private smoulder(t: Thing, now: number, dt: number): void {
+    const { position: p, velocity: v } = t;
+    if (t.kind === 'flyingBomb' && t.status !== 'destroyed') {
+      if (t.status === 'away' || distance(p, this.eye) > 4000) return;
+      const back = { x: -v.x / Math.max(t.speed, 1), z: -v.z / Math.max(t.speed, 1) };
+      const at = vec(p.x + back.x * 4.4, p.y + 0.95, p.z + back.z * 4.4);
+      this.fire(now, at, scaled(v, 0.93), 0.75, 0.09, FLAME, 0.9);
+      return;
+    }
+    const spec = TARGETS[t.kind];
+    const steams = t.kind === 'steamer' || t.kind === 'locomotive' || t.kind === 'destroyer';
+    const age = now - t.since;
+    const burning = t.status === 'destroyed' && spec.burns && age < 200;
+    if (!burning && !(steams && t.status === 'whole' && t.speed > 0)) return;
+    const near = distance(p, this.eye);
+    if (near > (burning ? 14_000 : 5000)) return;
+    const due = (this.due.get(t.id) ?? 0) + dt;
+    const every = burning ? 0.22 : 0.5;
+    if (due < every) {
+      this.due.set(t.id, due);
+      return;
+    }
+    this.due.set(t.id, 0);
+    if (!burning) {
+      const top = t.kind === 'locomotive' ? 4.6 : t.kind === 'steamer' ? 21 : 12;
+      const ahead = t.kind === 'locomotive' ? 7 : -6;
+      const k = ahead / Math.max(t.speed, 0.1);
+      const at = vec(p.x + v.x * k, p.y + top, p.z + v.z * k);
+      const c = t.kind === 'locomotive' ? STEAM : SMOKE;
+      this.puff(now, at, vec(0.8, 2.2, 0), 1, 9, 8, c, 0.16, 0.3, 0.05);
+      return;
+    }
+    const size = Math.min(2.4, 0.6 + spec.toughness / 700);
+    const falling = t.kind === 'balloon' ? Math.min(age * 13, p.y) : 0;
+    if (t.kind === 'balloon' && falling >= p.y) return;
+    const wander = (): number => (Math.random() - 0.5) * 6 * size;
+    const at = vec(p.x + wander(), p.y + 2 * size - falling, p.z + wander());
+    this.puff(now, at, vec(1.6, 5.5, 0.4), 2.2 * size, 13 * size, 11, SMOKE, 0.55, 0.25, 0.1);
+    if (age < 130) this.fire(now, at, vec(0, 3, 0), 3.4 * size, 0.5, FLAME, 0.9);
+  }
+
+  private explosion(
+    now: number,
+    at: Vec3,
+    radius: number,
+    cause: 'bomb' | 'flak' | 'thing',
+    surface: 'air' | 'land' | 'water',
+  ): void {
+    if (cause === 'flak') {
+      this.fire(now, at, STILL, 3.4, 0.1, FLASH, 1);
+      for (let i = 0; i < 5; i++)
+        this.puff(now, at, burst(STILL, 5), 1.4, 6.5, 6 + Math.random() * 5, SMOKE, 0.75, 2.4, 0.1);
+      return;
+    }
+    const size = radius / 9;
+    if (surface === 'water') {
+      for (let i = 0; i < 46; i++) {
+        const v = burst(vec(0, (13 + Math.random() * 17) * Math.sqrt(size), 0), 2.4 * size);
+        this.puff(now, at, v, size * 0.5, size * 2, 3 + Math.random() * 2, SPRAY, 0.8, 0.5, -9);
+      }
+      this.fire(now, at, STILL, size * 1.6, 0.1, FLASH, 1);
+      return;
+    }
+    this.blast(now, at, vec(0, 7, 0), size);
+    if (surface !== 'land') return;
+    for (let i = 0; i < 16; i++) {
+      const v = burst(vec(0, 10 + Math.random() * 14, 0), 2.6 * size);
+      this.puff(now, at, v, size * 0.6, size * 2.8, 4 + Math.random() * 5, DUST, 0.75, 0.9, -3);
+    }
   }
 
   /** Grass and earth behind the wheels, and much more of it behind a sliding hull. */

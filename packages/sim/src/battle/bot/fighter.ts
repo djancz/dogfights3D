@@ -16,16 +16,18 @@ import {
 import type { Ground } from '@df3d/world';
 import { barrel, leadDirection } from '../gunnery.ts';
 import { condition } from '../damage.ts';
+import type { Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
 import type { BotMind, BotMode, Contact } from './mind.ts';
 import { believed } from './perception.ts';
-import { avoidOthers, clearGround, stayInside } from './safety.ts';
+import { avoidCables, avoidOthers, clearGround, stayInside } from './safety.ts';
 
 export interface Surroundings {
   now: number;
   planes: readonly Plane[];
   ground: Ground;
   rng: Rng;
+  things: readonly Thing[];
 }
 
 const NOSE = vec(0, 0, -1);
@@ -49,7 +51,7 @@ function corner(p: Plane): number {
 }
 
 /** The enemy about to shoot at this plane, as far as its pilot knows. */
-function findThreat(p: Plane, mind: BotMind, s: Surroundings): Contact | null {
+export function findThreat(p: Plane, mind: BotMind, s: Surroundings): Contact | null {
   let worst: Contact | null = null;
   let most = 0;
   const nose = rotate(vec(), p.flight.attitude, NOSE);
@@ -173,7 +175,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
     c.effort = 0.7;
   }
   aim = stayInside(p, s, aim);
-  aim = avoidOthers(p, s, aim);
+  aim = avoidCables(p, s, avoidOthers(p, s, aim));
   const safe = clearGround(p, s, aim, skill);
   if (safe !== aim || (fire && friendAhead(p, s, nose))) fire = false;
   c.aim = safe;

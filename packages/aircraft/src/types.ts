@@ -1,3 +1,5 @@
+import type { BombId } from './targets.ts';
+
 /**
  * Aircraft as data. SI units; angles in degrees here, converted once when the
  * flight model is built. Body axes as in `@df3d/shared`: x right, y up, z back,
@@ -138,6 +140,19 @@ export interface TurretSpec {
   rounds: number;
 }
 
+/** Bombs an aircraft may carry. */
+export interface BombLoad {
+  bomb: BombId;
+  /** Where each one hangs, in the order they are dropped. */
+  places: readonly (readonly [number, number, number])[];
+  /** Drag coefficient of the full load; 0 for a bay inside the hull. */
+  cd: number;
+  /** The loaded weight of the aircraft already counts them. */
+  counted: boolean;
+  /** Seconds between two bombs. */
+  every: number;
+}
+
 /** What a bullet can find inside the hull. */
 export type Module = 'engine' | 'tank' | 'radiator' | 'pilot' | 'body';
 
@@ -164,7 +179,7 @@ export interface Toughness {
   armour: number;
 }
 
-export type WeaponId = 'browning303' | 'mg17' | 'mgffm' | 'mg15';
+export type WeaponId = 'browning303' | 'mg17' | 'mgffm' | 'mg15' | 'flak38' | 'bofors';
 
 export interface WeaponSpec {
   id: WeaponId;
@@ -229,6 +244,7 @@ export interface AircraftSpec {
   };
   guns: readonly GunSpec[];
   turrets: readonly TurretSpec[];
+  bombs: BombLoad | null;
   hull: readonly HullPart[];
   toughness: Toughness;
   references: readonly Reference[];

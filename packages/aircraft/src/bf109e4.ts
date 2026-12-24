@@ -117,6 +117,7 @@ export const bf109e4: AircraftSpec = {
     { weapon: 'mgffm', x: 2.35, y: -0.28, z: -1.15, rounds: 60, group: 'secondary' },
   ],
   turrets: [],
+  bombs: { bomb: 'sc250', places: [[0, -0.98, -0.1]], cd: 0.0048, counted: false, every: 0.4 },
   hull: [
     { module: 'engine', a: [0, -0.02, -2], b: [0, -0.05, -1.05], r: 0.4 },
     { module: 'tank', a: [0, -0.15, 0.75], b: [0, 0, 1.35], r: 0.36 },

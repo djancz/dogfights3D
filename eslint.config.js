@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', 'coverage/**', '.cache/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', 'coverage/**', '.cache/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -16,7 +16,7 @@ export default tseslint.config(
   },
   {
     // The simulation must not read clocks, unseeded randomness or the browser.
-    files: ['packages/{shared,aircraft,world,sim,net}/src/**/*.ts'],
+    files: ['packages/{shared,aircraft,world,sim,campaign,net}/src/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', 'window', 'document', 'performance', 'process'],
       'no-restricted-properties': [

@@ -1,0 +1,337 @@
+import type { Source, WeaponId } from './types.ts';
+
+/** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
+export type BombId = 'gp500' | 'sc250' | 'sc50';
+
+/**
+ * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
+ * square of the way to `radius` (m).
+ */
+export interface BlastSpec {
+  damage: number;
+  radius: number;
+}
+
+export interface BombSpec {
+  id: BombId;
+  name: string;
+  mass: number;
+  length: number;
+  diameter: number;
+  /** Drag: dv/dt = −k·ρ·v². */
+  drag: number;
+  blast: BlastSpec;
+  source: Source;
+}
+
+const GAME = 'published weights and sizes; drag and effect are game values';
+
+export const BOMBS: Record<BombId, BombSpec> = {
+  gp500: {
+    id: 'gp500',
+    name: '500 lb GP',
+    mass: 227,
+    length: 1.5,
+    diameter: 0.33,
+    drag: 0.00006,
+    blast: { damage: 1400, radius: 44 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  sc250: {
+    id: 'sc250',
+    name: 'SC 250',
+    mass: 250,
+    length: 1.64,
+    diameter: 0.37,
+    drag: 0.00007,
+    blast: { damage: 1500, radius: 45 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  sc50: {
+    id: 'sc50',
+    name: 'SC 50',
+    mass: 50,
+    length: 1.1,
+    diameter: 0.2,
+    drag: 0.0001,
+    blast: { damage: 330, radius: 26 },
+    source: { provenance: 'derived', note: GAME },
+  },
+};
+
+export type FlakId = 'heavy' | 'medium' | 'light';
+
+/** A gun with a crew on the ground or on a ship. */
+export interface FlakSpec {
+  name: string;
+  /** Slant range (m), and the height over the gun below which it cannot follow. */
+  range: number;
+  lowest: number;
+  /** Shells with a time fuse burst near the target; the others are bullets like any others. */
+  burst: BlastSpec | null;
+  weapon: WeaponId | null;
+  /** Mean speed (m/s) on the way, for the time fuse. */
+  speed: number;
+  /** Seconds between two rounds, or between two bursts of fire and how long one lasts. */
+  every: number;
+  salvo: number;
+  /** One standard deviation of the error: metres, plus this share of the distance. */
+  error: { base: number; share: number };
+  source: Source;
+}
+
+const CREW = 'published ranges and rates of fire, rounded; accuracy is a game value';
+
+export const FLAK: Record<FlakId, FlakSpec> = {
+  heavy: {
+    name: '3.7 inch / 8.8 cm',
+    range: 7000,
+    lowest: 550,
+    burst: { damage: 170, radius: 18 },
+    weapon: null,
+    speed: 620,
+    every: 4.4,
+    salvo: 0,
+    error: { base: 14, share: 0.017 },
+    source: { provenance: 'derived', note: CREW },
+  },
+  medium: {
+    name: '40 mm Bofors / 3.7 cm',
+    range: 2300,
+    lowest: 0,
+    burst: null,
+    weapon: 'bofors',
+    speed: 700,
+    every: 3.4,
+    salvo: 1.6,
+    error: { base: 1, share: 0.013 },
+    source: { provenance: 'derived', note: CREW },
+  },
+  light: {
+    name: '20 mm / Lewis gun',
+    range: 1300,
+    lowest: 0,
+    burst: null,
+    weapon: 'flak38',
+    speed: 640,
+    every: 2.8,
+    salvo: 1.1,
+    error: { base: 1, share: 0.017 },
+    source: { provenance: 'derived', note: CREW },
+  },
+};
+
+export type TargetId =
+  | 'steamer'
+  | 'destroyer'
+  | 'mast'
+  | 'radarHut'
+  | 'balloon'
+  | 'locomotive'
+  | 'wagon'
+  | 'truck'
+  | 'hangar'
+  | 'fuelStore'
+  | 'parkedPlane'
+  | 'ramp'
+  | 'flyingBomb'
+  | 'heavyGun'
+  | 'mediumGun'
+  | 'lightGun';
+
+/** Box in local axes (x right, y up, z back): middle and half sizes. */
+export interface TargetBox {
+  at: readonly [number, number, number];
+  half: readonly [number, number, number];
+}
+
+export interface TargetSpec {
+  id: TargetId;
+  name: string;
+  /** Where it belongs; `air` keeps the height it was given. */
+  on: 'land' | 'sea' | 'air';
+  boxes: readonly TargetBox[];
+  /** Damage it takes, in rifle bullets, and the share of each kind that counts. */
+  toughness: number;
+  takes: { bullet: number; shell: number; blast: number };
+  /** What happens around it when it goes up. */
+  blast?: BlastSpec;
+  /** Burns for a while after it has been destroyed. */
+  burns: boolean;
+  /** Held by a cable that cuts wings. */
+  tethered?: boolean;
+  guns: readonly { flak: FlakId; at: readonly [number, number, number] }[];
+}
+
+const box = (
+  at: readonly [number, number, number],
+  half: readonly [number, number, number],
+): TargetBox => ({ at, half });
+
+const gunSite = (
+  id: 'heavyGun' | 'mediumGun' | 'lightGun',
+  name: string,
+  flak: FlakId,
+  size: number,
+  toughness: number,
+  bullet: number,
+): TargetSpec => ({
+  id,
+  name,
+  on: 'land',
+  boxes: [box([0, 0.9, 0], [size, 0.9, size])],
+  toughness,
+  takes: { bullet, shell: 1, blast: 1 },
+  burns: false,
+  guns: [{ flak, at: [0, 1.6, 0] }],
+});
+
+/** Sizes follow the real things; how much they take is a game value. */
+export const TARGETS: Record<TargetId, TargetSpec> = {
+  steamer: {
+    id: 'steamer',
+    name: 'Steamer',
+    on: 'sea',
+    boxes: [box([0, 3, 0], [6.6, 3.6, 44]), box([0, 11, 2], [5, 5, 8])],
+    toughness: 1350,
+    takes: { bullet: 0.02, shell: 0.12, blast: 1 },
+    burns: true,
+    guns: [{ flak: 'light', at: [0, 9, 34] }],
+  },
+  destroyer: {
+    id: 'destroyer',
+    name: 'Destroyer',
+    on: 'sea',
+    boxes: [box([0, 2, 0], [4.7, 3, 48]), box([0, 9, -20], [3, 4, 5])],
+    toughness: 2100,
+    takes: { bullet: 0.01, shell: 0.08, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [0, 9, -34] },
+      { flak: 'heavy', at: [0, 6.5, 36] },
+      { flak: 'medium', at: [0, 8, 10] },
+      { flak: 'light', at: [3, 10, -14] },
+      { flak: 'light', at: [-3, 10, -14] },
+    ],
+  },
+  mast: {
+    id: 'mast',
+    name: 'Radar mast',
+    on: 'land',
+    boxes: [box([0, 25, 0], [5, 25, 5]), box([0, 75, 0], [2.6, 35, 2.6])],
+    toughness: 900,
+    // Bullets and blast pass between the struts.
+    takes: { bullet: 0.005, shell: 0.03, blast: 0.4 },
+    burns: false,
+    guns: [],
+  },
+  radarHut: {
+    id: 'radarHut',
+    name: 'Radar station',
+    on: 'land',
+    boxes: [box([0, 2.2, 0], [7, 2.4, 4])],
+    toughness: 420,
+    takes: { bullet: 0.06, shell: 0.4, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  balloon: {
+    id: 'balloon',
+    name: 'Barrage balloon',
+    on: 'air',
+    boxes: [box([0, 0, 0], [3.4, 3.6, 9.2])],
+    toughness: 22,
+    takes: { bullet: 1, shell: 1, blast: 1 },
+    burns: true,
+    tethered: true,
+    guns: [],
+  },
+  locomotive: {
+    id: 'locomotive',
+    name: 'Locomotive',
+    on: 'land',
+    boxes: [box([0, 2.1, 0], [1.5, 2, 9])],
+    toughness: 58,
+    takes: { bullet: 0.4, shell: 1, blast: 1 },
+    burns: false,
+    guns: [],
+  },
+  wagon: {
+    id: 'wagon',
+    name: 'Wagon',
+    on: 'land',
+    boxes: [box([0, 1.9, 0], [1.45, 1.8, 4.6])],
+    toughness: 50,
+    takes: { bullet: 0.55, shell: 1, blast: 1 },
+    blast: { damage: 90, radius: 14 },
+    burns: true,
+    guns: [],
+  },
+  truck: {
+    id: 'truck',
+    name: 'Lorry',
+    on: 'land',
+    boxes: [box([0, 1.3, 0], [1.1, 1.3, 3.1])],
+    toughness: 13,
+    takes: { bullet: 0.8, shell: 1, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  hangar: {
+    id: 'hangar',
+    name: 'Hangar',
+    on: 'land',
+    boxes: [box([0, 6, 0], [26, 6.5, 16.5])],
+    toughness: 1000,
+    takes: { bullet: 0.01, shell: 0.06, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  fuelStore: {
+    id: 'fuelStore',
+    name: 'Fuel store',
+    on: 'land',
+    boxes: [box([0, 2, 0], [5.2, 2.2, 8.2])],
+    toughness: 85,
+    takes: { bullet: 0.4, shell: 1, blast: 1 },
+    blast: { damage: 420, radius: 34 },
+    burns: true,
+    guns: [],
+  },
+  parkedPlane: {
+    id: 'parkedPlane',
+    name: 'Parked aircraft',
+    on: 'land',
+    boxes: [box([0, 1.5, 0.9], [0.6, 0.9, 4]), box([0, 1.4, -0.3], [4.8, 0.25, 1.1])],
+    toughness: 24,
+    takes: { bullet: 1, shell: 1, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  ramp: {
+    id: 'ramp',
+    name: 'Launching ramp',
+    on: 'land',
+    boxes: [box([0, 2.6, -4], [2, 2.6, 23])],
+    toughness: 1150,
+    takes: { bullet: 0, shell: 0.03, blast: 1 },
+    blast: { damage: 900, radius: 60 },
+    burns: true,
+    guns: [],
+  },
+  flyingBomb: {
+    id: 'flyingBomb',
+    name: 'Flying bomb',
+    on: 'air',
+    boxes: [box([0, 0, 0], [0.42, 0.42, 3.4]), box([0, 0, 0.2], [2.65, 0.12, 0.55])],
+    toughness: 24,
+    takes: { bullet: 1, shell: 1, blast: 1 },
+    // 850 kg of explosive: whoever hits it from close by flies through the flames.
+    blast: { damage: 5200, radius: 120 },
+    burns: false,
+    guns: [],
+  },
+  heavyGun: gunSite('heavyGun', 'Heavy anti-aircraft gun', 'heavy', 3.2, 60, 0.5),
+  mediumGun: gunSite('mediumGun', 'Anti-aircraft gun', 'medium', 2.2, 34, 0.7),
+  lightGun: gunSite('lightGun', 'Light anti-aircraft gun', 'light', 1.8, 24, 0.8),
+};

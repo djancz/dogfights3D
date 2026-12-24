@@ -13,6 +13,7 @@ export interface TestPlane {
   hits: number;
   grounded: boolean;
   still: number;
+  bombs: number;
   damage: { fire: number };
   flight: {
     position: Vec;
@@ -39,10 +40,13 @@ export interface TestGame {
   player(): { plane: TestPlane };
   session: {
     time: number;
-    world: { planes: TestPlane[] };
+    world: {
+      planes: TestPlane[];
+      things: { kind: string; status: string; position: Vec; damage: number }[];
+    };
     ground: { fields: { x: number; y: number; z: number; heading: number }[] };
   };
-  aim: { turn(right: number, up: number): void };
+  aim: { turn(right: number, up: number): void; reset(q: object): void };
 }
 
 /** Runs in the page, whose clock stands still, so software rendering does not slow the test down. */

@@ -1,6 +1,6 @@
 import { AIRCRAFT } from '@df3d/aircraft';
 import { distance, rotate, sub, vec, type Vec3 } from '@df3d/shared';
-import { leadPoint, type Plane } from '@df3d/sim';
+import { heartOf, leadPoint, type Plane, type Thing } from '@df3d/sim';
 import type * as THREE from 'three';
 import type { Session } from '../game/session.ts';
 
@@ -23,6 +23,27 @@ export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
     out.push({ plane: p, at: v.position, distance: away, friend });
   }
   return out.sort((a, b) => b.distance - a.distance);
+}
+
+export interface GroundMark {
+  thing: Thing;
+  at: Vec3;
+  distance: number;
+}
+
+/** How far (m) ground targets are marked: with bombs on board from much farther. */
+const LOOKOUT = { bombs: 9000, guns: 2600 };
+
+/** The nearest enemy things worth an attack. */
+export function groundMarks(session: Session, own: Plane, from: Vec3, most = 9): GroundMark[] {
+  const reach = own.bombs > 0 ? LOOKOUT.bombs : LOOKOUT.guns;
+  return session.things
+    .filter((t) => t.side !== own.side && t.status === 'whole')
+    .map((thing) => ({ thing, at: thing.position, distance: distance(from, thing.position) }))
+    .filter((m) => m.distance < reach)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, most)
+    .map((m) => ({ ...m, at: heartOf(m.thing) }));
 }
 
 /** The enemy the player most likely means: close, and near the middle of the picture. */

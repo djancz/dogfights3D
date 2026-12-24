@@ -7,6 +7,12 @@ import { Choice } from './Choice.tsx';
 const counts = (from: number, to: number): [number, string][] =>
   Array.from({ length: to - from + 1 }, (_, i) => [from + i, String(from + i)]);
 
+type Load = 'none' | 'bombs';
+const loads = (): [Load, string][] => [
+  ['none', t('Guns only')],
+  ['bombs', t('Guns and bombs')],
+];
+
 export function BattlePage(p: {
   battle: QuickBattle;
   change(next: Partial<QuickBattle>): void;
@@ -44,6 +50,14 @@ export function BattlePage(p: {
           change={(bombers) => change({ bombers })}
         />
       )}
+      {AIRCRAFT[b.aircraft].bombs && (
+        <Choice
+          label={t('Load|weapons')}
+          value={b.bombs ? 'bombs' : 'none'}
+          options={loads()}
+          change={(v) => change({ bombs: v === 'bombs' })}
+        />
+      )}
       <Choice
         label={t('Enemy pilots')}
         value={b.level}
@@ -74,6 +88,15 @@ export function BattlePage(p: {
           ['bounced', t('They are behind you')],
         ]}
         change={(start) => change({ start })}
+      />
+      <Choice
+        label={t('Anti-aircraft guns')}
+        value={b.guns ? 'on' : 'off'}
+        options={[
+          ['on', t('Yes')],
+          ['off', t('No')],
+        ]}
+        change={(v) => change({ guns: v === 'on' })}
       />
       <Choice
         label={t('Weather')}
@@ -109,8 +132,12 @@ export function BattlePage(p: {
   );
 }
 
-export function FreeFlightPage(p: { start(id: AircraftId, parked: boolean): void; back(): void }) {
+export function FreeFlightPage(p: {
+  start(id: AircraftId, parked: boolean, bombs: boolean): void;
+  back(): void;
+}) {
   const [start, setStart] = useState<'air' | 'field'>('air');
+  const [load, setLoad] = useState<Load>('none');
   return (
     <>
       <h2>{t('Free flight')}</h2>
@@ -123,8 +150,13 @@ export function FreeFlightPage(p: { start(id: AircraftId, parked: boolean): void
         ]}
         change={(v) => setStart(v)}
       />
+      <Choice label={t('Load|weapons')} value={load} options={loads()} change={(v) => setLoad(v)} />
       {FIGHTER_IDS.map((id) => (
-        <button key={id} onClick={() => p.start(id, start === 'field')}>
+        <button
+          key={id}
+          disabled={load === 'bombs' && !AIRCRAFT[id].bombs}
+          onClick={() => p.start(id, start === 'field', load === 'bombs')}
+        >
           {AIRCRAFT[id].name}
         </button>
       ))}

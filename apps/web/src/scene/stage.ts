@@ -1,4 +1,4 @@
-import type { BattleEvent } from '@df3d/sim';
+import { TICK, type BattleEvent } from '@df3d/sim';
 import type { CloudField, Land } from '@df3d/world';
 import * as THREE from 'three';
 import type { Session } from '../game/session.ts';
@@ -7,6 +7,7 @@ import { AircraftModel } from './aircraft/model.ts';
 import type { CameraPose, View } from './camera.ts';
 import { CloudLayer } from './clouds/layer.ts';
 import { CloudVolume } from './clouds/volume.ts';
+import { FallingBombs } from './effects/bombs.ts';
 import { Debris } from './effects/debris.ts';
 import { Effects } from './effects/effects.ts';
 import { depthGlsl, Frame } from './frame.ts';
@@ -14,6 +15,7 @@ import type { Quality } from './graphics.ts';
 import { Landmarks } from './land/landmarks.ts';
 import { Scatter } from './land/scatter.ts';
 import { Terrain } from './land/terrain.ts';
+import { Objects } from './objects/objects.ts';
 
 export interface Scenery {
   land: Land;
@@ -38,6 +40,7 @@ export class Stage {
   private readonly models = new Map<number, AircraftModel>();
   private readonly effects = new Effects();
   private readonly debris = new Debris();
+  private readonly bombs = new FallingBombs(this.air);
   private readonly environment: THREE.PMREMGenerator;
   private readonly depth: string;
   private quality: Quality;
@@ -45,6 +48,7 @@ export class Stage {
   private terrain: Terrain | null = null;
   private scatter: Scatter | null = null;
   private landmarks: Landmarks | null = null;
+  private objects: Objects | null = null;
   private layer: CloudLayer | null = null;
   private volume: CloudVolume | null = null;
   private scenery: Scenery | null = null;
@@ -84,6 +88,7 @@ export class Stage {
     sun.shadow.normalBias = 0.025;
     sun.shadow.mapSize.setScalar(quality.shadowMap);
     this.craft.add(sun, sun.target, this.fill, this.effects.group, this.debris.group);
+    this.craft.add(this.bombs.group);
   }
 
   /** Changes the level of quality; everything that depends on it is built anew. */
@@ -118,17 +123,21 @@ export class Stage {
     this.scenery = s;
   }
 
-  /** Trees, houses and landmarks. */
+  /** Trees, houses, landmarks, and what can be destroyed. */
   private plant(land: Land): void {
     if (this.scatter) this.world.remove(this.scatter.group);
     this.scatter?.dispose();
     const { distance, density } = this.quality.scatter;
     this.scatter = new Scatter(land, this.air, this.layer!, distance, density);
     this.world.add(this.scatter.group);
-    if (this.landmarks) this.world.remove(this.landmarks.group);
+    if (this.landmarks) this.world.remove(this.landmarks.mesh);
     this.landmarks?.dispose();
     this.landmarks = new Landmarks(land, this.air, this.layer!);
-    this.world.add(this.landmarks.group);
+    this.world.add(this.landmarks.mesh);
+    if (this.objects) this.world.remove(this.objects.group);
+    this.objects?.dispose();
+    this.objects = new Objects(this.air, this.layer!);
+    this.world.add(this.objects.group);
   }
 
   private buildClouds(layer: CloudLayer): void {
@@ -234,10 +243,11 @@ export class Stage {
     this.air.update(renderer, camera);
     terrain.update(camera, session.time, session.views());
     this.scatter?.update(camera.position.x, camera.position.z);
-    this.landmarks?.update(session.time);
+    this.objects?.update(session);
+    this.bombs.update(session.bombs, session.ahead - TICK);
     this.landLight();
     this.place(session, view, layer, dt);
-    this.effects.update(session, this.air);
+    this.effects.update(session, this.air, camera.position);
 
     renderer.autoClear = true;
     renderer.setRenderTarget(frame.main);
@@ -288,6 +298,7 @@ export class Stage {
       m.veil.uSunShare.value = layer.shade(v.position);
       m.veil.uClearView.value = own ? 1 : layer.field.clear(eye, v.position);
       m.update(v.plane.flight, dt);
+      m.carry(v.plane.bombs);
       if (!own) continue;
       sun.target.position.copy(v.position);
       sun.position.copy(v.position).addScaledVector(air.uniforms.uSunDir.value, 30);

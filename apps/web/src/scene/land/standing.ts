@@ -10,6 +10,7 @@ import { createVeil, inAir } from '../air/in-air.ts';
 export function standing(
   air: Air,
   clouds: CloudLayer,
+  /** With a limit the mesh has to be an instanced one, and each instance shrinks by itself. */
   visibleTo = Infinity,
 ): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });

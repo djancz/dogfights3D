@@ -20,6 +20,8 @@ Air combat over the Strait of Dover in the summer of 1940, in the browser, with 
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
   round. At home the ground crew repairs, refuels and rearms the aircraft.
 - **Guns** with real ballistics, damage part by part: leaking coolant, fire, wings that break.
+- **Ships, radar masts, balloons, airfields and guns** stand on both sides of the Strait. Drop bombs
+  with a sight that shows the impact, and mind the flak and the balloon cables.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
@@ -48,7 +50,8 @@ integrated graphics to strong cards; `http://localhost:5180/?bench` measures all
 | Action                      | Mouse and keyboard | Controller          |
 | --------------------------- | ------------------ | ------------------- |
 | Point the nose              | mouse              | left stick          |
-| Fire                        | left button, Space | RT, A               |
+| Fire                        | left button, Space | RT                  |
+| Drop a bomb                 | T                  | A                   |
 | Look closer                 | right button       | LT                  |
 | Throttle                    | W / S, wheel       | d-pad up / down     |
 | Emergency power             | Shift              | X                   |
@@ -76,6 +79,7 @@ pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot against bot
 | `packages/aircraft` | aircraft and weapons as data with their sources               |
 | `packages/world`    | atmosphere, maps, sun and clouds                              |
 | `packages/sim`      | the deterministic simulation: flight, weapons, damage, pilots |
+| `packages/campaign` | what stands on the battlefield                                |
 | `packages/headless` | command line tools: flight tests, duels, terrain baking       |
 | `apps/web`          | the game client: Three.js, input, sound, menus                |
 

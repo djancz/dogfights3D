@@ -4,7 +4,8 @@ import { LOCKED, serviceDone, type FlightState, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
-import { sightPoint, type Mark } from './targets.ts';
+import { THING_NAMES } from './names.ts';
+import { sightPoint, type GroundMark, type Mark } from './targets.ts';
 
 const INK = '#f4f0e2';
 const WARN = '#ffb03a';
@@ -25,6 +26,9 @@ export interface HudFrame {
   plane: Plane;
   marks: readonly Mark[];
   target: Mark | null;
+  ground: readonly GroundMark[];
+  /** Where a bomb dropped now would fall. */
+  impact: Vec3 | null;
   /** Standing on a strip of the own side. */
   home: boolean;
   /** Close to the edge of the map. */
@@ -93,7 +97,11 @@ export class Hud {
     g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     this.sight(f.flight, f.struck);
     if (f.instruments) {
-      if (f.showMarks) this.markers(f);
+      if (f.showMarks) {
+        this.groundMarkers(f);
+        this.markers(f);
+      }
+      if (f.impact && f.showLead) this.bombSight(f.impact, f.camera);
       this.crosshair(f);
       this.instruments(f);
       this.messages(f);
@@ -120,6 +128,55 @@ export class Hud {
     g.arc(p.x, p.y, 13, 0, Math.PI * 2);
     g.stroke();
     g.globalAlpha = 1;
+  }
+
+  /** Small diamonds over enemy ships, vehicles and buildings; the nearest ones have names. */
+  private groundMarkers(f: HudFrame): void {
+    const { g } = this;
+    g.textAlign = 'center';
+    f.ground.forEach((m, i) => {
+      const p = this.project(m.at, f.camera);
+      if (!p || p.x < 0 || p.x > this.width || p.y < 0 || p.y > this.height) return;
+      const y = p.y - Math.max(10, (this.height * 14) / Math.max(m.distance, 200));
+      g.strokeStyle = 'rgba(255,196,96,0.9)';
+      g.lineWidth = i === 0 ? 1.8 : 1.2;
+      g.beginPath();
+      g.moveTo(p.x, y - 6);
+      g.lineTo(p.x + 5, y);
+      g.lineTo(p.x, y + 6);
+      g.lineTo(p.x - 5, y);
+      g.closePath();
+      g.stroke();
+      if (i > 0) return;
+      g.font = '600 13px system-ui, sans-serif';
+      const away =
+        m.distance >= 1000
+          ? `${fx(m.distance / 1000, 1)} km`
+          : `${Math.round(m.distance / 10) * 10} m`;
+      this.text(`${t(THING_NAMES[m.thing.kind])}  ${away}`, p.x, y - 11, WARN);
+    });
+    g.textAlign = 'left';
+  }
+
+  /** Cross where the next bomb would come down. */
+  private bombSight(at: Vec3, camera: THREE.PerspectiveCamera): void {
+    const p = this.project(at, camera);
+    if (!p) return;
+    const { g } = this;
+    g.strokeStyle = WARN;
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    for (const [x, y] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      g.moveTo(p.x + x * 6, p.y + y * 6);
+      g.lineTo(p.x + x * 17, p.y + y * 17);
+    }
+    g.stroke();
   }
 
   private markers(f: HudFrame): void {
@@ -296,6 +353,7 @@ export class Hud {
       );
       rows.push([WEAPONS[gun.weapon].name, String(left), left < 60 ? WARN : INK]);
     });
+    if (f.plane.bombs > 0) rows.push([t('Bombs'), String(f.plane.bombs), INK]);
     const x = 26;
     let y = this.height - 26 - (rows.length - 1) * 24;
     g.textBaseline = 'alphabetic';

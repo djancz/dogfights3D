@@ -3,6 +3,7 @@ import { he111h3 } from './he111h3.ts';
 import { spitfire1a } from './spitfire1a.ts';
 import type { AircraftId, AircraftSpec } from './types.ts';
 
+export * from './targets.ts';
 export * from './types.ts';
 export * from './units.ts';
 export * from './weapons.ts';
