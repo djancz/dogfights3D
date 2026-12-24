@@ -41,6 +41,7 @@ export class Stage {
   private layer: CloudLayer | null = null;
   private volume: CloudVolume | null = null;
   private scenery: Scenery | null = null;
+  private readonly bounce = new THREE.Color();
   private size = { width: 4, height: 4 };
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
@@ -231,7 +232,7 @@ export class Stage {
     for (const v of session.views()) {
       let m = this.models.get(v.plane.id);
       if (!m) {
-        m = new AircraftModel(v.plane.type, air);
+        m = new AircraftModel(v.plane.type, air, this.quality.sheet);
         this.models.set(v.plane.id, m);
         this.craft.add(m.group);
       }
@@ -240,7 +241,7 @@ export class Stage {
       m.group.position.copy(v.position);
       m.group.quaternion.copy(v.attitude);
       const own = v.plane.id === playerId;
-      m.setInside(view === 'cockpit' && own);
+      m.setInside(view === 'cockpit' && own, v.plane.flight);
       m.veil.uSunShare.value = layer.shade(v.position);
       m.veil.uClearView.value = own ? 1 : layer.field.clear(eye, v.position);
       m.update(v.plane.flight, dt);
@@ -249,8 +250,13 @@ export class Stage {
       sun.position.copy(v.position).addScaledVector(air.uniforms.uSunDir.value, 30);
       air.sunlight(v.position.y, sun.color);
       fill.color.copy(air.uniforms.uSkyAmbient.value);
-      fill.groundColor.copy(air.uniforms.uSkyAmbient.value).multiplyScalar(0.45);
-      fill.intensity = 0.35;
+      // Light thrown back by land and sea.
+      const up = Math.max(air.uniforms.uSunDir.value.y, 0) * 0.05;
+      fill.groundColor
+        .copy(air.uniforms.uSkyAmbient.value)
+        .multiplyScalar(0.35)
+        .add(this.bounce.copy(sun.color).multiplyScalar(up));
+      fill.intensity = 0.8;
     }
   }
 }

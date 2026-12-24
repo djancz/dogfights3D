@@ -1,0 +1,465 @@
+import { AIRCRAFT } from '@df3d/aircraft';
+import { rotate, vec } from '@df3d/shared';
+import type { FlightState } from '@df3d/sim';
+import { trueToIndicated } from '@df3d/world';
+import * as THREE from 'three';
+import type { Air } from '../air/air.ts';
+import { inAir, type Veil } from '../air/in-air.ts';
+import type { Shape } from './shapes.ts';
+
+const WIDTH = 1024;
+const HEIGHT = 560;
+const INK = '#d8d2bd';
+
+interface Dial {
+  x: number;
+  y: number;
+  r: number;
+  title: string;
+  /** Angle of the needle from the top, clockwise, in turns. */
+  needle(s: FlightState): number;
+  /** Numbers around the scale: [turn, text]. */
+  marks: readonly (readonly [number, string])[];
+  second?: (s: FlightState) => number;
+}
+
+const speedOf = (s: FlightState): number =>
+  trueToIndicated(Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z), s.position.y);
+
+function ring(from: number, to: number, values: readonly number[], max: number) {
+  return values.map((v) => [from + ((to - from) * v) / max, String(v)] as const);
+}
+
+/** The panel in front of the pilot: six flying instruments and those of the engine. */
+function dials(s0: FlightState): Dial[] {
+  const british = AIRCRAFT[s0.type].nation === 'GB';
+  const speed = british ? 2.23694 : 3.6;
+  const most = british ? 480 : 800;
+  const feet = british ? 3.28084 : 1;
+  const spec = AIRCRAFT[s0.type].engine;
+  const heading = (s: FlightState): number => {
+    const n = rotate(vec(), s.attitude, vec(0, 0, -1));
+    return Math.atan2(n.x, -n.z) / (2 * Math.PI);
+  };
+  return [
+    {
+      x: 330,
+      y: 150,
+      r: 84,
+      title: british ? 'M.P.H.' : 'km/h',
+      needle: (s) => 0.04 + 0.9 * Math.min(1, (speedOf(s) * speed) / most),
+      marks: ring(
+        0.04,
+        0.94,
+        british ? [80, 160, 240, 320, 400] : [100, 200, 300, 400, 500, 600, 700],
+        most,
+      ),
+    },
+    {
+      x: 330,
+      y: 340,
+      r: 84,
+      title: british ? 'FEET' : 'm',
+      needle: (s) => ((s.position.y * feet) / 1000) % 1,
+      second: (s) => ((s.position.y * feet) / 10000) % 1,
+      marks: Array.from({ length: 10 }, (_, i) => [i / 10, String(i)] as const),
+    },
+    {
+      x: 512,
+      y: 340,
+      r: 84,
+      title: '',
+      needle: () => 0,
+      marks: [],
+      second: (s) => -heading(s),
+    },
+    {
+      x: 694,
+      y: 150,
+      r: 84,
+      title: british ? 'CLIMB' : 'm/s',
+      needle: (s) => 0.75 + Math.max(-0.42, Math.min(0.42, s.velocity.y / 48)),
+      marks: [
+        [0.75, '0'],
+        [0.854, '1'],
+        [0.958, '2'],
+        [0.062, '3'],
+        [0.646, '1'],
+        [0.542, '2'],
+        [0.438, '3'],
+      ],
+    },
+    {
+      x: 694,
+      y: 340,
+      r: 84,
+      title: british ? 'TURN' : '',
+      needle: (s) => 0.5 + Math.max(-0.12, Math.min(0.12, -s.rate.y * 0.35)),
+      second: (s) => Math.max(-0.1, Math.min(0.1, s.sideslip * 0.8)),
+      marks: [[0.5, '|']],
+    },
+    {
+      x: 866,
+      y: 110,
+      r: 62,
+      title: 'R.P.M.',
+      needle: (s) => 0.6 + 0.8 * Math.min(1, s.rpm / 4000),
+      marks: ring(0.6, 1.4, [10, 20, 30, 40], 40),
+    },
+    {
+      x: 866,
+      y: 256,
+      r: 62,
+      title: british ? 'BOOST' : 'ata',
+      needle: (s) => 0.62 + 0.76 * Math.min(1.1, s.power / (spec.combat.power[1]![1] * 1000)),
+      marks: [
+        [0.62, '0'],
+        [0.81, ''],
+        [1, ''],
+        [1.19, ''],
+        [1.38, british ? '+12' : '1.4'],
+      ],
+    },
+    {
+      x: 866,
+      y: 402,
+      r: 62,
+      title: 'RAD °C',
+      needle: (s) => 0.62 + 0.76 * Math.max(0, Math.min(1, (40 + s.heat * 75 - 40) / 100)),
+      marks: ring(0.62, 1.38, [0, 50, 100], 100).map(
+        ([a, t]) => [a, String(40 + Number(t))] as const,
+      ),
+    },
+    {
+      x: 158,
+      y: 402,
+      r: 62,
+      title: british ? 'GALLS' : 'l',
+      needle: (s) => 0.62 + (0.76 * s.fuel) / AIRCRAFT[s.type].mass.fuel,
+      marks: [
+        [0.62, '0'],
+        [1, '½'],
+        [1.38, '1'],
+      ],
+    },
+    {
+      x: 158,
+      y: 256,
+      r: 62,
+      title: 'OIL °C',
+      needle: (s) => 0.62 + 0.76 * Math.max(0, Math.min(1, s.heat * 0.72)),
+      marks: [
+        [0.62, '0'],
+        [1, '50'],
+        [1.38, '100'],
+      ],
+    },
+  ];
+}
+
+/** Interior of the cockpit; exists only for the aircraft the player sits in. */
+export class Cockpit {
+  readonly group = new THREE.Group();
+  private readonly base: HTMLCanvasElement;
+  private readonly live: CanvasRenderingContext2D;
+  private readonly texture: THREE.CanvasTexture;
+  private readonly stick = new THREE.Group();
+  private readonly throttle = new THREE.Group();
+  private readonly list: Dial[];
+  private due = 0;
+
+  constructor(s: FlightState, shape: Shape, air: Air, veil: Veil) {
+    this.list = dials(s);
+    this.base = drawBase(this.list, AIRCRAFT[s.type].nation === 'GB');
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    this.live = canvas.getContext('2d')!;
+    this.texture = new THREE.CanvasTexture(canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 8;
+    const plain = (color: number, roughness = 0.8, side: THREE.Side = THREE.FrontSide) =>
+      inAir(
+        new THREE.MeshStandardMaterial({ color, roughness, side }),
+        air,
+        veil,
+        `inside ${side}`,
+      );
+    const green = AIRCRAFT[s.type].nation === 'GB' ? 0x56634a : 0x4a5054;
+    const { eye } = shape;
+    const add = (
+      g: THREE.BufferGeometry,
+      m: THREE.Material,
+      x: number,
+      y: number,
+      z: number,
+      to: THREE.Object3D = this.group,
+    ): THREE.Mesh => {
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = true;
+      to.add(mesh);
+      return mesh;
+    };
+    const dark = plain(0x1b1c1a, 0.9);
+    const black = plain(0x131312, 0.55);
+    const wall = plain(green, 0.85, THREE.BackSide);
+    const metal = plain(0x7c7f7c, 0.45);
+
+    // The tub: walls and floor seen from the inside, the seat behind the pilot.
+    add(new THREE.BoxGeometry(0.72, 0.95, 1.25), wall, 0, 0.1, 0.18);
+    for (const x of [-0.352, 0.352])
+      for (const z of [-0.25, 0.1, 0.45])
+        add(new THREE.BoxGeometry(0.02, 0.9, 0.03), plain(green * 1, 0.8), x, 0.1, z);
+
+    // Panel and the padded edge above it.
+    const panel = add(
+      new THREE.PlaneGeometry(0.69, 0.69 * (HEIGHT / WIDTH)),
+      inAir(
+        new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.75 }),
+        air,
+        veil,
+        'panel',
+      ),
+      0,
+      0.345,
+      -0.4,
+    );
+    panel.rotation.x = -0.08;
+    const edge = new THREE.TorusGeometry(0.37, 0.026, 8, 30, Math.PI);
+    add(edge.scale(1, 0.4, 1.6), dark, 0, 0.41, -0.385);
+    add(new THREE.BoxGeometry(0.72, 0.02, 0.14), dark, 0, 0.532, -0.45);
+
+    // Reflector sight on its bracket.
+    add(new THREE.BoxGeometry(0.07, 0.06, 0.1), black, 0, 0.568, -0.36);
+    add(new THREE.CylinderGeometry(0.03, 0.034, 0.03, 18), black, 0, 0.61, -0.36);
+    const glass = add(
+      new THREE.PlaneGeometry(0.085, 0.085),
+      new THREE.MeshBasicMaterial({
+        color: 0xb8d0c8,
+        transparent: true,
+        opacity: 0.09,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+      0,
+      0.668,
+      -0.36,
+    );
+    glass.rotation.x = 0.72;
+    for (const x of [-0.045, 0.045])
+      add(new THREE.BoxGeometry(0.004, 0.1, 0.05), black, x, 0.65, -0.36);
+
+    // Stick with a ring grip, as in the Spitfire, or a pistol grip.
+    this.stick.position.set(0, -0.34, -0.12);
+    add(new THREE.CylinderGeometry(0.014, 0.018, 0.5, 10), metal, 0, 0.25, 0, this.stick);
+    if (AIRCRAFT[s.type].nation === 'GB')
+      add(new THREE.TorusGeometry(0.055, 0.015, 10, 24), black, 0, 0.545, 0, this.stick);
+    else add(new THREE.CapsuleGeometry(0.02, 0.09, 6, 12), black, 0, 0.53, 0, this.stick);
+    this.group.add(this.stick);
+
+    // Throttle on the left wall.
+    add(new THREE.BoxGeometry(0.035, 0.09, 0.2), black, -0.335, 0.28, -0.1);
+    this.throttle.position.set(-0.312, 0.26, -0.1);
+    add(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 8), metal, 0, 0.06, 0, this.throttle);
+    add(new THREE.SphereGeometry(0.02, 14, 10), black, 0, 0.125, 0, this.throttle);
+    this.group.add(this.throttle);
+    this.group.position.set(eye.x, 0, eye.z - 0.18);
+  }
+
+  update(s: FlightState, dt: number): void {
+    this.stick.rotation.set(s.controls.pitch * 0.22, 0, -s.controls.roll * 0.3);
+    this.throttle.rotation.x = 0.6 - s.throttle * 1.2;
+    this.due -= dt;
+    if (this.due > 0) return;
+    this.due = 0.08;
+    this.draw(s);
+    this.texture.needsUpdate = true;
+  }
+
+  private draw(s: FlightState): void {
+    const g = this.live;
+    g.drawImage(this.base, 0, 0);
+    this.horizon(s);
+    for (const d of this.list) {
+      if (d.title === '' && d.marks.length === 0) this.compass(d, d.second!(s));
+      else {
+        if (d.second) needle(g, d, d.second(s), 0.52, 7);
+        needle(g, d, d.needle(s), 0.84, 4.5);
+        g.fillStyle = '#26262a';
+        g.beginPath();
+        g.arc(d.x, d.y, 8, 0, 7);
+        g.fill();
+      }
+      glare(g, d.x, d.y, d.r);
+    }
+    glare(g, 512, 150, 84);
+  }
+
+  private horizon(s: FlightState): void {
+    const g = this.live;
+    const up = rotate(vec(), s.attitude, vec(0, 1, 0));
+    const right = rotate(vec(), s.attitude, vec(1, 0, 0));
+    const nose = rotate(vec(), s.attitude, vec(0, 0, -1));
+    const bank = Math.atan2(-right.y, up.y);
+    g.save();
+    g.beginPath();
+    g.arc(512, 150, 76, 0, 7);
+    g.clip();
+    g.fillStyle = '#1b1c1e';
+    g.fillRect(430, 60, 170, 180);
+    g.translate(512, 150);
+    g.rotate(-bank);
+    const y = Math.max(-52, Math.min(52, Math.asin(Math.max(-1, Math.min(1, nose.y))) * 75));
+    g.strokeStyle = INK;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(-90, y);
+    g.lineTo(90, y);
+    g.stroke();
+    g.restore();
+    g.strokeStyle = '#e8c27a';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(480, 150);
+    g.lineTo(502, 150);
+    g.lineTo(512, 158);
+    g.lineTo(522, 150);
+    g.lineTo(544, 150);
+    g.stroke();
+  }
+
+  private compass(d: Dial, turn: number): void {
+    const g = this.live;
+    g.save();
+    g.translate(d.x, d.y);
+    g.rotate(turn * Math.PI * 2);
+    g.fillStyle = INK;
+    g.strokeStyle = INK;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < 36; i++) {
+      g.lineWidth = i % 3 ? 1.5 : 3;
+      g.beginPath();
+      g.moveTo(0, -d.r + 10);
+      g.lineTo(0, -d.r + (i % 3 ? 17 : 22));
+      g.stroke();
+      if (i % 9 === 0) {
+        g.font = '700 21px Arial, sans-serif';
+        g.fillText('NESW'[i / 9]!, 0, -d.r + 36);
+      } else if (i % 3 === 0) {
+        g.font = '600 14px Arial, sans-serif';
+        g.fillText(String(i), 0, -d.r + 34);
+      }
+      g.rotate(Math.PI / 18);
+    }
+    g.restore();
+    g.fillStyle = '#e8c27a';
+    g.beginPath();
+    g.moveTo(d.x, d.y - d.r + 8);
+    g.lineTo(d.x - 6, d.y - d.r - 3);
+    g.lineTo(d.x + 6, d.y - d.r - 3);
+    g.fill();
+  }
+
+  dispose(): void {
+    this.texture.dispose();
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    });
+  }
+}
+
+function needle(
+  g: CanvasRenderingContext2D,
+  d: Dial,
+  turn: number,
+  reach: number,
+  wide: number,
+): void {
+  g.save();
+  g.translate(d.x, d.y);
+  g.rotate(turn * Math.PI * 2);
+  g.fillStyle = INK;
+  g.beginPath();
+  g.moveTo(-wide, d.r * 0.18);
+  g.lineTo(wide, d.r * 0.18);
+  g.lineTo(1.2, -d.r * reach);
+  g.lineTo(-1.2, -d.r * reach);
+  g.fill();
+  g.restore();
+}
+
+/** A window reflected in the glass of an instrument. */
+function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  const s = g.createLinearGradient(x - r, y - r, x + r * 0.2, y + r * 0.4);
+  s.addColorStop(0, 'rgba(210,225,235,0.13)');
+  s.addColorStop(0.5, 'rgba(210,225,235,0.03)');
+  s.addColorStop(0.52, 'rgba(210,225,235,0)');
+  g.fillStyle = s;
+  g.beginPath();
+  g.arc(x, y, r - 4, 0, 7);
+  g.fill();
+}
+
+/** Everything on the panel that never moves. */
+function drawBase(list: readonly Dial[], british: boolean): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = WIDTH;
+  c.height = HEIGHT;
+  const g = c.getContext('2d')!;
+  g.fillStyle = british ? '#26271f' : '#2f3436';
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '200,200,180'},${Math.random() * 0.05})`;
+    g.fillRect(Math.random() * WIDTH, Math.random() * HEIGHT, 2 + Math.random() * 5, 1.5);
+  }
+  if (british) {
+    // The blind flying panel is a plate of its own.
+    g.fillStyle = '#191a18';
+    g.fillRect(232, 52, 560, 390);
+    g.strokeStyle = '#0c0c0b';
+    g.lineWidth = 3;
+    g.strokeRect(232, 52, 560, 390);
+  }
+  const face = (x: number, y: number, r: number): void => {
+    g.fillStyle = '#3b3c3a';
+    g.beginPath();
+    g.arc(x, y, r + 5, 0, 7);
+    g.fill();
+    g.fillStyle = '#0e0e0f';
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      g.fillStyle = '#55564f';
+      g.beginPath();
+      g.arc(x + Math.cos(a) * (r + 11), y + Math.sin(a) * (r + 11), 4, 0, 7);
+      g.fill();
+    }
+  };
+  face(512, 150, 84);
+  for (const d of list) {
+    face(d.x, d.y, d.r);
+    g.fillStyle = INK;
+    g.strokeStyle = INK;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `600 ${d.r > 70 ? 13 : 11}px Arial, sans-serif`;
+    g.fillText(d.title, d.x, d.y + d.r * 0.42);
+    for (const [turn, text] of d.marks) {
+      const a = turn * Math.PI * 2 - Math.PI / 2;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(d.x + Math.cos(a) * (d.r - 5), d.y + Math.sin(a) * (d.r - 5));
+      g.lineTo(d.x + Math.cos(a) * (d.r - 16), d.y + Math.sin(a) * (d.r - 16));
+      g.stroke();
+      g.font = `600 ${d.r > 70 ? 18 : 14}px Arial, sans-serif`;
+      g.fillText(text, d.x + Math.cos(a) * (d.r - 29), d.y + Math.sin(a) * (d.r - 29));
+    }
+  }
+  return c;
+}

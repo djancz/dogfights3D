@@ -11,6 +11,8 @@ export interface Quality {
   glare: boolean;
   fxaa: boolean;
   shadowMap: number;
+  /** Width of the drawings of a livery in pixels. */
+  sheet: number;
   clouds: CloudQuality;
   /** Trees and houses around the camera. */
   scatter: { distance: number; density: number };
@@ -24,6 +26,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     glare: false,
     fxaa: true,
     shadowMap: 512,
+    sheet: 1024,
     clouds: { scale: 0.25, steps: 26, lightSteps: 2, detail: false },
     scatter: { distance: 1600, density: 0.35 },
   },
@@ -34,6 +37,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     glare: true,
     fxaa: true,
     shadowMap: 1024,
+    sheet: 2048,
     clouds: { scale: 0.34, steps: 40, lightSteps: 3, detail: true },
     scatter: { distance: 2800, density: 0.7 },
   },
@@ -44,6 +48,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     glare: true,
     fxaa: false,
     shadowMap: 2048,
+    sheet: 2048,
     clouds: { scale: 0.5, steps: 60, lightSteps: 4, detail: true },
     scatter: { distance: 4200, density: 1 },
   },
@@ -54,6 +59,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     glare: true,
     fxaa: false,
     shadowMap: 4096,
+    sheet: 4096,
     clouds: { scale: 0.6, steps: 96, lightSteps: 5, detail: true },
     scatter: { distance: 6000, density: 1.4 },
   },

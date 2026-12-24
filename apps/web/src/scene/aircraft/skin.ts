@@ -1,0 +1,108 @@
+import type { AircraftId } from '@df3d/aircraft';
+import * as THREE from 'three';
+import type { Air } from '../air/air.ts';
+import { inAir, type Veil } from '../air/in-air.ts';
+import { SHAPES } from './shapes.ts';
+import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
+import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
+
+const LIVERIES: Partial<Record<AircraftId, { extent: Extent; painter: Painter }>> = {
+  spitfire1a: { extent: SPITFIRE_EXTENT, painter: paintSpitfire },
+};
+
+const painted = new Map<string, THREE.DataArrayTexture>();
+
+/** Whether the type has a livery of its own; the others wear plain vertex colours. */
+export const hasLivery = (id: AircraftId): boolean => LIVERIES[id] !== undefined;
+
+/** Doped and painted metal with seams, rivets and dirt; the drawings are made only once. */
+export function createSkin(
+  id: AircraftId,
+  columns: number,
+  air: Air,
+  veil: Veil,
+  /** 1 while the hull is cut open around the pilot, for the view from his seat. */
+  opened: { value: number },
+): THREE.MeshStandardMaterial {
+  const { extent, painter } = LIVERIES[id]!;
+  const key = `${id} ${columns}`;
+  let sheet = painted.get(key);
+  if (!sheet) painted.set(key, (sheet = paintSheet(extent, columns, painter)));
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.58, metalness: 0 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms['uSkin'] = { value: sheet };
+    shader.uniforms['uOpened'] = opened;
+    shader.uniforms['uEyeRest'] = { value: SHAPES[id].eye };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        attribute vec3 aRest;
+        varying vec3 vRest;
+        varying vec3 vRestNormal;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vRest = aRest;
+        vRestNormal = normal;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vRest;
+        varying vec3 vRestNormal;
+        uniform float uOpened;
+        uniform vec3 uEyeRest;
+        ${skinGlsl(extent, columns)}
+        float skinNoise(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          vec4 h = fract(sin(vec4(dot(i.xy, vec2(41.3, 289.1)), dot(i.xy + vec2(1, 0), vec2(41.3, 289.1)), dot(i.xy + vec2(0, 1), vec2(41.3, 289.1)), dot(i.xy + 1.0, vec2(41.3, 289.1))) + i.z * 17.7) * 43758.5);
+          vec4 k = fract(sin(vec4(dot(i.xy, vec2(41.3, 289.1)), dot(i.xy + vec2(1, 0), vec2(41.3, 289.1)), dot(i.xy + vec2(0, 1), vec2(41.3, 289.1)), dot(i.xy + 1.0, vec2(41.3, 289.1))) + (i.z + 1.0) * 17.7) * 43758.5);
+          vec4 m = mix(h, k, f.z);
+          return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
+        }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `if (uOpened > 0.5) {
+          vec3 q = vRest - uEyeRest;
+          if (abs(q.x) < 0.345 && q.z > -0.66 && q.z < 0.62 && q.y > -0.55) discard;
+        }
+        vec3 restNormal = normalize(vRestNormal);
+        vec4 paint_ = skin(vRest, restNormal);
+        /* sun and rain bleach the paint unevenly */
+        float worn = skinNoise(vRest * vec3(1.6, 1.6, 1.1)) * 0.6 + skinNoise(vRest * 7.0) * 0.4;
+        diffuseColor.rgb = paint_.rgb * (0.88 + 0.26 * worn);
+        float bare = smoothstep(0.32, 0.5, min(paint_.r, min(paint_.g, paint_.b))) * (1.0 - smoothstep(0.02, 0.07, max(paint_.r, paint_.b) - min(paint_.r, paint_.b)));`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `float roughnessFactor = roughness * (0.85 + 0.35 * worn) - 0.2 * bare;`,
+      )
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.75 * bare;')
+      .replace(
+        '#include <normal_fragment_maps>',
+        `{
+          /* relief of seams and rivets; it fades where a pixel covers more than they do */
+          vec3 dx = dFdx(vRest);
+          vec3 dy = dFdy(vRest);
+          float fine = 1.0 - smoothstep(0.006, 0.03, length(dx) + length(dy));
+          if (fine > 0.0) {
+            float h = paint_.a;
+            vec2 slope = vec2(skin(vRest + dx, restNormal).a - h, skin(vRest + dy, restNormal).a - h) * 0.011 * fine;
+            vec3 sx = normalize(dFdx(vViewPosition)) * length(dFdx(vViewPosition));
+            vec3 sy = dFdy(vViewPosition);
+            vec3 r1 = cross(sy, normal);
+            vec3 r2 = cross(normal, sx);
+            float det = dot(sx, r1) * faceDirection;
+            normal = normalize(abs(det) * normal + sign(det) * (slope.x * r1 + slope.y * r2));
+          }
+        }`,
+      );
+  };
+  return inAir(material, air, veil, `skin ${key}`);
+}

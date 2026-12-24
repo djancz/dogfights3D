@@ -15,7 +15,13 @@ export const createVeil = (): Veil => ({ uClearView: { value: 1 }, uSunShare: { 
  * Makes a standard material part of the world's air: haze and distance colour it, clouds
  * dim its sun and can hide it.
  */
-export function inAir<T extends THREE.Material>(material: T, air: Air, veil: Veil): T {
+export function inAir<T extends THREE.Material>(
+  material: T,
+  air: Air,
+  veil: Veil,
+  /** Tells apart materials whose shaders differ in other ways. */
+  kind = '',
+): T {
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
@@ -49,7 +55,7 @@ export function inAir<T extends THREE.Material>(material: T, air: Air, veil: Vei
         }`,
       );
   };
-  // Programs with and without air must not be mixed up in the cache.
-  material.customProgramCacheKey = () => `air ${before.toString().length}`;
+  // Programs that differ must not be mixed up in the cache.
+  material.customProgramCacheKey = () => `air ${kind}`;
   return material;
 }

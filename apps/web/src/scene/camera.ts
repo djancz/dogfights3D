@@ -32,6 +32,8 @@ export interface CameraInput {
   /** Frame the player aims with. */
   aim: Quat;
   look: { x: number; y: number };
+  /** Distance from which the aircraft is photographed, right in the middle; null = flying. */
+  studio: number | null;
   zoom: boolean;
   /** 0…1: how close to the stall the wing is; shakes the view. */
   buffet: number;
@@ -64,8 +66,8 @@ export function placeCamera(out: CameraPose, c: CameraInput, ground: Ground, dt:
     multiply(out.attitude, out.attitude, axisAngle(turned, X, c.look.y));
     rotate(direction, out.attitude, FORWARD);
     rotate(up, out.attitude, Y);
-    addScaled(out.position, c.position, direction, -15.5);
-    addScaled(out.position, out.position, up, 3.4);
+    addScaled(out.position, c.position, direction, -(c.studio ?? 15.5));
+    if (c.studio === null) addScaled(out.position, out.position, up, 3.4);
     const floor = ground.height(out.position.x, out.position.z) + 1.6;
     if (out.position.y < floor) out.position.y = floor;
   }
@@ -76,6 +78,6 @@ export function placeCamera(out: CameraPose, c: CameraInput, ground: Ground, dt:
     axisAngle(turned, Y, Math.sin(c.time * 47 + 1) * k);
     multiply(out.attitude, out.attitude, turned);
   }
-  const fov = c.zoom ? 24 : inside ? 68 : 58;
+  const fov = c.studio !== null ? 40 : c.zoom ? 24 : inside ? 68 : 58;
   out.fov += (fov - out.fov) * (1 - Math.exp(-12 * dt));
 }

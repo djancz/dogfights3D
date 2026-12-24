@@ -56,6 +56,8 @@ export class Game {
   private readonly log = new BattleLog();
   private readonly pose: CameraPose = { position: vec(), attitude: quat(), fov: 58 };
   private readonly host: HTMLElement;
+  /** Photographs the own aircraft from this distance (m) without any display. */
+  studio: number | null = null;
   private instruments = true;
   private held = false;
   private last = 0;
@@ -275,6 +277,7 @@ export class Game {
             : input.tracking && target
               ? this.lookAt(own, target, view)
               : input.look,
+        studio: this.studio,
         zoom: input.zoom,
         buffet: s.stall,
         time: session.time,
@@ -283,7 +286,7 @@ export class Game {
       dt,
     );
     this.stage.render(session, this.pose, view, dt);
-    if (this.phase === 'menu') {
+    if (this.phase === 'menu' || this.studio !== null) {
       this.hud.clear();
       return;
     }
@@ -298,6 +301,7 @@ export class Game {
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
       marks: list,
       target,
+      inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,
       messages: this.log.messages,

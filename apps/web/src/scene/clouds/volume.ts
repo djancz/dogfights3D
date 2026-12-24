@@ -214,8 +214,22 @@ export class CloudVolume {
         uniform sampler2D uClouds;
         uniform vec2 uTexel;
         void main() {
-          /* The mean above lies half a pixel aside. */
-          gl_FragColor = texture2D(uClouds, vUv - uTexel * 0.5);
+          /* The mean above lies half a pixel aside. Cubic weights hide the coarse pixels. */
+          vec2 p = (vUv - uTexel * 0.5) / uTexel - 0.5;
+          vec2 f = fract(p);
+          p -= f;
+          vec2 f2 = f * f;
+          vec2 f3 = f2 * f;
+          vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+          vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+          vec2 w3 = f3 / 6.0;
+          vec2 w2 = 1.0 - w0 - w1 - w3;
+          vec2 g0 = w0 + w1;
+          vec2 g1 = w2 + w3;
+          vec2 h0 = (p - 0.5 + w1 / g0) * uTexel;
+          vec2 h1 = (p + 1.5 + w3 / g1) * uTexel;
+          gl_FragColor = g0.y * (g0.x * texture2D(uClouds, h0) + g1.x * texture2D(uClouds, vec2(h1.x, h0.y)))
+            + g1.y * (g0.x * texture2D(uClouds, vec2(h0.x, h1.y)) + g1.x * texture2D(uClouds, h1));
         }`,
     });
   }

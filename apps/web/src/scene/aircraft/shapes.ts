@@ -81,6 +81,45 @@ function tailPlan(o: {
   };
 }
 
+/** Plan form read from a drawing: leading and trailing edge at a few heights. */
+function drawnPlan(o: {
+  span: number;
+  /** [share of the span, z of the leading edge, z of the trailing edge] */
+  edges: readonly (readonly [number, number, number])[];
+  thickness: number;
+}): Plan {
+  const at = (t: number, k: 1 | 2): number => {
+    const e = o.edges;
+    let i = 0;
+    while (i < e.length - 2 && t > e[i + 1]![0]) i++;
+    const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(
+      (n) => e[Math.min(e.length - 1, Math.max(0, n))]!,
+    );
+    const u = (t - b![0]) / (c![0] - b![0]);
+    const slope = (p: readonly number[], q: readonly number[]): number =>
+      q[0] === p[0] ? 0 : ((q[k]! - p[k]!) / (q[0]! - p[0]!)) * (c![0] - b![0]);
+    const m0 = slope(a!, c!);
+    const m1 = slope(b!, d!);
+    const u2 = u * u;
+    const u3 = u2 * u;
+    return (
+      (2 * u3 - 3 * u2 + 1) * b![k] +
+      (u3 - 2 * u2 + u) * m0 +
+      (3 * u2 - 2 * u3) * c![k] +
+      (u3 - u2) * m1
+    );
+  };
+  return {
+    halfSpan: o.span,
+    chord: (t) => Math.max(at(t, 2) - at(t, 1), 0.05),
+    lead: (t) => at(t, 1),
+    y: () => 0,
+    thickness: () => o.thickness,
+    camber: 0,
+    twist: () => 0,
+  };
+}
+
 const spitfire: Shape = {
   fuselage: [
     { z: -2.52, top: 0.335, bottom: -0.335, half: 0.335 },
@@ -117,17 +156,21 @@ const spitfire: Shape = {
     thickness: 0.1,
     roundness: 0.35,
   }),
-  fin: tailPlan({
-    halfSpan: 1.42,
-    root: 1.45,
-    tip: 0.95,
-    lead: 4.55,
-    sweep: 0.5,
-    y: 0,
-    thickness: 0.1,
-    roundness: 0.45,
+  fin: drawnPlan({
+    span: 1.62,
+    thickness: 0.085,
+    edges: [
+      [0, 5.2, 5.7],
+      [0.12, 4.8, 5.9],
+      [0.32, 4.4, 6.02],
+      [0.5, 4.62, 6.05],
+      [0.7, 4.86, 5.99],
+      [0.86, 5.07, 5.85],
+      [0.95, 5.24, 5.71],
+      [1, 5.4, 5.58],
+    ],
   }),
-  finBase: 0.05,
+  finBase: -0.12,
   hinge: { aileron: 0.78, elevator: 0.6, rudder: 0.52, flap: 0.8 },
   aileron: { from: 0.6, to: 0.93 },
   flapTo: 0.52,

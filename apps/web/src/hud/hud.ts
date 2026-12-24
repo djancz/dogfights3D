@@ -25,6 +25,8 @@ export interface HudFrame {
   plane: Plane;
   marks: readonly Mark[];
   target: Mark | null;
+  /** Looking through the reflector sight instead of from outside. */
+  inside: boolean;
   /** Aids the player switched on. */
   showMarks: boolean;
   showLead: boolean;
@@ -187,6 +189,7 @@ export class Hud {
     const p = this.project(addScaled(vec(), f.position, nose, 300), f.camera);
     if (!p) return;
     const { g } = this;
+    if (f.inside) this.reflector(p, f.camera);
     g.strokeStyle = f.flight.stall > 0.25 ? DANGER : INK;
     g.lineWidth = 1.6;
     g.beginPath();
@@ -210,6 +213,23 @@ export class Hud {
         g.lineTo(p.x + x * 12, p.y + y * 12);
       }
     }
+    g.stroke();
+  }
+
+  /** Glowing ring of the gunsight; its radius is the lead for a crossing speed of 80 m/s. */
+  private reflector(p: { x: number; y: number }, camera: THREE.PerspectiveCamera): void {
+    const { g } = this;
+    const r = (0.1 * this.height) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    g.strokeStyle = 'rgba(255,150,60,0.85)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(p.x, p.y, r, 0, Math.PI * 2);
+    for (const s of [-1, 1]) {
+      g.moveTo(p.x + s * r * 0.92, p.y);
+      g.lineTo(p.x + s * r * 0.38, p.y);
+    }
+    g.moveTo(p.x, p.y + r * 0.92);
+    g.lineTo(p.x, p.y + r * 0.38);
     g.stroke();
   }
 
@@ -242,6 +262,8 @@ export class Hud {
       ],
       [t('Load'), `${fx(s.load, 1)} g`, Math.abs(s.blackout) > 0.35 ? WARN : INK],
     ];
+    // The panel in front of the pilot shows all of this itself.
+    if (f.inside) rows.length = 0;
     spec.guns.forEach((gun, i) => {
       if (spec.guns.findIndex((o) => o.weapon === gun.weapon) !== i) return;
       const left = spec.guns.reduce(
