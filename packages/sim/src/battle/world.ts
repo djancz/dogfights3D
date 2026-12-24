@@ -577,7 +577,7 @@ export class World {
     unrotate(b, attitude, b);
     const weapon = WEAPON_LIST[shots.weapon[i]!]!;
     const w = WEAPONS[weapon];
-    const depth = w.explosive ? 0.7 : -Math.log(1 - this.rng.next() * 0.98) * 1.9;
+    const depth = w.explosive ? 0.7 : -Math.log(1 - this.rng.next() * 0.98) * 3.2;
     const hit = strike(AIRCRAFT[p.type], p.flight.health, a, b, depth);
     if (!hit) return false;
     const speed = Math.sqrt(

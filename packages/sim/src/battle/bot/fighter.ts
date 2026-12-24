@@ -50,10 +50,8 @@ function enter(mind: BotMind, mode: BotMode, now: number): void {
 
 /** Speed (m/s, true) below which hard turning only costs more speed. */
 function corner(p: Plane): number {
-  const spec = AIRCRAFT[p.type];
-  const stall = Math.sqrt(
-    (2 * spec.mass.loaded * 9.81) / (1.225 * spec.wing.area * spec.wing.clMaxRoot),
-  );
+  const { mass, wing } = AIRCRAFT[p.type];
+  const stall = Math.sqrt((2 * mass.loaded * 9.81) / (1.225 * wing.area * wing.clMaxRoot));
   return stall * 1.75 * Math.exp(p.flight.position.y / 19_000);
 }
 
@@ -113,7 +111,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
   const skill = mind.skill;
 
   // The hand is never still; a good pilot corrects it better.
-  const shake = 0.014 * (1 - skill) ** 1.3 + 0.003;
+  const shake = 0.026 * (1 - skill) ** 2 + 0.003;
   mind.aimError.x += (-mind.aimError.x * 0.8 + (rng.next() - 0.5) * 6 * shake) * dt * 6;
   mind.aimError.y += (-mind.aimError.y * 0.8 + (rng.next() - 0.5) * 6 * shake) * dt * 6;
 
@@ -125,12 +123,12 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
 
   const worn =
     condition(p) < 0.32 || f.coolant < 0.5 || f.pilot < 0.55 || p.rounds.every((r) => r <= 0);
-  if (worn) enter(mind, 'home', now);
-  else if (threat && (mind.mode !== 'evade' || elapsed < 9) && rng.next() < 0.25 + 0.75 * skill)
+  if (threat && (mind.mode !== 'evade' || elapsed < 9) && rng.next() < 0.25 + 0.75 * skill)
     enter(mind, 'evade', now);
+  else if (worn && (mind.mode !== 'evade' || !threat)) enter(mind, 'home', now);
   else if (mind.mode === 'evade' && (!threat || elapsed > 9))
     enter(mind, target ? 'attack' : 'cruise', now);
-  else if (mind.mode === 'extend' && elapsed > 7 + 4 * skill)
+  else if (mind.mode === 'extend' && rested(p, target, s, elapsed))
     enter(mind, target ? 'attack' : 'cruise', now);
   else if (mind.mode === 'attack' && !target) enter(mind, 'cruise', now);
   else if (mind.mode === 'cruise' && target) {
@@ -162,10 +160,8 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
     const a = attack(p, mind, target, s, slow);
     aim = a.aim;
     fire = a.fire;
-  } else if (mind.mode === 'extend') {
-    const away = horizontal(f.velocity);
-    aim = normalize(vec(), addScaled(vec(), away, UP, elapsed < 4 ? -0.42 : 0.16));
-  } else if (mind.mode === 'home') {
+  } else if (mind.mode === 'extend') aim = extend(p, target, s, slow);
+  else if (mind.mode === 'home') {
     const home = vec(p.side === 'allies' ? -0.4 : 0.4, 0, p.side === 'allies' ? -1 : 1);
     aim = normalize(
       vec(),
@@ -274,7 +270,7 @@ function attack(
     const escape = add(vec(), rotate(vec(), f.attitude, vec(mind.side * 0.5, 1, 0)), nose);
     return { aim: normalize(escape, escape), fire: good && away < open };
   }
-  if (off > 0.7 && speed > slow * 1.35 && closing > 25 && mind.skill > 0.4) {
+  if (off > 0.7 && speed > slow * 1.3 && mind.skill > 0.35) {
     // Too fast for the corner: go up and come down behind it.
     addScaled(aim, aim, UP, 0.4);
     normalize(aim, aim);
@@ -288,32 +284,53 @@ function attack(
   return { aim, fire: good && away < open };
 }
 
+/** Runs from a fight until there is room for another attack: away first, then up. */
+function extend(p: Plane, target: Contact | null, s: Surroundings, slow: number): Vec3 {
+  const f = p.flight;
+  const way = horizontal(f.velocity);
+  const gap = target ? sub(vec(), f.position, believed(target, s.now)) : vec();
+  const away = length(gap);
+  if (target) addScaled(way, way, horizontal(gap), 0.8);
+  normalize(way, way);
+  const speed = length(f.velocity);
+  const rise = speed < slow * 1.25 ? -0.38 : away < 1300 ? -0.06 : 0.24;
+  return normalize(vec(), addScaled(vec(), way, UP, rise));
+}
+
+/** There is room and height enough to come back. */
+function rested(p: Plane, target: Contact | null, s: Surroundings, elapsed: number): boolean {
+  if (!target || elapsed > 26) return true;
+  if (elapsed < 7) return false;
+  const at = believed(target, s.now);
+  const away = length(sub(vec(), at, p.flight.position));
+  return away > 2600 || (away > 1700 && p.flight.position.y > at.y + 250);
+}
+
+/** A hard turn towards the attacker, so that he has to turn harder still. */
 function evade(p: Plane, mind: BotMind, threat: Contact, s: Surroundings, slow: number): Vec3 {
   const f = p.flight;
-  const spec = AIRCRAFT[p.type];
-  const at = believed(threat, s.now);
-  const to = normalize(vec(), sub(vec(), at, f.position));
+  const { skill } = mind;
+  const to = sub(vec(), believed(threat, s.now), f.position);
+  const away = length(to);
+  normalize(to, to);
   const elapsed = s.now - mind.since;
-  p.command.effort = Math.min(1, p.command.effort * 1.08);
-  const nose = rotate(vec(), f.attitude, NOSE);
+  p.command.effort = Math.min(1, p.command.effort * 1.12);
   const level = horizontal(f.velocity);
-  // With fuel injection a push is a way out that a float carburettor cannot follow.
-  if (
-    spec.engine.carburettor === 'injection' &&
-    f.position.y - s.ground.height(f.position.x, f.position.z) > 1500 &&
-    mind.skill > 0.3 &&
-    mind.side > 0
-  )
-    return normalize(vec(), addScaled(vec(), level, UP, elapsed < 5 ? -0.95 : 0.1));
-  const side = normalize(vec(), cross(vec(), level, UP));
-  const towards = dot(side, to) >= 0 ? 1 : -1;
   const height = f.position.y - s.ground.height(f.position.x, f.position.z);
+  const other = s.planes.find((o) => o.id === threat.id);
+  const feed = (o: Plane): string => AIRCRAFT[o.type].engine.carburettor;
+  // Whoever has to follow a push with a float carburettor loses his engine for a while.
+  if (other && feed(other) === 'float' && feed(p) !== 'float')
+    if (height > 1500 && skill > 0.3 && mind.side > 0 && elapsed < 2.2)
+      return normalize(vec(), addScaled(vec(), level, UP, -0.95));
+  const side = normalize(vec(), cross(vec(), level, UP));
+  let towards = dot(side, to) >= 0 ? 1 : -1;
+  // An attacker who comes too fast flies past, and is in front after turning the other way.
+  const closing = dot(threat.velocity, to) - dot(f.velocity, to);
+  if (skill > 0.5 && away < 260 && closing < -30) towards = -towards;
   const turn = addScaled(vec(), level, side, 1.6 * towards);
   addScaled(turn, turn, UP, height > 700 ? -0.12 : 0.05);
   if (length(f.velocity) < slow * 0.9 && height > 400) addScaled(turn, turn, UP, -0.4);
-  // A skilled pilot rolls the other way once the attacker has committed.
-  if (mind.skill > 0.6 && elapsed > 3.5 && dot(nose, to) < -0.5)
-    addScaled(turn, turn, side, -3.2 * towards);
   return normalize(turn, turn);
 }
 

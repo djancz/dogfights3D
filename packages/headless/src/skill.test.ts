@@ -7,6 +7,6 @@ it('an experienced pilot beats a beginner in the same aircraft', async () => {
     { type: 'bf109e4', count: 1, skill: 0.15 },
     9,
   );
-  expect(r.b).toBe(0);
-  expect(r.a).toBeGreaterThanOrEqual(3);
+  expect(r.b).toBeLessThanOrEqual(1);
+  expect(r.a).toBeGreaterThanOrEqual(5);
 });

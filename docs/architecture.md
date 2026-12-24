@@ -37,7 +37,13 @@ The simulation runs at 120 steps per second.
 
 Bots think twenty times a second and look around four times a second. What they know is a list of
 contacts with the last seen position and motion (`battle/bot/`): nobody shoots at what he has not
-seen.
+seen, and whoever closes in on a target hardly notices anybody else.
+
+Commands arrive less often than steps, so the instructor measures how fast an aim moves from one
+change to the next. Without that the nose trails behind every turning target.
+
+Between equal pilots at the same height the aircraft that turns tighter wins. Height, numbers and
+experience make up for it; the difficulty of a battle is set with those, not with secret bonuses.
 
 `FlightState` is plain data: it can be copied, sent over a network and stepped again, which is what
 prediction in online play needs.

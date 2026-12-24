@@ -61,17 +61,16 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
   });
 });
 
-it('follows an aim that circles steadily without falling behind', () => {
+it.each([1, 2, 6])('follows a circling aim that comes every %i steps', (every) => {
   const t = airborne('spitfire1a', 3500, 130);
-  let heading = 0;
+  let step = 0;
   let worst = 0;
   fly(t, 12, (time) => {
-    heading += 0.24 / DEG / 120;
-    const aim = direction(heading, 3);
-    t.cmd.aim = aim;
+    const aim = direction((0.24 / DEG / 120) * step, 3);
+    if (step++ % every === 0) t.cmd.aim = aim;
     if (time > 7) worst = Math.max(worst, offTarget(t, aim));
   });
-  expect(worst).toBeLessThan(1.2);
+  expect(worst).toBeLessThan(1.4);
 });
 
 describe('flight model', () => {

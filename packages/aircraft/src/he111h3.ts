@@ -187,7 +187,7 @@ export const he111h3: AircraftSpec = {
     pilot: 3,
     body: 125,
     wing: 80,
-    tail: 45,
+    tail: 80,
     armour: 0.6,
   },
   references: [

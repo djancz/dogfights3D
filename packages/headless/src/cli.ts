@@ -6,7 +6,7 @@ import { bestTurn, checkReference, rollRate } from './flight-tests.ts';
 
 /**
  *   node packages/headless/src/cli.ts flight [aircraft …]   flight tests against the references
- *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5 [battles] [first seed]
+ *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5+800 [battles] [first seed]
  */
 const [command, ...args] = process.argv.slice(2);
 
@@ -40,11 +40,16 @@ function flight(ids: AircraftId[]): void {
   }
 }
 
-/** `4xspitfire1a@0.5` = four Spitfires with skill 0.5. */
+/** `4xspitfire1a@0.5+800` = four Spitfires with skill 0.5, starting 800 m above the others. */
 function team(text: string | undefined): Team {
-  const m = /^(\d+)x(\w+)@([\d.]+)$/.exec(text ?? '');
+  const m = /^(\d+)x(\w+)@([\d.]+)(?:\+(\d+))?$/.exec(text ?? '');
   if (!m || !(m[2]! in AIRCRAFT)) throw new Error(`not a team: ${text}`);
-  return { count: Number(m[1]), type: m[2] as AircraftId, skill: Number(m[3]) };
+  return {
+    count: Number(m[1]),
+    type: m[2] as AircraftId,
+    skill: Number(m[3]),
+    above: Number(m[4] ?? 0),
+  };
 }
 
 if (command === 'duel') {

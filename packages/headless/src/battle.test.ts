@@ -59,7 +59,8 @@ describe('guns', () => {
   });
 
   it('bring an aircraft down and credit the victory', () => {
-    const { world, events } = pursuit(shooter(), target(), 14);
+    // Long enough for a fire to do its work.
+    const { world, events } = pursuit(shooter(), target(), 26);
     const lost = events.find((e) => e.kind === 'lost');
     expect(lost).toMatchObject({ plane: 2, by: 1 });
     expect(world.planes[0]!.victories).toBe(1);

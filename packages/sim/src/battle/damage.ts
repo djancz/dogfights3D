@@ -61,6 +61,8 @@ export function applyHit(
   d.by[owner] = (d.by[owner] ?? 0) + power;
   d.lastHitBy = owner;
   const luck = rng.next();
+  // A bullet leaves little more than a hole in a thin surface; a shell tears it open.
+  const skin = w.explosive ? 1 : 0.6;
   switch (hit.module) {
     case 'pilot': {
       const stopped = !w.explosive && behind > 0.75 && luck < tough.armour;
@@ -70,7 +72,7 @@ export function applyHit(
     case 'engine': {
       d.engines[hit.index] = (d.engines[hit.index] ?? 0) + power;
       if (luck < 0.1) d.coolantLeak += 0.012;
-      if (luck > (w.explosive ? 0.9 : 0.992)) ignite(d, report, p);
+      if (luck > (w.explosive ? 0.88 : 0.975)) ignite(d, report, p);
       break;
     }
     case 'radiator':
@@ -80,11 +82,14 @@ export function applyHit(
     case 'tank':
       d.tank += power;
       d.fuelLeak += 0.05 * power;
-      if (rng.next() < (w.explosive ? 0.16 : 0.025) * (1 + d.tank / tough.tank))
+      if (rng.next() < (w.explosive ? 0.18 : 0.06) * (1 + d.tank / tough.tank))
         ignite(d, report, p);
       break;
     case 'body':
       d.body += power;
+      // Pipes and lines run through the whole fuselage.
+      if (luck > 1 - 0.012 * power) d.coolantLeak += 0.01;
+      else if (luck > 1 - 0.02 * power) d.fuelLeak += 0.08;
       if (luck < 0.006 * power) p.flight.health.elevator *= 0.35;
       else if (luck < 0.012 * power) p.flight.health.rudder *= 0.35;
       break;
@@ -95,11 +100,11 @@ export function applyHit(
       if (luck > 0.99) d.fuelLeak += 0.02;
       break;
     case 'tailplane':
-      d.tailplane += power;
+      d.tailplane += power * skin;
       if (luck < 0.03 * power) p.flight.health.elevator *= 0.6;
       break;
     case 'fin':
-      d.fin += power;
+      d.fin += power * skin;
       if (luck < 0.03 * power) p.flight.health.rudder *= 0.6;
       break;
   }

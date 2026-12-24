@@ -121,25 +121,45 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   s.brakes = moveTowards(s.brakes, cmd.brakes || parked ? 1 : 0, dt * 3);
 }
 
-/** Longest jump of the aim (rad) within a step that still counts as steady motion. */
-const AIM_JUMP = 0.06;
+/** Longest jump of the aim (rad) between two commands that still counts as steady motion. */
+const AIM_JUMP = 0.12;
+/** Fastest motion the instructor follows ahead of time (rad/s). */
+const AIM_FASTEST = 0.9;
 const AIM_SMOOTHING = 0.1;
+/** Without news for this long the aim stands still (s). */
+const AIM_PATIENCE = 0.1;
 const motion = vec();
 
-/** Learns how fast the aim moves, so that a circling target is not chased with a lag. */
+/**
+ * Learns how fast the aim moves, so that a circling target is not chased with a lag. Commands
+ * come less often than steps, from a screen as well as from a bot, so the motion is measured
+ * from one change of the aim to the next.
+ */
 function followAim(s: FlightState, target: Vec3 | null, dt: number): void {
   if (!target) {
     set(s.aim, 0, 0, 0);
     set(s.aimRate, 0, 0, 0);
     return;
   }
-  const known = dot(s.aim, s.aim) > 0.5;
+  s.aimAge += dt;
   cross(motion, s.aim, target);
   const jump = Math.sqrt(dot(motion, motion));
+  const known = dot(s.aim, s.aim) > 0.5;
+  if (known && jump < 1e-6) {
+    // Nothing new; only when the next change is overdue has the aim come to rest.
+    if (s.aimAge > Math.min(1.5 * s.aimEvery, AIM_PATIENCE) + dt) {
+      set(motion, 0, 0, 0);
+      lerpVec(s.aimRate, s.aimRate, motion, Math.min(1, dt / AIM_SMOOTHING));
+    }
+    return;
+  }
+  const age = Math.min(s.aimAge, AIM_PATIENCE);
   if (!known || jump > AIM_JUMP) scale(motion, motion, 0);
-  else scale(motion, motion, Math.min(1, 0.9 / Math.max(jump / dt, 1e-6)) / dt);
-  lerpVec(s.aimRate, s.aimRate, motion, Math.min(1, dt / AIM_SMOOTHING));
+  else scale(motion, motion, Math.min(1, AIM_FASTEST / (jump / age)) / age);
+  lerpVec(s.aimRate, s.aimRate, motion, Math.min(1, age / AIM_SMOOTHING));
   copy(s.aim, target);
+  s.aimEvery = age;
+  s.aimAge = 0;
 }
 
 const want = { pitch: 0, roll: 0, yaw: 0 };

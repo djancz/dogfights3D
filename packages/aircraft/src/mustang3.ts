@@ -153,7 +153,7 @@ export const mustang3: AircraftSpec = {
     pilot: 2.5,
     body: 56,
     wing: 36,
-    tail: 19,
+    tail: 33,
     armour: 0.8,
   },
   references: [

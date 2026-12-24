@@ -9,6 +9,8 @@ export interface Team {
   type: AircraftId;
   count: number;
   skill: number;
+  /** Starts so much higher than the other team (m). */
+  above?: number;
 }
 
 export interface DuelResult {
@@ -45,7 +47,7 @@ export function duel(a: Team, b: Team, seed: number, limit = 300): DuelResult {
         // Passing each other well apart: no side starts with the better position.
         position: vec(
           place * 900 + Math.ceil(i / 2) * (i % 2 ? 160 : -160),
-          altitude + rng.range(-60, 60),
+          altitude + (team.above ?? 0) + rng.range(-60, 60),
           place * 1500 + i * 40 * place,
         ),
         heading: place > 0 ? 0 : Math.PI,
