@@ -17,7 +17,7 @@ pnpm verify       # types, lint, format and tests side by side; run before every
 pnpm test         # unit and simulation tests
 pnpm test:e2e     # browser tests against a production build (run `pnpm build` first)
 pnpm flight       # flight tests of every aircraft against the historical figures
-pnpm duel         # bot against bot
+node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"   # screenshots
 ```
 
 ## Rules that must hold

@@ -1,0 +1,101 @@
+import { copy, copyQuat, lerpVec, quat, slerp, vec, type Quat, type Vec3 } from '@df3d/shared';
+import {
+  TICK,
+  World,
+  type BattleEvent,
+  type PilotCommand,
+  type Plane,
+  type WorldSetup,
+} from '@df3d/sim';
+import type { Ground } from '@df3d/world';
+
+/** A plane as it is drawn: between two steps of the simulation. */
+export interface PlaneView {
+  plane: Plane;
+  position: Vec3;
+  attitude: Quat;
+}
+
+/**
+ * The only way the client talks to a battle. The local one runs the simulation in the
+ * page; an online one will predict the own plane and follow the server for the others.
+ */
+export interface Session {
+  readonly playerId: number;
+  readonly ground: Ground;
+  readonly time: number;
+  /** Advances by real time and hands the player's command to the simulation. */
+  advance(seconds: number, command: PilotCommand): void;
+  views(): readonly PlaneView[];
+  drainEvents(): BattleEvent[];
+}
+
+/** Longest real time caught up at once; a longer pause is dropped, not replayed. */
+const MOST_CATCH_UP = 0.1;
+
+interface Tracked extends PlaneView {
+  before: { position: Vec3; attitude: Quat };
+}
+
+export class LocalSession implements Session {
+  readonly world: World;
+  readonly playerId: number;
+  private pending = 0;
+  private readonly tracked = new Map<number, Tracked>();
+  private list: Tracked[] = [];
+
+  constructor(setup: WorldSetup) {
+    this.world = new World(setup);
+    this.playerId = this.world.planes.find((p) => p.pilot === 'player')?.id ?? -1;
+    this.remember();
+  }
+
+  get ground(): Ground {
+    return this.world.ground;
+  }
+
+  get time(): number {
+    return this.world.time;
+  }
+
+  advance(seconds: number, command: PilotCommand): void {
+    this.world.command(this.playerId, command);
+    this.pending = Math.min(this.pending + seconds, MOST_CATCH_UP);
+    while (this.pending >= TICK) {
+      this.pending -= TICK;
+      this.remember();
+      this.world.step();
+    }
+    const t = this.pending / TICK;
+    for (const v of this.list) {
+      lerpVec(v.position, v.before.position, v.plane.flight.position, t);
+      slerp(v.attitude, v.before.attitude, v.plane.flight.attitude, t);
+    }
+  }
+
+  views(): readonly PlaneView[] {
+    return this.list;
+  }
+
+  drainEvents(): BattleEvent[] {
+    return this.world.drainEvents();
+  }
+
+  private remember(): void {
+    if (this.tracked.size !== this.world.planes.length) {
+      for (const plane of this.world.planes)
+        if (!this.tracked.has(plane.id))
+          this.tracked.set(plane.id, {
+            plane,
+            position: vec(),
+            attitude: quat(),
+            before: { position: vec(), attitude: quat() },
+          });
+      this.list = [...this.tracked.values()];
+    }
+    for (const v of this.list) {
+      copy(v.before.position, v.plane.flight.position);
+      copyQuat(v.before.attitude, v.plane.flight.attitude);
+    }
+  }
+}

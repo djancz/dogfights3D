@@ -1,0 +1,103 @@
+import { msg } from '../i18n.ts';
+
+/** Actions of the keyboard and where they sit; physical keys, so layouts do not matter. */
+export const BINDINGS = {
+  noseUp: ['ArrowUp'],
+  noseDown: ['ArrowDown'],
+  rollLeft: ['ArrowLeft', 'KeyA'],
+  rollRight: ['ArrowRight', 'KeyD'],
+  rudderLeft: ['KeyQ'],
+  rudderRight: ['KeyE'],
+  throttleUp: ['KeyW'],
+  throttleDown: ['KeyS'],
+  boost: ['ShiftLeft', 'ShiftRight'],
+  fire: ['Space'],
+  flaps: ['KeyF'],
+  view: ['KeyV'],
+  look: ['KeyC'],
+  hud: ['KeyH'],
+  restart: ['KeyR'],
+  pause: ['Escape', 'KeyP'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type Action = keyof typeof BINDINGS;
+
+export const ACTION_NAMES: Record<Action, string> = {
+  noseUp: msg('Nose up'),
+  noseDown: msg('Nose down'),
+  rollLeft: msg('Roll left'),
+  rollRight: msg('Roll right'),
+  rudderLeft: msg('Rudder left'),
+  rudderRight: msg('Rudder right'),
+  throttleUp: msg('More throttle'),
+  throttleDown: msg('Less throttle'),
+  boost: msg('Emergency power (hold)'),
+  fire: msg('Fire'),
+  flaps: msg('Flaps'),
+  view: msg('Cockpit or outside view'),
+  look: msg('Look around (hold)'),
+  hud: msg('Show or hide instruments'),
+  restart: msg('Start again'),
+  pause: msg('Pause'),
+};
+
+const BY_CODE = new Map<string, Action>(
+  (Object.keys(BINDINGS) as Action[]).flatMap((a) => BINDINGS[a].map((c) => [c, a] as const)),
+);
+
+/** Label of a physical key. */
+export function keyLabel(code: string): string {
+  const arrows: Record<string, string> = {
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    ShiftLeft: 'Shift',
+    ShiftRight: 'Shift',
+    Escape: 'Esc',
+    Space: '␣',
+  };
+  return arrows[code] ?? code.replace(/^(Key|Digit)/, '');
+}
+
+export class Keys {
+  private readonly held = new Set<Action>();
+  private pressed: Action[] = [];
+  /** Off while a menu is open. */
+  enabled = false;
+
+  constructor(target: Window) {
+    target.addEventListener('keydown', (e) => {
+      const action = BY_CODE.get(e.code);
+      if (!action || !this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      if (!e.repeat) this.pressed.push(action);
+      this.held.add(action);
+    });
+    target.addEventListener('keyup', (e) => {
+      const action = BY_CODE.get(e.code);
+      if (action) this.held.delete(action);
+    });
+    target.addEventListener('blur', () => this.clear());
+  }
+
+  isHeld(a: Action): boolean {
+    return this.held.has(a);
+  }
+
+  /** −1, 0 or 1 from a pair of keys. */
+  axis(negative: Action, positive: Action): number {
+    return (this.held.has(positive) ? 1 : 0) - (this.held.has(negative) ? 1 : 0);
+  }
+
+  takePressed(): Action[] {
+    const p = this.pressed;
+    this.pressed = [];
+    return p;
+  }
+
+  clear(): void {
+    this.held.clear();
+    this.pressed = [];
+  }
+}

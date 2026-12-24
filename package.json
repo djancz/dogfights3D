@@ -21,12 +21,11 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "flight": "node packages/headless/src/cli.ts flight",
-    "duel": "node packages/headless/src/cli.ts duel",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "globals": "17.15.1",

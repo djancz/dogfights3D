@@ -5,6 +5,7 @@ const PORT = Number(process.env['DF3D_E2E_PORT'] ?? 5190);
 
 export default defineConfig({
   testDir: './e2e',
+  fullyParallel: true,
   timeout: 120_000,
   // Software rendering keeps several cores busy per page.
   workers: 2,

@@ -1,0 +1,62 @@
+// Takes pictures of the built game in a headless browser:
+//   node tools/shoot.mjs <folder> <name>=<script> …
+// Each script runs in the page with `game` at hand and its clock stopped: `game.run(3)` lets three
+// seconds pass, then one frame is drawn.
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import process from 'node:process';
+import { chromium } from '@playwright/test';
+
+const [folder, ...shots] = process.argv.slice(2);
+const port = Number(process.env.DF3D_SHOOT_PORT ?? 5191);
+const [width, height] = (process.env.DF3D_SHOOT_SIZE ?? '960x540').split('x').map(Number);
+mkdirSync(folder, { recursive: true });
+
+const server = spawn(
+  'pnpm',
+  ['--filter', '@df3d/web', 'exec', 'vite', 'preview', '--port', String(port), '--strictPort'],
+  { stdio: 'ignore', detached: true },
+);
+try {
+  for (let i = 0; i < 60; i++) {
+    if (
+      await fetch(`http://localhost:${port}`).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const browser = await chromium.launch({
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  const take = async (shot) => {
+    const cut = shot.indexOf('=');
+    const name = shot.slice(0, cut);
+    const page = await browser.newPage({ viewport: { width, height } });
+    page.on('pageerror', (e) => console.log(`${name}: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warning') console.log(`${name}: ${m.text()}`);
+    });
+    await page.goto(`http://localhost:${port}/?test${process.env.DF3D_SHOOT_QUERY ?? ''}`);
+    await page.waitForFunction(() => globalThis.__df3d !== undefined);
+    const result = await page.evaluate(
+      `(async (game) => { game.hold(); ${shot.slice(cut + 1)}; game.paint(); })(globalThis.__df3d)`,
+    );
+    await page.screenshot({ path: join(folder, `${name}.png`) });
+    if (result !== undefined) console.log(name, JSON.stringify(result));
+    await page.close();
+  };
+  // Two pages at a time: software rendering keeps several cores busy per page.
+  const queue = [...shots];
+  await Promise.all(
+    [0, 1].map(async () => {
+      for (let s = queue.shift(); s; s = queue.shift()) await take(s);
+    }),
+  );
+  await browser.close();
+} finally {
+  process.kill(-server.pid);
+}

@@ -1,0 +1,72 @@
+import { AIRCRAFT_IDS } from '@df3d/aircraft';
+import type * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { loftBody } from './body.ts';
+import { SHAPES } from './shapes.ts';
+import { surfacePiece } from './surface.ts';
+
+/** Volume enclosed by the triangles; negative when they face inwards. */
+function volume(g: THREE.BufferGeometry): number {
+  const p = g.getAttribute('position');
+  const index = g.getIndex()!;
+  let v = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const n = index.getX(i + k);
+      return [p.getX(n), p.getY(n), p.getZ(n)] as const;
+    });
+    v +=
+      a![0] * (b![1] * c![2] - b![2] * c![1]) -
+      a![1] * (b![0] * c![2] - b![2] * c![0]) +
+      a![2] * (b![0] * c![1] - b![1] * c![0]);
+  }
+  return v / 6;
+}
+
+/** Edges that do not belong to exactly two triangles, corners compared by position. */
+function openEdges(g: THREE.BufferGeometry): number {
+  const p = g.getAttribute('position');
+  const index = g.getIndex()!;
+  const key = (n: number): string =>
+    [p.getX(n), p.getY(n), p.getZ(n)].map((v) => Math.round(v * 1e4)).join();
+  const edges = new Map<string, number>();
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [0, 1, 2].map((k) => key(index.getX(i + k)));
+    if (new Set(corners).size < 3) continue;
+    for (let k = 0; k < 3; k++) {
+      const e = [corners[k]!, corners[(k + 1) % 3]!].sort().join('|');
+      edges.set(e, (edges.get(e) ?? 0) + 1);
+    }
+  }
+  return [...edges.values()].filter((n) => n % 2 !== 0).length;
+}
+
+describe.each(AIRCRAFT_IDS)('%s', (id) => {
+  const shape = SHAPES[id];
+
+  it('has a closed fuselage and canopy facing outwards', () => {
+    for (const stations of [shape.fuselage, shape.canopy]) {
+      const g = loftBody(stations, 40, 24);
+      expect(openEdges(g)).toBe(0);
+      expect(volume(g)).toBeGreaterThan(0.1);
+    }
+  });
+
+  it.each([
+    [1, 0, 1, 0, 1],
+    [-1, 0, 1, 0, 1],
+    [1, 0.6, 0.9, 0.78, 1],
+    [-1, 0.6, 0.9, 0.78, 1],
+    [1, 0.6, 0.9, 0, 0.78],
+    [-1, 0.6, 0.9, 0, 0.78],
+  ] as const)(
+    'has closed wing pieces: side %i, span %f–%f, chord %f–%f',
+    (side, t0, t1, c0, c1) => {
+      for (const plan of [shape.wing, shape.tailplane, shape.fin]) {
+        const g = surfacePiece(plan, { side, t0, t1, c0, c1, spanSteps: 8, chordSteps: 8 });
+        expect(openEdges(g)).toBe(0);
+        expect(volume(g)).toBeGreaterThan(0);
+      }
+    },
+  );
+});
