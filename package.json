@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "flight": "node packages/headless/src/cli.ts flight",
     "duel": "node packages/headless/src/cli.ts duel",
+    "mission": "node packages/headless/src/cli.ts mission",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {

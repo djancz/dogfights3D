@@ -24,6 +24,10 @@ flight model.
 - **Guns** with real ballistics, damage part by part: leaking coolant, fire, wings that break.
 - **Ships, radar masts, balloons, airfields and guns** stand on both sides of the Strait. Drop bombs
   with a sight that shows the impact, and mind the flak and the balloon cables.
+- **Ten missions** follow the two summers over the Strait, from a lone scout in July 1940 to the last
+  airfield in August 1944: convoys, balloons, radar, a scramble, flying bombs and the ramp they come
+  from. Each has a briefing with a map, goals, radio and three levels of difficulty; begin in the air
+  or on the airfield.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
@@ -32,8 +36,11 @@ flight model.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
-> **Status:** in development. Quick battles and free flight are playable; missions, a career and
+> **Status:** in development. Missions, quick battles and free flight are playable; a career and
 > online battles are planned, see [docs/roadmap.md](docs/roadmap.md).
+
+The missions are inspired by what happened. The squadron, its pilots and the enemy aces are
+fictional.
 
 ## Running
 
@@ -62,6 +69,8 @@ integrated graphics to strong cards; `http://localhost:5180/?bench` measures all
 | Cockpit or outside          | V                  | Y                   |
 | Undercarriage, wheel brakes | G, B               | d-pad left, right   |
 | Flaps, parachute            | F, J               | B, –                |
+| Time ×4 far from the enemy  | N (hold)           | –                   |
+| End a mission that is won   | Enter              | –                   |
 | Pause, sound, instruments   | Esc, M, H          | Start               |
 
 The arrow keys fly without a mouse.
@@ -72,7 +81,8 @@ The arrow keys fly without a mouse.
 pnpm verify         # types, lint, format, tests
 pnpm test:e2e       # browser tests; run `pnpm build` first
 pnpm flight         # flight tests against historical figures
-pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot against bot
+pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5+800    # bot against bot, one side 800 m higher
+pnpm mission 3 medium 8                         # a bot flies the third mission eight times
 ```
 
 | Folder              | Contents                                                      |
@@ -81,8 +91,8 @@ pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot against bot
 | `packages/aircraft` | aircraft and weapons as data with their sources               |
 | `packages/world`    | atmosphere, maps, sun and clouds                              |
 | `packages/sim`      | the deterministic simulation: flight, weapons, damage, pilots |
-| `packages/campaign` | what stands on the battlefield                                |
-| `packages/headless` | command line tools: flight tests, duels, terrain baking       |
+| `packages/campaign` | what stands on the battlefield, and the missions              |
+| `packages/headless` | command line tools: flight tests, duels, missions, terrain    |
 | `apps/web`          | the game client: Three.js, input, sound, menus                |
 
 More in [docs/architecture.md](docs/architecture.md) and [docs/physics.md](docs/physics.md).

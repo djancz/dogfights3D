@@ -4,8 +4,10 @@ import { LOCKED, serviceDone, type FlightState, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
+import type { MissionView, Pointer } from '../game/mission-view.ts';
+import { drawMission } from './mission.ts';
 import { THING_NAMES } from './names.ts';
-import { sightPoint, type GroundMark, type Mark } from './targets.ts';
+import { sightOnThing, sightPoint, type GroundMark, type Mark } from './targets.ts';
 
 const INK = '#f4f0e2';
 const WARN = '#ffb03a';
@@ -38,6 +40,10 @@ export interface HudFrame {
   /** Aids the player switched on. */
   showMarks: boolean;
   showLead: boolean;
+  /** Goals, radio and the way, when a mission is flown. */
+  mission: MissionView | null;
+  /** Time runs faster. */
+  hurry: boolean;
   messages: readonly { text: string; good: boolean; age: number }[];
   /** Seconds since the last hit scored and the last hit taken. */
   scored: number;
@@ -105,6 +111,18 @@ export class Hud {
       this.crosshair(f);
       this.instruments(f);
       this.messages(f);
+      if (f.mission) {
+        drawMission(
+          {
+            g,
+            width: this.width,
+            height: this.height,
+            text: (s, x, y, colour) => this.text(s, x, y, colour),
+          },
+          f.mission,
+        );
+        if (f.mission.pointer) this.signpost(f.mission.pointer, f.camera);
+      }
     }
     if (f.aim) this.aimRing(f);
   }
@@ -136,7 +154,11 @@ export class Hud {
     g.textAlign = 'center';
     f.ground.forEach((m, i) => {
       const p = this.project(m.at, f.camera);
-      if (!p || p.x < 0 || p.x > this.width || p.y < 0 || p.y > this.height) return;
+      if (!p || p.x < 0 || p.x > this.width || p.y < 0 || p.y > this.height) {
+        if (i === 0 && m.wanted && !f.target) this.arrow(m.at, f.camera, WARN);
+        return;
+      }
+      if (i === 0 && f.showLead) this.lead(sightOnThing(f.plane, m), f.camera);
       const y = p.y - Math.max(10, (this.height * 14) / Math.max(m.distance, 200));
       g.strokeStyle = 'rgba(255,196,96,0.9)';
       g.lineWidth = i === 0 ? 1.8 : 1.2;
@@ -211,28 +233,50 @@ export class Hud {
           g.font = '600 13px system-ui, sans-serif';
           this.text(`${AIRCRAFT[m.plane.type].shortName}  ${away}`, p.x, p.y - size - 7, colour);
         }
-      } else if (chosen) this.arrow(m, f.camera);
+      } else if (chosen) this.arrow(m.at, f.camera, ENEMY);
     }
     g.textAlign = 'left';
-    if (f.target && f.showLead) {
-      const at = sightPoint(f.plane, f.target);
-      const p = at && this.project(at, f.camera);
-      if (p) {
-        g.strokeStyle = WARN;
-        g.lineWidth = 1.8;
-        g.beginPath();
-        g.arc(p.x, p.y, 6, 0, Math.PI * 2);
-        g.moveTo(p.x + 1.5, p.y);
-        g.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
-        g.stroke();
-      }
-    }
+    if (f.target && f.showLead) this.lead(sightPoint(f.plane, f.target), f.camera);
   }
 
-  /** Points from the middle of the picture towards a target outside of it. */
-  private arrow(m: Mark, camera: THREE.PerspectiveCamera): void {
+  /** Small ring where the sight has to be to hit something that moves. */
+  private lead(at: Vec3 | null, camera: THREE.PerspectiveCamera): void {
+    const p = at && this.project(at, camera);
+    if (!p) return;
     const { g } = this;
-    this.p.set(m.at.x, m.at.y, m.at.z).applyMatrix4(camera.matrixWorldInverse);
+    g.strokeStyle = WARN;
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.arc(p.x, p.y, 6, 0, Math.PI * 2);
+    g.moveTo(p.x + 1.5, p.y);
+    g.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+    g.stroke();
+  }
+
+  /** A place to fly to: a triangle over it with its name, or an arrow towards it. */
+  private signpost(to: Pointer, camera: THREE.PerspectiveCamera): void {
+    const p = this.project(to.at, camera);
+    if (!p || p.x < 0 || p.x > this.width || p.y < 0 || p.y > this.height) {
+      this.arrow(to.at, camera, FRIEND);
+      return;
+    }
+    const { g } = this;
+    g.fillStyle = FRIEND;
+    g.beginPath();
+    g.moveTo(p.x, p.y);
+    g.lineTo(p.x - 7, p.y - 12);
+    g.lineTo(p.x + 7, p.y - 12);
+    g.fill();
+    g.textAlign = 'center';
+    g.font = '600 13px system-ui, sans-serif';
+    this.text(`${to.name}  ${fx(to.distance / 1000, 1)} km`, p.x, p.y - 18, FRIEND);
+    g.textAlign = 'left';
+  }
+
+  /** Points from the middle of the picture towards something outside of it. */
+  private arrow(at: Vec3, camera: THREE.PerspectiveCamera, colour: string): void {
+    const { g } = this;
+    this.p.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse);
     const a = Math.atan2(-this.p.y, this.p.x);
     const r = Math.min(this.width, this.height) * 0.36;
     const x = this.width / 2 + Math.cos(a) * r;
@@ -240,7 +284,7 @@ export class Hud {
     g.save();
     g.translate(x, y);
     g.rotate(a);
-    g.fillStyle = ENEMY;
+    g.fillStyle = colour;
     g.beginPath();
     g.moveTo(12, 0);
     g.lineTo(-6, -8);
@@ -376,6 +420,7 @@ export class Hud {
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
     warnings.push(...groundNotes(f));
     if (s.flaps > 0.02) warnings.push(t('Flaps'));
+    if (f.hurry) warnings.push(t('Time runs four times faster'));
     if (f.edge) warnings.push(t('You are leaving the battlefield: turn back'));
     g.font = '600 16px system-ui, sans-serif';
     g.textAlign = 'center';

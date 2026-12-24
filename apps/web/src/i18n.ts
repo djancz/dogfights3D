@@ -1,4 +1,7 @@
-import { CS } from './i18n-cs.ts';
+import { CS as GAME } from './i18n-cs.ts';
+import { CS_MISSIONS } from './i18n-cs-missions.ts';
+
+export const CS = { ...GAME, ...CS_MISSIONS };
 
 /**
  * Game language. The English text stays in the code, where it is read
@@ -76,8 +79,7 @@ export function t(en: string, vars?: Vars): string {
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 }
 
-/** Marks a constant for the dictionary; it is translated where it is shown. */
-export const msg = (en: string): string => en;
+export { msg } from '@df3d/shared';
 
 /** A number for the player: fixed decimals, with a decimal comma in Czech. */
 export function fx(v: number, digits: number): string {

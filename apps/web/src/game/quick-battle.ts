@@ -1,6 +1,6 @@
 import { AIRCRAFT, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, vec } from '@df3d/shared';
-import { formationPlace, type Entry } from '@df3d/sim';
+import { besideLeader, type Entry } from '@df3d/sim';
 import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
 
 /** Choices for a battle flown right away. */
@@ -69,19 +69,13 @@ export function battleEntries(
   ): void => {
     const first = entries.length;
     const bomber = AIRCRAFT[type].role === 'bomber';
-    const sin = Math.sin(heading);
-    const cos = Math.cos(heading);
-    for (let i = 0; i < count; i++) {
-      const at = formationPlace(i, bomber);
+    const at = vec(centre.x + x, y, centre.z + z);
+    for (let i = 0; i < count; i++)
       entries.push({
         side,
         type,
         pilot: playerFirst && i === 0 ? 'player' : 'bot',
-        position: vec(
-          centre.x + x + at.x * cos - at.z * sin,
-          y + at.y,
-          centre.z + z + at.x * sin + at.z * cos,
-        ),
+        position: besideLeader(at, heading, i, bomber),
         heading,
         speed,
         skill: Math.min(1, Math.max(0.05, level + rng.range(-0.08, 0.08))),
@@ -91,7 +85,6 @@ export function battleEntries(
         ...(bomber ? { bombs: true, orders: { group: 'convoy', how: 'level' } } : {}),
         ...(playerFirst && i === 0 && b.bombs ? { bombs: true } : {}),
       });
-    }
   };
 
   const here = floor + above;

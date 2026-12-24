@@ -16,7 +16,7 @@ import { heartOf, type Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
 import { findThreat, type Surroundings } from './fighter.ts';
 import type { Attack, BotMind } from './mind.ts';
-import { avoidOthers, clearGround, stayInside } from './safety.ts';
+import { avoidOthers, clearGround, respectLimits, stayInside } from './safety.ts';
 
 const NOSE = vec(0, 0, -1);
 
@@ -33,6 +33,8 @@ export function flyAttack(p: Plane, mind: BotMind, s: Surroundings): boolean {
   if (!a || a.how === 'level') return false;
   const guns = p.rounds.some((r) => r > 0);
   const target = pick(p, a, s);
+  // The next one may still be on its way.
+  if (!target && a.how === 'chase' && guns) return false;
   if (!target || (p.bombs === 0 && (a.runs <= 0 || !guns))) return finish(mind, a);
 
   // Attacked from behind, the bomb goes and the fight comes first.
@@ -48,9 +50,13 @@ export function flyAttack(p: Plane, mind: BotMind, s: Surroundings): boolean {
   c.gear = c.flaps = c.brakes = c.boost = false;
   c.firePrimary = c.fireSecondary = false;
   c.effort = 0.8;
-  c.throttle = 0.92;
-  const diving = p.bombs > 0 && a.how === 'dive';
-  const aim = diving ? bombRun(p, a, target, s) : gunRun(p, mind, a, target, s);
+  c.throttle = p.bombs > 0 ? 0.86 : 0.92;
+  const aim =
+    a.how === 'chase'
+      ? respectLimits(p, chase(p, mind, a, target, s))
+      : a.how === 'dive' && p.bombs > 0
+        ? bombRun(p, a, target, s)
+        : gunRun(p, mind, a, target, s);
   if (a.stage === 'dive') {
     c.aim = aim;
     return true;
@@ -70,13 +76,19 @@ function pick(p: Plane, a: Attack, s: Surroundings): Thing | null {
   const alive = s.things.filter((t) => t.group === a.group && t.status === 'whole');
   const same = alive.find((t) => t.id === a.goal);
   if (same) return same;
+  if (a.goal > 0 && a.stage === 'dive' && (a.how === 'strafe' || p.bombs === 0)) {
+    // One target in every run; the next one needs another.
+    a.stage = 'away';
+    a.since = s.now;
+    a.runs--;
+  }
   let best: Thing | null = null;
   let least = Infinity;
   for (const t of alive) {
     const away = Math.hypot(t.position.x - p.flight.position.x, t.position.z - p.flight.position.z);
     // Several attackers spread over the group.
     const taken = s.planes.filter((o) => o !== p && o.mind?.attack?.goal === t.id).length;
-    const cost = away + taken * 700;
+    const cost = away + taken * (a.how === 'chase' ? 4000 : 700);
     if (cost < least) {
       least = cost;
       best = t;
@@ -191,6 +203,75 @@ function gunRun(p: Plane, mind: BotMind, a: Attack, t: Thing, s: Surroundings): 
     a.runs--;
     c.firePrimary = c.fireSecondary = false;
   }
+  return aim;
+}
+
+/** Nobody shoots at a flying bomb from closer than this (m): it goes up with a ton of explosive. */
+const STAND_OFF = 190;
+
+/** Follows something that flies straight on, and shoots at it from behind. */
+function chase(p: Plane, mind: BotMind, a: Attack, t: Thing, s: Surroundings): Vec3 {
+  const { position, velocity, attitude } = p.flight;
+  const c = p.command;
+  const to = sub(vec(), t.position, position);
+  const away = length(to);
+  const line = normalize(vec(), to);
+  const closing = dot(velocity, line) - dot(t.velocity, line);
+  c.throttle = 1;
+  c.boost = p.flight.heat < 0.95;
+  c.effort = 0.9;
+  if (a.stage === 'dive') a.stage = 'approach';
+  if (a.stage === 'away') {
+    if (s.now - a.since > 4) a.stage = 'approach';
+    return normalize(vec(), addScaled(vec(), level(velocity), vec(0, 1, 0), 0.22));
+  }
+  const course = level(t.velocity);
+  const ahead = -dot(to, course);
+  if (ahead > -STAND_OFF * 1.7) {
+    // In front of it: turn in time onto the same course, and let it catch up.
+    const aside = addScaled(vec(), to, course, ahead);
+    aside.y = 0;
+    const off = length(aside);
+    const goal = vec();
+    if (ahead > 1900 + 6 * Math.max(0, length(velocity) - 150)) {
+      // Not on its path but beside it, so that there is room for the turn.
+      addScaled(goal, to, aside, off > 1 ? -1300 / off : 0);
+    } else {
+      addScaled(goal, aside, course, 1400);
+      const wanted = length(t.velocity) - clamp(ahead / 25 + 15, 4, 45);
+      c.throttle = clamp(0.75 + (wanted - length(velocity)) * 0.06, 0, 1);
+      c.boost = wanted > length(velocity) + 5;
+    }
+    goal.y = clamp(to.y + 140, -900, 500);
+    return normalize(goal, goal);
+  }
+  if (away < STAND_OFF + Math.max(0, closing) * 0.9) {
+    a.stage = 'away';
+    a.since = s.now;
+  }
+  if (away > 900) {
+    // Cut the corner, and keep some height to turn into speed.
+    const speed = Math.max(length(velocity), 60);
+    let time = away / speed;
+    const goal = vec();
+    for (let i = 0; i < 4; i++) {
+      addScaled(goal, to, t.velocity, time);
+      time = Math.min(length(goal) / speed, 45);
+    }
+    goal.y += clamp((away - 900) * 0.12, 0, 400);
+    return normalize(goal, goal);
+  }
+  const gun = AIRCRAFT[p.type].guns[0]!;
+  const aim = vec();
+  if (leadDirection(aim, gun.weapon, position, velocity, t.position, t.velocity, null) === null)
+    return line;
+  aim.y -= barrel(vec(), gun).y;
+  aim.x += mind.aimError.x * 0.5;
+  aim.y += mind.aimError.y * 0.5;
+  normalize(aim, aim);
+  const off = Math.acos(clamp(dot(rotate(vec(), attitude, NOSE), aim), -1, 1));
+  c.firePrimary = c.fireSecondary = away < 460 && off < 0.012 + 3 / Math.max(away, 1);
+  if (away < 420 && closing > 25) c.throttle = 0.5;
   return aim;
 }
 

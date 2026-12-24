@@ -114,12 +114,11 @@ export function leadDirection(
 }
 
 /** Point the player has to put the sight on to hit a target; null when out of range. */
-export function leadPoint(p: Plane, target: Plane): Vec3 | null {
+export function leadPoint(p: Plane, q: { position: Vec3; velocity: Vec3 }): Vec3 | null {
   const gun = AIRCRAFT[p.type].guns[0];
   if (!gun) return null;
   const d = vec();
   const s = p.flight;
-  const q = target.flight;
   const time = leadDirection(d, gun.weapon, s.position, s.velocity, q.position, q.velocity, null);
   if (time === null) return null;
   const away = Math.sqrt(

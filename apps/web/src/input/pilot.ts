@@ -9,7 +9,7 @@ import type { Pad } from './pad.ts';
 /** Radians per pixel of mouse travel at sensitivity 1. */
 const MOUSE_RATE = 0.0016;
 
-const BUTTONS = ['view', 'flaps', 'gear', 'hud', 'mute', 'pause', 'restart'] as const;
+const BUTTONS = ['view', 'flaps', 'gear', 'hud', 'mute', 'pause', 'restart', 'finish'] as const;
 export type PilotButton = (typeof BUTTONS)[number];
 
 /** Reads all input devices and writes the command of the player. */
@@ -18,6 +18,8 @@ export class PilotInput {
   /** `mouse`: the nose follows the aim; `stick`: keys or a controller fly. */
   scheme: 'mouse' | 'stick' = 'mouse';
   zoom = false;
+  /** The player wants time to run faster. */
+  fast = false;
   looking = false;
   tracking = false;
   look = { x: 0, y: 0 };
@@ -62,6 +64,7 @@ export class PilotInput {
     else if (moved && mouse.locked) this.scheme = 'mouse';
 
     this.looking = keys.isHeld('look') || Math.abs(pad?.lookX ?? 0) + Math.abs(pad?.lookY ?? 0) > 0;
+    this.fast = keys.isHeld('fast');
     this.tracking = keys.isHeld('track') || (pad?.track ?? false);
     this.zoom = mouse.zoom || (pad?.zoom ?? false);
     const rate = MOUSE_RATE * settings.mouseSensitivity * (this.zoom ? 0.45 : 1);

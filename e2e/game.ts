@@ -8,6 +8,7 @@ interface Vec {
 
 export interface TestPlane {
   side: string;
+  group: string;
   type: string;
   status: string;
   hits: number;
@@ -24,7 +25,7 @@ export interface TestPlane {
     flaps: number;
     throttle: number;
     touch: { clearance: number };
-    health: { legs: number[] };
+    health: { legs: number[]; leftWing: number };
   };
 }
 
@@ -40,6 +41,7 @@ export interface TestGame {
   player(): { plane: TestPlane };
   session: {
     time: number;
+    run: { stage: string; goals: { state: string }[]; radio: object[] } | null;
     world: {
       planes: TestPlane[];
       things: { kind: string; status: string; position: Vec; damage: number }[];

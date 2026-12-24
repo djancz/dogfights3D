@@ -1,4 +1,5 @@
-import type { BattleEvent } from '@df3d/sim';
+import { AIRCRAFT } from '@df3d/aircraft';
+import type { BattleEvent, Plane } from '@df3d/sim';
 import { THING_NAMES } from '../hud/names.ts';
 import { t } from '../i18n.ts';
 import type { Session } from './session.ts';
@@ -10,6 +11,22 @@ export interface Message {
 }
 
 const LONGEST = 9;
+
+/** News of a loss: pilots with a name are spoken of by it, the others by their aircraft. */
+function lossOf(p: Plane, enemy: boolean, mine: boolean): string {
+  const { name } = p;
+  if (name !== AIRCRAFT[p.type].shortName)
+    return enemy
+      ? mine
+        ? t('You shot down {name}', { name })
+        : t('{name} was shot down', { name })
+      : t('We lost {name}', { name });
+  return enemy
+    ? mine
+      ? t('You shot down a {plane}', { plane: name })
+      : t('{plane} shot down', { plane: name })
+    : t('We lost a {plane}', { plane: name });
+}
 
 /** Short news for the player, and the moments of the last hits. */
 export class BattleLog {
@@ -48,16 +65,7 @@ export class BattleLog {
         const p = find(e.plane);
         if (!p || p === own) continue;
         const enemy = p.side !== own.side;
-        this.messages.unshift({
-          text:
-            enemy && e.by === own.id
-              ? t('You shot down a {plane}', { plane: p.name })
-              : enemy
-                ? t('{plane} shot down', { plane: p.name })
-                : t('We lost a {plane}', { plane: p.name }),
-          good: enemy,
-          age: 0,
-        });
+        this.messages.unshift({ text: lossOf(p, enemy, e.by === own.id), good: enemy, age: 0 });
       }
     }
     this.messages.length = Math.min(this.messages.length, 5);

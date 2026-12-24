@@ -1,0 +1,66 @@
+import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { missionById, MissionRun, theatre, type Level } from '@df3d/campaign';
+import { vec } from '@df3d/shared';
+import type { WorldSetup } from '@df3d/sim';
+import type { Land } from '@df3d/world';
+import type { Scenery } from '../scene/stage.ts';
+import { sightIn, type Conditions } from './battlefield.ts';
+import { battleEntries, type QuickBattle } from './quick-battle.ts';
+
+/** What the player chose to fly. */
+export type Flight =
+  | { kind: 'free'; aircraft: AircraftId; parked: boolean; bombs: boolean }
+  | { kind: 'battle'; battle: QuickBattle }
+  | { kind: 'mission'; id: string; level: Level; start: 'air' | 'field' };
+
+/** Over the harbour of Dover, where most quick battles are fought. */
+const DOVER_ROADS = { x: -7500, z: -7500 };
+const FINE: Conditions = { weather: 'scattered', time: 'morning' };
+
+export function conditionsOf(f: Flight): Conditions {
+  if (f.kind === 'battle') return f.battle;
+  const m = f.kind === 'mission' ? missionById(f.id) : undefined;
+  return m ? { weather: m.weather, time: m.time } : FINE;
+}
+
+/** The first airfield of the side an aircraft belongs to. */
+const homeOf = (land: Land, id: AircraftId): string =>
+  land.fields.find((f) => f.side === AIRCRAFT[id].side)!.name;
+
+/** Puts everybody in place; a mission also brings the run that watches over it. */
+export function prepare(
+  f: Flight,
+  ground: Land,
+  sky: Scenery,
+  seed: number,
+): { setup: WorldSetup; run: MissionRun | null } {
+  const base = { seed, ground, sight: sightIn(sky) };
+  if (f.kind === 'mission') {
+    const run = new MissionRun(missionById(f.id)!, { level: f.level, start: f.start, seed });
+    return { setup: { ...base, ...run.setup(ground) }, run };
+  }
+  const guns = f.kind === 'free' || f.battle.guns;
+  return {
+    run: null,
+    setup: {
+      ...base,
+      things: theatre(ground, { convoy: true, guns }),
+      entries:
+        f.kind === 'battle'
+          ? battleEntries(f.battle, ground, seed, DOVER_ROADS)
+          : [
+              {
+                side: AIRCRAFT[f.aircraft].side,
+                type: f.aircraft,
+                pilot: 'player',
+                // Out at sea, flying towards the cliffs.
+                position: vec(-4200, 900, -5200),
+                heading: -0.75,
+                speed: 118,
+                bombs: f.bombs,
+                ...(f.parked ? { parked: { field: homeOf(ground, f.aircraft), slot: 0 } } : {}),
+              },
+            ],
+    },
+  };
+}

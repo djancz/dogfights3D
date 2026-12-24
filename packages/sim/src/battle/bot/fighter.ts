@@ -4,6 +4,7 @@ import {
   addScaled,
   clamp,
   cross,
+  distance,
   dot,
   length,
   normalize,
@@ -18,6 +19,7 @@ import { barrel, leadDirection } from '../gunnery.ts';
 import { condition } from '../damage.ts';
 import type { Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
+import { leaderOf } from './lead.ts';
 import type { BotMind, BotMode, Contact } from './mind.ts';
 import { believed } from './perception.ts';
 import {
@@ -88,10 +90,16 @@ function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null 
     const away = length(to);
     let cost = away * (1.4 - 0.5 * dot(nose, normalize(to, to)));
     if (c.id === mind.target) cost *= 0.6;
+    const q = s.planes.find((o) => o.id === c.id)!;
+    const { role } = AIRCRAFT[q.type];
+    if (mind.only && role !== mind.only) continue;
+    if (role === mind.prefer) cost *= 0.45;
+    if (mind.focus.has(q.group)) cost *= 0.45;
+    // Whoever runs for home is let go.
+    if (q.mind?.mode === 'home' && away > 500) cost *= 3;
     // Friends already on it make a target less attractive, the leader's quarry more so.
     for (const f of s.planes)
-      if (f !== p && f.side === p.side && f.mind?.target === c.id)
-        cost *= f === leader ? 0.95 : 1.35;
+      if (f !== p && f.side === p.side && f.mind?.target === c.id) cost *= f === leader ? 1.1 : 1.5;
     if (cost < least) {
       least = cost;
       best = c;
@@ -100,8 +108,15 @@ function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null 
   return best;
 }
 
+/** The hand is never still; a good pilot corrects it better. */
+export function tremble({ aimError: e, skill }: BotMind, rng: Rng, dt: number): void {
+  const shake = 0.026 * (1 - skill) ** 2 + 0.003;
+  e.x += (-e.x * 0.8 + (rng.next() - 0.5) * 6 * shake) * dt * 6;
+  e.y += (-e.y * 0.8 + (rng.next() - 0.5) * 6 * shake) * dt * 6;
+}
+
 /** Decides and writes the command of a fighter; called about twenty times a second. */
-export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number): void {
+export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   const { now, rng } = s;
   const f = p.flight;
   const c = p.command;
@@ -110,11 +125,6 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
   const slow = corner(p);
   const skill = mind.skill;
 
-  // The hand is never still; a good pilot corrects it better.
-  const shake = 0.026 * (1 - skill) ** 2 + 0.003;
-  mind.aimError.x += (-mind.aimError.x * 0.8 + (rng.next() - 0.5) * 6 * shake) * dt * 6;
-  mind.aimError.y += (-mind.aimError.y * 0.8 + (rng.next() - 0.5) * 6 * shake) * dt * 6;
-
   const threat = findThreat(p, mind, s);
   const target = chooseTarget(p, mind, s);
   mind.threat = threat?.id ?? 0;
@@ -122,7 +132,11 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
   const elapsed = now - mind.since;
 
   const worn =
-    condition(p) < 0.32 || f.coolant < 0.5 || f.pilot < 0.55 || p.rounds.every((r) => r <= 0);
+    condition(p) < 0.32 ||
+    f.health.engines.every((h) => h < 0.72) ||
+    f.coolant < 0.5 ||
+    f.pilot < 0.55 ||
+    p.rounds.every((r) => r <= 0);
   if (threat && (mind.mode !== 'evade' || elapsed < 9) && rng.next() < 0.25 + 0.75 * skill)
     enter(mind, 'evade', now);
   else if (worn && (mind.mode !== 'evade' || !threat)) enter(mind, 'home', now);
@@ -225,11 +239,21 @@ function attack(
   const aim = vec();
 
   if (away > 1100) {
+    // On the way there is nothing to be tired of yet.
+    mind.chance = s.now;
     // Meet it ahead, and use a long way in to climb above it.
     const time = clamp(away / Math.max(speed, 60), 0, 7) * 0.55;
     addScaled(aim, to, target.velocity, time);
     if (away > 2200) aim.y += clamp(350 + at.y - f.position.y, -100, 700) * 0.55;
-    return { aim: normalize(aim, aim), fire: false };
+    normalize(aim, aim);
+    // Uphill only as steeply as the engine can pull without losing the speed for the fight.
+    const steepest = clamp(0.16 + (speed / slow - 1.1) * 1.2, 0.05, 1);
+    if (aim.y > steepest) {
+      const flat = Math.max(Math.hypot(aim.x, aim.z), 1e-3);
+      const k = Math.sqrt(1 - steepest * steepest) / flat;
+      return { aim: vec(aim.x * k, steepest, aim.z * k), fire: false };
+    }
+    return { aim, fire: false };
   }
 
   const time = leadDirection(
@@ -279,7 +303,11 @@ function attack(
     addScaled(aim, aim, UP, -0.18);
     normalize(aim, aim);
   }
-  if (away < 380 && closing > 35 && off < 0.4) c.throttle = mind.skill > 0.3 ? 0.35 : 1;
+  if (AIRCRAFT[s.planes.find((o) => o.id === target.id)!.type].role === 'bomber') {
+    // A bomber takes time: come up behind it no faster than the distance allows.
+    const wanted = clamp((away - 170) / 7, 0, 70);
+    if (away < 800 && off < 0.4) c.throttle = clamp(0.6 + (wanted - closing) * 0.06, 0, 1);
+  } else if (away < 380 && closing > 35 && off < 0.4) c.throttle = mind.skill > 0.3 ? 0.35 : 1;
   if (c.throttle < 1) c.boost = false;
   return { aim, fire: good && away < open };
 }
@@ -334,10 +362,21 @@ function evade(p: Plane, mind: BotMind, threat: Contact, s: Surroundings, slow: 
   return normalize(turn, turn);
 }
 
+/** How far (m) the last of those who follow is from his place. */
+function lag(p: Plane, s: Surroundings): number {
+  let most = 0;
+  for (const o of s.planes) {
+    if (o.mind?.leader !== p.id || o.status !== 'flying' || o.mind.mode !== 'cruise') continue;
+    const gap = distance(o.flight.position, p.flight.position);
+    if (gap < 4000) most = Math.max(most, gap - length(o.mind.slot));
+  }
+  return most;
+}
+
 function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   const f = p.flight;
   const c = p.command;
-  const leader = s.planes.find((o) => o.id === mind.leader && o.status === 'flying');
+  const leader = leaderOf(mind, s.planes);
   if (leader) {
     const l = leader.flight;
     const heading = horizontal(l.velocity);
@@ -352,9 +391,11 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
     c.boost = false;
     return normalize(vec(), addScaled(vec(), gap, l.velocity, 4 + Math.max(0, -along) * 0.05));
   }
-  c.throttle = 0.8;
   c.effort = 0.6;
   const goal = mind.route[mind.leg % Math.max(mind.route.length, 1)];
+  // A climb takes all the power, unless somebody has to catch up first.
+  const climbs = goal !== undefined && goal.y > f.position.y + 120;
+  c.throttle = climbs ? clamp(1 - 0.01 * lag(p, s), 0.8, 1) : 0.8;
   if (!goal) return horizontal(f.velocity);
   const to = sub(vec(), goal, f.position);
   if (Math.hypot(to.x, to.z) < 900) mind.leg++;

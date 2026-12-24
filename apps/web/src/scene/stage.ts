@@ -23,6 +23,9 @@ export interface Scenery {
   sun: { x: number; y: number; z: number };
 }
 
+/** Small parts of an aircraft are drawn up to this distance (m), farther with a longer lens. */
+const DETAILED = 1300;
+
 /** Everything Three.js: takes views of a battle and a camera pose, draws a frame. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -282,6 +285,7 @@ export class Stage {
     const { playerId } = session;
     const { sun, fill, air, camera } = this;
     const eye = camera.position;
+    const lens = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 2;
     for (const v of session.views()) {
       let m = this.models.get(v.plane.id);
       if (!m) {
@@ -294,7 +298,8 @@ export class Stage {
       m.group.position.copy(v.position);
       m.group.quaternion.copy(v.attitude);
       const own = v.plane.id === playerId;
-      m.setInside(view === 'cockpit' && own, v.plane.flight);
+      const far = eye.distanceTo(m.group.position) * lens > DETAILED;
+      m.setView(view === 'cockpit' && own, far, v.plane.flight);
       m.veil.uSunShare.value = layer.shade(v.position);
       m.veil.uClearView.value = own ? 1 : layer.field.clear(eye, v.position);
       m.update(v.plane.flight, dt);

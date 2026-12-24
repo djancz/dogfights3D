@@ -50,11 +50,16 @@ export function avoidOthers(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
     const r = sub(vec(), o.flight.position, f.position);
     if (dot(r, r) > 600 * 600) continue;
     const v = sub(vec(), o.flight.velocity, f.velocity);
+    const room = 1.3 * (AIRCRAFT[p.type].wing.span + AIRCRAFT[o.type].wing.span);
+    if (length(r) < 1.2 * room) {
+      // Drifting together side by side, too slowly for the look ahead.
+      const apart = normalize(vec(), r);
+      return normalize(vec(), addScaled(vec(), aim, apart, -0.3));
+    }
     const time = -dot(r, v) / Math.max(dot(v, v), 1);
     if (time < 0 || time > 1.6) continue;
     const miss = addScaled(vec(), r, v, time);
     const gap = length(miss);
-    const room = 1.3 * (AIRCRAFT[p.type].wing.span + AIRCRAFT[o.type].wing.span);
     if (gap > room + 14 * time) continue;
     const away = gap > 2 ? miss : rotate(vec(), f.attitude, vec(-1, 0, 0));
     p.command.effort = 1;

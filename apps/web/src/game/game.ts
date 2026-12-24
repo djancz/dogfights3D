@@ -1,7 +1,7 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { theatre } from '@df3d/campaign';
+import type { AircraftId } from '@df3d/aircraft';
+import type { Level } from '@df3d/campaign';
 import { fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
-import { homeField, impactPoint, type WorldSetup } from '@df3d/sim';
+import { homeField, impactPoint } from '@df3d/sim';
 import type { Land } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
 import { Hud } from '../hud/hud.ts';
@@ -14,43 +14,23 @@ import { placeCamera, type CameraPose, type View } from '../scene/camera.ts';
 import { Stage } from '../scene/stage.ts';
 import { QUALITIES } from '../scene/graphics.ts';
 import { AimFrame } from './aim-frame.ts';
-import { loadDover, scenery, sightIn, type Conditions } from './battlefield.ts';
+import { loadDover, scenery } from './battlefield.ts';
+import { conditionsOf, prepare, type Flight } from './flights.ts';
 import { BattleLog } from './log.ts';
 import { BENCH_SCENES, cardName, rate, type BenchReport } from './bench.ts';
-import { battleEntries, DEFAULT_BATTLE, type QuickBattle } from './quick-battle.ts';
+import { missionView, quiet } from './mission-view.ts';
+import { epilogue, outcomeOf, type Outcome } from './outcome.ts';
+import { DEFAULT_BATTLE, type QuickBattle } from './quick-battle.ts';
 import { Resolution } from './resolution.ts';
 import { LocalSession, type PlaneView, type Session } from './session.ts';
 import type { Settings } from './settings.ts';
 
 export type Phase = 'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'over' | 'bench';
 
-/** How a flight ended, for the panel after it. */
-export interface Outcome {
-  kind: 'won' | 'lost' | 'crashed';
-  victories: number;
-  destroyed: number;
-  friendsLost: number;
-  shots: number;
-  hits: number;
-  seconds: number;
-}
-
-type Flight =
-  | { kind: 'free'; aircraft: AircraftId; parked: boolean; bombs: boolean }
-  | { kind: 'battle'; battle: QuickBattle };
-
-/** Over the harbour of Dover, where most quick battles are fought. */
-const DOVER_ROADS = { x: -7500, z: -7500 };
-const FINE: Conditions = { weather: 'scattered', time: 'morning' };
-
-/** The first airfield of the side an aircraft belongs to. */
-const homeOf = (land: Land, id: AircraftId): string =>
-  land.fields.find((f) => f.side === AIRCRAFT[id].side)!.name;
-
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-/** Time to look at the end before the panel comes up (s). */
-const EPILOGUE = 5;
+/** How much faster time runs on the way to and from a fight. */
+const FAST = 4;
 
 /** The running game: one battle, its input and its picture. React only starts and stops it. */
 export class Game {
@@ -89,7 +69,9 @@ export class Game {
   private target = 0;
   private ending = 0;
   private flights = 0;
-  private land: Land | null = null;
+  land: Land | null = null;
+  /** Time runs faster while the player asks for it and nobody is near. */
+  private hurry = false;
 
   constructor(
     host: HTMLElement,
@@ -146,6 +128,11 @@ export class Game {
     this.start();
   }
 
+  mission(id: string, level: Level, start: 'air' | 'field'): void {
+    this.flight = { kind: 'mission', id, level, start };
+    this.start();
+  }
+
   /** Flies the same thing again with other chances. */
   again(): void {
     this.start();
@@ -154,31 +141,9 @@ export class Game {
   private start(): void {
     const ground = this.land!;
     const seed = 1 + ++this.flights * 97 + (this.held ? 0 : Math.floor(Math.random() * 1e6));
-    const f = this.flight;
-    const sky = scenery(ground, f.kind === 'battle' ? f.battle : FINE);
-    const setup: WorldSetup = {
-      seed,
-      ground,
-      sight: sightIn(sky),
-      things: theatre(ground, { convoy: true, guns: f.kind === 'free' || f.battle.guns }),
-      entries:
-        f.kind === 'battle'
-          ? battleEntries(f.battle, ground, seed, DOVER_ROADS)
-          : [
-              {
-                side: AIRCRAFT[f.aircraft].side,
-                type: f.aircraft,
-                pilot: 'player',
-                // Out at sea, flying towards the cliffs.
-                position: vec(-4200, 900, -5200),
-                heading: -0.75,
-                speed: 118,
-                bombs: f.bombs,
-                ...(f.parked ? { parked: { field: homeOf(ground, f.aircraft), slot: 0 } } : {}),
-              },
-            ],
-    };
-    this.session = new LocalSession(setup);
+    const sky = scenery(ground, conditionsOf(this.flight));
+    const { setup, run } = prepare(this.flight, ground, sky, seed);
+    this.session = new LocalSession(setup, run);
     this.stage.setScenery(sky);
     const { grounded, flight } = this.player()!.plane;
     this.input.reset(grounded);
@@ -306,10 +271,11 @@ export class Game {
       input.command.throttle = 0.8;
       input.command.firePrimary = input.command.fireSecondary = false;
     }
-    session.advance(dt, input.command);
+    this.hurry = this.phase === 'flying' && input.fast && quiet(session, own.plane);
+    for (let i = this.hurry ? FAST : 1; i > 0; i--) session.advance(dt, input.command);
     const events = session.drainEvents();
     this.stage.handle(events, session);
-    this.stage.advance(session, dt);
+    this.stage.advance(session, this.hurry ? dt * FAST : dt);
     this.log.handle(events, session);
     this.sound.volume = this.settings.volume;
     if (this.phase === 'menu' || this.phase === 'bench') this.sound.rest();
@@ -335,23 +301,15 @@ export class Game {
 
   /** Ends the flight some time after it has been decided. */
   private judge(dt: number, own: PlaneView): void {
-    const { session, flight } = this;
-    const planes = session!.views().map((v) => v.plane);
-    const p = own.plane;
-    const enemies = planes.filter((o) => o.side !== p.side);
-    const won = flight.kind === 'battle' && enemies.every((o) => o.status !== 'flying');
-    if (p.status === 'flying' && !won) return;
+    const wait = epilogue(this.flight, this.session!, own.plane);
+    if (wait === null) return;
     this.ending += dt;
-    if (this.ending < (p.status === 'gone' ? 2.5 : EPILOGUE)) return;
-    this.outcome = {
-      kind: won ? 'won' : flight.kind === 'battle' ? 'lost' : 'crashed',
-      victories: p.victories,
-      destroyed: p.destroyed,
-      friendsLost: planes.filter((o) => o !== p && o.side === p.side && o.lost).length,
-      shots: p.shots,
-      hits: p.hits,
-      seconds: session!.time,
-    };
+    if (this.ending >= wait) this.finish();
+  }
+
+  /** Shows what the flight has brought. A mission that is won can be ended at any time. */
+  finish(): void {
+    this.outcome = outcomeOf(this.flight, this.session!, this.player()!.plane);
     this.setPhase('over');
   }
 
@@ -412,6 +370,8 @@ export class Game {
       inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,
+      mission: missionView(session, own.plane, own.position),
+      hurry: this.hurry,
       messages: this.log.messages,
       scored: this.log.scored,
       struck: this.log.struck,
@@ -435,6 +395,8 @@ export class Game {
     if (b === 'flaps') this.input.command.flaps = !this.input.command.flaps;
     if (b === 'hud') this.instruments = !this.instruments;
     if (b === 'mute') this.sound.muted = !this.sound.muted;
+    if (b === 'finish' && this.phase === 'flying' && this.session?.run?.outcome === 'won')
+      this.finish();
     if (b === 'restart') {
       this.again();
       this.grab();

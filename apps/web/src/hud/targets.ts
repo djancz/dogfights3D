@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
 import { distance, rotate, sub, vec, type Vec3 } from '@df3d/shared';
 import { heartOf, leadPoint, type Plane, type Thing } from '@df3d/sim';
 import type * as THREE from 'three';
@@ -14,12 +14,15 @@ export interface Mark {
 /** Aircraft worth a mark on the display, nearest last so that they are drawn on top. */
 export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
   const out: Mark[] = [];
+  const shown = session.run?.shown();
   for (const v of session.views()) {
     const p = v.plane;
     if (p === own || p.status !== 'flying') continue;
     const away = distance(from, v.position);
     const friend = p.side === own.side;
-    if (away > (friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000)) continue;
+    const reach = friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000;
+    // Control tells where those are whom the mission is about.
+    if (away > reach && !shown?.has(p.group)) continue;
     out.push({ plane: p, at: v.position, distance: away, friend });
   }
   return out.sort((a, b) => b.distance - a.distance);
@@ -29,6 +32,8 @@ export interface GroundMark {
   thing: Thing;
   at: Vec3;
   distance: number;
+  /** The mission is about it. */
+  wanted: boolean;
 }
 
 /** How far (m) ground targets are marked: with bombs on board from much farther. */
@@ -37,13 +42,25 @@ const LOOKOUT = { bombs: 9000, guns: 2600 };
 /** The nearest enemy things worth an attack. */
 export function groundMarks(session: Session, own: Plane, from: Vec3, most = 9): GroundMark[] {
   const reach = own.bombs > 0 ? LOOKOUT.bombs : LOOKOUT.guns;
+  const shown = session.run?.shown();
   return session.things
     .filter((t) => t.side !== own.side && t.status === 'whole')
-    .map((thing) => ({ thing, at: thing.position, distance: distance(from, thing.position) }))
-    .filter((m) => m.distance < reach)
-    .sort((a, b) => a.distance - b.distance)
+    .map((thing) => ({
+      thing,
+      at: thing.position,
+      distance: distance(from, thing.position),
+      wanted: shown?.has(thing.group) ?? false,
+    }))
+    .filter((m) => m.distance < reach || m.wanted)
+    .sort((a, b) => Number(b.wanted) - Number(a.wanted) || a.distance - b.distance)
     .slice(0, most)
     .map((m) => ({ ...m, at: heartOf(m.thing) }));
+}
+
+/** Where to aim at something that flies without a pilot. */
+export function sightOnThing(own: Plane, m: GroundMark): Vec3 | null {
+  if (TARGETS[m.thing.kind].on !== 'air' || m.distance > 750) return null;
+  return leadPoint(own, m.thing);
 }
 
 /** The enemy the player most likely means: close, and near the middle of the picture. */
@@ -70,5 +87,5 @@ export function chooseTarget(
 
 /** Where to put the sight, shown only when the guns can reach. */
 export function sightPoint(own: Plane, target: Mark): Vec3 | null {
-  return target.distance < 750 ? leadPoint(own, target.plane) : null;
+  return target.distance < 750 ? leadPoint(own, target.plane.flight) : null;
 }

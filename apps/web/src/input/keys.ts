@@ -22,6 +22,8 @@ export const BINDINGS = {
   hud: ['KeyH'],
   mute: ['KeyM'],
   bailOut: ['KeyJ'],
+  fast: ['KeyN'],
+  finish: ['Enter', 'NumpadEnter'],
   restart: ['KeyR'],
   pause: ['Escape', 'KeyP'],
 } as const satisfies Record<string, readonly string[]>;
@@ -49,6 +51,8 @@ export const ACTION_NAMES: Record<Action, string> = {
   hud: msg('Show or hide instruments'),
   mute: msg('Sound on or off'),
   bailOut: msg('Jump with the parachute'),
+  fast: msg('Let time run faster (hold, away from the enemy)'),
+  finish: msg('End a mission that is won'),
   restart: msg('Start again'),
   pause: msg('Pause'),
 };
@@ -67,6 +71,7 @@ export function keyLabel(code: string): string {
     ShiftLeft: 'Shift',
     ShiftRight: 'Shift',
     Escape: 'Esc',
+    NumpadEnter: 'Enter',
     Space: t('Space'),
   };
   return arrows[code] ?? code.replace(/^(Key|Digit)/, '');

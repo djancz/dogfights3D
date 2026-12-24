@@ -185,9 +185,13 @@ export class AircraftModel {
     }
   }
 
-  /** Seen from the pilot's seat: the interior appears, his own head and the glass do not. */
-  setInside(inside: boolean, s: FlightState): void {
-    this.canopy.visible = this.crew.visible = !inside;
+  /**
+   * Seen from the pilot's seat: the interior appears, his own head and the glass do not. From far
+   * away nobody can make out glass, crew and propellers, so they are not drawn.
+   */
+  setView(inside: boolean, far: boolean, s: FlightState): void {
+    this.canopy.visible = this.crew.visible = !inside && !far;
+    for (const p of this.propellers) p.turning.visible = !far;
     this.opened.value = inside ? 1 : 0;
     if (inside && !this.cockpit) {
       this.cockpit = new Cockpit(s, this.shape, this.air, this.veil);

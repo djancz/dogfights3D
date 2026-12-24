@@ -173,6 +173,7 @@ td {
 }
 
 td {
+  width: 38%;
   font-weight: 600;
   white-space: pre;
 }
@@ -203,4 +204,80 @@ label {
 
 .panel footer button:first-child {
   flex: 1;
+}
+
+.small {
+  font-size: 0.9rem;
+  color: rgb(244 240 226 / 0.8);
+}
+
+.missions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.missions button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.8rem 1fr;
+  align-items: baseline;
+  padding: 0.55rem 0.9rem;
+}
+
+.missions .number {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.missions small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.map {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  flex: none;
+  border-radius: 3px;
+}
+
+.goals {
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.goals li {
+  font-weight: 600;
+}
+
+.goals .extra {
+  font-weight: 400;
+}
+
+.goals .done::marker {
+  content: '✓  ';
+}
+
+.goals .lost::marker {
+  content: '✕  ';
+}
+
+summary {
+  cursor: pointer;
+}
+
+details p {
+  margin-top: 0.5rem;
+}
+
+.sum th,
+.sum td {
+  border-top: 1px solid rgb(244 240 226 / 0.35);
+  font-weight: 600;
 }

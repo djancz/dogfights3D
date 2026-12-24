@@ -1,4 +1,4 @@
-import type { AircraftId, Side, WeaponId } from '@df3d/aircraft';
+import type { AircraftId, Role, Side, WeaponId } from '@df3d/aircraft';
 import type { Vec3 } from '@df3d/shared';
 import type { FlightState, Part, PilotCommand } from '../flight/index.ts';
 import type { BotMind, Orders } from './bot/mind.ts';
@@ -12,6 +12,8 @@ export interface Plane {
   /** `player`: commands come from outside; `bot`: the simulation flies it. */
   pilot: 'player' | 'bot';
   name: string;
+  /** Aircraft with the same group belong together in a mission; empty = none. */
+  group: string;
   flight: FlightState;
   command: PilotCommand;
   /**
@@ -28,8 +30,9 @@ export interface Plane {
   /** Rounds left and time to the next shot of every gun, then of every turret. */
   rounds: number[];
   cooldown: number[];
-  /** Bombs still on board, and seconds until the next one can go. */
+  /** Bombs still on board, how many hang there after a visit home, and seconds until the next. */
   bombs: number;
+  load: number;
   bombPause: number;
   victories: number;
   /** Things on the ground and at sea destroyed by this aircraft. */
@@ -44,6 +47,7 @@ export interface Entry {
   type: AircraftId;
   pilot: 'player' | 'bot';
   name?: string;
+  group?: string;
   position: Vec3;
   heading: number;
   speed: number;
@@ -51,6 +55,11 @@ export interface Entry {
   skill?: number;
   /** Bots fly this route; bombers keep to it. */
   route?: readonly Vec3[];
+  /** Bots: the route is flown once, and at its end they leave the battle. */
+  leaves?: boolean;
+  /** Bots: the enemies they would rather attack, and the only ones they attack unprovoked. */
+  prefer?: Role;
+  only?: Role;
   /** Bots: index of the entry they follow, and their place beside it. */
   leader?: number;
   /** Takes off with bombs, if the type can carry any. */
@@ -84,6 +93,8 @@ export type BattleEvent =
     }
   | { kind: 'destroyed'; thing: number; by: number; at: Vec3 }
   | { kind: 'away'; thing: number }
+  /** Flew off the battlefield, unharmed enough to get home. */
+  | { kind: 'left'; plane: number }
   | { kind: 'touchdown'; plane: number; at: Vec3; sink: number; belly: boolean }
   | { kind: 'serviced'; plane: number; field: string }
   | { kind: 'splash'; at: Vec3; water: boolean; weapon: WeaponId }

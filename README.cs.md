@@ -23,6 +23,9 @@ modelem.
   křídla.
 - **Lodě, stožáry radaru, balony, letiště a děla** stojí na obou stranách průlivu. Pumy shodíš
   podle zaměřovače, který ukazuje místo dopadu; pozor na flak a na lana balonů.
+- **Deset misí** sleduje obě léta nad průlivem, od osamělého průzkumníka v červenci 1940 po poslední
+  letiště v srpnu 1944: konvoje, balony, radar, poplach, létající pumy i rampu, ze které startují.
+  Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
@@ -31,8 +34,10 @@ modelem.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
-> **Stav:** ve vývoji. Hrát jde rychlý souboj a volný let; mise, kariéra a online souboje jsou v plánu,
+> **Stav:** ve vývoji. Hrát jdou mise, rychlý souboj a volný let; kariéra a online souboje jsou v plánu,
 > viz [docs/roadmap.md](docs/roadmap.md) (anglicky).
+
+Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.
 
 ## Spuštění
 
@@ -61,6 +66,8 @@ integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny
 | Kokpit nebo pohled zvenku  | V                       | Y                   |
 | Podvozek, brzdy kol        | G, B                    | kříž vlevo, vpravo  |
 | Klapky, padák              | F, J                    | B, –                |
+| Čas ×4 daleko od nepřítele | N (držet)               | –                   |
+| Ukončit splněnou misi      | Enter                   | –                   |
 | Pauza, zvuk, přístroje     | Esc, M, H               | Start               |
 
 Šipkami se dá létat i bez myši.
@@ -71,18 +78,19 @@ integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny
 pnpm verify         # typy, lint, formát, testy
 pnpm test:e2e       # testy v prohlížeči; nejdřív `pnpm build`
 pnpm flight         # letové zkoušky proti historickým údajům
-pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot proti botovi
+pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5+800    # bot proti botovi, jedna strana o 800 m výš
+pnpm mission 3 medium 8                         # bot odletí třetí misi osmkrát
 ```
 
-| Složka              | Obsah                                                                |
-| ------------------- | -------------------------------------------------------------------- |
-| `packages/shared`   | vektory, náhoda se seedem, šum                                       |
-| `packages/aircraft` | letadla a zbraně jako data i se zdroji                               |
-| `packages/world`    | atmosféra, mapy, slunce a mraky                                      |
-| `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti             |
-| `packages/campaign` | co stojí na bojišti                                                  |
-| `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje, příprava map |
-| `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu                         |
+| Složka              | Obsah                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| `packages/shared`   | vektory, náhoda se seedem, šum                                     |
+| `packages/aircraft` | letadla a zbraně jako data i se zdroji                             |
+| `packages/world`    | atmosféra, mapy, slunce a mraky                                    |
+| `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti           |
+| `packages/campaign` | co stojí na bojišti, a mise                                        |
+| `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje, mise, mapy |
+| `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu                       |
 
 Víc v [docs/architecture.md](docs/architecture.md) a [docs/physics.md](docs/physics.md) (anglicky).
 
