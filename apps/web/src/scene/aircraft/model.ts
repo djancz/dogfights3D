@@ -6,14 +6,12 @@ import type { Air } from '../air/air.ts';
 import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
 import { Cockpit } from './cockpit.ts';
-import { details } from './details.ts';
-import { SHAPES, type Shape as Outline } from './shapes.ts';
-import { createSkin, hasLivery } from './skin.ts';
+import { details } from './details/index.ts';
+import { SHAPES, type Shape } from './shapes.ts';
+import { createSkin } from './skin.ts';
 import { surfacePiece, type Piece, type Plan } from './surface.ts';
 
 const CREASE = 0.7;
-
-type Shape = Outline & { livery: boolean };
 
 interface Hinged {
   mesh: THREE.Object3D;
@@ -34,30 +32,10 @@ function paint(g: THREE.BufferGeometry, colour: number): THREE.BufferGeometry {
 }
 
 /** Prepares a part for its livery: it remembers where it sat when the drawings were made. */
-function dress(g: THREE.BufferGeometry, shape: Shape): THREE.BufferGeometry {
-  if (!shape.livery) return camouflage(g, shape);
+function dress(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const flat = g.index ? toCreasedNormals(g, CREASE) : g;
   flat.deleteAttribute('uv');
   flat.setAttribute('aRest', flat.getAttribute('position').clone());
-  return flat;
-}
-
-/** Upper side in the camouflage colour, lower side in the sky colour. */
-function camouflage(g: THREE.BufferGeometry, shape: Shape): THREE.BufferGeometry {
-  const flat = paint(g, shape.colours.upper);
-  const normal = flat.getAttribute('normal');
-  const position = flat.getAttribute('position');
-  const colour = flat.getAttribute('color') as THREE.BufferAttribute;
-  const upper = new THREE.Color(shape.colours.upper);
-  const second = new THREE.Color(shape.colours.second);
-  const under = new THREE.Color(shape.colours.under);
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i);
-    const z = position.getZ(i);
-    const patch = Math.sin(x * 0.9 + 1.3 * Math.sin(z * 0.8)) + Math.sin(z * 1.15 - x * 0.45);
-    const c = normal.getY(i) < -0.25 ? under : patch > 0.1 ? second : upper;
-    colour.setXYZ(i, c.r, c.g, c.b);
-  }
   return flat;
 }
 
@@ -98,7 +76,7 @@ export class AircraftModel {
   /** `sheetColumns`: width of the painted drawings in pixels. */
   constructor(id: AircraftId, air: Air, sheetColumns: number) {
     this.air = air;
-    const shape = (this.shape = { ...SHAPES[id], livery: hasLivery(id) });
+    const shape = (this.shape = SHAPES[id]);
     const spec = AIRCRAFT[id];
     const plain = inAir(
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 }),
@@ -106,12 +84,12 @@ export class AircraftModel {
       this.veil,
       'plain',
     );
-    const skin = shape.livery ? createSkin(id, sheetColumns, air, this.veil, this.opened) : plain;
+    const skin = createSkin(id, sheetColumns, air, this.veil, this.opened);
     const extra = details(id, shape);
     const skinned = [
-      dress(loftBody(shape.fuselage, 64, 40), shape),
+      dress(loftBody(shape.fuselage, 64, 40)),
       ...this.wings(shape, skin),
-      ...extra.skinned.map((g) => dress(g, shape)),
+      ...extra.skinned.map((g) => dress(g)),
     ];
     const trim = extra.plain.map((p) => paint(p.geometry, p.colour));
     this.tail(shape, skin);
@@ -119,19 +97,8 @@ export class AircraftModel {
     if (shape.nacelle)
       for (const x of shape.nacelle.at) {
         const y = spec.engine.mounts[0]!.y;
-        skinned.push(dress(loftBody(shape.nacelle.stations, 24, 20).translate(x, y, 0), shape));
+        skinned.push(dress(loftBody(shape.nacelle.stations, 24, 20).translate(x, y, 0)));
       }
-    if (!shape.livery)
-      for (const e of shape.extras)
-        for (const side of e.mirror ? [1, -1] : [1]) {
-          const g =
-            e.kind === 'box'
-              ? new THREE.BoxGeometry(...e.size)
-              : new THREE.SphereGeometry(1, 16, 10);
-          if (e.kind === 'pod') g.scale(...e.size);
-          g.translate(e.at[0] * side, e.at[1], e.at[2]);
-          trim.push(paint(g, shape.colours[e.colour]));
-        }
     for (const [parts, material] of [
       [skinned, skin],
       [trim, plain],
@@ -230,7 +197,7 @@ export class AircraftModel {
     for (const side of [1, -1] as const) {
       const holder = this.loose[side > 0 ? 'rightWing' : 'leftWing'];
       const piece = (t0: number, t1: number, c0: number, c1: number): THREE.BufferGeometry =>
-        dress(surfacePiece(wing, { side, t0, t1, c0, c1, ...steps(t1 - t0, c0) }), shape);
+        dress(surfacePiece(wing, { side, t0, t1, c0, c1, ...steps(t1 - t0, c0) }));
       inner.push(piece(0.02, 0.12, 0, 1), piece(0.12, cut, 0, hinge.flap));
       this.solid(holder, skin, [
         piece(cut, flapTo, 0, hinge.flap),
@@ -269,7 +236,6 @@ export class AircraftModel {
             c1: hinge.elevator,
             ...steps(0.6, 0),
           }),
-          shape,
         ),
       ]);
       this.hang(
@@ -292,7 +258,6 @@ export class AircraftModel {
         upright(
           surfacePiece(fin, { side: 1, t0: 0, t1: 1, c0: 0, c1: hinge.rudder, ...steps(0.6, 0) }),
         ),
-        shape,
       ),
     ]);
     const g = upright(
@@ -304,7 +269,7 @@ export class AircraftModel {
         shape.finBase + t * fin.halfSpan,
         fin.lead(t) + hinge.rudder * fin.chord(t),
       );
-    this.pivot(this.loose.fin, dress(g, shape), skin, at(0), at(0.7), (s) => s.controls.yaw * 0.45);
+    this.pivot(this.loose.fin, dress(g), skin, at(0), at(0.7), (s) => s.controls.yaw * 0.45);
   }
 
   private solid(holder: THREE.Group, skin: THREE.Material, parts: THREE.BufferGeometry[]): void {
@@ -348,7 +313,7 @@ export class AircraftModel {
     const at = (t: number): THREE.Vector3 =>
       new THREE.Vector3(side * t * plan.halfSpan, plan.y(t), plan.lead(t) + hinge * plan.chord(t));
     const [a, b] = side > 0 ? [at(t0), at(t1)] : [at(t1), at(t0)];
-    this.pivot(holder, dress(g, shape), skin, a, b, angle);
+    this.pivot(holder, dress(g), skin, a, b, angle);
   }
 
   private pivot(
@@ -398,7 +363,7 @@ function propellerParts(
     blade.clone().rotateZ((i / count) * Math.PI * 2),
   );
   return {
-    spinner: paint(cone, shape.colours.spinner),
+    spinner: paint(cone, shape.spinner.colour),
     blades: tipped(paint(mergeGeometries(set), 0x1c1c1a), radius),
     disc: new THREE.CircleGeometry(radius, 48),
   };

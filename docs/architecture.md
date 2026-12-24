@@ -62,6 +62,14 @@ birth; the vertex shader works out its path and size, so thousands cost one draw
 
 `tools/shoot.mjs` takes pictures of any situation in a headless browser.
 
+## Aircraft
+
+`scene/aircraft/shapes.ts` holds outlines read from three-view drawings; fuselages are lofted through
+them and wings follow the plan form of the simulation. `details/` adds what makes a type
+recognisable. `paint/` draws the livery in metres as seen from above, below and both sides; the
+shader projects these drawings onto the model. A new aircraft needs its data, an outline, its details
+and a livery.
+
 ## Maps
 
 `packages/headless/src/terrain/bake.ts` samples open elevation and land cover data once and writes a

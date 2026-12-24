@@ -3,17 +3,18 @@ import * as THREE from 'three';
 import type { Air } from '../air/air.ts';
 import { inAir, type Veil } from '../air/in-air.ts';
 import { SHAPES } from './shapes.ts';
+import { MESSERSCHMITT_EXTENT, paintMesserschmitt } from './paint/bf109.ts';
+import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
 import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
 
-const LIVERIES: Partial<Record<AircraftId, { extent: Extent; painter: Painter }>> = {
+export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> = {
   spitfire1a: { extent: SPITFIRE_EXTENT, painter: paintSpitfire },
+  bf109e4: { extent: MESSERSCHMITT_EXTENT, painter: paintMesserschmitt },
+  he111h3: { extent: HEINKEL_EXTENT, painter: paintHeinkel },
 };
 
 const painted = new Map<string, THREE.DataArrayTexture>();
-
-/** Whether the type has a livery of its own; the others wear plain vertex colours. */
-export const hasLivery = (id: AircraftId): boolean => LIVERIES[id] !== undefined;
 
 /** Doped and painted metal with seams, rivets and dirt; the drawings are made only once. */
 export function createSkin(
@@ -24,7 +25,7 @@ export function createSkin(
   /** 1 while the hull is cut open around the pilot, for the view from his seat. */
   opened: { value: number },
 ): THREE.MeshStandardMaterial {
-  const { extent, painter } = LIVERIES[id]!;
+  const { extent, painter } = LIVERIES[id];
   const key = `${id} ${columns}`;
   let sheet = painted.get(key);
   if (!sheet) painted.set(key, (sheet = paintSheet(extent, columns, painter)));

@@ -2,7 +2,9 @@ import { AIRCRAFT_IDS } from '@df3d/aircraft';
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { loftBody } from './body.ts';
+import { details } from './details/index.ts';
 import { SHAPES } from './shapes.ts';
+import { LIVERIES } from './skin.ts';
 import { surfacePiece } from './surface.ts';
 
 /** Volume enclosed by the triangles; negative when they face inwards. */
@@ -69,4 +71,24 @@ describe.each(AIRCRAFT_IDS)('%s', (id) => {
       }
     },
   );
+
+  it('fits on the sheet its livery is drawn on', () => {
+    const { extent: e } = LIVERIES[id];
+    const { wing, tailplane, fin, finBase, fuselage } = shape;
+    expect(wing.halfSpan * 2).toBeLessThan(e.width);
+    const front = Math.min(...fuselage.map((s) => s.z));
+    expect(front).toBeGreaterThan(e.front);
+    for (const plan of [wing, tailplane, fin])
+      for (const t of [0, 0.3, 0.6, 1]) {
+        expect(plan.lead(t)).toBeGreaterThan(e.front);
+        expect(plan.lead(t) + plan.chord(t)).toBeLessThan(e.front + e.length);
+      }
+    expect(finBase + fin.halfSpan).toBeLessThan(e.top);
+    expect(Math.min(...fuselage.map((s) => s.bottom))).toBeGreaterThan(e.top - e.height);
+    for (const g of details(id, shape).skinned) {
+      g.computeBoundingBox();
+      expect(g.boundingBox!.min.y).toBeGreaterThan(e.top - e.height);
+      expect(volume(g)).toBeGreaterThan(0);
+    }
+  });
 });

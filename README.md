@@ -6,9 +6,10 @@ Air combat over the Strait of Dover in the summer of 1940, in the browser, with 
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                               |                                                              |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| ![Spitfire over Dover](docs/images/dover.jpg) | ![Cockpit with working instruments](docs/images/cockpit.jpg) |
+|                                                                               |                                                              |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg) |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                    |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
   Spitfire Mk Ia and the Bf 109 E reach the speeds, climb rates and turning circles measured in

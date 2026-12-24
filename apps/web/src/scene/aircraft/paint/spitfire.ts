@@ -2,6 +2,7 @@ import { AIRCRAFT } from '@df3d/aircraft';
 import { createRng } from '@df3d/shared';
 import { SHAPES } from '../shapes.ts';
 import { stationAt } from '../body.ts';
+import { guide, rings } from './marks.ts';
 import { camouflage, type Drawing, type Extent, type Painter } from './sheet.ts';
 
 export const SPITFIRE_EXTENT: Extent = {
@@ -31,15 +32,7 @@ const shape = SHAPES.spitfire1a;
 const wing = shape.wing;
 const guns = AIRCRAFT.spitfire1a.guns;
 
-/** Point of the wing at a span fraction and a chord fraction. */
-const onWing = (side: number, t: number, c: number): [number, number] => [
-  side * t * wing.halfSpan,
-  wing.lead(t) + c * wing.chord(t),
-];
-const along = (side: number, t0: number, t1: number, c: number, n = 24): [number, number][] =>
-  Array.from({ length: n + 1 }, (_, i) => onWing(side, t0 + ((t1 - t0) * i) / n, c));
-const across = (side: number, t: number, c0 = 0, c1 = 1): [number, number][] =>
-  Array.from({ length: 9 }, (_, i) => onWing(side, t, c0 + ((c1 - c0) * i) / 8));
+const { on: onWing, along, across } = guide(wing);
 
 function wingPanels(d: Drawing, below: boolean): void {
   for (const s of [1, -1]) {
@@ -92,15 +85,11 @@ function wingPanels(d: Drawing, below: boolean): void {
   }
 }
 
-function roundel(d: Drawing, at: [number, number], rings: readonly [number, string][]): void {
-  for (const [r, c] of rings) d.disc(at, r, c);
-}
-
 function above(d: Drawing): void {
   camouflage(d, [-5.7, -3.2], [5.7, 6.2], (x, z) => (isEarth(x, z) ? EARTH : GREEN));
   wingPanels(d, false);
   for (const s of [1, -1]) {
-    roundel(
+    rings(
       d,
       [s * 4.05, wing.lead(0.72) + 0.52 * wing.chord(0.72)],
       [
@@ -173,7 +162,7 @@ function below(d: Drawing): void {
   );
   wingPanels(d, true);
   for (const s of [1, -1]) {
-    roundel(
+    rings(
       d,
       [s * 4.1, wing.lead(0.73) + 0.5 * wing.chord(0.73)],
       [
@@ -264,7 +253,7 @@ function side(d: Drawing, right: boolean): void {
       [0.56, -0.02],
       [0.56, 0.5],
     ]);
-  roundel(
+  rings(
     d,
     [2, 0.03],
     [

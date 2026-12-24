@@ -6,9 +6,10 @@ Letecké souboje nad Doverským průlivem v létě 1940, v prohlížeči a se sk
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
-|                                                |                                                            |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| ![Spitfire nad Doverem](docs/images/dover.jpg) | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg) |
+|                                                                        |                                                            |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| ![Spitfire nad Doverem](docs/images/dover.jpg)                         | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg) |
+| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                 |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
   dosahují rychlostí, stoupavosti a poloměrů zatáček naměřených v letech 1938–1940 a liší se tak, jak
