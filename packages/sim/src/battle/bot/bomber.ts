@@ -20,7 +20,7 @@ import type { Surroundings } from './fighter.ts';
 import { aimBombs, bombingCourse } from './attack.ts';
 import type { BotMind } from './mind.ts';
 import { believed } from './perception.ts';
-import { clearGround } from './safety.ts';
+import { clearGround, keepFlying } from './safety.ts';
 
 /** Bombers keep their route and formation and leave the fighting to the gunners. */
 export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
@@ -41,11 +41,9 @@ export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
     addScaled(slot, slot, heading, -mind.slot.z);
     slot.y += mind.slot.y;
     const gap = sub(vec(), slot, f.position);
-    c.throttle = clamp(
-      0.8 + dot(gap, heading) * 0.004 + (length(l.velocity) - length(f.velocity)) * 0.06,
-      0.3,
-      1,
-    );
+    const wanted =
+      0.8 + dot(gap, heading) * 0.004 + (length(l.velocity) - length(f.velocity)) * 0.06;
+    c.throttle = keepFlying(p, clamp(wanted, 0.3, 1));
     aim = normalize(vec(), addScaled(vec(), gap, l.velocity, 9));
   } else {
     const course = bombingCourse(p, mind, s);

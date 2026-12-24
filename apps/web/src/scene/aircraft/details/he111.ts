@@ -1,7 +1,7 @@
 import { AIRCRAFT } from '@df3d/aircraft';
 import * as THREE from 'three';
 import { loftBody } from '../body.ts';
-import type { Shape } from '../shapes.ts';
+import type { Shape } from '../plans.ts';
 import { bar, duct, HOLE, hoop, IRON, pilot, rail, STEEL, type Bench } from './parts.ts';
 
 const FRAME = 0x3d453c;

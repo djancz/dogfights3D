@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest';
 import { tally } from './duel.ts';
 
-it('neither fighter dominates between equal pilots', async () => {
+it.each([
+  ['spitfire1a', 'bf109e4'],
+  ['mustang3', 'bf109g6'],
+] as const)('neither %s nor %s dominates between equal pilots', async (a, b) => {
   const r = await tally(
-    { type: 'spitfire1a', count: 2, skill: 0.6 },
-    { type: 'bf109e4', count: 2, skill: 0.6 },
+    { type: a, count: 2, skill: 0.6 },
+    { type: b, count: 2, skill: 0.6 },
     6,
     1,
     200,

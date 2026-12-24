@@ -7,9 +7,10 @@ import { bombPaint, bombShape } from '../effects/bombs.ts';
 import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
 import { Cockpit } from './cockpit.ts';
-import { mainLeg, type Leg } from './details/gear.ts';
+import { mainLeg, tailLeg, type Leg } from './details/gear.ts';
 import { details } from './details/index.ts';
-import { SHAPES, type Shape } from './shapes.ts';
+import type { Shape } from './plans.ts';
+import { SHAPES } from './shapes.ts';
 import { createSkin } from './skin.ts';
 import { surfacePiece, type Piece, type Plan } from './surface.ts';
 
@@ -114,8 +115,9 @@ export class AircraftModel {
       this.group.add(mesh);
     }
 
-    for (const side of [-1, 1] as const) {
-      const leg = mainLeg(id, shape, side);
+    const legs = [mainLeg(id, shape, -1), mainLeg(id, shape, 1)];
+    if (spec.gear.tailRetracts) legs.push(tailLeg(id));
+    for (const leg of legs) {
       const mesh = new THREE.Mesh(
         mergeGeometries(leg.parts.map((p) => paint(p.geometry, p.colour))),
         plain,
@@ -204,7 +206,7 @@ export class AircraftModel {
     if (this.cockpit?.group.visible) this.cockpit.update(s, dt);
     for (const h of this.hinged) h.mesh.setRotationFromAxisAngle(h.axis, h.angle(s));
     this.legs.forEach(({ mesh, leg }, i) => {
-      mesh.visible = s.gear > 0.02 && s.health.legs[i]! > 0;
+      mesh.visible = s.gear > 0.02 && (s.health.legs[i] ?? 1) > 0;
       if (!mesh.visible) return;
       mesh.setRotationFromAxisAngle(leg.axis, (1 - s.gear) * leg.fold);
       mesh.position.copy(leg.pivot);
@@ -347,9 +349,9 @@ export class AircraftModel {
   ): void {
     const g = surfacePiece(plan, {
       side,
-      t0: t0 + 0.004,
-      t1: t1 - 0.004,
-      c0: hinge + 0.006,
+      t0: t0 + 0.0015,
+      t1: t1 - 0.0015,
+      c0: hinge + 0.0015,
       c1: 1,
       ...steps(t1 - t0, hinge),
     });
@@ -384,8 +386,9 @@ function propellerParts(
 ): Record<'spinner' | 'blades' | 'disc', THREE.BufferGeometry> {
   const { tip, base, radius: hub } = shape.spinner;
   const cone = new THREE.LatheGeometry(
-    Array.from({ length: 12 }, (_, i) => {
-      const t = i / 11;
+    Array.from({ length: 16 }, (_, i) => {
+      // Points crowd at the tip, where the profile is round.
+      const t = Math.sin((i / 15) * (Math.PI / 2));
       return new THREE.Vector2(hub * Math.sqrt(1 - t ** 1.9), t * (base - tip));
     }),
     28,
@@ -405,11 +408,40 @@ function propellerParts(
   const set = Array.from({ length: count }, (_, i) =>
     blade.clone().rotateZ((i / count) * Math.PI * 2),
   );
+  const painted = [paint(cone, shape.spinner.colour)];
+  if (shape.spinner.spiral !== undefined)
+    painted.push(paint(spiral(hub, base - tip), shape.spinner.spiral));
   return {
-    spinner: paint(cone, shape.spinner.colour),
+    spinner: mergeGeometries(painted),
     blades: tipped(paint(mergeGeometries(set), 0x1c1c1a), radius),
     disc: new THREE.CircleGeometry(radius, 48),
   };
+}
+
+/** A band that winds once around a spinner of this radius and length, just above its skin. */
+function spiral(radius: number, length: number): THREE.BufferGeometry {
+  const n = 60;
+  // Several strips side by side: a flat band would cut through the round nose.
+  const m = 5;
+  const p: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const turn = (i / n) * Math.PI * 2 * 1.15;
+    for (let k = 0; k <= m; k++) {
+      const t = Math.min(0.975, 0.06 + 0.74 * (i / n) + (k / m) * 0.19);
+      const r = radius * Math.sqrt(1 - t ** 1.9) + 0.006;
+      p.push(r * Math.cos(turn), r * Math.sin(turn), -t * length);
+      if (i === n || k === m) continue;
+      const a = i * (m + 1) + k;
+      const b = a + m + 1;
+      index.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** Yellow tips keep the ground crew away from the propeller. */

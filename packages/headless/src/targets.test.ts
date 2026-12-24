@@ -147,14 +147,18 @@ describe('guns', () => {
       );
     const site = (kind: Placement['kind']): Placement[] =>
       [0, 1, 2, 3, 4, 5].map((i) => thing(kind, (i % 3) * 120 - 120, (i >> 1) * 130));
-    const low = battle(visitors(350), site('lightGun'), 90);
-    const high = battle(visitors(4000), site('heavyGun'), 90);
     const hurt = (w: World): number =>
       w.planes.filter((p) => p.lost || p.damage.body + p.damage.leftWing > 4).length;
-    expect(hurt(low.world)).toBeGreaterThan(hurt(high.world));
-    expect(
-      high.events.filter((e) => e.kind === 'blast' && e.cause === 'flak').length,
-    ).toBeGreaterThan(40);
+    let low = 0;
+    let high = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      low += hurt(battle(visitors(350), site('lightGun'), 90, PLAIN, seed).world);
+      const above = battle(visitors(4000), site('heavyGun'), 90, PLAIN, seed);
+      high += hurt(above.world);
+      const bursts = above.events.filter((e) => e.kind === 'blast' && e.cause === 'flak');
+      expect(bursts.length).toBeGreaterThan(40);
+    }
+    expect(low).toBeGreaterThan(2 * high);
   });
 
   it('do not fire at their own side', () => {

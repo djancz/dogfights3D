@@ -1,123 +1,5 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { degToRad, lerp } from '@df3d/shared';
-import { chordAt } from '@df3d/sim';
-import type { Station } from './body.ts';
-import type { Plan } from './surface.ts';
-
-/** The look of an aircraft: outlines read from three-view drawings, in metres. */
-export interface Shape {
-  fuselage: readonly Station[];
-  canopy: readonly Station[];
-  /** Engines outside of the fuselage: body of one nacelle around x = 0, and where they sit. */
-  nacelle?: { stations: readonly Station[]; at: readonly number[] };
-  /** Spinners sit on the engine mounts; z in body axes. */
-  spinner: { tip: number; base: number; radius: number; colour: number };
-  wing: Plan;
-  tailplane: Plan;
-  /** The fin stands on edge: its span runs up from `finBase`. */
-  fin: Plan;
-  finBase: number;
-  /** Chord fraction where the control surfaces are hinged. */
-  hinge: { aileron: number; elevator: number; rudder: number; flap: number };
-  aileron: { from: number; to: number };
-  flapTo: number;
-  /** Eye of the pilot. */
-  eye: { x: number; y: number; z: number };
-  /** Main leg: its hinge on the right side, the way it folds, and the colour of its doors. */
-  leg: {
-    pivot: { x: number; y: number; z: number };
-    folds: 'outward' | 'back';
-    door: number;
-    wheelWidth: number;
-  };
-}
-
-function wingPlan(id: AircraftId): Plan {
-  const spec = AIRCRAFT[id];
-  const w = spec.wing;
-  const quarter = w.quarterZ;
-  const slope = Math.tan(degToRad(w.dihedralDeg));
-  const round = w.plan.kind === 'taper';
-  // Square tips get a short rounded end.
-  const tip = (t: number): number =>
-    round && t > 0.95 ? Math.sqrt(Math.max(0.04, 1 - ((t - 0.95) / 0.05) ** 2 * 0.96)) : 1;
-  return {
-    halfSpan: w.span / 2,
-    chord: (t) => Math.max(chordAt(spec, Math.min(t, 0.9985)) * tip(t), 0.12),
-    lead: (t) =>
-      quarter -
-      0.25 * chordAt(spec, Math.min(t, 0.9985)) -
-      0.5 * (tip(t) - 1) * chordAt(spec, Math.min(t, 1)),
-    y: (t) => w.rootY + ((t * w.span) / 2) * slope,
-    thickness: (t) => lerp(w.thickness.root, w.thickness.tip, t),
-    camber: 0.02,
-    twist: (t) => degToRad(w.incidenceDeg - w.washoutDeg * t),
-  };
-}
-
-/** Rounded plan form used for tail surfaces. */
-function tailPlan(o: {
-  halfSpan: number;
-  root: number;
-  tip: number;
-  lead: number;
-  sweep: number;
-  y: number;
-  thickness: number;
-  roundness: number;
-}): Plan {
-  const shrink = (t: number): number =>
-    Math.sqrt(Math.max(0.03, 1 - Math.max(0, (t - o.roundness) / (1 - o.roundness)) ** 2));
-  const chord = (t: number): number => lerp(o.root, o.tip, t) * shrink(t);
-  return {
-    halfSpan: o.halfSpan,
-    chord,
-    lead: (t) => o.lead + o.sweep * t + (lerp(o.root, o.tip, t) - chord(t)) * 0.45,
-    y: () => o.y,
-    thickness: () => o.thickness,
-    camber: 0,
-    twist: () => 0,
-  };
-}
-
-/** Plan form read from a drawing: leading and trailing edge at a few heights. */
-function drawnPlan(o: {
-  span: number;
-  /** [share of the span, z of the leading edge, z of the trailing edge] */
-  edges: readonly (readonly [number, number, number])[];
-  thickness: number;
-}): Plan {
-  const at = (t: number, k: 1 | 2): number => {
-    const e = o.edges;
-    let i = 0;
-    while (i < e.length - 2 && t > e[i + 1]![0]) i++;
-    const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(
-      (n) => e[Math.min(e.length - 1, Math.max(0, n))]!,
-    );
-    const u = (t - b![0]) / (c![0] - b![0]);
-    const slope = (p: readonly number[], q: readonly number[]): number =>
-      q[0] === p[0] ? 0 : ((q[k]! - p[k]!) / (q[0]! - p[0]!)) * (c![0] - b![0]);
-    const m0 = slope(a!, c!);
-    const m1 = slope(b!, d!);
-    const u2 = u * u;
-    const u3 = u2 * u;
-    return (
-      (2 * u3 - 3 * u2 + 1) * b![k] +
-      (u3 - 2 * u2 + u) * m0 +
-      (3 * u2 - 2 * u3) * c![k] +
-      (u3 - u2) * m1
-    );
-  };
-  return {
-    halfSpan: o.span,
-    chord: (t) => Math.max(at(t, 2) - at(t, 1), 0.05),
-    lead: (t) => at(t, 1),
-    y: () => 0,
-    thickness: () => o.thickness,
-    camber: 0,
-    twist: () => 0,
-  };
-}
+import type { AircraftId } from '@df3d/aircraft';
+import { drawnPlan, tailPlan, wingPlan, type Shape } from './plans.ts';
 
 const spitfire: Shape = {
   fuselage: [
@@ -304,8 +186,138 @@ const heinkel: Shape = {
   leg: { pivot: { x: 2.6, y: -0.55, z: -1.55 }, folds: 'back', door: 0x8b9da3, wheelWidth: 0.36 },
 };
 
+const mustang: Shape = {
+  fuselage: [
+    { z: -2.86, top: 0.36, bottom: -0.38, half: 0.355 },
+    { z: -2.6, top: 0.42, bottom: -0.52, half: 0.385, roundTop: 2.2, roundBottom: 2.2 },
+    { z: -2.1, top: 0.475, bottom: -0.58, half: 0.4, roundTop: 2.4, roundBottom: 2.3 },
+    { z: -1.4, top: 0.52, bottom: -0.62, half: 0.42, roundTop: 2.4, roundBottom: 2.3 },
+    { z: -0.7, top: 0.57, bottom: -0.65, half: 0.435, roundTop: 2.2, roundBottom: 2.4 },
+    { z: -0.1, top: 0.62, bottom: -0.68, half: 0.445, roundBottom: 2.6 },
+    { z: 0.5, top: 0.68, bottom: -0.7, half: 0.445, waist: 0.05, roundBottom: 2.6 },
+    { z: 0.95, top: 0.78, bottom: -0.7, half: 0.44, waist: 0.08, roundBottom: 2.6 },
+    { z: 1.35, top: 0.93, bottom: -0.69, half: 0.43, waist: 0.1, roundBottom: 2.4 },
+    { z: 1.9, top: 0.86, bottom: -0.65, half: 0.4, waist: 0.1, roundBottom: 2.2 },
+    { z: 2.7, top: 0.7, bottom: -0.55, half: 0.335, waist: 0.1 },
+    { z: 3.6, top: 0.56, bottom: -0.38, half: 0.25, waist: 0.12 },
+    { z: 4.5, top: 0.46, bottom: -0.22, half: 0.17, waist: 0.14 },
+    { z: 5.3, top: 0.4, bottom: -0.09, half: 0.1 },
+    { z: 5.9, top: 0.36, bottom: 0.02, half: 0.04 },
+  ],
+  // The blown hood that British squadrons fitted instead of the framed one.
+  canopy: [
+    { z: -0.52, top: 0.62, bottom: 0.46, half: 0.23, waist: 0.51 },
+    { z: -0.2, top: 0.88, bottom: 0.46, half: 0.3, waist: 0.56 },
+    { z: 0.08, top: 1.04, bottom: 0.46, half: 0.335, waist: 0.62 },
+    { z: 0.5, top: 1.12, bottom: 0.46, half: 0.375, waist: 0.7 },
+    { z: 0.9, top: 1.09, bottom: 0.46, half: 0.36, waist: 0.7 },
+    { z: 1.3, top: 0.97, bottom: 0.46, half: 0.29, waist: 0.62 },
+    { z: 1.62, top: 0.86, bottom: 0.46, half: 0.19, waist: 0.55 },
+  ],
+  spinner: { tip: -3.5, base: -2.84, radius: 0.36, colour: 0xa8b59d },
+  wing: wingPlan('mustang3', { rounds: 0.97, glove: { by: 0.42, to: 0.26 } }),
+  tailplane: tailPlan({
+    halfSpan: 2,
+    root: 1.3,
+    tip: 0.8,
+    lead: 4.32,
+    sweep: 0.3,
+    y: 0.36,
+    thickness: 0.1,
+    roundness: 0.88,
+  }),
+  fin: drawnPlan({
+    span: 1.74,
+    thickness: 0.09,
+    edges: [
+      [0, 5.8, 6.12],
+      [0.14, 5.3, 6.26],
+      [0.28, 4.62, 6.32],
+      [0.5, 4.84, 6.31],
+      [0.75, 5.09, 6.24],
+      [0.93, 5.27, 6.14],
+      [0.98, 5.35, 6.05],
+      [1, 5.46, 5.96],
+    ],
+  }),
+  finBase: -0.12,
+  hinge: { aileron: 0.8, elevator: 0.62, rudder: 0.6, flap: 0.78 },
+  aileron: { from: 0.6, to: 0.95 },
+  flapTo: 0.58,
+  eye: { x: 0, y: 0.84, z: 0.5 },
+  leg: {
+    pivot: { x: 1.84, y: -0.42, z: -0.4 },
+    folds: 'inward',
+    door: 0x8d989b,
+    wheelWidth: 0.22,
+  },
+};
+
+const gustav: Shape = {
+  fuselage: [
+    { z: -2.38, top: 0.355, bottom: -0.365, half: 0.355 },
+    { z: -2.1, top: 0.44, bottom: -0.48, half: 0.4, roundTop: 2.4 },
+    { z: -1.6, top: 0.5, bottom: -0.57, half: 0.425, roundTop: 2.6 },
+    { z: -1, top: 0.53, bottom: -0.62, half: 0.44, roundTop: 2.5, roundBottom: 2.4 },
+    { z: -0.4, top: 0.54, bottom: -0.65, half: 0.44, roundBottom: 2.6 },
+    { z: 0.2, top: 0.56, bottom: -0.65, half: 0.435, roundBottom: 2.6 },
+    { z: 0.9, top: 0.61, bottom: -0.58, half: 0.41, roundBottom: 2.3 },
+    { z: 1.6, top: 0.54, bottom: -0.47, half: 0.355 },
+    { z: 2.6, top: 0.45, bottom: -0.32, half: 0.265 },
+    { z: 3.6, top: 0.39, bottom: -0.18, half: 0.18 },
+    { z: 4.55, top: 0.35, bottom: -0.09, half: 0.105 },
+    { z: 5.3, top: 0.33, bottom: -0.02, half: 0.04 },
+  ],
+  canopy: [
+    { z: -0.56, top: 0.56, bottom: 0.4, half: 0.27, waist: 0.45, roundTop: 4 },
+    { z: -0.26, top: 0.89, bottom: 0.4, half: 0.29, waist: 0.5, roundTop: 4.6 },
+    { z: 0.1, top: 0.95, bottom: 0.4, half: 0.3, waist: 0.54, roundTop: 4 },
+    { z: 0.6, top: 0.95, bottom: 0.4, half: 0.3, waist: 0.56, roundTop: 3.4 },
+    { z: 1.05, top: 0.83, bottom: 0.4, half: 0.25, waist: 0.52, roundTop: 3 },
+    { z: 1.42, top: 0.58, bottom: 0.4, half: 0.14, waist: 0.45, roundTop: 2.6 },
+  ],
+  spinner: { tip: -2.98, base: -2.36, radius: 0.355, colour: 0x20261f, spiral: 0xcfcdc4 },
+  wing: wingPlan('bf109g6', { rounds: 0.88 }),
+  tailplane: tailPlan({
+    halfSpan: 1.5,
+    root: 1.12,
+    tip: 0.72,
+    lead: 4.12,
+    sweep: 0.24,
+    y: 0.44,
+    thickness: 0.1,
+    roundness: 0.6,
+  }),
+  fin: drawnPlan({
+    span: 1.5,
+    thickness: 0.09,
+    edges: [
+      [0, 5.15, 5.78],
+      [0.2, 4.86, 5.91],
+      [0.35, 4.52, 5.97],
+      [0.55, 4.72, 5.98],
+      [0.75, 4.92, 5.9],
+      [0.9, 5.1, 5.74],
+      [1, 5.28, 5.52],
+    ],
+  }),
+  finBase: -0.05,
+  hinge: { aileron: 0.78, elevator: 0.62, rudder: 0.56, flap: 0.74 },
+  aileron: { from: 0.57, to: 0.92 },
+  flapTo: 0.54,
+  eye: { x: 0, y: 0.7, z: 0.24 },
+  leg: {
+    pivot: { x: 0.54, y: -0.5, z: -0.54 },
+    folds: 'outward',
+    door: 0x93a3a8,
+    wheelWidth: 0.18,
+  },
+};
+
 export const SHAPES: Record<AircraftId, Shape> = {
   spitfire1a: spitfire,
   bf109e4: messerschmitt,
   he111h3: heinkel,
+  mustang3: mustang,
+  bf109g6: gustav,
 };

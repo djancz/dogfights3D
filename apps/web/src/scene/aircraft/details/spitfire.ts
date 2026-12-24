@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Shape } from '../shapes.ts';
+import type { Shape } from '../plans.ts';
 import { bar, cooler, duct, FRAME, HOLE, hoop, IRON, rail, STEEL, type Bench } from './parts.ts';
 
 export function buildSpitfire(b: Bench, { canopy }: Shape): void {

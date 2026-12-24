@@ -22,6 +22,7 @@ export const spitfire1a: AircraftSpec = {
   nation: 'GB',
   side: 'allies',
   role: 'fighter',
+  year: 1940,
   length: 9.12,
   height: 3.02,
   mass: {

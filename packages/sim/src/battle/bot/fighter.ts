@@ -20,7 +20,14 @@ import type { Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
 import type { BotMind, BotMode, Contact } from './mind.ts';
 import { believed } from './perception.ts';
-import { avoidCables, avoidOthers, clearGround, stayInside } from './safety.ts';
+import {
+  avoidCables,
+  avoidOthers,
+  clearGround,
+  keepFlying,
+  respectLimits,
+  stayInside,
+} from './safety.ts';
 
 export interface Surroundings {
   now: number;
@@ -174,7 +181,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings, dt: number)
     aim = normalize(vec(), addScaled(vec(), level, UP, -0.35));
     c.effort = 0.7;
   }
-  aim = stayInside(p, s, aim);
+  aim = respectLimits(p, stayInside(p, s, aim));
   aim = avoidCables(p, s, avoidOthers(p, s, aim));
   const safe = clearGround(p, s, aim, skill);
   if (safe !== aim || (fire && friendAhead(p, s, nose))) fire = false;
@@ -323,11 +330,8 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
     slot.y += mind.slot.y;
     const gap = sub(vec(), slot, f.position);
     const along = dot(gap, heading);
-    c.throttle = clamp(
-      0.72 + along * 0.006 + (length(l.velocity) - length(f.velocity)) * 0.05,
-      0.2,
-      1,
-    );
+    const wanted = 0.72 + along * 0.006 + (length(l.velocity) - length(f.velocity)) * 0.05;
+    c.throttle = keepFlying(p, clamp(wanted, 0.2, 1));
     c.boost = false;
     return normalize(vec(), addScaled(vec(), gap, l.velocity, 4 + Math.max(0, -along) * 0.05));
   }
@@ -337,7 +341,8 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   if (!goal) return horizontal(f.velocity);
   const to = sub(vec(), goal, f.position);
   if (Math.hypot(to.x, to.z) < 900) mind.leg++;
+  // The height of the goal is reached early, not only on arrival.
   const flat = Math.max(Math.hypot(to.x, to.z), 1);
-  to.y = clamp(to.y, -0.25 * flat, 0.18 * flat);
+  to.y = flat * clamp(to.y / Math.min(flat, 6000), -0.25, 0.18);
   return normalize(to, to);
 }

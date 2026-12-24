@@ -11,6 +11,7 @@ export const he111h3: AircraftSpec = {
   nation: 'DE',
   side: 'axis',
   role: 'bomber',
+  year: 1940,
   length: 16.4,
   height: 4,
   mass: {

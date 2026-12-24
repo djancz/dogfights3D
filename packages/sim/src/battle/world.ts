@@ -8,6 +8,7 @@ import {
   quat,
   rotate,
   set,
+  sub,
   unrotate,
   vec,
   type Rng,
@@ -41,6 +42,7 @@ import {
   wreck,
 } from './damage.ts';
 import { cableAcross, stepFlak, type FlakScene, type Shell } from './flak.ts';
+import { formationPlace } from './formation.ts';
 import { stepGuns } from './gunnery.ts';
 import { reach, strike } from './hits.ts';
 import { meetGround, service } from './landing.ts';
@@ -130,13 +132,10 @@ export class World {
     rotate(flight.velocity, flight.attitude, vec(0, 0, -e.speed));
     const leader = e.leader === undefined ? undefined : this.planes[e.leader];
     // Place beside the leader, in his axes: x right, y up, z behind.
-    const slot = leader
-      ? unrotate(vec(), leader.flight.attitude, {
-          x: e.position.x - leader.flight.position.x,
-          y: e.position.y - leader.flight.position.y,
-          z: e.position.z - leader.flight.position.z,
-        })
-      : vec();
+    let slot = vec();
+    if (leader && e.parked) slot = formationPlace(e.parked.slot, spec.role === 'bomber');
+    else if (leader)
+      unrotate(slot, leader.flight.attitude, sub(slot, e.position, leader.flight.position));
     const arms = [...spec.guns, ...spec.turrets];
     const plane: Plane = {
       id: this.nextId++,

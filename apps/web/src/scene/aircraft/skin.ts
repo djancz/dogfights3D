@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import type { Air } from '../air/air.ts';
 import { inAir, type Veil } from '../air/in-air.ts';
 import { SHAPES } from './shapes.ts';
+import { GUSTAV_EXTENT, paintGustav } from './paint/bf109g.ts';
 import { MESSERSCHMITT_EXTENT, paintMesserschmitt } from './paint/bf109.ts';
 import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
+import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
 import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
 
@@ -12,6 +14,8 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   spitfire1a: { extent: SPITFIRE_EXTENT, painter: paintSpitfire },
   bf109e4: { extent: MESSERSCHMITT_EXTENT, painter: paintMesserschmitt },
   he111h3: { extent: HEINKEL_EXTENT, painter: paintHeinkel },
+  mustang3: { extent: MUSTANG_EXTENT, painter: paintMustang },
+  bf109g6: { extent: GUSTAV_EXTENT, painter: paintGustav },
 };
 
 const painted = new Map<string, THREE.DataArrayTexture>();

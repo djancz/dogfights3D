@@ -31,4 +31,7 @@ The classes were resampled to 42 m, joined into seven, and the towns reduced tow
 
 Figures of aircraft performance are facts taken from period documents: A&AEE trials of Spitfire I
 N.3171 and K.9787, RAE Reports and Memoranda No. 2361, NACA wartime report L-334, and the
-Messerschmitt data sheet of the Bf 109 E.
+Messerschmitt data sheet of the Bf 109 E. For 1944: A&AEE trials of Mustang III FX.953, Messerschmitt
+flight tests of the Bf 109 G-6 W.Nr. 16476 and the comparison of the G variants, and RAF Middle East
+trials of the Bf 109 G, read from the transcriptions at wwiiaircraftperformance.org and kurfurst.org.
+Turn times from Soviet trials of the Bf 109 G are quoted from secondary sources.

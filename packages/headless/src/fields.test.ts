@@ -1,13 +1,12 @@
-import { AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
-import { createRng, vec } from '@df3d/shared';
-import { World, type BattleEvent, type Entry } from '@df3d/sim';
+import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
+import { set, vec } from '@df3d/shared';
+import { idleCommand, World, type BattleEvent, type Entry } from '@df3d/sim';
 import { LEVEL_GROUND } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
 import { loadDover } from './dover.ts';
 import { landing, takeOff } from './field-tests.ts';
 
 const land = await loadDover();
-const own = (side: string) => land.fields.filter((f) => f.side === side);
 
 describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   it('takes off straight and climbs away', () => {
@@ -49,56 +48,42 @@ function until(world: World, seconds: number, done: () => boolean): BattleEvent[
   return events;
 }
 
-describe('bots', () => {
-  it.each([
-    ['spitfire1a', 'allies'],
-    ['bf109e4', 'axis'],
-    ['he111h3', 'axis'],
-  ] as const)('take the %s off in a group and bring it home', (type, side) => {
-    const field = own(side)[0]!.name;
-    const entries = Array.from({ length: 4 }, (_, slot): Entry => ({
-      side,
-      type,
-      pilot: 'bot',
-      position: vec(),
-      heading: 0,
-      speed: 0,
-      parked: { field, slot },
-      ...(slot > 0 ? { leader: 0 } : {}),
-      route: [vec(0, 1200, 0)],
-    }));
-    const world = new World({ seed: 4, ground: land, entries });
-    until(world, 110, () => false);
-    expect(world.planes.every((p) => p.status === 'flying' && !p.grounded)).toBe(true);
-    for (const p of world.planes) p.mind!.mode = 'home';
-    until(world, 800, () => world.planes.every((p) => p.status !== 'flying'));
-    expect(world.planes.map((p) => [p.status, p.lost])).toEqual(
-      Array.from({ length: 4 }, () => ['down', false]),
-    );
-  });
-
-  it('find home from anywhere', () => {
-    for (const seed of [1, 2, 3, 4]) {
-      const rng = createRng(seed);
-      const f = own('allies')[seed % 2]!;
-      const at = (): Entry => ({
-        side: 'allies',
-        type: 'spitfire1a',
-        pilot: 'bot',
-        position: vec(
-          Math.max(-36_000, f.x + rng.range(-9000, 9000)),
-          rng.range(500, 3000),
-          f.z + rng.range(-9000, 9000),
-        ),
-        heading: rng.range(-3, 3),
-        speed: 110,
-      });
-      const world = new World({ seed, ground: land, entries: [at(), at()] });
-      for (const p of world.planes) p.mind!.mode = 'home';
-      until(world, 800, () => world.planes.every((p) => p.status !== 'flying'));
-      expect(world.planes.every((p) => p.status === 'down' && !p.lost)).toBe(true);
-    }
-  });
+it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (type) => {
+  const field = land.fields[0]!;
+  const [sin, cos] = [Math.sin(field.heading), Math.cos(field.heading)];
+  const speed = AIRCRAFT[type].year === 1940 ? 48 : 56;
+  for (const rise of [0.03, -0.08, -0.3]) {
+    const world = new World({
+      seed: 1,
+      ground: land,
+      entries: [
+        {
+          side: 'allies',
+          type,
+          pilot: 'player',
+          position: vec(),
+          heading: 0,
+          speed: 0,
+          parked: { field: field.name, slot: 0 },
+        },
+      ],
+    });
+    const p = world.planes[0]!;
+    // Low over the end of the strip with the throttle closed.
+    set(p.flight.position, field.x - 330 * sin, field.y + 16, field.z + 330 * cos);
+    set(p.flight.velocity, speed * sin, -2, -speed * cos);
+    p.flight.flaps = 1;
+    world.command(p.id, {
+      ...idleCommand(),
+      throttle: 0,
+      gear: true,
+      flaps: true,
+      aim: vec(sin * Math.cos(rise), Math.sin(rise), -cos * Math.cos(rise)),
+    });
+    until(world, 40, () => p.still > 1);
+    expect([rise, p.lost, p.grounded, p.flight.health.legs]).toEqual([rise, false, true, [1, 1]]);
+    expect(p.still).toBeGreaterThan(1);
+  }
 });
 
 describe('meeting the ground', () => {

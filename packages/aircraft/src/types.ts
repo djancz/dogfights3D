@@ -5,9 +5,11 @@ import type { BombId } from './targets.ts';
  * flight model is built. Body axes as in `@df3d/shared`: x right, y up, z back,
  * origin in the centre of gravity.
  */
-export type AircraftId = 'spitfire1a' | 'bf109e4' | 'he111h3';
+export type AircraftId = 'spitfire1a' | 'bf109e4' | 'he111h3' | 'mustang3' | 'bf109g6';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE';
+/** The two summers over the Channel. */
+export type Year = 1940 | 1944;
 
 /** How far a group of numbers can be trusted. */
 export type Provenance = 'verified' | 'derived' | 'estimated';
@@ -179,7 +181,16 @@ export interface Toughness {
   armour: number;
 }
 
-export type WeaponId = 'browning303' | 'mg17' | 'mgffm' | 'mg15' | 'flak38' | 'bofors';
+export type WeaponId =
+  | 'browning303'
+  | 'browning50'
+  | 'mg17'
+  | 'mgffm'
+  | 'mg131'
+  | 'mg151'
+  | 'mg15'
+  | 'flak38'
+  | 'bofors';
 
 export interface WeaponSpec {
   id: WeaponId;
@@ -218,6 +229,8 @@ export interface AircraftSpec {
   nation: Nation;
   side: Side;
   role: 'fighter' | 'bomber';
+  /** Battles of this year are its own. */
+  year: Year;
   length: number;
   height: number;
   mass: {

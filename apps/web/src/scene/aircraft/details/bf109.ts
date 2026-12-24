@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Shape } from '../shapes.ts';
+import type { Shape } from '../plans.ts';
 import { bar, cooler, duct, HOLE, hoop, IRON, rail, STEEL, type Bench } from './parts.ts';
 
 const FRAME = 0x474d49;

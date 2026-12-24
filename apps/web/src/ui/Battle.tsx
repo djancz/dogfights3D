@@ -1,4 +1,4 @@
-import { AIRCRAFT, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, fighterOf, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { useState } from 'react';
 import type { QuickBattle } from '../game/quick-battle.ts';
 import { t } from '../i18n.ts';
@@ -6,6 +6,15 @@ import { Choice } from './Choice.tsx';
 
 const counts = (from: number, to: number): [number, string][] =>
   Array.from({ length: to - from + 1 }, (_, i) => [from + i, String(from + i)]);
+
+/** Bombers cross the Channel only in the summer of 1940, and only against the RAF. */
+const facesBombers = (id: AircraftId): boolean =>
+  AIRCRAFT[id].side === 'allies' && AIRCRAFT[id].year === 1940;
+
+const years = (): [Year, string][] => [
+  [1940, t('Summer 1940')],
+  [1944, t('Summer 1944')],
+];
 
 type Load = 'none' | 'bombs';
 const loads = (): [Load, string][] => [
@@ -21,14 +30,29 @@ export function BattlePage(p: {
 }) {
   const { battle: b, change } = p;
   const empty = b.fighters + b.bombers === 0;
+  const { side, year } = AIRCRAFT[b.aircraft];
+  const fly = (aircraft: AircraftId): void =>
+    change({
+      aircraft,
+      bombers: facesBombers(aircraft) ? b.bombers : 0,
+      bombs: b.bombs && AIRCRAFT[aircraft].bombs !== null,
+    });
   return (
     <>
       <h2>{t('Quick battle')}</h2>
       <Choice
+        label={t('Year')}
+        value={year}
+        options={years()}
+        change={(y) => fly(fighterOf(side, y))}
+      />
+      <Choice
         label={t('Your aircraft')}
         value={b.aircraft}
-        options={FIGHTER_IDS.map((id) => [id, AIRCRAFT[id].shortName] as const)}
-        change={(aircraft) => change({ aircraft, bombers: aircraft === 'bf109e4' ? 0 : b.bombers })}
+        options={FIGHTER_IDS.filter((id) => AIRCRAFT[id].year === year).map(
+          (id) => [id, AIRCRAFT[id].shortName] as const,
+        )}
+        change={fly}
       />
       <Choice
         label={t('Friends beside you')}
@@ -42,7 +66,7 @@ export function BattlePage(p: {
         options={counts(0, 6)}
         change={(fighters) => change({ fighters })}
       />
-      {AIRCRAFT[b.aircraft].side === 'allies' && (
+      {facesBombers(b.aircraft) && (
         <Choice
           label={t('Enemy bombers')}
           value={b.bombers}

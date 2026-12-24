@@ -1,3 +1,4 @@
+import { AIRCRAFT, FIGHTER_IDS } from '@df3d/aircraft';
 import { distance } from '@df3d/shared';
 import { LEVEL_GROUND } from '@df3d/world';
 import { expect, it } from 'vitest';
@@ -18,6 +19,14 @@ it('fights against the other side whatever the player flies', () => {
   const e = battleEntries({ ...DEFAULT_BATTLE, aircraft: 'bf109e4' }, ground, 1);
   expect(e[0]!.side).toBe('axis');
   expect(e.some((x) => x.type === 'spitfire1a' && x.side === 'allies')).toBe(true);
+});
+
+it('meets only aircraft of its own year', () => {
+  for (const aircraft of FIGHTER_IDS) {
+    const e = battleEntries({ ...DEFAULT_BATTLE, aircraft, friends: 2, fighters: 3 }, ground, 1);
+    expect(e.length).toBe(6);
+    for (const x of e) expect(AIRCRAFT[x.type].year).toBe(AIRCRAFT[aircraft].year);
+  }
 });
 
 it('gives height to the side that has the advantage', () => {

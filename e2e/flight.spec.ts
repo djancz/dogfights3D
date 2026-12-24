@@ -19,7 +19,7 @@ test('starts a flight from the menu and flies with the keyboard', async ({ page 
 test('a crash ends the flight and a new one can start', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Free flight' }).click();
-  await page.getByRole('button', { name: /Bf 109/ }).click();
+  await page.getByRole('button', { name: /Bf 109 E/ }).click();
   await play(page, (g) => {
     g.aim.turn(0, -1.2);
     g.run(28);

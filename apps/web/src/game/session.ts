@@ -1,3 +1,4 @@
+import { AIRCRAFT, type Year } from '@df3d/aircraft';
 import { copy, copyQuat, lerpVec, quat, slerp, vec, type Quat, type Vec3 } from '@df3d/shared';
 import {
   TICK,
@@ -26,6 +27,8 @@ export interface PlaneView {
 export interface Session {
   readonly playerId: number;
   readonly ground: Ground;
+  /** Whose aircraft stand on the airfields. */
+  readonly year: Year;
   readonly time: number;
   /** Bullets in the air at the last step, and how far the picture is past it (s). */
   readonly shots: Projectiles;
@@ -61,6 +64,10 @@ export class LocalSession implements Session {
 
   get ground(): Ground {
     return this.world.ground;
+  }
+
+  get year(): Year {
+    return AIRCRAFT[this.world.planes[0]!.type].year;
   }
 
   get time(): number {
