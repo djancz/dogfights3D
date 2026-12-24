@@ -65,7 +65,13 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
     followAim(s, cmd.aim, dt);
     const phase = nearGround(s, frame, cmd, speed, rho);
     const eased =
-      phase === 'climb-out' ? climbOut(cmd) : phase === 'approach' ? onPath(s, frame, cmd, q) : cmd;
+      phase === 'climb-out'
+        ? climbOut(cmd)
+        : phase === 'approach'
+          ? onPath(s, frame, cmd, q)
+          : phase === 'flare'
+            ? withRise(cmd, noseOver(s))
+            : cmd;
     assist(s, frame, eased, speed, q);
     if (phase === 'roll') rollAlong(s, frame, cmd, speed, rho);
     else if (phase === 'flare') flare(s, frame, cmd, speed, q);
@@ -291,7 +297,8 @@ function nearGround(
       ? 'climb-out'
       : 'flight';
   if (s.gear < 0.9 || cmd.pitch > 0.02) return 'flight';
-  if (high < 13 && s.velocity.y < 0.5) return 'flare';
+  // The faster it sinks, the higher the round-out has to begin.
+  if (high < Math.max(13, -2.6 * s.velocity.y) && s.velocity.y < 0.5) return 'flare';
   return s.flaps > 0.5 && up < 0.12 ? 'approach' : 'flight';
 }
 
@@ -308,6 +315,12 @@ function withRise(cmd: PilotCommand, rise: number): PilotCommand {
 
 const riseOf = (cmd: PilotCommand): number => (cmd.aim ? Math.asin(clamp(cmd.aim.y, -1, 1)) : 0);
 
+/** Angle of the nose over the horizon. */
+function noseOver(s: FlightState): number {
+  unrotate(up, s.attitude, gravityUp);
+  return Math.asin(clamp(-up.z, -1, 1));
+}
+
 /** Straight after take-off the nose stays up, even when the pilot looks at the horizon. */
 const climbOut = (cmd: PilotCommand): PilotCommand => withRise(cmd, Math.max(riseOf(cmd), 0.17));
 
@@ -319,9 +332,11 @@ function onPath(s: FlightState, frame: Airframe, cmd: PilotCommand, q: number): 
   const { spec } = frame;
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
   const needed = weightOf(s, frame) / (q * spec.wing.area * frame.wingSlope * Math.max(wing, 0.3));
-  const nose =
-    Math.min(needed, usable(s, frame) * 0.9) - s.flaps * frame.flapAngle - frame.wingRigging;
-  return withRise(cmd, riseOf(cmd) + nose);
+  const most = usable(s, frame);
+  const nose = Math.min(needed, most * 0.9) - s.flaps * frame.flapAngle - frame.wingRigging;
+  // Too slow to hold the path: rather sink with some speed in hand than drop at the stall.
+  const droop = 0.18 * smoothstep(0.7, 0.95, needed / most);
+  return withRise(cmd, riseOf(cmd) + nose - droop);
 }
 
 /** Wanted rates on the wheels: wings level, tail up when fast enough, then off the ground. */
@@ -340,9 +355,11 @@ function rollAlong(
   let level = tailDown;
   if (cmd.throttle > LEAVING)
     level = share < 0.5 ? tailDown : share < 1.08 ? tailDown * 0.35 : tailDown * 0.85;
+  // After a fast touchdown it runs on the main wheels: lowering the tail would lift it off again.
+  else if (share > 0.85) level = tailDown * 0.35;
   want.pitch = clamp(1.8 * (level - nose), -0.35, 0.3);
   // Slowing down, the stick comes back and keeps the tail on the ground.
-  if (cmd.throttle <= LEAVING && share < 0.9) want.pitch = 0.25;
+  if (cmd.throttle <= LEAVING && share <= 0.85) want.pitch = 0.25;
   want.roll = 2.5 * Math.atan2(up.x, Math.max(up.y, 0.2));
   want.yaw = clamp(1.6 * astray(s, cmd) + 0.5 * cmd.yaw, -0.5, 0.5);
 }
@@ -363,13 +380,16 @@ function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
   return clamp((3.2 * astray(s, cmd)) / quick - 2.4 * turning * quick, -1, 1);
 }
 
-/** Holds off over the runway: the closer the ground, the more gently it may come up. */
+/**
+ * Holds off over the runway: the closer the ground, the more gently it may come up. The aim only
+ * gives the direction; banking after a point below the nose would put a wing tip into the ground.
+ */
 function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number, q: number): void {
   const { spec } = frame;
   const weight = weightOf(s, frame);
   const high = Math.max(0, s.touch.clearance - frame.gear.standing);
   // As the pilot points, but never faster than the height left allows, and never away again.
-  const climb = clamp(speed * Math.sin(riseOf(cmd)), -0.45 - 0.3 * high, -0.45 - 0.2 * high);
+  const climb = clamp(speed * Math.sin(riseOf(cmd)), -0.5 - 0.36 * high, -0.5 - 0.3 * high);
   unrotate(up, s.attitude, gravityUp);
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
   const liftPerAngle = q * spec.wing.area * frame.wingSlope * wing;

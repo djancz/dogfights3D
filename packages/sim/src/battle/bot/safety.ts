@@ -11,7 +11,7 @@ import {
   vec,
   type Vec3,
 } from '@df3d/shared';
-import { density } from '@df3d/world';
+import { density, GRAVITY, trueToIndicated } from '@df3d/world';
 import { authority, twistLoss } from '../../flight/index.ts';
 import type { Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
@@ -20,6 +20,27 @@ const HEADINGS = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
   return normalize(vec(), vec(Math.sin(a), 0.22, -Math.cos(a)));
 });
+
+/** Throttle for a place in a formation, opened wide before the speed runs out. */
+export function keepFlying(p: Plane, throttle: number): number {
+  const { mass, wing } = AIRCRAFT[p.type];
+  const { position, velocity, burden } = p.flight;
+  const q = 0.5 * density(position.y) * dot(velocity, velocity);
+  const least = ((mass.loaded + burden.mass) * GRAVITY) / (wing.area * wing.clMaxRoot);
+  return q < 1.8 * least ? 1 : throttle;
+}
+
+/** Gives up a dive before the air tears the aircraft apart. */
+export function respectLimits(p: Plane, aim: Vec3): Vec3 {
+  const { position, velocity } = p.flight;
+  const share = trueToIndicated(length(velocity), position.y) / AIRCRAFT[p.type].limits.neverExceed;
+  if (share < 0.85) return aim;
+  p.command.boost = false;
+  p.command.throttle = Math.min(p.command.throttle, share < 0.92 ? 0.5 : 0);
+  if (aim.y >= 0.05) return aim;
+  const k = clamp((share - 0.88) / 0.09, 0, 1);
+  return normalize(vec(), vec(aim.x, aim.y + (0.05 - aim.y) * k, aim.z));
+}
 
 /** Steers clear of an aircraft that would come too close within the next moments. */
 export function avoidOthers(p: Plane, s: Surroundings, aim: Vec3): Vec3 {

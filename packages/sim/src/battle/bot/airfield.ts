@@ -147,7 +147,10 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
 
   if (t.stage === 'outbound' || t.stage === 'inbound') {
     const slow = speed < 1.4 * stall;
-    c.gear = c.brakes = false;
+    // A clean aircraft hardly slows down by itself: the wheels go out early to brake it.
+    const fast = speed > 2 * stall;
+    c.gear = t.stage === 'inbound' && speed > 1.75 * stall && speed < 2.6 * stall;
+    c.brakes = false;
     // After a missed approach the flaps carry until there is speed again.
     c.flaps = slow && p.flight.flaps > 0.3;
     let goal: { x: number; y: number; z: number };
@@ -178,10 +181,10 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const drop = clamp(height - position.y, -0.16 * flat, steepest * flat);
     const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
     c.aim = clearGround(p, s, aim, mind.skill);
-    c.throttle = slow ? 1 : clamp(0.55 + (1.9 * stall - speed) * 0.04, 0.15, 0.85);
+    c.throttle = slow ? 1 : clamp(0.55 + (1.85 * stall - speed) * 0.04, fast ? 0 : 0.15, 0.85);
     const lined = left < FINAL + 900 && Math.abs(place.across - t.lane) < 260;
     const high = position.y - (base.y + left * GLIDE);
-    if (t.stage !== 'inbound' || !lined || high < -70 || high > 170) return;
+    if (t.stage !== 'inbound' || !lined || fast || high < -70 || high > 170) return;
     if (dotHeading(f, velocity) < 0.93) return;
     const busy = s.planes.some((o) => {
       const other = o.mind?.task;
@@ -202,7 +205,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     c.aim = towards(position, ahead.x, position.y, ahead.z);
     c.throttle = 0;
     c.flaps = speed > 15;
-    c.brakes = speed < 0.75 * stall;
+    c.brakes = speed < 0.8 * stall;
     return;
   }
 
@@ -215,13 +218,14 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const hill = left > 350 ? highest(s.ground, position, ahead, 5) + 28 : 0;
   const path = Math.max(base.y + Math.max(0, left - far) * GLIDE + 2, hill);
   c.aim = towards(position, ahead.x, over ? position.y - far * 0.04 : path, ahead.z);
-  const approach = stall * (left > 1500 ? 1.45 : 1.24);
+  const approach = stall * (left > 1500 ? 1.45 : 1.18);
   const most = left > 1200 || position.y < base.y + left * GLIDE - 12 ? 1 : 0.6;
   c.throttle = over ? 0 : clamp(0.4 + (approach - speed) * 0.1, 0, most);
-  // Too far beside or past the strip: once more.
+  // Too far beside or past the strip, or too fast to stop on it: once more.
   if (
+    (left < 350 && speed > 1.5 * stall) ||
     (left < 700 && Math.abs(place.across - t.lane) > 70 && touch.clearance > 25) ||
-    (left < -f.length * 0.42 && touch.clearance > frame.gear.standing + 1.5)
+    (left < -f.length * 0.48 && touch.clearance > frame.gear.standing + 2.5)
   )
     t.stage = 'outbound';
 }
