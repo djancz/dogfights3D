@@ -40,3 +40,7 @@ The notes "What really happened" in the missions follow battleofbritain1940.com 
 and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar
 station, the British statement of November 1944 on flying bombs shot down, and accounts of Operation
 Undergo. The missions themselves are invented.
+
+Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
+the colours of the real ones. What they are given for is a rule of the game. The names of the pilots
+are invented and were compared with the list of airmen of the Battle of Britain.
