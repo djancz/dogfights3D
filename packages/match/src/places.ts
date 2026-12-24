@@ -1,0 +1,91 @@
+import type { Side } from '@df3d/aircraft';
+import { distance, vec, type Vec3 } from '@df3d/shared';
+import { parkingPlace, type World } from '@df3d/sim';
+import { fromField, type Field, type Ground } from '@df3d/world';
+
+/** Where a battle takes place: half way between the nearest airfields of both sides. */
+export interface Arena {
+  x: number;
+  z: number;
+  /** Direction from the allies to the axis, seen from above. */
+  way: { x: number; z: number };
+  home: Readonly<Record<Side, Field>>;
+}
+
+export function arenaOf(ground: Ground): Arena {
+  let best: Arena | null = null;
+  let least = Infinity;
+  for (const a of ground.fields)
+    for (const b of ground.fields) {
+      const away = Math.hypot(b.x - a.x, b.z - a.z);
+      if (a.side !== 'allies' || b.side !== 'axis' || away >= least) continue;
+      least = away;
+      best = {
+        x: (a.x + b.x) / 2,
+        z: (a.z + b.z) / 2,
+        way: { x: (b.x - a.x) / away, z: (b.z - a.z) / away },
+        home: { allies: a, axis: b },
+      };
+    }
+  if (!best) throw new Error('a battle needs an airfield of each side');
+  return best;
+}
+
+export interface Place {
+  position: Vec3;
+  heading: number;
+}
+
+/** `ahead` metres from the middle towards the axis, `aside` to the right of that way. */
+export function inArena(a: Arena, ahead: number, aside: number, height: number): Vec3 {
+  const { x, z } = a.way;
+  return vec(a.x + x * ahead - z * aside, height, a.z + z * ahead + x * aside);
+}
+
+/** Heading from a place to the middle of the battle. */
+export const towardsMiddle = (a: Arena, from: Vec3): number =>
+  Math.atan2(a.x - from.x, -(a.z - from.z));
+
+/** Room (m) somebody who comes back needs: from enemies, and from friends who do the same. */
+const FROM_ENEMIES = 4500;
+const FROM_FRIENDS = 260;
+
+/**
+ * The first of some places that is far from every enemy. When there is none, the one where the
+ * nearest enemy is farthest.
+ */
+export function quietest(places: readonly Vec3[], world: World, team: number): Vec3 {
+  let best = places[0]!;
+  let most = -Infinity;
+  for (const at of places) {
+    let enemy = Infinity;
+    let friend = Infinity;
+    for (const p of world.planes) {
+      if (p.status !== 'flying') continue;
+      const away = distance(at, p.flight.position);
+      if (p.team === team) friend = Math.min(friend, away);
+      else enemy = Math.min(enemy, away);
+    }
+    if (friend < FROM_FRIENDS) continue;
+    if (enemy >= FROM_ENEMIES) return at;
+    if (enemy > most) {
+      most = enemy;
+      best = at;
+    }
+  }
+  return best;
+}
+
+/** A free place to start from at the end of a strip; null when all are taken. */
+export function freeSlot(f: Field, world: World): number | null {
+  for (let slot = 0; slot < 9; slot++) {
+    const { along, across } = parkingPlace(f, slot);
+    const { x, z } = fromField(f, along, across);
+    const taken = world.planes.some(
+      ({ status, flight: { position: q } }) =>
+        status !== 'gone' && Math.hypot(q.x - x, q.z - z) < 30 && q.y < f.y + 60,
+    );
+    if (!taken) return slot;
+  }
+  return null;
+}
