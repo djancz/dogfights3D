@@ -1,4 +1,4 @@
-import type { AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { quat, vec, type Quat, type Vec3 } from '@df3d/shared';
 
 /** What a pilot does in one step: a player, a bot and a remote player send the same thing. */
@@ -19,6 +19,8 @@ export interface PilotCommand {
   gear: boolean;
   firePrimary: boolean;
   fireSecondary: boolean;
+  /** Leave the aircraft with the parachute. */
+  bailOut: boolean;
 }
 
 export const idleCommand = (): PilotCommand => ({
@@ -34,28 +36,29 @@ export const idleCommand = (): PilotCommand => ({
   gear: false,
   firePrimary: false,
   fireSecondary: false,
+  bailOut: false,
 });
 
-/** 1 = intact, 0 = gone. */
+/** 1 = intact, 0 = gone. A wing at 0 has lost everything outside of `WING_BREAK`. */
 export interface Health {
   leftWing: number;
   rightWing: number;
   tailplane: number;
   fin: number;
   fuselage: number;
-  engine: number;
+  engines: number[];
   ailerons: number;
   elevator: number;
   rudder: number;
 }
 
-export const intact = (): Health => ({
+export const intact = (engines: number): Health => ({
   leftWing: 1,
   rightWing: 1,
   tailplane: 1,
   fin: 1,
   fuselage: 1,
-  engine: 1,
+  engines: Array.from({ length: engines }, () => 1),
   ailerons: 1,
   elevator: 1,
   rudder: 1,
@@ -81,7 +84,8 @@ export interface FlightState {
   rpm: number;
   power: number;
   thrust: number;
-  /** Coolant: 1 is the limit. */
+  /** Coolant left, and its heat: 1 is the limit. */
+  coolant: number;
   heat: number;
   fuel: number;
   /** Seconds the float carburettor has been without petrol. */
@@ -95,6 +99,11 @@ export interface FlightState {
   stall: number;
   /** 0 = clear sight, 1 = unconscious; negative = red-out. */
   blackout: number;
+  /** Strength of the grip on the stick: 1 = well, 0 = dead or gone. */
+  pilot: number;
+  /** Last aim of the pilot and how fast it moves (world axes, rad/s). */
+  aim: Vec3;
+  aimRate: Vec3;
   /** The instructor is pushing the nose down instead of rolling over. */
   pushing: boolean;
   health: Health;
@@ -123,6 +132,7 @@ export function createFlight(
     rpm: 2400,
     power: 0,
     thrust: 0,
+    coolant: 1,
     heat: 0.75,
     fuel,
     starved: 0,
@@ -131,8 +141,11 @@ export function createFlight(
     sideslip: 0,
     stall: 0,
     blackout: 0,
+    pilot: 1,
+    aim: vec(),
+    aimRate: vec(),
     pushing: false,
-    health: intact(),
+    health: intact(AIRCRAFT[type].engine.mounts.length),
   };
 }
 

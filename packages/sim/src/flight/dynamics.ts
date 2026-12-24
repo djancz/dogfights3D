@@ -17,6 +17,9 @@ import { downwash, twistLoss, type Airframe, type Surface } from './airframe.ts'
 import { shaftTorque, stepEngine } from './engine.ts';
 import type { FlightState } from './state.ts';
 
+/** A shot-off wing breaks at this share of the half span. */
+export const WING_BREAK = 0.32;
+
 /** Width of the stall behind the angle of the largest lift (rad). */
 const STALL_BEFORE = 0.02;
 const STALL_AFTER = 0.11;
@@ -83,8 +86,13 @@ export function stepFlight(s: FlightState, frame: Airframe, dt: number): void {
   let wingArea = 0;
   let stalled = 0;
   for (const f of frame.surfaces) {
-    const health = h[f.part];
-    if (health <= 0) continue;
+    let health = h[f.part];
+    if (health <= 0) {
+      // A broken wing keeps its stump.
+      const wing = f.part === 'leftWing' || f.part === 'rightWing';
+      if (!wing || Math.abs(f.at.x) > (WING_BREAK * spec.wing.span) / 2) continue;
+      health = 0.7;
+    }
     // Speed of the strip through the air, with the rotation of the body.
     cross(part, s.rate, f.at);
     add(local, airBody, part);
@@ -134,8 +142,15 @@ export function stepFlight(s: FlightState, frame: Airframe, dt: number): void {
     spec.drag.gear * s.gear;
   addScaled(force, force, airBody, (-q * spec.wing.area * cd) / speed);
 
-  force.z -= s.thrust;
-  moment.z += torque;
+  let running = 0;
+  spec.engine.mounts.forEach((m, i) => {
+    const pull = s.thrust * h.engines[i]!;
+    running += h.engines[i]!;
+    force.z -= pull;
+    moment.x -= m.y * pull;
+    moment.y += m.x * pull;
+  });
+  moment.z += torque * running;
   // Gyroscopic reaction of the propeller: −ω × H, H along the nose.
   const angular =
     prop.inertia *

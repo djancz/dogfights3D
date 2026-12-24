@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "flight": "node packages/headless/src/cli.ts flight",
+    "duel": "node packages/headless/src/cli.ts duel",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {

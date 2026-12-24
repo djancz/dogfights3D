@@ -1,8 +1,10 @@
 import { AIRCRAFT, AIRCRAFT_IDS, type AircraftId } from '@df3d/aircraft';
+import { tally, type Team } from './duel.ts';
 import { bestTurn, checkReference, rollRate } from './flight-tests.ts';
 
 /**
  *   node packages/headless/src/cli.ts flight [aircraft …]   flight tests against the references
+ *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5 [battles] [first seed]
  */
 const [command, ...args] = process.argv.slice(2);
 
@@ -30,11 +32,26 @@ function flight(ids: AircraftId[]): void {
   }
 }
 
-if (command === 'flight') {
+/** `4xspitfire1a@0.5` = four Spitfires with skill 0.5. */
+function team(text: string | undefined): Team {
+  const m = /^(\d+)x(\w+)@([\d.]+)$/.exec(text ?? '');
+  if (!m || !(m[2]! in AIRCRAFT)) throw new Error(`not a team: ${text}`);
+  return { count: Number(m[1]), type: m[2] as AircraftId, skill: Number(m[3]) };
+}
+
+if (command === 'duel') {
+  const [a, b, battles = '10', first = '1'] = args;
+  const r = tally(team(a), team(b), Number(battles), Number(first));
+  console.log(
+    `${a}: ${r.a} won   ${b}: ${r.b} won   undecided: ${r.draw}\n` +
+      `mean ${r.seconds.toFixed(0)} s, ${(r.accuracy * 100).toFixed(1)} % of the shots hit`,
+  );
+  for (const [k, n] of Object.entries(r.causes).sort()) console.log(`  ${k}: ${n}`);
+} else if (command === 'flight') {
   const unknown = args.filter((a) => !(a in AIRCRAFT));
   if (unknown.length > 0) throw new Error(`unknown aircraft: ${unknown.join(', ')}`);
   flight(args.length > 0 ? (args as AircraftId[]) : AIRCRAFT_IDS);
 } else {
-  console.error('usage: cli.ts flight [aircraft …]');
+  console.error('usage: cli.ts flight [aircraft …] | duel <team> <team> [battles] [first seed]');
   process.exitCode = 1;
 }

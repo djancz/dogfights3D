@@ -8,6 +8,9 @@ import type { Plan } from './surface.ts';
 export interface Shape {
   fuselage: readonly Station[];
   canopy: readonly Station[];
+  /** Engines outside of the fuselage: body of one nacelle around x = 0, and where they sit. */
+  nacelle?: { stations: readonly Station[]; at: readonly number[] };
+  /** Spinners sit on the engine mounts; z in body axes. */
   spinner: { tip: number; base: number; radius: number };
   wing: Plan;
   tailplane: Plan;
@@ -30,9 +33,10 @@ export interface Shape {
   colours: { upper: number; second: number; under: number; spinner: number; dark: number };
 }
 
-function wingPlan(id: AircraftId, quarter: number, tipThickness: number, root: number): Plan {
+function wingPlan(id: AircraftId): Plan {
   const spec = AIRCRAFT[id];
   const w = spec.wing;
+  const quarter = w.quarterZ;
   const slope = Math.tan(degToRad(w.dihedralDeg));
   const round = w.plan.kind === 'taper';
   // Square tips get a short rounded end.
@@ -46,7 +50,7 @@ function wingPlan(id: AircraftId, quarter: number, tipThickness: number, root: n
       0.25 * chordAt(spec, Math.min(t, 0.9985)) -
       0.5 * (tip(t) - 1) * chordAt(spec, Math.min(t, 1)),
     y: (t) => w.rootY + ((t * w.span) / 2) * slope,
-    thickness: (t) => lerp(root, tipThickness, t),
+    thickness: (t) => lerp(w.thickness.root, w.thickness.tip, t),
     camber: 0.02,
     twist: (t) => degToRad(w.incidenceDeg - w.washoutDeg * t),
   };
@@ -102,7 +106,7 @@ const spitfire: Shape = {
     { z: 1.25, top: 0.6, bottom: 0.4, half: 0.12, waist: 0.45 },
   ],
   spinner: { tip: -3.06, base: -2.5, radius: 0.335 },
-  wing: wingPlan('spitfire1a', -0.12, 0.06, 0.132),
+  wing: wingPlan('spitfire1a'),
   tailplane: tailPlan({
     halfSpan: 1.6,
     root: 1.28,
@@ -179,7 +183,7 @@ const messerschmitt: Shape = {
     { z: 1.4, top: 0.58, bottom: 0.4, half: 0.14, waist: 0.45, roundTop: 3 },
   ],
   spinner: { tip: -2.8, base: -2.3, radius: 0.33 },
-  wing: wingPlan('bf109e4', -0.16, 0.105, 0.148),
+  wing: wingPlan('bf109e4'),
   tailplane: tailPlan({
     halfSpan: 1.5,
     root: 1.12,
@@ -233,4 +237,82 @@ const messerschmitt: Shape = {
   },
 };
 
-export const SHAPES: Record<AircraftId, Shape> = { spitfire1a: spitfire, bf109e4: messerschmitt };
+const heinkel: Shape = {
+  fuselage: [
+    { z: -4.55, top: 0.9, bottom: -0.86, half: 0.8 },
+    { z: -3.4, top: 1.05, bottom: -0.95, half: 0.84 },
+    { z: -1.8, top: 1.08, bottom: -0.98, half: 0.86 },
+    { z: 0.5, top: 1.05, bottom: -0.98, half: 0.85 },
+    { z: 2.4, top: 0.98, bottom: -0.86, half: 0.76 },
+    { z: 4.6, top: 0.9, bottom: -0.52, half: 0.58 },
+    { z: 6.8, top: 0.8, bottom: -0.16, half: 0.38 },
+    { z: 8.8, top: 0.72, bottom: 0.14, half: 0.17 },
+    { z: 9.6, top: 0.66, bottom: 0.26, half: 0.06 },
+  ],
+  canopy: [
+    { z: -6.7, top: 0.18, bottom: -0.2, half: 0.14 },
+    { z: -6.45, top: 0.42, bottom: -0.44, half: 0.38 },
+    { z: -5.8, top: 0.69, bottom: -0.68, half: 0.63 },
+    { z: -5.1, top: 0.83, bottom: -0.8, half: 0.75 },
+    { z: -4.5, top: 0.91, bottom: -0.87, half: 0.81 },
+  ],
+  nacelle: {
+    stations: [
+      { z: -3.1, top: 0.4, bottom: -0.42, half: 0.38 },
+      { z: -2.7, top: 0.5, bottom: -0.62, half: 0.45 },
+      { z: -1.9, top: 0.54, bottom: -0.78, half: 0.5 },
+      { z: -0.9, top: 0.5, bottom: -0.66, half: 0.5 },
+      { z: 0.4, top: 0.36, bottom: -0.46, half: 0.42 },
+      { z: 1.9, top: 0.16, bottom: -0.2, half: 0.2 },
+      { z: 2.5, top: 0.08, bottom: -0.08, half: 0.05 },
+    ],
+    at: [-2.6, 2.6],
+  },
+  spinner: { tip: -3.68, base: -3.08, radius: 0.38 },
+  wing: wingPlan('he111h3'),
+  tailplane: tailPlan({
+    halfSpan: 3.9,
+    root: 2.6,
+    tip: 1.7,
+    lead: 7.2,
+    sweep: 0.5,
+    y: 0.6,
+    thickness: 0.1,
+    roundness: 0.35,
+  }),
+  fin: tailPlan({
+    halfSpan: 2.55,
+    root: 2.9,
+    tip: 1.7,
+    lead: 7,
+    sweep: 0.9,
+    y: 0,
+    thickness: 0.1,
+    roundness: 0.45,
+  }),
+  finBase: 0.45,
+  hinge: { aileron: 0.78, elevator: 0.6, rudder: 0.55, flap: 0.78 },
+  aileron: { from: 0.55, to: 0.94 },
+  flapTo: 0.5,
+  eye: { x: -0.35, y: 0.6, z: -4.5 },
+  extras: [
+    { kind: 'pod', at: [0, 1.08, 1.15], size: [0.36, 0.26, 0.85], mirror: false, colour: 'dark' },
+    { kind: 'pod', at: [0, -1, 1.3], size: [0.42, 0.36, 1.75], mirror: false, colour: 'under' },
+    { kind: 'box', at: [2.6, -1.12, -2], size: [0.62, 0.3, 0.7], mirror: true, colour: 'under' },
+    { kind: 'box', at: [0, 1.22, 1.95], size: [0.04, 0.04, 0.8], mirror: false, colour: 'dark' },
+    { kind: 'box', at: [0, -1.14, 2.9], size: [0.04, 0.04, 0.7], mirror: false, colour: 'dark' },
+  ],
+  colours: {
+    upper: 0x434b38,
+    second: 0x373d30,
+    under: 0x8fa9b7,
+    spinner: 0x23301f,
+    dark: 0x1c1c1a,
+  },
+};
+
+export const SHAPES: Record<AircraftId, Shape> = {
+  spitfire1a: spitfire,
+  bf109e4: messerschmitt,
+  he111h3: heinkel,
+};

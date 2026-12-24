@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
 import { useEffect, useRef, useState } from 'react';
 import { Game, type Phase } from '../game/game.ts';
 import { loadSettings, saveSettings, type Settings } from '../game/settings.ts';
@@ -46,7 +46,7 @@ export function App() {
             <>
               <h2>{t('Free flight')}</h2>
               <div className="choices">
-                {AIRCRAFT_IDS.map((id) => (
+                {FIGHTER_IDS.map((id) => (
                   <button key={id} onClick={() => fly(id)}>
                     {AIRCRAFT[id].name}
                   </button>

@@ -1,0 +1,105 @@
+import { AIRCRAFT } from '@df3d/aircraft';
+import {
+  addScaled,
+  clamp,
+  dot,
+  length,
+  normalize,
+  rotate,
+  sub,
+  unrotate,
+  vec,
+  type Vec3,
+} from '@df3d/shared';
+import { density } from '@df3d/world';
+import { authority, twistLoss } from '../../flight/index.ts';
+import type { Plane } from '../types.ts';
+import type { Surroundings } from './fighter.ts';
+
+const HEADINGS = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  return normalize(vec(), vec(Math.sin(a), 0.22, -Math.cos(a)));
+});
+
+/** Steers clear of an aircraft that would come too close within the next moments. */
+export function avoidOthers(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
+  const f = p.flight;
+  for (const o of s.planes) {
+    if (o === p || o.status === 'gone') continue;
+    const r = sub(vec(), o.flight.position, f.position);
+    if (dot(r, r) > 600 * 600) continue;
+    const v = sub(vec(), o.flight.velocity, f.velocity);
+    const time = -dot(r, v) / Math.max(dot(v, v), 1);
+    if (time < 0 || time > 1.6) continue;
+    const miss = addScaled(vec(), r, v, time);
+    const gap = length(miss);
+    if (gap > 26 + 14 * time) continue;
+    const away = gap > 2 ? miss : rotate(vec(), f.attitude, vec(-1, 0, 0));
+    p.command.effort = 1;
+    return normalize(vec(), addScaled(vec(), aim, normalize(away, away), -0.9));
+  }
+  return aim;
+}
+
+/** Turns back at the edge of the map. */
+export function stayInside(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
+  const at = p.flight.position;
+  const { halfWidth, halfDepth } = s.ground;
+  if (Math.abs(at.x) < halfWidth * 0.93 && Math.abs(at.z) < halfDepth * 0.93) return aim;
+  return normalize(vec(), vec(-at.x, 0, -at.z));
+}
+
+/**
+ * Pulls out in time. For every heading it estimates the height lost by rolling the lift
+ * towards it and pulling; upside down in a steep dive, pulling through can be the shorter
+ * way. When even the best way out needs most of the height left, it is taken.
+ */
+export function clearGround(p: Plane, s: Surroundings, aim: Vec3, skill: number): Vec3 {
+  const f = p.flight;
+  const spec = AIRCRAFT[p.type];
+  const speed = Math.max(length(f.velocity), 1);
+  let highest = 0;
+  for (const t of [0, 1.5, 3, 5])
+    highest = Math.max(
+      highest,
+      s.ground.height(f.position.x + f.velocity.x * t, f.position.z + f.velocity.z * t),
+    );
+  const height = f.position.y - highest;
+  const sink = Math.max(0, -f.velocity.y);
+  if (height > 200 + sink * 14) return aim;
+
+  const q = 0.5 * density(f.position.y) * speed * speed;
+  const weight = spec.mass.loaded * 9.81;
+  const load = clamp((q * spec.wing.area * spec.wing.clMaxRoot * 0.85) / weight, 1.3, 5.2);
+  const radius = (speed * speed) / ((load - 0.6) * 9.81);
+  const roll =
+    ((2 * spec.controls.rollHelix * speed) / spec.wing.span) *
+    authority(spec.controls.fullAileronTo, q) *
+    twistLoss(spec, q) *
+    0.8;
+  let least = Infinity;
+  let way = aim;
+  const path = normalize(vec(), f.velocity);
+  for (const h of HEADINGS) {
+    const body = unrotate(vec(), f.attitude, h);
+    const bank = Math.abs(Math.atan2(body.x, body.y));
+    const arc = Math.acos(clamp(dot(path, h), -1, 1));
+    const loss = sink * (0.35 + bank / Math.max(roll, 0.1)) + radius * (1 - Math.cos(arc));
+    if (loss < least) {
+      least = loss;
+      way = h;
+    }
+  }
+  // Low down nobody pulls through: a turn that lowers the nose would end in the ground.
+  const need = 55 + (1.2 + 0.5 * (1 - skill)) * least * (sink > 3 ? 1 : 0.15);
+  if (height > need) {
+    if (height < 450 && aim.y < -0.12) {
+      const flat = normalize(vec(), vec(aim.x, 0, aim.z));
+      return normalize(vec(), addScaled(vec(), flat, vec(0, 1, 0), -0.12));
+    }
+    return aim;
+  }
+  p.command.effort = 1;
+  p.command.boost = false;
+  return way;
+}

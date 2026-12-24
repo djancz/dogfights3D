@@ -1,0 +1,109 @@
+import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
+import {
+  addScaled,
+  clamp,
+  cross,
+  degToRad,
+  dot,
+  length,
+  normalize,
+  rotate,
+  sub,
+  unrotate,
+  vec,
+  type Vec3,
+} from '@df3d/shared';
+import { fire, gauss, leadDirection } from '../gunnery.ts';
+import type { Projectiles } from '../projectiles.ts';
+import type { BattleEvent, Plane } from '../types.ts';
+import type { Surroundings } from './fighter.ts';
+import type { BotMind } from './mind.ts';
+import { believed } from './perception.ts';
+import { clearGround } from './safety.ts';
+
+/** Bombers keep their route and formation and leave the fighting to the gunners. */
+export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
+  const f = p.flight;
+  const c = p.command;
+  c.mode = 'assisted';
+  c.effort = 0.7;
+  c.throttle = 0.8;
+  c.boost = false;
+  const level = normalize(vec(), vec(f.velocity.x, 0, f.velocity.z));
+  let aim: Vec3 = level;
+  const leader = s.planes.find((o) => o.id === mind.leader && o.status === 'flying');
+  if (leader) {
+    const l = leader.flight;
+    const heading = normalize(vec(), vec(l.velocity.x, 0, l.velocity.z));
+    const right = normalize(vec(), cross(vec(), heading, vec(0, 1, 0)));
+    const slot = addScaled(vec(), l.position, right, mind.slot.x);
+    addScaled(slot, slot, heading, -mind.slot.z);
+    slot.y += mind.slot.y;
+    const gap = sub(vec(), slot, f.position);
+    c.throttle = clamp(
+      0.8 + dot(gap, heading) * 0.004 + (length(l.velocity) - length(f.velocity)) * 0.06,
+      0.3,
+      1,
+    );
+    aim = normalize(vec(), addScaled(vec(), gap, l.velocity, 9));
+  } else {
+    const goal = mind.route[mind.leg % Math.max(mind.route.length, 1)];
+    if (goal) {
+      const to = sub(vec(), goal, f.position);
+      const flat = Math.hypot(to.x, to.z);
+      if (flat < 1200) mind.leg++;
+      to.y = clamp(to.y, -0.08 * flat, 0.05 * flat);
+      aim = normalize(to, to);
+    }
+  }
+  c.aim = clearGround(p, s, aim, mind.skill);
+}
+
+const facing = vec();
+const mount = vec();
+
+/** Every gunner picks the nearest attacker in his field of fire and fires in bursts. */
+export function stepTurrets(
+  p: Plane,
+  mind: BotMind,
+  s: Surroundings,
+  shots: Projectiles,
+  report: (e: BattleEvent) => void,
+  dt: number,
+): void {
+  const spec = AIRCRAFT[p.type];
+  const first = spec.guns.length;
+  spec.turrets.forEach((t, i) => {
+    const slot = first + i;
+    p.cooldown[slot] = Math.max(-dt, p.cooldown[slot]! - dt);
+    if (p.cooldown[slot]! > 0 || p.rounds[slot]! <= 0) return;
+    // Bursts of about a second with pauses, each gunner in his own rhythm.
+    const beat = (s.now * 0.42 + i * 0.37 + p.id * 0.61) % 1;
+    if (beat > 0.38) return;
+    addScaled(mount, p.flight.position, rotate(mount, p.flight.attitude, vec(t.x, t.y, t.z)), 1);
+    normalize(facing, vec(t.facing[0], t.facing[1], t.facing[2]));
+    const limit = Math.cos(degToRad(t.halfAngleDeg));
+    let nearest = 520 + 160 * mind.skill;
+    let along: Vec3 | null = null;
+    for (const c of mind.contacts) {
+      const at = believed(c, s.now);
+      const away = length(sub(vec(), at, mount));
+      if (away >= nearest) continue;
+      const d = vec();
+      if (leadDirection(d, t.weapon, mount, p.flight.velocity, at, c.velocity, null) === null)
+        continue;
+      const body = unrotate(vec(), p.flight.attitude, d);
+      if (dot(body, facing) < limit) continue;
+      nearest = away;
+      along = body;
+    }
+    if (!along) return;
+    const error = 0.05 - 0.026 * mind.skill;
+    along.x += gauss(s.rng) * error;
+    along.y += gauss(s.rng) * error;
+    along.z += gauss(s.rng) * error;
+    p.cooldown[slot] = p.cooldown[slot]! + 60 / WEAPONS[t.weapon].roundsPerMinute;
+    const left = --p.rounds[slot]!;
+    fire(shots, p, t.weapon, t, along, left % WEAPONS[t.weapon].tracerEvery === 0, s.rng, report);
+  });
+}

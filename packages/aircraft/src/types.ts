@@ -3,7 +3,7 @@
  * flight model is built. Body axes as in `@df3d/shared`: x right, y up, z back,
  * origin in the centre of gravity.
  */
-export type AircraftId = 'spitfire1a' | 'bf109e4';
+export type AircraftId = 'spitfire1a' | 'bf109e4' | 'he111h3';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE';
 
@@ -39,6 +39,10 @@ export interface WingSpec {
   flap: { to: number; clGain: number; cdGain: number };
   /** Height of the wing root against the centre of gravity. */
   rootY: number;
+  /** Station z of the quarter-chord line, where the wing is drawn and hit. */
+  quarterZ: number;
+  /** Thickness over chord at the root and at the tip. */
+  thickness: { root: number; tip: number };
 }
 
 export interface TailSpec {
@@ -103,8 +107,46 @@ export interface GunSpec {
   y: number;
   z: number;
   rounds: number;
-  /** Fires with the machine guns, the cannon, or only by a gunner. */
+  /** Fires with the machine guns or with the cannon. */
   group: 'primary' | 'secondary';
+}
+
+/** A gun on a flexible mount with a gunner of its own. */
+export interface TurretSpec {
+  weapon: WeaponId;
+  x: number;
+  y: number;
+  z: number;
+  /** Middle of the field of fire in body axes, and its half angle in degrees. */
+  facing: readonly [number, number, number];
+  halfAngleDeg: number;
+  rounds: number;
+}
+
+/** What a bullet can find inside the hull. */
+export type Module = 'engine' | 'tank' | 'radiator' | 'pilot' | 'body';
+
+/** Capsule from `a` to `b` with radius `r`, in body axes. */
+export interface HullPart {
+  module: Module;
+  a: readonly [number, number, number];
+  b: readonly [number, number, number];
+  r: number;
+  /** Which engine or radiator of several. */
+  index?: number;
+}
+
+/** How much damage each part takes before it fails; one rifle bullet does 1. */
+export interface Toughness {
+  engine: number;
+  tank: number;
+  radiator: number;
+  pilot: number;
+  body: number;
+  wing: number;
+  tail: number;
+  /** Share of rifle bullets from behind that armour keeps from the pilot. */
+  armour: number;
 }
 
 export type WeaponId = 'browning303' | 'mg17' | 'mgffm' | 'mg15';
@@ -170,6 +212,9 @@ export interface AircraftSpec {
     loadNegative: number;
   };
   guns: readonly GunSpec[];
+  turrets: readonly TurretSpec[];
+  hull: readonly HullPart[];
+  toughness: Toughness;
   references: readonly Reference[];
   sources: Record<
     'dimensions' | 'mass' | 'inertia' | 'aerodynamics' | 'engine' | 'controls' | 'guns',

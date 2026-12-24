@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
 import { createRng, dot, fromHeading, length, quat, rotate, vec } from '@df3d/shared';
 import {
   buildAirframe,
@@ -20,7 +20,7 @@ function offTarget(t: TestAircraft, aim: { x: number; y: number; z: number }): n
   return Math.acos(Math.min(1, dot(nose, aim))) / DEG;
 }
 
-describe.each(AIRCRAFT_IDS)('instructor in the %s', (id) => {
+describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
   it.each([
     [80, 20, 0],
     [120, 90, 0],
@@ -60,7 +60,29 @@ describe.each(AIRCRAFT_IDS)('instructor in the %s', (id) => {
   });
 });
 
+it('follows an aim that circles steadily without falling behind', () => {
+  const t = airborne('spitfire1a', 3500, 130);
+  let heading = 0;
+  let worst = 0;
+  fly(t, 12, (time) => {
+    heading += 0.24 / DEG / 120;
+    const aim = direction(heading, 3);
+    t.cmd.aim = aim;
+    if (time > 7) worst = Math.max(worst, offTarget(t, aim));
+  });
+  expect(worst).toBeLessThan(1.2);
+});
+
 describe('flight model', () => {
+  it('yaws towards the dead engine of a bomber', () => {
+    const t = airborne('he111h3', 3000, 95);
+    t.state.health.engines[1] = 0;
+    t.cmd.mode = 'direct';
+    fly(t, 1.5, () => undefined);
+    // The right engine is dead: the left one turns the nose to the right.
+    expect(-t.state.rate.y).toBeGreaterThan(0.005);
+  });
+
   it('stalls and drops when a direct pilot pulls too hard', () => {
     const t = airborne('bf109e4', 3000, 62);
     t.cmd.mode = 'direct';

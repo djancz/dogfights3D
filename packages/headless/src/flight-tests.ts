@@ -46,20 +46,24 @@ export function fly(t: TestAircraft, seconds: number, pilot: (time: number) => v
   }
 }
 
-/** Points the nose along a heading with a path angle that keeps the wanted altitude. */
-function hold(t: TestAircraft, altitude: number): void {
+/** Holds an altitude by trimming the pitch attitude slowly, as a test pilot would. */
+function holder(t: TestAircraft, altitude: number): () => void {
   const s = t.state;
-  const climb = clamp((altitude - s.position.y) * 0.08 - s.velocity.y * 0.12, -6, 6);
-  const path = Math.asin(clamp(climb / length(s.velocity), -0.3, 0.3));
-  const pitch = path + s.angle - t.frame.wingRigging;
-  t.cmd.aim = vec(0, Math.sin(pitch), -Math.cos(pitch));
+  let pitch = s.angle - t.frame.wingRigging;
+  return () => {
+    const wanted = clamp((altitude - s.position.y) * 0.08, -6, 6);
+    const error = (wanted - s.velocity.y) / length(s.velocity);
+    pitch = clamp(pitch + error * 0.5 * DT, -0.3, 0.3);
+    const nose = pitch + error * 0.4;
+    t.cmd.aim = vec(0, Math.sin(nose), -Math.cos(nose));
+  };
 }
 
 export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'): number {
   const t = airborne(id, altitude, 150);
   t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
   t.cmd.boost = rating === 'emergency';
-  fly(t, 110, () => hold(t, altitude));
+  fly(t, 110, holder(t, altitude));
   return length(t.state.velocity);
 }
 

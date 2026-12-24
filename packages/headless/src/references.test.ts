@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
 import { describe, expect, it } from 'vitest';
 import { airborne, checkReference, fly, rollRate } from './flight-tests.ts';
 
@@ -12,11 +12,11 @@ describe.each(AIRCRAFT_IDS)('%s against historical flight tests', (id) => {
       reference.within,
     );
   });
+});
 
-  it('rolls well at 300 km/h and heavily at 640 km/h', () => {
-    expect(rollRate(id, 80) / DEG).toBeGreaterThan(50);
-    expect(rollRate(id, 179) / DEG).toBeLessThan(22);
-  });
+it.each(FIGHTER_IDS)('%s rolls well at 300 km/h and heavily at 640 km/h', (id) => {
+  expect(rollRate(id, 80) / DEG).toBeGreaterThan(50);
+  expect(rollRate(id, 179) / DEG).toBeLessThan(22);
 });
 
 describe('the two fighters differ as their pilots described', () => {

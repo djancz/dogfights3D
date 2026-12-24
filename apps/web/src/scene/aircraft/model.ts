@@ -53,9 +53,18 @@ export class AircraftModel {
   readonly group = new THREE.Group();
   readonly shape: Shape;
   private readonly hinged: Hinged[] = [];
-  private readonly propeller = new THREE.Group();
-  private readonly blades: THREE.Mesh;
-  private readonly disc: THREE.Mesh;
+  private readonly propellers: {
+    turning: THREE.Group;
+    blades: THREE.Mesh;
+    disc: THREE.Mesh;
+  }[] = [];
+  private readonly blur = new THREE.MeshBasicMaterial({
+    color: 0x20201c,
+    transparent: true,
+    opacity: 0.1,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
   private readonly canopy: THREE.Mesh;
 
   constructor(id: AircraftId) {
@@ -67,6 +76,11 @@ export class AircraftModel {
       ...this.wings(shape, skin),
       ...this.tail(shape, skin),
     ];
+    if (shape.nacelle)
+      for (const x of shape.nacelle.at) {
+        const y = spec.engine.mounts[0]!.y;
+        fixed.push(camouflage(loftBody(shape.nacelle.stations, 24, 20).translate(x, y, 0), shape));
+      }
     for (const e of shape.extras)
       for (const side of e.mirror ? [1, -1] : [1]) {
         const g =
@@ -92,47 +106,21 @@ export class AircraftModel {
     this.group.add(this.canopy);
 
     const p = spec.engine.propeller;
-    const radius = p.diameter / 2;
-    const { tip, base, radius: hub } = shape.spinner;
-    const cone = new THREE.LatheGeometry(
-      Array.from({ length: 12 }, (_, i) => {
-        const t = i / 11;
-        return new THREE.Vector2(hub * Math.sqrt(1 - (1 - t) ** 1.9), (1 - t) * (base - tip));
-      }),
-      28,
-    );
-    cone.rotateX(-Math.PI / 2);
-    const spinner = new THREE.Mesh(paint(cone, shape.colours.spinner), skin);
-    const blade = new THREE.BoxGeometry(0.2, radius - 0.2, 0.035, 1, 6, 1);
-    blade.translate(0, radius / 2 + 0.1, 0);
-    const at = blade.getAttribute('position');
-    for (let i = 0; i < at.count; i++) {
-      const y = at.getY(i) / radius;
-      const width = 0.62 + 0.8 * Math.sin(Math.min(1, y * 1.25) * Math.PI) - 0.35 * y;
-      const twist = 1.05 - 0.75 * y;
-      const x = at.getX(i) * width;
-      const z = at.getZ(i) * (1.4 - y);
-      at.setX(i, x * Math.cos(twist) - z * Math.sin(twist));
-      at.setZ(i, x * Math.sin(twist) + z * Math.cos(twist));
+    const parts = propellerParts(shape, p.diameter / 2, p.blades);
+    for (const mount of spec.engine.mounts) {
+      const turning = new THREE.Group();
+      const blades = new THREE.Mesh(parts.blades, skin);
+      const disc = new THREE.Mesh(parts.disc, this.blur);
+      blades.position.z = disc.position.z = -0.22;
+      turning.add(new THREE.Mesh(parts.spinner, skin), blades, disc);
+      turning.position.set(
+        mount.x,
+        spec.engine.mounts.length > 1 ? mount.y : 0,
+        shape.spinner.base,
+      );
+      this.group.add(turning);
+      this.propellers.push({ turning, blades, disc });
     }
-    const set = Array.from({ length: p.blades }, (_, i) =>
-      blade.clone().rotateZ((i / p.blades) * Math.PI * 2),
-    );
-    this.blades = new THREE.Mesh(paint(mergeGeometries(set), 0x1c1c1a), skin);
-    this.disc = new THREE.Mesh(
-      new THREE.CircleGeometry(radius, 48),
-      new THREE.MeshBasicMaterial({
-        color: 0x20201c,
-        transparent: true,
-        opacity: 0.1,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    this.propeller.add(spinner, this.blades, this.disc);
-    this.propeller.position.z = base;
-    this.blades.position.z = this.disc.position.z = -0.22;
-    this.group.add(this.propeller);
   }
 
   /** Seen from the pilot's seat the canopy glass would only be in the way. */
@@ -145,10 +133,14 @@ export class AircraftModel {
     const gear = AIRCRAFT[s.type].engine.propeller.gear;
     const turn = ((s.rpm * gear * Math.PI) / 30) * dt;
     // Faster than the eye: slow the blades down to a shimmer and let the disc take over.
-    this.propeller.rotation.z -= Math.min(turn, 0.9);
     const blur = THREE.MathUtils.clamp((s.rpm * gear - 200) / 400, 0, 1);
-    this.blades.visible = blur < 1;
-    (this.disc.material as THREE.MeshBasicMaterial).opacity = 0.13 * blur;
+    this.blur.opacity = 0.13 * blur;
+    this.propellers.forEach((p, i) => {
+      const running = s.health.engines[i]! > 0;
+      p.turning.rotation.z -= running ? Math.min(turn, 0.9) : 0;
+      p.blades.visible = !running || blur < 1;
+      p.disc.visible = running;
+    });
   }
 
   dispose(): void {
@@ -273,6 +265,42 @@ export class AircraftModel {
     this.group.add(mesh);
     this.hinged.push({ mesh, axis: b.clone().sub(a).normalize(), angle });
   }
+}
+
+/** Spinner, blades and blurred disc around the origin, shared by all engines. */
+function propellerParts(
+  shape: Shape,
+  radius: number,
+  count: number,
+): Record<'spinner' | 'blades' | 'disc', THREE.BufferGeometry> {
+  const { tip, base, radius: hub } = shape.spinner;
+  const cone = new THREE.LatheGeometry(
+    Array.from({ length: 12 }, (_, i) => {
+      const t = i / 11;
+      return new THREE.Vector2(hub * Math.sqrt(1 - (1 - t) ** 1.9), (1 - t) * (base - tip));
+    }),
+    28,
+  ).rotateX(-Math.PI / 2);
+  const blade = new THREE.BoxGeometry(0.2, radius - 0.2, 0.035, 1, 6, 1);
+  blade.translate(0, radius / 2 + 0.1, 0);
+  const at = blade.getAttribute('position');
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i) / radius;
+    const width = 0.62 + 0.8 * Math.sin(Math.min(1, y * 1.25) * Math.PI) - 0.35 * y;
+    const twist = 1.05 - 0.75 * y;
+    const x = at.getX(i) * width;
+    const z = at.getZ(i) * (1.4 - y);
+    at.setX(i, x * Math.cos(twist) - z * Math.sin(twist));
+    at.setZ(i, x * Math.sin(twist) + z * Math.cos(twist));
+  }
+  const set = Array.from({ length: count }, (_, i) =>
+    blade.clone().rotateZ((i / count) * Math.PI * 2),
+  );
+  return {
+    spinner: paint(cone, shape.colours.spinner),
+    blades: paint(mergeGeometries(set), 0x1c1c1a),
+    disc: new THREE.CircleGeometry(radius, 48),
+  };
 }
 
 const steps = (span: number, from: number): Pick<Piece, 'spanSteps' | 'chordSteps'> => ({

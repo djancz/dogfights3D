@@ -12,7 +12,8 @@ const RAM_RECOVERY = 0.75;
 const shaftPower = (r: EngineRating, altitude: number): number => lookup(r.power, altitude) * 1000;
 
 /**
- * Engine, propeller and coolant for one step. The propeller is a disc that
+ * Engine, propeller and coolant for one step; `thrust` and `power` are those of one
+ * healthy engine. The propeller is a disc that
  * accelerates air: thrust and the slipstream follow from the power it gets.
  */
 export function stepEngine(
@@ -55,11 +56,11 @@ export function stepEngine(
     if (s.starved > 0.35) power = 0;
   }
   if (s.fuel <= 0) power = 0;
-  power *= s.health.engine;
+  const running = s.health.engines.reduce((sum, h) => sum + h, 0) / count;
 
   s.power += (power - s.power) * Math.min(1, dt / 0.25);
-  s.rpm += (rpm * (s.health.engine > 0 ? 1 : 0) - s.rpm) * Math.min(1, dt / 0.5);
-  s.fuel = Math.max(0, s.fuel - ((s.power / 1000) * 0.3 * dt * count) / 3600);
+  s.rpm += (rpm * (running > 0 ? 1 : 0) - s.rpm) * Math.min(1, dt / 0.5);
+  s.fuel = Math.max(0, s.fuel - ((s.power / 1000) * 0.3 * dt * count * running) / 3600);
 
   // Propeller disc: P = 2ρA(V + w)²w, solved for the added speed w.
   const area = (Math.PI * e.propeller.diameter ** 2) / 4;
@@ -73,13 +74,15 @@ export function stepEngine(
   }
   s.inflow = w;
   const idleDrag = q * area * 0.03 * (1 - clamp(s.power / Math.max(climb, 1) / 0.25, 0, 1));
-  s.thrust = (2 * density * area * (v + w) * w - idleDrag) * count;
+  s.thrust = 2 * density * area * (v + w) * w - idleDrag;
 
-  const cooling = clamp(0.55 + 0.45 * (q / 3260), 0.55, 1.2);
+  const cooling = clamp(0.55 + 0.45 * (q / 3260), 0.55, 1.2) * (0.35 + 0.65 * s.coolant);
   const settled = (heat * (0.3 + (0.7 * s.power) / Math.max(climb, 1) / 1.02)) / cooling;
   s.heat += ((clamp(settled, 0.45, 2) - s.heat) * dt) / 140;
-  if (s.heat > 1 && s.health.engine > 0)
-    s.health.engine = moveTowards(s.health.engine, 0, (s.heat - 1) * 0.12 * dt);
+  if (s.heat > 1)
+    s.health.engines.forEach((h, i) => {
+      s.health.engines[i] = moveTowards(h, 0, (s.heat - 1) * 0.12 * dt);
+    });
 }
 
 /** Torque of the shaft on the airframe (N·m); positive for a clockwise propeller. */

@@ -1,4 +1,17 @@
-import { clamp, dot, moveTowards, smoothstep, unrotate, vec, type Vec3 } from '@df3d/shared';
+import {
+  clamp,
+  copy,
+  cross,
+  dot,
+  lerpVec,
+  moveTowards,
+  scale,
+  set,
+  smoothstep,
+  unrotate,
+  vec,
+  type Vec3,
+} from '@df3d/shared';
 import { density, GRAVITY } from '@df3d/world';
 import { authority, twistLoss, type Airframe } from './airframe.ts';
 import type { FlightState, PilotCommand } from './state.ts';
@@ -15,9 +28,10 @@ const LOAD_LIMIT = 6.8;
 /** Full travel of a control takes the pilot this long (s). */
 const TRAVEL = 0.16;
 
-const POINT_RATE = 3.2;
+/** Rates per radian of error; found by a search over steps, circles and jinking targets. */
+const POINT_RATE = 2.6;
+const BANK_RATE = 5;
 const ANGLE_RATE = 5;
-const BANK_RATE = 3.4;
 const RATE_GAIN = { pitch: 9, roll: 9, yaw: 5 };
 
 const aim = vec();
@@ -41,12 +55,13 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
     yaw: authority(c.fullRudderTo, q),
   };
   // An unconscious pilot lets go.
-  const grip = 1 - clamp((Math.abs(s.blackout) - 0.75) / 0.2, 0, 1);
+  const grip = s.pilot * (1 - clamp((Math.abs(s.blackout) - 0.75) / 0.2, 0, 1));
 
   let pitch = cmd.pitch;
   let roll = cmd.roll;
   let yaw = cmd.yaw;
   if (cmd.mode === 'assisted') {
+    followAim(s, cmd.aim, dt);
     const want = assist(s, frame, cmd, speed, q);
     const { inertia } = spec.mass;
     // The tail also feels the slipstream.
@@ -76,6 +91,27 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
 }
 
+/** Longest jump of the aim (rad) within a step that still counts as steady motion. */
+const AIM_JUMP = 0.06;
+const AIM_SMOOTHING = 0.1;
+const motion = vec();
+
+/** Learns how fast the aim moves, so that a circling target is not chased with a lag. */
+function followAim(s: FlightState, target: Vec3 | null, dt: number): void {
+  if (!target) {
+    set(s.aim, 0, 0, 0);
+    set(s.aimRate, 0, 0, 0);
+    return;
+  }
+  const known = dot(s.aim, s.aim) > 0.5;
+  cross(motion, s.aim, target);
+  const jump = Math.sqrt(dot(motion, motion));
+  if (!known || jump > AIM_JUMP) scale(motion, motion, 0);
+  else scale(motion, motion, Math.min(1, 0.9 / Math.max(jump / dt, 1e-6)) / dt);
+  lerpVec(s.aimRate, s.aimRate, motion, Math.min(1, dt / AIM_SMOOTHING));
+  copy(s.aim, target);
+}
+
 const want = { pitch: 0, roll: 0, yaw: 0 };
 
 /** Wanted body rates: pitch up, roll right, nose right (rad/s). */
@@ -95,7 +131,7 @@ function assist(
   // Usable angles: just short of the stall, or as much as the load limit allows.
   const effort = clamp(cmd.effort, 0.1, 1);
   const stallAngle = frame.stallAngle * 0.93 * effort + s.flaps * 0.05;
-  const largest = Math.min(stallAngle, (LOAD_LIMIT * weight) / liftPerAngle);
+  const largest = Math.min(stallAngle, (LOAD_LIMIT * effort ** 1.5 * weight) / liftPerAngle);
   const float = spec.engine.carburettor === 'float';
   const smallest = Math.max(
     -0.5 * frame.stallAngle,
@@ -124,29 +160,36 @@ function assist(
     const right = side > 1e-6 ? (aim.x / side) * off : 0;
     const above = side > 1e-6 ? (aim.y / side) * off : off > 1 ? off : 0;
 
+    // Motion of the aim itself, as seen from the cockpit.
+    unrotate(motion, s.attitude, s.aimRate);
+    const trust = 1 - smoothstep(0.35, 0.9, off);
+    const aimRight = -motion.y * trust;
+    const aimUp = motion.x * trust;
+
     // Roll first, then pull: with the target abeam a pull moves it around the clock, and
     // pulling faster than the wings can follow only flies a barrel around it.
     const abeam = Math.max(Math.abs(right), 1e-4);
-    pitchRate = Math.min(POINT_RATE * above, (0.4 * rollMost * off * off) / abeam);
+    pitchRate = Math.min(POINT_RATE * above, (0.4 * rollMost * off * off) / abeam) + aimUp;
 
     // Where the turn would carry the nose while the wings come back to level: a slow
     // roller has to start levelling out long before it points at the target.
     const horizon = Math.max(Math.sqrt(up.x * up.x + up.y * up.y), 0.05);
     const sin = -up.x / horizon;
     const cos = up.y / horizon;
-    const settle = Math.min(0.2 + (0.6 * Math.abs(Math.atan2(sin, cos))) / rollMost, 3);
+    const settle = Math.min(0.2 + (0.2 * Math.abs(Math.atan2(sin, cos))) / rollMost, 3);
     const steep =
       cos > 0 ? clamp(sin / Math.max(cos, 0.3), -2.5, 2.5) * smoothstep(0, 0.3, cos) : 0;
-    const drift = ((GRAVITY * horizon * steep) / speed) * settle;
+    const wanted = aimRight * cos + aimUp * sin;
+    const drift = ((GRAVITY * horizon * steep) / speed - wanted) * settle;
     const missRight = right - drift * cos;
     const missAbove = above - drift * sin;
 
     // Bank so that lift points where the path has to go, gravity included.
-    const urge = Math.min(1.5, 1.6 * rollMost);
+    const urge = Math.min(1.5, 3 * rollMost);
     const miss = Math.sqrt(missRight * missRight + missAbove * missAbove);
     const turn = Math.min(speed * urge * miss, LOAD_LIMIT * GRAVITY * 1.5);
-    let liftRight = up.x * GRAVITY;
-    let liftUp = up.y * GRAVITY;
+    let liftRight = up.x * GRAVITY + speed * aimRight;
+    let liftUp = up.y * GRAVITY + speed * aimUp;
     if (miss > 1e-6) {
       liftRight += (missRight / miss) * turn;
       liftUp += (missAbove / miss) * turn;
@@ -158,7 +201,7 @@ function assist(
     s.pushing =
       above < 0 && off < pushRate * patience && Math.abs(right) < 0.9 * off + 0.02 && up.y > -0.2;
     if (s.pushing) {
-      liftRight = up.x * GRAVITY + (missRight / Math.max(miss, 1e-6)) * turn;
+      liftRight = up.x * GRAVITY + speed * aimRight + (missRight / Math.max(miss, 1e-6)) * turn;
       liftUp = Math.max(up.y * GRAVITY, 3);
     }
     const bank = Math.atan2(liftRight, liftUp);
