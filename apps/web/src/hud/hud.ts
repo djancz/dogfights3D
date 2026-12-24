@@ -25,6 +25,8 @@ export interface HudFrame {
   plane: Plane;
   marks: readonly Mark[];
   target: Mark | null;
+  /** Close to the edge of the map. */
+  edge: boolean;
   /** Looking through the reflector sight instead of from outside. */
   inside: boolean;
   /** Aids the player switched on. */
@@ -277,7 +279,7 @@ export class Hud {
     g.textBaseline = 'alphabetic';
     for (const [name, value, colour] of rows) {
       g.font = '500 13px system-ui, sans-serif';
-      this.text(name, x, y, 'rgba(244,240,226,0.72)');
+      this.text(name, x, y, 'rgba(244,240,226,0.9)');
       g.font = '600 17px system-ui, sans-serif';
       this.text(value, x + 112, y, colour);
       y += 24;
@@ -293,6 +295,7 @@ export class Hud {
     if (s.starved > 0.35) warnings.push(t('Engine starved: stop pushing'));
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
     if (s.flaps > 0.02) warnings.push(t('Flaps'));
+    if (f.edge) warnings.push(t('You are leaving the battlefield: turn back'));
     g.font = '600 16px system-ui, sans-serif';
     g.textAlign = 'center';
     warnings.forEach((w, i) => this.text(w, this.width / 2, this.height * 0.72 + i * 22, WARN));
@@ -303,7 +306,7 @@ export class Hud {
     const { g } = this;
     g.lineJoin = 'round';
     g.lineWidth = 2.5;
-    g.strokeStyle = 'rgba(12,16,20,0.4)';
+    g.strokeStyle = 'rgba(12,16,20,0.6)';
     g.strokeText(s, x, y);
     g.fillStyle = colour;
     g.fillText(s, x, y);

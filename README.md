@@ -2,13 +2,31 @@
 
 **English** · [Čeština](README.cs.md)
 
-Air combat in the browser with a real flight model. The Spitfire Mk Ia and the Bf 109 E fly on lift,
-drag and engine power computed for every part of the wing, and they reach the speeds, climb rates and
-turning circles measured in 1938–1940.
+Air combat over the Strait of Dover in the summer of 1940, in the browser, with a real flight model.
+
+![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
+
+|                                               |                                                              |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| ![Spitfire over Dover](docs/images/dover.jpg) | ![Cockpit with working instruments](docs/images/cockpit.jpg) |
+
+- **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
+  Spitfire Mk Ia and the Bf 109 E reach the speeds, climb rates and turning circles measured in
+  1938–1940, and differ the way their pilots described: the Merlin cuts out in a push, the
+  Messerschmitt does not.
+- **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
+  instructor off and hold the stick yourself.
+- **Guns** with real ballistics, damage part by part: leaking coolant, fire, wings that break.
+- **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
+  you from them, and them from you.
+- **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
+  Dover and the radar masts at Swingate.
+- Everything you see and hear is made in code. The whole game is under two megabytes.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
-> **Status:** in development, see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** in development. Quick battles and free flight are playable; missions, a career and
+> online battles are planned, see [docs/roadmap.md](docs/roadmap.md).
 
 ## Running
 
@@ -19,25 +37,48 @@ pnpm install
 pnpm dev            # http://localhost:5180
 ```
 
+Works in current Chrome, Edge, Firefox and Safari with WebGL 2. Four levels of picture quality run from
+integrated graphics to strong cards; `http://localhost:5180/?bench` measures all of them.
+
+## Controls
+
+| Action                      | Mouse and keyboard | Controller          |
+| --------------------------- | ------------------ | ------------------- |
+| Point the nose              | mouse              | left stick          |
+| Fire                        | left button, Space | RT, A               |
+| Look closer                 | right button       | LT                  |
+| Throttle                    | W / S, wheel       | d-pad up / down     |
+| Emergency power             | Shift              | X                   |
+| Roll, rudder                | A / D, Q / E       | left stick, LB / RB |
+| Look around, look at target | C, X               | right stick         |
+| Cockpit or outside          | V                  | Y                   |
+| Flaps, parachute            | F, J               | B, –                |
+| Pause, sound, instruments   | Esc, M, H          | Start               |
+
+The arrow keys fly without a mouse.
+
 ## Development
 
 ```bash
 pnpm verify         # types, lint, format, tests
+pnpm test:e2e       # browser tests; run `pnpm build` first
 pnpm flight         # flight tests against historical figures
+pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot against bot
 ```
 
 | Folder              | Contents                                                      |
 | ------------------- | ------------------------------------------------------------- |
 | `packages/shared`   | vectors, seeded randomness, noise                             |
-| `packages/aircraft` | aircraft as data with their sources                           |
-| `packages/world`    | atmosphere, terrain                                           |
+| `packages/aircraft` | aircraft and weapons as data with their sources               |
+| `packages/world`    | atmosphere, maps, sun and clouds                              |
 | `packages/sim`      | the deterministic simulation: flight, weapons, damage, pilots |
-| `packages/headless` | command line tools: flight tests, duels                       |
+| `packages/headless` | command line tools: flight tests, duels, terrain baking       |
 | `apps/web`          | the game client: Three.js, input, sound, menus                |
 
 More in [docs/architecture.md](docs/architecture.md) and [docs/physics.md](docs/physics.md).
 
 ## Licence
 
-[MIT](LICENSE). Third-party data is listed in [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
-Aircraft names are historical references; the project has no connection to their makers.
+The code is under the [MIT licence](LICENSE). The map files have terms of their own, listed with all
+sources in [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md). Aircraft names are historical references; the
+project has no connection to their makers.

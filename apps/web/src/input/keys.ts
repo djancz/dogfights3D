@@ -1,4 +1,4 @@
-import { msg } from '../i18n.ts';
+import { msg, t } from '../i18n.ts';
 
 /** Actions of the keyboard and where they sit; physical keys, so layouts do not matter. */
 export const BINDINGS = {
@@ -61,7 +61,7 @@ export function keyLabel(code: string): string {
     ShiftLeft: 'Shift',
     ShiftRight: 'Shift',
     Escape: 'Esc',
-    Space: '␣',
+    Space: t('Space'),
   };
   return arrows[code] ?? code.replace(/^(Key|Digit)/, '');
 }

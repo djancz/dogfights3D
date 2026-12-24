@@ -96,12 +96,14 @@ export function BattlePage(p: {
         ]}
         change={(time) => change({ time })}
       />
-      <button disabled={empty} onClick={p.start}>
-        {empty ? t('Choose at least one enemy') : t('Take off')}
-      </button>
-      <button className="quiet" onClick={p.back}>
-        {t('Back')}
-      </button>
+      <footer>
+        <button disabled={empty} onClick={p.start}>
+          {empty ? t('Choose at least one enemy') : t('Take off')}
+        </button>
+        <button className="quiet" onClick={p.back}>
+          {t('Back')}
+        </button>
+      </footer>
     </>
   );
 }

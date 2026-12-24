@@ -2,13 +2,30 @@
 
 [English](README.md) · **Čeština**
 
-Letecké souboje v prohlížeči se skutečným letovým modelem. Spitfire Mk Ia a Bf 109 E létají podle
-vztlaku, odporu a výkonu motoru počítaných pro každou část křídla a dosahují rychlostí, stoupavosti
-a poloměrů zatáček naměřených v letech 1938–1940.
+Letecké souboje nad Doverským průlivem v létě 1940, v prohlížeči a se skutečným letovým modelem.
+
+![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
+
+|                                                |                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| ![Spitfire nad Doverem](docs/images/dover.jpg) | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg) |
+
+- **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
+  dosahují rychlostí, stoupavosti a poloměrů zatáček naměřených v letech 1938–1940 a liší se tak, jak
+  je popisovali piloti: Merlin při potlačení vynechá, Messerschmitt ne.
+- **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
+- **Zbraně** se skutečnou balistikou a poškození po částech: únik chladicí kapaliny, požár, ulomená
+  křídla.
+- **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
+  tě schovají před nimi a je před tebou.
+- **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
+  věže ve Swingate.
+- Všechno, co vidíš a slyšíš, vzniká v kódu. Celá hra má pod dva megabajty.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
-> **Stav:** ve vývoji, viz [docs/roadmap.md](docs/roadmap.md) (anglicky).
+> **Stav:** ve vývoji. Hrát jde rychlý souboj a volný let; mise, kariéra a online souboje jsou v plánu,
+> viz [docs/roadmap.md](docs/roadmap.md) (anglicky).
 
 ## Spuštění
 
@@ -19,25 +36,48 @@ pnpm install
 pnpm dev            # http://localhost:5180
 ```
 
+Běží v současném Chromu, Edgi, Firefoxu a Safari s WebGL 2. Čtyři úrovně kvality obrazu sahají od
+integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny změří.
+
+## Ovládání
+
+| Akce                       | Myš a klávesnice        | Gamepad             |
+| -------------------------- | ----------------------- | ------------------- |
+| Směr přídě                 | myš                     | levá páčka          |
+| Střelba                    | levé tlačítko, mezerník | RT, A               |
+| Přiblížení                 | pravé tlačítko          | LT                  |
+| Plyn                       | W / S, kolečko          | kříž nahoru / dolů  |
+| Nouzový výkon              | Shift                   | X                   |
+| Náklon, směrovka           | A / D, Q / E            | levá páčka, LB / RB |
+| Rozhlížení, sledování cíle | C, X                    | pravá páčka         |
+| Kokpit nebo pohled zvenku  | V                       | Y                   |
+| Klapky, padák              | F, J                    | B, –                |
+| Pauza, zvuk, přístroje     | Esc, M, H               | Start               |
+
+Šipkami se dá létat i bez myši.
+
 ## Vývoj
 
 ```bash
 pnpm verify         # typy, lint, formát, testy
+pnpm test:e2e       # testy v prohlížeči; nejdřív `pnpm build`
 pnpm flight         # letové zkoušky proti historickým údajům
+pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot proti botovi
 ```
 
-| Složka              | Obsah                                                    |
-| ------------------- | -------------------------------------------------------- |
-| `packages/shared`   | vektory, náhoda se seedem, šum                           |
-| `packages/aircraft` | letadla jako data i se zdroji                            |
-| `packages/world`    | atmosféra, terén                                         |
-| `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti |
-| `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje   |
-| `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu             |
+| Složka              | Obsah                                                                |
+| ------------------- | -------------------------------------------------------------------- |
+| `packages/shared`   | vektory, náhoda se seedem, šum                                       |
+| `packages/aircraft` | letadla a zbraně jako data i se zdroji                               |
+| `packages/world`    | atmosféra, mapy, slunce a mraky                                      |
+| `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti             |
+| `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje, příprava map |
+| `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu                         |
 
 Víc v [docs/architecture.md](docs/architecture.md) a [docs/physics.md](docs/physics.md) (anglicky).
 
 ## Licence
 
-[MIT](LICENSE). Data třetích stran uvádí [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md).
-Názvy letadel jsou historické odkazy, projekt s jejich výrobci nesouvisí.
+Kód je pod [licencí MIT](LICENSE). Soubory map mají vlastní podmínky, které jsou se všemi zdroji
+v [docs/ATTRIBUTIONS.md](docs/ATTRIBUTIONS.md). Názvy letadel jsou historické odkazy, projekt s jejich
+výrobci nesouvisí.

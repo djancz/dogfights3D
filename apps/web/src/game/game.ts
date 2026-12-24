@@ -280,8 +280,11 @@ export class Game {
       return;
     }
     if (this.phase === 'menu') {
-      input.command.aim = null;
-      input.command.roll = 0.12;
+      // A wide circle at a steady height behind the menu.
+      const turn = -0.75 + session.time * 0.055;
+      const climb = Math.max(-0.12, Math.min(0.12, (900 - own.position.y) * 0.0006));
+      input.command.aim = rotate(vec(), fromHeading(quat(), turn, climb), vec(0, 0, -1));
+      input.command.throttle = 0.8;
       input.command.firePrimary = input.command.fireSecondary = false;
     }
     session.advance(dt, input.command);
@@ -381,6 +384,9 @@ export class Game {
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
       marks: list,
       target,
+      edge:
+        Math.abs(own.position.x) > session.ground.halfWidth * 0.94 ||
+        Math.abs(own.position.z) > session.ground.halfDepth * 0.94,
       inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,

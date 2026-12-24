@@ -74,6 +74,7 @@ export const CS: Record<string, string | [string, string, string]> = {
     'Gamepad: levou páčkou se letí, pravou se rozhlížíš, RT střílí, LT přiblíží pohled, LB a RB hýbou směrovkou, kříž nastavuje plyn, X dá nouzový výkon, stisk pravé páčky sleduje cíl.',
   Volume: 'Hlasitost',
   'Sound on or off': 'Zapnout nebo vypnout zvuk',
+  Space: 'Mezerník',
   'Mouse speed': 'Rychlost myši',
   'Invert the mouse': 'Obrátit myš',
   'Invert the arrow keys': 'Obrátit šipky',
@@ -103,5 +104,6 @@ export const CS: Record<string, string | [string, string, string]> = {
   Load: 'Přetížení',
   Stall: 'Přetažení',
   'Engine starved: stop pushing': 'Motor nemá palivo: přestaň tlačit',
+  'You are leaving the battlefield: turn back': 'Opouštíš bojiště: obrať se',
   'Too fast': 'Příliš rychle',
 };

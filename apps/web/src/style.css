@@ -189,3 +189,18 @@ label {
   bottom: 2.2rem;
   font-size: 1.1rem;
 }
+
+.panel footer {
+  position: sticky;
+  bottom: -3rem;
+  margin: 0 -2.2rem -3rem;
+  padding: 0.9rem 2.2rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  background: #10151b;
+}
+
+.panel footer button:first-child {
+  flex: 1;
+}

@@ -1,4 +1,3 @@
-import { clamp } from '@df3d/shared';
 import type { Ground } from './ground.ts';
 
 /** A real piece of land; its heights and land cover come from a baked file. */
@@ -51,6 +50,12 @@ export function toPlace(m: MapSpec, x: number, z: number): { latitude: number; l
 /** Heights are stored in quarters of a metre. */
 export const HEIGHT_STEP = 0.25;
 
+/** Folds a coordinate back into 0…n. */
+function mirrored(u: number, n: number): number {
+  const t = ((u % (2 * n)) + 2 * n) % (2 * n);
+  return t > n ? 2 * n - t : t;
+}
+
 export class Land implements Ground {
   readonly spec: MapSpec;
   /** Metres, row by row from the north-west corner. */
@@ -67,13 +72,13 @@ export class Land implements Ground {
     this.halfDepth = ((spec.rows - 1) * spec.spacing) / 2;
   }
 
-  /** Bilinear height; beyond the edge the border goes on. */
+  /** Bilinear height; beyond its edges the map goes on mirrored, as it is drawn. */
   height(x: number, z: number): number {
     const { columns, rows, spacing } = this.spec;
-    const u = clamp((x + this.halfWidth) / spacing, 0, columns - 1.001);
-    const v = clamp((z + this.halfDepth) / spacing, 0, rows - 1.001);
-    const i = Math.floor(u);
-    const j = Math.floor(v);
+    const u = mirrored((x + this.halfWidth) / spacing, columns - 1);
+    const v = mirrored((z + this.halfDepth) / spacing, rows - 1);
+    const i = Math.min(Math.floor(u), columns - 2);
+    const j = Math.min(Math.floor(v), rows - 2);
     const fx = u - i;
     const fz = v - j;
     const k = j * columns + i;
@@ -86,8 +91,8 @@ export class Land implements Ground {
 
   coverAt(x: number, z: number): number {
     const { columns, rows, spacing } = this.spec;
-    const i = clamp(Math.round((x + this.halfWidth) / spacing), 0, columns - 1);
-    const j = clamp(Math.round((z + this.halfDepth) / spacing), 0, rows - 1);
+    const i = Math.round(mirrored((x + this.halfWidth) / spacing, columns - 1));
+    const j = Math.round(mirrored((z + this.halfDepth) / spacing, rows - 1));
     return this.cover[j * columns + i]!;
   }
 

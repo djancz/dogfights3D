@@ -23,7 +23,7 @@ export function Controls(p: {
           {(Object.keys(BINDINGS) as Action[]).map((a) => (
             <tr key={a}>
               <th scope="row">{t(ACTION_NAMES[a])}</th>
-              <td>{BINDINGS[a].map(keyLabel).join('  ')}</td>
+              <td>{[...new Set(BINDINGS[a].map(keyLabel))].join('  ')}</td>
             </tr>
           ))}
         </tbody>
