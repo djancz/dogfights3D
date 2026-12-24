@@ -1,9 +1,14 @@
 import { AIRCRAFT, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
+import { LEVELS, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
 import { DAY_TIMES, WEATHERS, type DayTime, type WeatherId } from '@df3d/world';
+import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scenarios.ts';
 
-/** `team`: the RAF against the Luftwaffe; `free`: everybody for himself. */
-export const MODES = ['team', 'free'] as const;
+/**
+ * `team`: the RAF against the Luftwaffe; `free`: everybody for himself; `mission`: one flight of
+ * a mission together; `assault`: one side attacks something, the other one defends it.
+ */
+export const MODES = ['team', 'free', 'mission', 'assault'] as const;
 export type ModeId = (typeof MODES)[number];
 
 export type BotLevel = 0 | 1 | 2 | 3;
@@ -27,6 +32,12 @@ export interface MatchSetup {
   time: DayTime;
   /** Anti-aircraft guns on land and on the ships. */
   guns: boolean;
+  /** What is attacked and defended. */
+  scenario: ScenarioId;
+  /** The mission flown together, how hard it is, and where it begins. */
+  mission: string;
+  level: Level;
+  start: 'air' | 'field';
 }
 
 export const DEFAULT_MATCH: MatchSetup = {
@@ -41,12 +52,22 @@ export const DEFAULT_MATCH: MatchSetup = {
   weather: 'scattered',
   time: 'morning',
   guns: true,
+  scenario: 'convoy',
+  mission: 'convoy',
+  level: 1,
+  start: 'air',
 };
 
 /** Values the menu offers; nothing else is accepted from outside either. */
 export const CHOICES = {
   year: [1940, 1944],
-  planes: { team: [1, 2, 3, 4, 5, 6, 8], free: [2, 3, 4, 6, 8, 10, 12] },
+  planes: {
+    team: [1, 2, 3, 4, 5, 6, 8],
+    free: [2, 3, 4, 6, 8, 10, 12],
+    // The mission decides.
+    mission: [4],
+    assault: ASSAULT_PLANES,
+  },
   bots: [null, 0, 1, 2, 3],
   stock: [4, 6, 8, 12, 16, 24, 32],
   target: [3, 5, 8, 12, 20],
@@ -60,7 +81,7 @@ export function readSetup(raw: unknown): MatchSetup {
   const one = <T>(key: keyof MatchSetup, from: readonly T[]): T =>
     from.includes(o[key] as T) ? (o[key] as T) : (DEFAULT_MATCH[key] as T);
   const mode = one('mode', MODES);
-  return {
+  return settled({
     mode,
     year: one<Year>('year', CHOICES.year),
     planes: one<number>('planes', CHOICES.planes[mode]),
@@ -72,13 +93,57 @@ export function readSetup(raw: unknown): MatchSetup {
     weather: one('weather', Object.keys(WEATHERS) as WeatherId[]),
     time: one('time', Object.keys(DAY_TIMES) as DayTime[]),
     guns: one('guns', [true, false]),
+    scenario: one('scenario', SCENARIO_IDS),
+    mission: one(
+      'mission',
+      MISSIONS.map((m) => m.id),
+    ),
+    level: one('level', LEVELS),
+    start: one('start', ['air', 'field']),
+  });
+}
+
+/** A mission or a scenario brings its own year, time and weather along. */
+function settled(s: MatchSetup): MatchSetup {
+  if (s.mode === 'assault') {
+    const { year, minutes } = SCENARIOS[s.scenario];
+    return { ...s, year, minutes, guns: true };
+  }
+  if (s.mode !== 'mission') return s;
+  const m = missionById(s.mission)!;
+  return {
+    ...s,
+    year: AIRCRAFT[m.own.type].year,
+    planes: 1 + scaled(m.own.wingmen, s.level),
+    weather: m.weather,
+    time: m.time,
+    minutes: Math.ceil(m.limit / 60),
+    guns: true,
+    // The flight is always complete.
+    bots: s.bots ?? 1,
+    start: m.own.scramble ? 'field' : s.start,
   };
 }
 
+/** How many people can take part. */
+export const placesOf = (s: MatchSetup): number =>
+  s.mode === 'free' || s.mode === 'mission' ? s.planes : s.planes * 2;
+
+/** Players choose between the two sides. */
+export const hasSides = (s: MatchSetup): boolean => s.mode === 'team' || s.mode === 'assault';
+
+/**
+ * Players may start from an airfield if they like. A mission begins where it begins, and most
+ * targets of an attack are too far from home.
+ */
+export const fromFields = (s: MatchSetup): boolean => s.mode === 'team' || s.mode === 'free';
+
 /** Aircraft a member of a team may choose. */
 export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
-  FIGHTER_IDS.filter(
-    (id) =>
-      AIRCRAFT[id].year === setup.year &&
-      (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
-  );
+  setup.mode === 'mission'
+    ? [missionById(setup.mission)!.own.type]
+    : FIGHTER_IDS.filter(
+        (id) =>
+          AIRCRAFT[id].year === setup.year &&
+          (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
+      );

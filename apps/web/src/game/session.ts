@@ -1,5 +1,5 @@
 import { AIRCRAFT, type Year } from '@df3d/aircraft';
-import { resultOf, type MissionResult, type MissionRun } from '@df3d/campaign';
+import { resultOf, type MissionResult, type MissionRun, type Story } from '@df3d/campaign';
 import type { MatchSetup } from '@df3d/match';
 import type { MatchView, SeatView } from '@df3d/net';
 import { copy, copyQuat, lerpVec, quat, slerp, vec, type Quat, type Vec3 } from '@df3d/shared';
@@ -59,8 +59,8 @@ export interface Session {
   advance(seconds: number, command: PilotCommand): void;
   views(): readonly PlaneView[];
   drainEvents(): BattleEvent[];
-  /** The mission this battle belongs to, and what it has brought so far. */
-  readonly run: MissionRun | null;
+  /** Goals, radio and the way, when the battle has them, and what a mission has brought so far. */
+  readonly story: Story | null;
   result(): MissionResult | null;
   readonly online: Online | null;
 }
@@ -98,6 +98,10 @@ export class LocalSession implements Session {
 
   get time(): number {
     return this.world.time;
+  }
+
+  get story(): Story | null {
+    return this.run?.story(this.ground) ?? null;
   }
 
   get shots(): Projectiles {

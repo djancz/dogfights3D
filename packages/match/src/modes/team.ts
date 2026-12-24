@@ -19,12 +19,21 @@ const ASIDE = [0, -3500, 3500, -7000, 7000];
  */
 const EXPERIENCE: Readonly<Record<Year, number>> = { 1940: 0.3, 1944: 0.15 };
 
-const mates = (m: Match, s: Seat): Seat[] => m.seats.filter((o) => o.team === s.team);
+export const mates = (m: Match, s: Seat): Seat[] => m.seats.filter((o) => o.team === s.team);
 /** −1 = the allies' end of the arena, 1 = the other. */
-const end = (s: Seat): number => (s.team === TEAM.allies ? -1 : 1);
+export const end = (s: Pick<Seat, 'team'>): number => (s.team === TEAM.allies ? -1 : 1);
 
-/** The RAF against the Luftwaffe; every loss takes an aircraft from the stock of the team. */
+/** Every loss takes an aircraft from the stock of the team, and nobody flies more than are left. */
+export const byStock: Pick<Mode, 'mayStart' | 'lost'> = {
+  mayStart: (m, seat) =>
+    mates(m, seat).filter((s) => s.flying).length < (m.stock.get(seat.team) ?? 0),
+
+  lost: (m, seat) => void m.stock.set(seat.team, Math.max(0, (m.stock.get(seat.team) ?? 0) - 1)),
+};
+
+/** The RAF against the Luftwaffe. */
 export const team: Mode = {
+  ...byStock,
   pause: 8,
 
   seats: ({ planes, year }) =>
@@ -32,7 +41,7 @@ export const team: Mode = {
       Array.from({ length: planes }, () => ({ team: TEAM[side], type: fighterOf(side, year) })),
     ),
 
-  things: ({ guns }, ground) => theatre(ground, { guns, convoy: true }),
+  things: (ground, { guns }) => theatre(ground, { guns, convoy: true }),
 
   handicap: ({ year }, t) => (t === TEAM.axis ? 0.5 : -0.5) * EXPERIENCE[year],
 
@@ -62,11 +71,6 @@ export const team: Mode = {
     const n = all.indexOf(seat);
     return n % FLIGHT === 0 ? null : (all[n - (n % FLIGHT)] ?? null);
   },
-
-  mayStart: (m, seat) =>
-    mates(m, seat).filter((s) => s.flying).length < (m.stock.get(seat.team) ?? 0),
-
-  lost: (m, seat) => void m.stock.set(seat.team, Math.max(0, (m.stock.get(seat.team) ?? 0) - 1)),
 
   decide(m) {
     const allies = m.stock.get(TEAM.allies)!;

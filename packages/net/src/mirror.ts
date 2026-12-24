@@ -155,7 +155,7 @@ export class Mirror {
       const known = this.tracks.get(i.id)?.plane;
       const name = i.name || AIRCRAFT[i.type].shortName;
       const pilot = i.player ? 'player' : 'bot';
-      if (known) Object.assign(known, { name, pilot });
+      if (known) Object.assign(known, { name, pilot, group: i.group });
       else {
         const flight = createFlight(i.type, vec(), vec(), quat(), AIRCRAFT[i.type].mass.fuel);
         this.track(newPlane(i.id, { ...i, name, pilot }, flight));

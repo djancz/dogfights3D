@@ -84,4 +84,45 @@ export const CS_ONLINE: Record<string, string | readonly [string, string, string
   'Leave the room': 'Opustit místnost',
   'Next flight': 'Další let',
   'Fly again': 'Letět znovu',
+  'Press R to take over the next aircraft of the flight':
+    'Klávesou R převezmeš další letadlo letky',
+  'Mission accomplished: fly home to {field}, or press Enter to finish':
+    'Mise splněna: leť domů na {field}, nebo ji ukonči Enterem',
+  Targets: 'Cíle',
+  'Your aircraft is lost': 'Tvoje letadlo je ztracené',
+  'You can take over an aircraft of the flight as long as a bot flies one.':
+    'Dokud v letce letí nějaký bot, můžeš převzít jeho letadlo.',
+  'Take over an aircraft': 'Převzít letadlo',
+  '{team} (attacks)': '{team} (útočí)',
+  '{team} (defends)': '{team} (brání)',
+  'Target of the attack': 'Cíl útoku',
+  'Mission together': 'Společná mise',
+  'Attack and defence': 'Útok a obrana',
+  '{n} pilots fly it together': [
+    'letí ji {n} pilot',
+    'letí ji společně {n} piloti',
+    'letí ji společně {n} pilotů',
+  ],
+  'The attack has {n} minutes. Every loss takes an aircraft from the stock.': [
+    'Na útok je {n} minuta. Každá ztráta ubere letadlo ze zásoby.',
+    'Na útok jsou {n} minuty. Každá ztráta ubere letadlo ze zásoby.',
+    'Na útok je {n} minut. Každá ztráta ubere letadlo ze zásoby.',
+  ],
+  'Coal for London': 'Uhlí pro Londýn',
+  'Sink the steamers of the convoy': 'Potop parníky konvoje',
+  'The eyes of the defence': 'Oči obrany',
+  'Destroy the huts of the radar station': 'Znič budovy stanice radaru',
+  'The site in the woods': 'Základna v lesích',
+  'Destroy the ramps and stores of the launching site': 'Znič rampy a sklady odpalovací základny',
+  'Protect the launching site': 'Ochraň odpalovací základnu',
+  'The last airfield': 'Poslední letiště',
+  'Protect the aircraft on the ground': 'Ochraň letadla na zemi',
+  'One more and it is done!': 'Ještě jeden a je hotovo!',
+  'We cannot lose another one. Keep them away!': 'Další už ztratit nesmíme. Nepouštějte je sem!',
+  'One minute left. Now or never!': 'Zbývá minuta. Teď, nebo nikdy!',
+  'One more minute, then they have to turn back.': 'Ještě minutu, pak se musí vrátit.',
+  'The bombers are on their way. Keep the fighters off them.':
+    'Bombardéry jsou na cestě. Držte od nich stíhače.',
+  'Bombers are coming in from the south-east. Stop them!':
+    'Od jihovýchodu letí bombardéry. Zastavte je!',
 };

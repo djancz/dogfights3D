@@ -1,5 +1,5 @@
 import { TEAM, TICK_RATE } from '@df3d/sim';
-import { Match, typesFor, type MatchSetup, type Seat } from '@df3d/match';
+import { hasSides, Match, placesOf, typesFor, type MatchSetup, type Seat } from '@df3d/match';
 import {
   BattleHost,
   MOST_PLAYERS,
@@ -27,8 +27,6 @@ const LOOK_EVERY = TICK_RATE / 10;
 const TELL_EVERY = TICK_RATE * 2;
 /** Everybody sees the end of a battle for so long (s). */
 const EPILOGUE = 9;
-
-const seatsOf = (s: MatchSetup): number => (s.mode === 'free' ? s.planes : s.planes * 2);
 
 /** Players who fight one battle after the other. The first one decides what is played. */
 export class Room {
@@ -73,7 +71,7 @@ export class Room {
 
   /** Lets somebody in; returns why not, if not. */
   enter(person: Person): Refusal | null {
-    if (this.size >= Math.min(MOST_PLAYERS, seatsOf(this.setup))) return 'full';
+    if (this.size >= Math.min(MOST_PLAYERS, placesOf(this.setup))) return 'full';
     const member: Member = {
       id: person.id,
       name: this.freeName(person.name),
@@ -103,6 +101,7 @@ export class Room {
 
   /** Nobody keeps an aircraft of another year or side. */
   private fit(m: Member): void {
+    if (!hasSides(this.setup)) m.team = null;
     const types = typesFor(this.setup, m.team ?? TEAM.allies);
     const others = m.team === null ? typesFor(this.setup, TEAM.axis) : [];
     if (![...types, ...others].includes(m.type)) m.type = types[0]!;
@@ -124,7 +123,7 @@ export class Room {
     switch (m.t) {
       case 'setup':
         if (!leads || match) return;
-        if (seatsOf(m.setup) < this.size) return person.tell({ t: 'refused', why: 'small' });
+        if (placesOf(m.setup) < this.size) return person.tell({ t: 'refused', why: 'small' });
         this.setup = m.setup;
         this.open = m.open;
         for (const { member } of this.people.values()) this.fit(member);
@@ -197,7 +196,7 @@ export class Room {
     const match = this.host!.match;
     const wish = { type: choice.type, start: choice.start, bombs: choice.bombs };
     p.seat =
-      (team !== null && this.setup.mode === 'team'
+      (team !== null && hasSides(this.setup)
         ? match.join(p.member.name, { ...wish, team })
         : null) ?? match.join(p.member.name, wish);
   }
@@ -229,7 +228,7 @@ export class Room {
 
   private tellMatch(match: Match, last = false): void {
     const view = viewOf(match);
-    const state = JSON.stringify([view.stock, view.seats, view.end]);
+    const state = JSON.stringify([view.stock, view.seats, view.story, view.end]);
     if (!last && state === this.told && match.world.tick - this.toldAt < TELL_EVERY) return;
     this.told = state;
     this.toldAt = match.world.tick;

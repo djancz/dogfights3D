@@ -53,16 +53,31 @@ export interface TestGame {
   line: { room: { code: string } | null };
 }
 
+interface TestSeat {
+  team: number;
+  victories: number;
+  losses: number;
+}
+
 /** The part of an online battle the tests use. */
 export interface TestOnline {
   phase: string;
   run(seconds: number): void;
   aim: { reset(q: object): void };
-  player(): { plane: { flight: TestPlane['flight']; status: string } } | undefined;
+  player(): { plane: TestPlane } | undefined;
+  line: { room: { code: string } | null };
   session: {
     playerId: number;
-    online: { flying: boolean; seat: { victories: number; losses: number } | null } | null;
-    views(): { plane: { id: number; status: string; name: string; flight: TestPlane['flight'] } }[];
+    online: {
+      flying: boolean;
+      seat: TestSeat | null;
+      table: { stock: object[]; seats: TestSeat[] } | null;
+    } | null;
+    story: {
+      outcome: string | null;
+      goals: { team?: number; guards: boolean; now: number }[];
+    } | null;
+    views(): { plane: TestPlane & { id: number } }[];
   };
 }
 

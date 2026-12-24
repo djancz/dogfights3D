@@ -1,5 +1,6 @@
 import type { Year } from '@df3d/aircraft';
-import { arenaOf, outOfBattle, type Arena, type MatchSetup } from '@df3d/match';
+import type { Story } from '@df3d/campaign';
+import type { MatchSetup } from '@df3d/match';
 import { Mirror, type MatchView, type SeatView } from '@df3d/net';
 import {
   TICK,
@@ -18,19 +19,16 @@ const MOST_CATCH_UP = 0.5;
 
 /** A battle on a server, seen through a copy that runs ahead of it. */
 export class RemoteSession implements Session, Online {
-  readonly run = null;
   readonly setup: MatchSetup;
   readonly seatId: number;
   private readonly line: Line;
   private readonly mirror: Mirror;
-  private readonly arena: Arena;
   private pending = 0;
   /** Nobody sits at the controls: nothing is sent, and after a while a bot takes over. */
   silent = false;
 
   constructor(ground: Ground, setup: MatchSetup, seat: number, line: Line) {
     this.mirror = new Mirror(ground);
-    this.arena = arenaOf(ground);
     this.setup = setup;
     this.seatId = seat;
     this.line = line;
@@ -80,6 +78,10 @@ export class RemoteSession implements Session, Online {
     return this.table?.seats.find((s) => s.id === this.seatId) ?? null;
   }
 
+  get story(): Story | null {
+    return this.table?.story ?? null;
+  }
+
   get flying(): boolean {
     return this.mirror.flying;
   }
@@ -89,8 +91,7 @@ export class RemoteSession implements Session, Online {
   }
 
   get mayGoHome(): boolean {
-    const p = this.mirror.plane(this.mirror.own);
-    return this.flying && p !== undefined && outOfBattle(p, this.mirror.planes, this.arena);
+    return this.flying && (this.seat?.mayLeave ?? false);
   }
 
   receive(bytes: Uint8Array): void {

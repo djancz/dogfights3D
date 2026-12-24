@@ -1,7 +1,7 @@
 import { msg } from '@df3d/shared';
 import { trackLength, type Placement, type Track } from '@df3d/sim';
-import { fromField } from '@df3d/world';
 import { scaled, type Mission } from '../mission/types.ts';
+import { lineUp, RAMP, rampSite } from '../theatre.ts';
 import {
   BLUE_THREE,
   BLUE_TWO,
@@ -28,9 +28,6 @@ const bombWay = (i: number): Track => {
 };
 /** Seconds between two of them. */
 const BOMB_EVERY = 42;
-
-/** A field at the edge of the woods between Calais and Saint-Omer. */
-const RAMP = { x: 30_100, z: 24_600 };
 
 /** The line from Saint-Omer through the plain to Calais. */
 const RAILWAY: Track = [
@@ -214,40 +211,7 @@ export const SUMMER_44: readonly Mission[] = [
         waits: true,
       },
     ],
-    things: (_, level) => {
-      const at = (
-        kind: Placement['kind'],
-        group: string,
-        east: number,
-        south: number,
-        heading = 0,
-      ): Placement => ({
-        kind,
-        side: 'axis',
-        group,
-        position: { x: RAMP.x + east, y: 0, z: RAMP.z + south },
-        heading,
-      });
-      const guns: [Placement['kind'], number, number][] = [
-        ['mediumGun', -190, 60],
-        ['lightGun', 130, -120],
-        ['mediumGun', 210, 110],
-        ['lightGun', -110, -170],
-        ['lightGun', 40, 230],
-        ['mediumGun', -40, -290],
-        ['heavyGun', 420, 260],
-        ['heavyGun', 470, 300],
-      ];
-      return [
-        at('ramp', 'ramp', 0, 0, -0.87),
-        at('fuelStore', 'ramp store', 95, 60, 0.7),
-        at('truck', 'ramp store', 60, 20, 1.1),
-        at('truck', 'ramp store', -45, 50, 0.3),
-        ...guns
-          .slice(0, scaled([3, 5, 8], level))
-          .map(([kind, x, z]) => at(kind, 'ramp guns', x, z, x)),
-      ];
-    },
+    things: (_, level) => rampSite(scaled([3, 5, 8], level)),
     goals: [
       {
         id: 'ramp',
@@ -463,29 +427,11 @@ export const SUMMER_44: readonly Mission[] = [
         waits: true,
       },
     ],
-    things: (ground) => {
-      const f = ground.fields.find((o) => o.name === 'Marck')!;
-      const at = (
-        kind: Placement['kind'],
-        group: string,
-        along: number,
-        across: number,
-      ): Placement => {
-        const p = fromField(f, along, across);
-        return {
-          kind,
-          side: 'axis',
-          group,
-          position: { x: p.x, y: 0, z: p.z },
-          heading: f.heading + Math.PI / 2,
-        };
-      };
-      const edge = f.width / 2;
-      return [
-        // Lined up beside the strip, ready to go.
-        ...[0, 1, 2, 3, 4, 5].map((i) => at('parkedPlane', 'line', 40 + i * 26, edge + 12)),
-      ];
-    },
+    things: (ground) =>
+      lineUp(
+        ground.fields.find((f) => f.name === 'Marck')!,
+        6,
+      ),
     goals: [
       {
         id: 'line',

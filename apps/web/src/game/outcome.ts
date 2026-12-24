@@ -27,8 +27,9 @@ const beaten = (session: Session, own: Plane): boolean =>
 /** Seconds to wait before the end of the flight is shown; null = it goes on. */
 export function epilogue(flight: Flight, session: Session, own: Plane): number | null {
   if (own.status !== 'flying') return own.status === 'gone' ? CRASHED : EPILOGUE;
-  const { run } = session;
-  if (run) return run.outcome === 'lost' || (run.outcome === 'won' && run.landed) ? EPILOGUE : null;
+  const { story } = session;
+  if (story)
+    return story.outcome === 'lost' || (story.outcome === 'won' && story.landed) ? EPILOGUE : null;
   return flight.kind === 'battle' && beaten(session, own) ? EPILOGUE : null;
 }
 

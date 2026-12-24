@@ -1,4 +1,11 @@
-import { DEFAULT_MATCH, Match, readSetup, type MatchEnd, type MatchSetup } from '@df3d/match';
+import {
+  DEFAULT_MATCH,
+  hasSides,
+  Match,
+  readSetup,
+  type MatchEnd,
+  type MatchSetup,
+} from '@df3d/match';
 import { DOVER, skyOver, type Land } from '@df3d/world';
 import { inThreads } from './threads.ts';
 
@@ -19,11 +26,17 @@ export interface MatchOutcome {
   /** Types that won and lost, for the balance of battles without teams. */
   byType: Record<string, { victories: number; losses: number }>;
   accuracy: number;
+  /** Goals with what has been counted for them, if there are any. */
+  goals: { text: string; state: string; now: number }[];
 }
+
+/** Places of players in a mission together; nobody holds the stick, so bots do their duty. */
+const CREW = ['Ada', 'Bo'];
 
 export function playMatch(setup: MatchSetup, seed: number, land: Land): MatchOutcome {
   const { clouds, sun } = skyOver(DOVER, setup);
   const m = new Match(setup, land, seed, { sun, clear: (a, b) => clouds.clear(a, b) });
+  if (setup.mode === 'mission') for (const name of CREW) m.setAway(m.join(name)!, true);
   m.begin();
   while (!m.end) {
     m.step();
@@ -50,6 +63,7 @@ export function playMatch(setup: MatchSetup, seed: number, land: Land): MatchOut
     losses: sum('losses'),
     byType,
     accuracy: all('hits') / Math.max(1, all('shots')),
+    goals: m.story?.goals.map(({ text, state, now }) => ({ text, state, now })) ?? [],
   };
 }
 
@@ -80,13 +94,23 @@ export async function playMatches({ setup, seeds }: MatchTask): Promise<string> 
   const mean = (f: (o: MatchOutcome) => number): string =>
     (all.reduce((n, o) => n + f(o), 0) / all.length).toFixed(1);
   const lines = [
-    `${setup.mode} ${setup.year}, ${setup.planes} aircraft, bots ${setup.bots}: ` +
+    `${[setup.mode, { assault: setup.scenario, mission: setup.mission }[setup.mode as string]].join(' ')} ` +
+      `${setup.year}, ${setup.planes} aircraft, bots ${setup.bots}: ` +
       `mean ${mean((o) => o.seconds)} s, ${mean((o) => o.accuracy * 100)} % of the shots hit`,
   ];
   const why = new Map<string, number>();
   for (const { end } of all) why.set(end.why, (why.get(end.why) ?? 0) + 1);
   lines.push(`  ended by ${[...why].map(([k, n]) => `${k} ${n}`).join(', ')}`);
-  if (setup.mode === 'team')
+  all[0]?.goals.forEach((g, i) => {
+    const each = all.map(({ goals }) => goals[i]!);
+    lines.push(
+      `  ${g.text}: done ${each.filter((o) => o.state === 'done').length}, ` +
+        `counted ${each.map((o) => o.now).join(' ')}`,
+    );
+  });
+  if (setup.mode === 'mission')
+    lines.push(`  accomplished ${all.filter((o) => o.end.team !== 0).length} of ${all.length}`);
+  if (hasSides(setup))
     for (const t of [1, 2])
       lines.push(
         `  ${t === 1 ? 'allies' : 'axis  '} won ${all.filter((o) => o.end.team === t).length}, ` +

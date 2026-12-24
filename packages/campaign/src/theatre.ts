@@ -102,6 +102,60 @@ export function airfield(f: Field, planes = 6): Placement[] {
   ];
 }
 
+/** Aircraft lined up beside a strip, ready to go. */
+export function lineUp(f: Field, planes: number): Placement[] {
+  return Array.from({ length: planes }, (_, i) => {
+    const p = fromField(f, 40 + i * 26, f.width / 2 + 12);
+    return {
+      kind: 'parkedPlane',
+      side: f.side,
+      group: 'line',
+      position: { x: p.x, y: 0, z: p.z },
+      heading: f.heading + Math.PI / 2,
+    };
+  });
+}
+
+/** A field at the edge of the woods between Calais and Saint-Omer. */
+export const RAMP = { x: 30_100, z: 24_600 };
+
+const RAMP_GUNS: readonly (readonly [TargetId, number, number])[] = [
+  ['mediumGun', -190, 60],
+  ['lightGun', 130, -120],
+  ['mediumGun', 210, 110],
+  ['lightGun', -110, -170],
+  ['lightGun', 40, 230],
+  ['mediumGun', -40, -290],
+  ['heavyGun', 420, 260],
+  ['heavyGun', 470, 300],
+];
+
+/** Something at the launching site, so many metres east and south of the ramp. */
+export const atRamp = (
+  kind: TargetId,
+  group: string,
+  east: number,
+  south: number,
+  heading = 0,
+): Placement => ({
+  kind,
+  side: 'axis',
+  group,
+  position: { x: RAMP.x + east, y: 0, z: RAMP.z + south },
+  heading,
+});
+
+/** A launching ramp for flying bombs, its store, and up to eight guns around it. */
+export function rampSite(guns: number): Placement[] {
+  return [
+    atRamp('ramp', 'ramp', 0, 0, -0.87),
+    atRamp('fuelStore', 'ramp store', 95, 60, 0.7),
+    atRamp('truck', 'ramp store', 60, 20, 1.1),
+    atRamp('truck', 'ramp store', -45, 50, 0.3),
+    ...RAMP_GUNS.slice(0, guns).map(([kind, x, z]) => atRamp(kind, 'ramp guns', x, z, x)),
+  ];
+}
+
 /** Places of the pens along a strip. */
 export const PENS = [-250, 150, -205, 195, -160, 240] as const;
 

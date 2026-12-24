@@ -1,4 +1,5 @@
 import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
+import { concerns } from '@df3d/campaign';
 import { distance, dot, rotate, sub, vec, type Vec3 } from '@df3d/shared';
 import type { BattleEvent, FlightState } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
@@ -219,7 +220,8 @@ export class Sound {
   handle(events: readonly BattleEvent[], session: Session, ear: Ear): void {
     const { c } = this;
     if (!c) return;
-    const said = session.run?.radio.length ?? 0;
+    const heard = concerns(session.online?.seat?.team);
+    const said = session.story?.radio.filter(heard).length ?? 0;
     if (said > this.heard) this.crackle(ear);
     this.heard = said;
     for (const e of events) {

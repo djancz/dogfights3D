@@ -1,4 +1,5 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import type { Story } from '@df3d/campaign';
 import { clamp, createRng, type Rng, type Vec3 } from '@df3d/shared';
 import {
   condition,
@@ -11,10 +12,12 @@ import {
   type WorldSetup,
 } from '@df3d/sim';
 import { indicatedToTrue, type Ground } from '@df3d/world';
+import { Assault } from './modes/assault.ts';
 import { free } from './modes/free.ts';
 import { team } from './modes/team.ts';
+import { Together } from './modes/together.ts';
 import { arenaOf, freeSlot, outOfBattle, type Arena, type Place } from './places.ts';
-import { typesFor, type MatchSetup, type ModeId } from './setup.ts';
+import { fromFields, typesFor, type MatchSetup, type ModeId } from './setup.ts';
 
 /** What a pilot takes when he starts the next time. */
 export interface Choice {
@@ -47,29 +50,54 @@ export interface Seat extends Choice {
 /** How a battle ended: the winning team, 0 = nobody. */
 export interface MatchEnd {
   team: number;
-  why: 'stock' | 'target' | 'time';
+  why: 'stock' | 'target' | 'time' | 'goals';
 }
 
 /** What differs from one kind of battle to the other. */
 export interface Mode {
   seats(setup: MatchSetup): { team: number; type: AircraftId }[];
-  things(setup: MatchSetup, ground: Ground): Placement[];
+  things(ground: Ground, setup: MatchSetup): Placement[];
+  /** Where it takes place; left out: half way between the airfields of both sides. */
+  arena?(ground: Ground): Arena;
+  /** Aircraft of a team at the beginning, null = they are not counted; left out: as set up. */
+  stock?(team: number): number | null;
   /** How much better the bots of a team are than the level says. */
   handicap?(setup: MatchSetup, team: number): number;
   /** Seconds between a loss and the next start. */
   pause: number;
   /** Where a seat enters in the air; `first` = everybody at the beginning of the battle. */
   place(m: Match, seat: Seat, first: boolean): Place;
+  /** What else is special about the next aircraft of a seat. */
+  entry?(m: Match, seat: Seat, first: boolean): Partial<Entry>;
   /** Points a bot flies to when it sees nobody. */
-  route(m: Match): Vec3[];
+  route(m: Match, seat: Seat): Vec3[];
   /** Whom a seat follows at the beginning. */
   leader?(m: Match, seat: Seat): Seat | null;
   mayStart(m: Match, seat: Seat): boolean;
   lost?(m: Match, seat: Seat): void;
+  /** Everybody with a seat is in place at the beginning. */
+  begin?(m: Match): void;
+  /** Somebody else has taken the controls of the aircraft of a seat. */
+  manned?(m: Match, seat: Seat, p: Plane): void;
+  /** Looks at the battle every `EVERY` steps. */
+  watch?(m: Match): void;
+  /** Aircraft stay in the list after their end, and bots fly all the way home. */
+  keeps?: boolean;
+  /** Seconds until the end; left out: the time of the setup. */
+  left?(m: Match): number;
+  /** Whether a flight may end here without a loss; left out: far from everybody. */
+  mayLeave?(m: Match, seat: Seat): boolean;
+  /** Goals, radio and the way, if there is more to do than to win. */
+  story?(m: Match): Story;
   decide(m: Match): MatchEnd | null;
 }
 
-const MODE: Record<ModeId, Mode> = { team, free };
+const MODE: Record<ModeId, (setup: MatchSetup, seed: number) => Mode> = {
+  team: () => team,
+  free: () => free,
+  mission: (setup, seed) => new Together(setup, seed),
+  assault: (setup) => new Assault(setup),
+};
 
 /** The battle is looked at every so many steps. */
 const EVERY = 12;
@@ -102,14 +130,14 @@ export class Match {
 
   constructor(setup: MatchSetup, ground: Ground, seed: number, sight?: WorldSetup['sight']) {
     this.setup = setup;
-    this.mode = MODE[setup.mode];
+    this.mode = MODE[setup.mode](setup, seed);
     this.rng = createRng(seed * 13 + 5);
-    this.arena = arenaOf(ground);
+    this.arena = this.mode.arena?.(ground) ?? arenaOf(ground);
     this.world = new World({
       seed,
       ground,
       entries: [],
-      things: this.mode.things(setup, ground),
+      things: this.mode.things(ground, setup),
       ...(sight ? { sight } : {}),
     });
     this.seats = this.mode.seats(setup).map(({ team: t, type }, i) => ({
@@ -126,7 +154,10 @@ export class Match {
       ready: false,
       ...noScore(),
     }));
-    for (const s of this.seats) this.stock.set(s.team, setup.stock);
+    for (const { team: t } of this.seats) {
+      const stock = this.mode.stock ? this.mode.stock(t) : setup.stock;
+      if (stock !== null) this.stock.set(t, stock);
+    }
   }
 
   get time(): number {
@@ -135,7 +166,12 @@ export class Match {
 
   /** Seconds until the end. */
   get left(): number {
-    return Math.max(0, this.setup.minutes * 60 - this.time);
+    return this.mode.left?.(this) ?? Math.max(0, this.setup.minutes * 60 - this.time);
+  }
+
+  /** Goals, radio and the way; null when there is nothing to do but to win. */
+  get story(): Story | null {
+    return this.mode.story?.(this) ?? null;
   }
 
   seat(id: number): Seat | undefined {
@@ -192,7 +228,7 @@ export class Match {
   /** What the player takes the next time; types that are not his are left alone. */
   choose(s: Seat, c: Partial<Choice>): void {
     if (c.type && typesFor(this.setup, s.team).includes(c.type)) s.type = c.type;
-    if (c.start) s.start = c.start;
+    if (c.start && fromFields(this.setup)) s.start = c.start;
     if (c.bombs !== undefined) s.bombs = c.bombs;
   }
 
@@ -204,7 +240,8 @@ export class Match {
   /** Whether a player may end his flight here without a loss: nobody is near who could stop him. */
   mayLeave(s: Seat): boolean {
     const p = this.planeOf(s);
-    return s.flying && p !== undefined && outOfBattle(p, this.world.planes, this.arena);
+    if (!s.flying || p?.status !== 'flying') return false;
+    return this.mode.mayLeave?.(this, s) ?? outOfBattle(p, this.world.planes, this.arena);
   }
 
   /** Flies home, out of the battle; the aircraft is saved. */
@@ -215,6 +252,7 @@ export class Match {
   /** Puts everybody in the air who has a place. */
   begin(): void {
     for (const s of this.seats) if (this.taken(s)) this.start(s, true);
+    this.mode.begin?.(this);
   }
 
   step(): void {
@@ -255,8 +293,9 @@ export class Match {
     const p = this.planeOf(s);
     if (!p) return;
     p.name = s.player ?? AIRCRAFT[p.type].shortName;
-    if (s.flying)
-      this.world.handOver(p, this.byHand(s) ? 'player' : 'bot', this.skill(s), this.route());
+    if (!s.flying) return;
+    this.world.handOver(p, this.byHand(s) ? 'player' : 'bot', this.skill(s), this.route(s));
+    this.mode.manned?.(this, s, p);
   }
 
   private skill(s: Seat): number {
@@ -264,11 +303,12 @@ export class Match {
     return clamp(usual + this.rng.range(-0.08, 0.08), 0.05, 1);
   }
 
-  private route(): Vec3[] {
-    return this.mode.route(this);
+  private route(s: Seat): Vec3[] {
+    return this.mode.route(this, s);
   }
 
   private manage(): void {
+    this.mode.watch?.(this);
     for (const s of this.seats) {
       if (s.flying) this.follow(s);
       else if (!this.end && this.taken(s) && this.time >= s.back) {
@@ -277,7 +317,7 @@ export class Match {
         else if (this.byHand(s)) this.takeOver(s);
       }
     }
-    this.tidy();
+    if (!this.mode.keeps) this.tidy();
     if (this.end) return;
     this.end = this.mode.decide(this);
     if (this.end) this.decided = this.time;
@@ -287,8 +327,8 @@ export class Match {
   private follow(s: Seat): void {
     const p = this.planeOf(s);
     if (p?.status === 'flying') {
-      if (p.mind?.mode === 'home' && outOfBattle(p, this.world.planes, this.arena))
-        this.world.retire(p);
+      const home = p.mind?.mode === 'home' && !this.mode.keeps;
+      if (home && outOfBattle(p, this.world.planes, this.arena)) this.world.retire(p);
       else return;
     }
     s.flying = false;
@@ -311,18 +351,19 @@ export class Match {
     const slot = s.start === 'field' && this.byHand(s) ? freeSlot(field, this.world) : null;
     const entry: Entry = {
       side: spec.side,
-      team: s.team,
       type: s.type,
-      pilot: this.byHand(s) ? 'player' : 'bot',
-      ...(s.player === null ? {} : { name: s.player }),
       position: place.position,
       heading: place.heading,
       speed: indicatedToTrue(105, place.position.y),
       skill: this.skill(s),
-      route: this.route(),
+      route: this.route(s),
       ...(s.bombs ? { bombs: true } : {}),
       ...(index < 0 ? {} : { leader: index }),
       ...(slot === null ? {} : { parked: { field: field.name, slot } }),
+      ...this.mode.entry?.(this, s, first),
+      team: s.team,
+      pilot: this.byHand(s) ? 'player' : 'bot',
+      ...(s.player === null ? {} : { name: s.player }),
     };
     const p = this.world.enter(entry);
     s.plane = p.id;

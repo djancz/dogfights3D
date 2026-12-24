@@ -117,10 +117,11 @@ export class Hud {
       this.crosshair(f);
       this.instruments(f);
       this.messages(f);
-      if (f.mission) {
-        drawMission(this.pen(), f.mission);
-        if (f.mission.pointer) this.signpost(f.mission.pointer, f.camera);
-      }
+    }
+    // Whoever waits for the next aircraft still wants to know how things are going.
+    if (f.mission && (f.instruments || f.match)) {
+      drawMission(this.pen(), f.mission);
+      if (f.mission.pointer && f.instruments) this.signpost(f.mission.pointer, f.camera);
     }
     if (f.aim) this.aimRing(f);
     if (f.match) {

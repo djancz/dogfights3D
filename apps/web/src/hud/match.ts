@@ -40,7 +40,10 @@ function table({ g, width, height, text }: Pen, rows: readonly TableRow[], v: Ma
   let y = Math.max(96, (height - tall) / 2 - 20);
   g.fillStyle = 'rgba(16,21,27,0.8)';
   g.fillRect(x - 16, y - 24, wide + 32, tall);
-  const columns = [x, x + wide * 0.46, x + wide * 0.8, x + wide] as const;
+  const targets = rows[0]?.targets != null;
+  const columns = targets
+    ? [x, x + wide * 0.38, x + wide * 0.71, x + wide * 0.86, x + wide]
+    : [x, x + wide * 0.46, x + wide * 0.8, x + wide];
   const row = (cells: readonly string[], colour: string): void => {
     cells.forEach((c, i) => {
       g.textAlign = i < 2 ? 'left' : 'right';
@@ -49,12 +52,13 @@ function table({ g, width, height, text }: Pen, rows: readonly TableRow[], v: Ma
     y += ROW;
   };
   g.font = '500 13px system-ui, sans-serif';
-  row([t('Pilot'), t('Aircraft|table'), t('Victories'), t('Losses')], QUIET);
+  const count = targets ? [t('Targets')] : [];
+  row([t('Pilot'), t('Aircraft|table'), t('Victories'), ...count, t('Losses')], QUIET);
   for (const r of rows) {
     g.font = `${r.mine ? 700 : 500} 15px system-ui, sans-serif`;
     g.globalAlpha = r.flying || v.result ? 1 : 0.6;
     row(
-      [r.name, r.aircraft, String(r.victories), String(r.losses)],
+      [r.name, r.aircraft, ...[r.victories, ...(targets ? [r.targets] : []), r.losses].map(String)],
       r.mine ? INK : r.friend ? FRIEND : ENEMY,
     );
   }

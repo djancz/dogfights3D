@@ -1,5 +1,5 @@
 import { TARGETS } from '@df3d/aircraft';
-import type { GoalState, RadioLine } from '@df3d/campaign';
+import { concerns, type GoalView, type RadioLine, type Story } from '@df3d/campaign';
 import { distance, vec, type Vec3 } from '@df3d/shared';
 import type { Plane } from '@df3d/sim';
 import { t } from '../i18n.ts';
@@ -14,7 +14,7 @@ export interface Pointer {
 
 /** What the display shows of a mission. */
 export interface MissionView {
-  goals: readonly GoalState[];
+  goals: readonly GoalView[];
   /** The last words on the radio, while they are fresh. */
   radio: RadioLine | null;
   pointer: Pointer | null;
@@ -35,36 +35,40 @@ export function onAir(lines: readonly RadioLine[], now: number): RadioLine | nul
   return null;
 }
 
-function pointer(session: Session, from: Vec3): Pointer | null {
-  const run = session.run!;
-  const to = (at: Vec3, name: string): Pointer => ({ at, name, distance: distance(from, at) });
-  if (run.stage === 'opening') {
-    const { x, y, z } = run.mission.own.at;
-    return to(vec(x, y, z), t('Meeting point'));
-  }
-  if (!run.homeward) return null;
-  const f = session.ground.fields.find((o) => o.name === run.mission.own.field);
-  return f ? to(vec(f.x, f.y + 40, f.z), f.name) : null;
+/** So close (m) to the place of a battle nobody needs a sign that points there. */
+const THERE = 3000;
+
+function pointer({ way, field }: Story, team: number, from: Vec3): Pointer | null {
+  if (!way || !concerns(team)(way)) return null;
+  const at = vec(way.x, way.y, way.z);
+  const away = distance(from, at);
+  return field === '' && away < THERE ? null : { at, name: t(way.name), distance: away };
+}
+
+function noteOf({ outcome, landed, stage, field }: Story, own: Plane, online: boolean) {
+  if (outcome === 'won' && !landed)
+    return online
+      ? t('Mission accomplished: fly home to {field}, or press Enter to finish', { field })
+      : t('Mission accomplished: land at {field} for more points, or press Enter to finish', {
+          field,
+        });
+  if (outcome === 'lost' && own.status === 'flying') return t('The mission has failed');
+  if (stage !== 'opening') return null;
+  return own.grounded
+    ? t('Open the throttle and take off')
+    : t('Climb to the meeting point: the enemy is on his way');
 }
 
 export function missionView(session: Session, own: Plane, from: Vec3): MissionView | null {
-  const { run } = session;
-  if (!run) return null;
-  let note: string | null = null;
-  if (run.outcome === 'won' && !run.landed)
-    note = t('Mission accomplished: land at {field} for more points, or press Enter to finish', {
-      field: run.mission.own.field,
-    });
-  else if (run.outcome === 'lost' && own.status === 'flying') note = t('The mission has failed');
-  else if (run.stage === 'opening')
-    note = own.grounded
-      ? t('Open the throttle and take off')
-      : t('Climb to the meeting point: the enemy is on his way');
+  const { story, online } = session;
+  if (!story) return null;
+  const team = online?.seat?.team ?? own.team;
+  const mine = concerns(team);
   return {
-    goals: run.goals,
-    radio: onAir(run.radio, session.time),
-    pointer: pointer(session, from),
-    note,
+    goals: story.goals.filter(mine),
+    radio: onAir(story.radio.filter(mine), session.time),
+    pointer: pointer(story, team, from),
+    note: noteOf(story, own, online !== null),
   };
 }
 

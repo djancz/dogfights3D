@@ -1,5 +1,5 @@
 import type { Side } from '@df3d/aircraft';
-import { distance, vec, type Vec3 } from '@df3d/shared';
+import { clamp, distance, vec, type Vec3 } from '@df3d/shared';
 import { parkingPlace, type Plane, type World } from '@df3d/sim';
 import { fromField, type Field, type Ground } from '@df3d/world';
 
@@ -30,6 +30,23 @@ export function arenaOf(ground: Ground): Arena {
   if (!best) throw new Error('a battle needs an airfield of each side');
   return best;
 }
+
+/** The same between the same airfields, but around another place. */
+export const arenaAt = (ground: Ground, { x, z }: { x: number; z: number }): Arena => ({
+  ...arenaOf(ground),
+  x,
+  z,
+});
+
+/** Nobody starts closer than this to the edge of the map (m). */
+const MARGIN = 2500;
+
+export const onMap = (g: Ground, v: Vec3): Vec3 =>
+  vec(
+    clamp(v.x, MARGIN - g.halfWidth, g.halfWidth - MARGIN),
+    v.y,
+    clamp(v.z, MARGIN - g.halfDepth, g.halfDepth - MARGIN),
+  );
 
 export interface Place {
   position: Vec3;
