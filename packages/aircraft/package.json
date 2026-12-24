@@ -1,0 +1,16 @@
+{
+  "name": "@df3d/aircraft",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Aircraft as data: dimensions, masses, engines, aerodynamics, weapons.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/shared": "workspace:*"
+  }
+}

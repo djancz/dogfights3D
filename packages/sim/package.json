@@ -1,0 +1,18 @@
+{
+  "name": "@df3d/sim",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Deterministic simulation: flight, ballistics, damage, pilots, missions.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/shared": "workspace:*",
+    "@df3d/aircraft": "workspace:*",
+    "@df3d/world": "workspace:*"
+  }
+}

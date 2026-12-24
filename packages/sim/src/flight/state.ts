@@ -1,0 +1,139 @@
+import type { AircraftId } from '@df3d/aircraft';
+import { quat, vec, type Quat, type Vec3 } from '@df3d/shared';
+
+/** What a pilot does in one step: a player, a bot and a remote player send the same thing. */
+export interface PilotCommand {
+  /** `assisted`: the instructor moves the controls; `direct`: the sticks are the controls. */
+  mode: 'assisted' | 'direct';
+  /** World direction the nose should point to; null = fly by the sticks alone. */
+  aim: Vec3 | null;
+  /** −1…1: pull, roll right, right rudder. With the instructor they override the aim. */
+  pitch: number;
+  roll: number;
+  yaw: number;
+  /** Share of the usable angle of attack the instructor may spend, 0…1. */
+  effort: number;
+  throttle: number;
+  boost: boolean;
+  flaps: boolean;
+  gear: boolean;
+  firePrimary: boolean;
+  fireSecondary: boolean;
+}
+
+export const idleCommand = (): PilotCommand => ({
+  mode: 'assisted',
+  aim: null,
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  effort: 1,
+  throttle: 1,
+  boost: false,
+  flaps: false,
+  gear: false,
+  firePrimary: false,
+  fireSecondary: false,
+});
+
+/** 1 = intact, 0 = gone. */
+export interface Health {
+  leftWing: number;
+  rightWing: number;
+  tailplane: number;
+  fin: number;
+  fuselage: number;
+  engine: number;
+  ailerons: number;
+  elevator: number;
+  rudder: number;
+}
+
+export const intact = (): Health => ({
+  leftWing: 1,
+  rightWing: 1,
+  tailplane: 1,
+  fin: 1,
+  fuselage: 1,
+  engine: 1,
+  ailerons: 1,
+  elevator: 1,
+  rudder: 1,
+});
+
+/** Everything the next step of flight depends on; plain data, safe to copy and send. */
+export interface FlightState {
+  type: AircraftId;
+  position: Vec3;
+  velocity: Vec3;
+  attitude: Quat;
+  /** Body rates and their last change (rad/s, rad/s²). */
+  rate: Vec3;
+  rateChange: Vec3;
+  /** Actual deflections −1…1. */
+  controls: { pitch: number; roll: number; yaw: number };
+  flaps: number;
+  gear: number;
+  throttle: number;
+  boost: boolean;
+  /** Slipstream speed added at the propeller disc. */
+  inflow: number;
+  rpm: number;
+  power: number;
+  thrust: number;
+  /** Coolant: 1 is the limit. */
+  heat: number;
+  fuel: number;
+  /** Seconds the float carburettor has been without petrol. */
+  starved: number;
+  /** Load factor along the body up axis. */
+  load: number;
+  /** Wing angle from zero lift, sideslip (rad). */
+  angle: number;
+  sideslip: number;
+  /** 0 = clean air, 1 = stalled. */
+  stall: number;
+  /** 0 = clear sight, 1 = unconscious; negative = red-out. */
+  blackout: number;
+  /** The instructor is pushing the nose down instead of rolling over. */
+  pushing: boolean;
+  health: Health;
+}
+
+export function createFlight(
+  type: AircraftId,
+  position: Vec3,
+  velocity: Vec3,
+  attitude: Quat,
+  fuel: number,
+): FlightState {
+  return {
+    type,
+    position: { ...position },
+    velocity: { ...velocity },
+    attitude: { ...attitude },
+    rate: vec(),
+    rateChange: vec(),
+    controls: { pitch: 0, roll: 0, yaw: 0 },
+    flaps: 0,
+    gear: 0,
+    throttle: 1,
+    boost: false,
+    inflow: 5,
+    rpm: 2400,
+    power: 0,
+    thrust: 0,
+    heat: 0.75,
+    fuel,
+    starved: 0,
+    load: 1,
+    angle: 0,
+    sideslip: 0,
+    stall: 0,
+    blackout: 0,
+    pushing: false,
+    health: intact(),
+  };
+}
+
+export const level = (): Quat => quat();

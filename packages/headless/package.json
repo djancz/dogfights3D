@@ -1,0 +1,19 @@
+{
+  "name": "@df3d/headless",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Command line tools: flight tests, bot duels, terrain baking.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/shared": "workspace:*",
+    "@df3d/aircraft": "workspace:*",
+    "@df3d/world": "workspace:*",
+    "@df3d/sim": "workspace:*"
+  }
+}

@@ -1,0 +1,193 @@
+import { AIRCRAFT, type AircraftId, type Reference } from '@df3d/aircraft';
+import { clamp, fromHeading, length, moveTowards, quat, rotate, vec } from '@df3d/shared';
+import {
+  buildAirframe,
+  CLIMB_THROTTLE,
+  createFlight,
+  idleCommand,
+  stepControls,
+  stepFlight,
+  type Airframe,
+  type FlightState,
+  type PilotCommand,
+} from '@df3d/sim';
+import { density, trueToIndicated } from '@df3d/world';
+
+/** Test flights: a simple test pilot flies the same model and instructor as the game. */
+const DT = 1 / 120;
+
+export interface TestAircraft {
+  frame: Airframe;
+  state: FlightState;
+  cmd: PilotCommand;
+}
+
+export function airborne(id: AircraftId, altitude: number, speed: number, pitch = 0): TestAircraft {
+  const spec = AIRCRAFT[id];
+  const attitude = fromHeading(quat(), 0, pitch);
+  const velocity = rotate(vec(), attitude, vec(0, 0, -speed));
+  return {
+    frame: buildAirframe(spec),
+    state: createFlight(id, vec(0, altitude, 0), velocity, attitude, spec.mass.fuel),
+    cmd: idleCommand(),
+  };
+}
+
+export function fly(t: TestAircraft, seconds: number, pilot: (time: number) => void): void {
+  const steps = Math.round(seconds / DT);
+  for (let i = 0; i < steps; i++) {
+    pilot(i * DT);
+    // Test figures are for the full weight, a cool engine and an alert pilot.
+    t.state.fuel = t.frame.spec.mass.fuel;
+    t.state.heat = 0.7;
+    t.state.blackout = 0;
+    stepControls(t.state, t.frame, t.cmd, DT);
+    stepFlight(t.state, t.frame, DT);
+  }
+}
+
+/** Points the nose along a heading with a path angle that keeps the wanted altitude. */
+function hold(t: TestAircraft, altitude: number): void {
+  const s = t.state;
+  const climb = clamp((altitude - s.position.y) * 0.08 - s.velocity.y * 0.12, -6, 6);
+  const path = Math.asin(clamp(climb / length(s.velocity), -0.3, 0.3));
+  const pitch = path + s.angle - t.frame.wingRigging;
+  t.cmd.aim = vec(0, Math.sin(pitch), -Math.cos(pitch));
+}
+
+export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'): number {
+  const t = airborne(id, altitude, 150);
+  t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
+  t.cmd.boost = rating === 'emergency';
+  fly(t, 110, () => hold(t, altitude));
+  return length(t.state.velocity);
+}
+
+/** Rate of climb at one altitude for the best of a few climbing speeds. */
+export function climbRate(id: AircraftId, altitude: number, rating = 'climb'): number {
+  let best = -Infinity;
+  for (const indicated of [62, 68, 74, 80]) {
+    const speed = indicated * Math.sqrt(1.225 / density(altitude));
+    const t = airborne(id, altitude - 350, speed, 0.2);
+    t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
+    t.cmd.boost = rating === 'emergency';
+    let pitch = 0.2;
+    let from = 0;
+    fly(t, 46, (time) => {
+      const v = length(t.state.velocity);
+      pitch = clamp(pitch + (v - speed) * 0.02 * DT, 0, 0.6);
+      const nose = pitch + (v - speed) * 0.02;
+      t.cmd.aim = vec(0, Math.sin(nose), -Math.cos(nose));
+      if (from === 0 && time > 26) from = t.state.position.y;
+    });
+    const rate = (t.state.position.y - from) / 20;
+    if (rate > best) best = rate;
+  }
+  return best;
+}
+
+export interface Turn {
+  time: number;
+  radius: number;
+  speed: number;
+  load: number;
+}
+
+/** Steady level turn that spends the given share of the usable lift. */
+export function sustainedTurn(id: AircraftId, altitude: number, effort: number): Turn {
+  const t = airborne(id, altitude, 105);
+  const s = t.state;
+  t.cmd.effort = effort;
+  t.cmd.aim = null;
+  t.cmd.pitch = 1;
+  let turned = 0;
+  let speeds = 0;
+  let loads = 0;
+  let samples = 0;
+  let last = 0;
+  const right = vec();
+  fly(t, 75, (time) => {
+    rotate(right, s.attitude, vec(1, 0, 0));
+    const bank = -Math.asin(clamp(right.y, -1, 1));
+    const error = (altitude - s.position.y) * 0.004 - s.velocity.y * 0.03;
+    const level = Math.acos(clamp(1 / Math.max(s.load, 1.05), 0, 1));
+    const wanted = clamp(level - error, 0.2, 1.45);
+    t.cmd.roll = clamp((wanted - bank) * 1.6, -1, 1);
+    const heading = Math.atan2(s.velocity.x, -s.velocity.z);
+    if (time > 45) {
+      let d = heading - last;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      if (d > Math.PI) d -= 2 * Math.PI;
+      turned += d;
+      speeds += length(s.velocity);
+      loads += s.load;
+      samples++;
+    }
+    last = heading;
+  });
+  const rate = turned / 30;
+  const speed = speeds / samples;
+  return { time: (2 * Math.PI) / rate, radius: speed / rate, speed, load: loads / samples };
+}
+
+export function bestTurn(id: AircraftId, altitude: number, by: 'time' | 'radius' = 'time'): Turn {
+  const turns = [0.7, 0.8, 0.9, 1].map((e) => sustainedTurn(id, altitude, e));
+  return turns.filter((t) => t.time > 0).reduce((a, b) => (b[by] < a[by] ? b : a));
+}
+
+/** Slowest straight flight with the engine idling: the speed is bled off until the nose drops. */
+export function stallSpeed(id: AircraftId, altitude: number): number {
+  const t = airborne(id, altitude, 62);
+  const s = t.state;
+  t.cmd.throttle = 0;
+  t.cmd.mode = 'direct';
+  let slowest = Infinity;
+  let pull = 0;
+  fly(t, 40, () => {
+    const right = rotate(vec(), s.attitude, vec(1, 0, 0));
+    t.cmd.roll = clamp(right.y * 2 - s.rate.z * -0.6, -1, 1);
+    t.cmd.yaw = clamp(s.sideslip * 4, -1, 1);
+    // Keep one g by pulling more and more while the speed falls.
+    const lift = s.load - 1;
+    pull = moveTowards(pull, 1, clamp(-lift * 1.2, -0.6, 0.6) * DT);
+    t.cmd.pitch = clamp(pull - s.rate.x * 0.8 - lift * 0.25, -1, 1);
+    if (s.load > 0.97 && s.stall < 0.5) slowest = Math.min(slowest, length(s.velocity));
+  });
+  return slowest;
+}
+
+/** Steady roll rate (rad/s) with the stick held over at an indicated airspeed. */
+export function rollRate(id: AircraftId, indicated: number, altitude = 1500): number {
+  const speed = indicated * Math.sqrt(1.225 / density(altitude));
+  const t = airborne(id, altitude, speed);
+  t.cmd.roll = 1;
+  let peak = 0;
+  fly(t, 1.6, () => {
+    peak = Math.max(peak, -t.state.rate.z);
+  });
+  return peak;
+}
+
+export interface Check {
+  id: AircraftId;
+  reference: Reference;
+  measured: number;
+  error: number;
+  ok: boolean;
+}
+
+export function checkReference(id: AircraftId, reference: Reference): Check {
+  const { kind, altitude, rating } = reference;
+  const measured =
+    kind === 'speed'
+      ? levelSpeed(id, altitude, rating)
+      : kind === 'climb'
+        ? climbRate(id, altitude, rating)
+        : kind === 'turnTime'
+          ? bestTurn(id, altitude).time
+          : kind === 'turnRadius'
+            ? bestTurn(id, altitude, 'radius').radius
+            : trueToIndicated(stallSpeed(id, altitude), altitude);
+  const error = measured / reference.value - 1;
+  return { id, reference, measured, error, ok: Math.abs(error) <= reference.within };
+}

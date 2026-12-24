@@ -1,0 +1,58 @@
+import type { WeaponId, WeaponSpec } from './types.ts';
+
+const TABLES = 'published ammunition tables; spread and damage scale are game values';
+
+export const WEAPONS: Record<WeaponId, WeaponSpec> = {
+  browning303: {
+    id: 'browning303',
+    name: 'Browning .303',
+    calibre: 7.7,
+    roundsPerMinute: 1150,
+    muzzleSpeed: 744,
+    dragPerMetre: 0.00072,
+    damage: 1,
+    explosive: false,
+    spreadMrad: 1.6,
+    tracerEvery: 5,
+    source: { provenance: 'derived', note: TABLES },
+  },
+  mg17: {
+    id: 'mg17',
+    name: 'MG 17',
+    calibre: 7.92,
+    roundsPerMinute: 1050,
+    muzzleSpeed: 785,
+    dragPerMetre: 0.0007,
+    damage: 1.05,
+    explosive: false,
+    spreadMrad: 1.2,
+    tracerEvery: 5,
+    source: { provenance: 'derived', note: TABLES },
+  },
+  mgffm: {
+    id: 'mgffm',
+    name: 'MG FF/M',
+    calibre: 20,
+    roundsPerMinute: 520,
+    muzzleSpeed: 690,
+    dragPerMetre: 0.00098,
+    damage: 11,
+    explosive: true,
+    spreadMrad: 1.8,
+    tracerEvery: 3,
+    source: { provenance: 'derived', note: TABLES },
+  },
+  mg15: {
+    id: 'mg15',
+    name: 'MG 15',
+    calibre: 7.92,
+    roundsPerMinute: 1000,
+    muzzleSpeed: 755,
+    dragPerMetre: 0.0007,
+    damage: 1,
+    explosive: false,
+    spreadMrad: 5,
+    tracerEvery: 4,
+    source: { provenance: 'derived', note: TABLES },
+  },
+};
