@@ -66,11 +66,13 @@ export function stepEngine(
   const area = (Math.PI * e.propeller.diameter ** 2) / 4;
   const useful = s.power * e.propeller.efficiency;
   const v = Math.max(forwardSpeed, 0);
-  let w = Math.max(s.inflow, 0.1);
+  // Standing still needs the largest w; no step of the search may go beyond it.
+  const most = Math.cbrt(useful / (2 * density * area));
+  let w = Math.min(Math.max(s.inflow, 0.1), most);
   for (let i = 0; i < 3; i++) {
     const f = 2 * density * area * (v + w) ** 2 * w - useful;
     const slope = 2 * density * area * (v + w) * (v + 3 * w);
-    w = Math.max(0, w - f / Math.max(slope, 1));
+    w = clamp(w - f / Math.max(slope, 1), 0, most);
   }
   s.inflow = w;
   const idleDrag = q * area * 0.03 * (1 - clamp(s.power / Math.max(climb, 1) / 0.25, 0, 1));

@@ -1,5 +1,7 @@
 import { AIRCRAFT, AIRCRAFT_IDS, type AircraftId } from '@df3d/aircraft';
 import { tally, type Team } from './duel.ts';
+import { LEVEL_GROUND } from '@df3d/world';
+import { landing, takeOff } from './field-tests.ts';
 import { bestTurn, checkReference, rollRate } from './flight-tests.ts';
 
 /**
@@ -29,6 +31,12 @@ function flight(ids: AircraftId[]): void {
       (v) => `${(v * 3.6).toFixed(0)}: ${((rollRate(id, v) * 180) / Math.PI).toFixed(0)}`,
     );
     console.log(`       roll (km/h: °/s) ${rolls.join('  ')}`);
+    const off = takeOff(id, LEVEL_GROUND);
+    const on = landing(id, LEVEL_GROUND);
+    console.log(
+      `       take-off run ${off.run.toFixed(0)} m, off the ground at ${(off.speed * 3.6).toFixed(0)} km/h\n` +
+        `       landing at ${(on.speed * 3.6).toFixed(0)} km/h, rolls ${(on.stopped - on.touched).toFixed(0)} m`,
+    );
   }
 }
 

@@ -17,6 +17,7 @@ export interface PilotCommand {
   boost: boolean;
   flaps: boolean;
   gear: boolean;
+  brakes: boolean;
   firePrimary: boolean;
   fireSecondary: boolean;
   /** Leave the aircraft with the parachute. */
@@ -34,6 +35,7 @@ export const idleCommand = (): PilotCommand => ({
   boost: false,
   flaps: false,
   gear: false,
+  brakes: false,
   firePrimary: false,
   fireSecondary: false,
   bailOut: false,
@@ -50,6 +52,8 @@ export interface Health {
   ailerons: number;
   elevator: number;
   rudder: number;
+  /** Left and right main leg: 1 = sound, 0 = broken off. */
+  legs: [number, number];
 }
 
 export const intact = (engines: number): Health => ({
@@ -62,7 +66,21 @@ export const intact = (engines: number): Health => ({
   ailerons: 1,
   elevator: 1,
   rudder: 1,
+  legs: [1, 1],
 });
+
+/** Contact with the ground, worked out anew in every step near it. */
+export interface Touch {
+  /** Height of the centre of gravity over the ground (m). */
+  clearance: number;
+  /** How far the left, right and tail wheel are pressed in (m); 0 = free. */
+  wheels: [number, number, number];
+  /** Speed (m/s) at which a wheel met the ground in this step, and the hull. */
+  sink: number;
+  blow: number;
+  /** The hull lies on the ground. */
+  belly: boolean;
+}
 
 /** Everything the next step of flight depends on; plain data, safe to copy and send. */
 export interface FlightState {
@@ -77,6 +95,8 @@ export interface FlightState {
   controls: { pitch: number; roll: number; yaw: number };
   flaps: number;
   gear: number;
+  brakes: number;
+  touch: Touch;
   throttle: number;
   boost: boolean;
   /** Slipstream speed added at the propeller disc. */
@@ -126,6 +146,8 @@ export function createFlight(
     controls: { pitch: 0, roll: 0, yaw: 0 },
     flaps: 0,
     gear: 0,
+    brakes: 0,
+    touch: { clearance: Infinity, wheels: [0, 0, 0], sink: 0, blow: 0, belly: false },
     throttle: 1,
     boost: false,
     inflow: 5,

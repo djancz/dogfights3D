@@ -41,6 +41,13 @@ export const bf109e4: AircraftSpec = {
   fuselage: { sideArea: 5.6, sideCentreBack: -0.35 },
   staticMargin: 0.1,
   drag: { cd0: 0.0226, gear: 0.024, machCritical: 0.71 },
+  gear: {
+    main: { x: 1, y: -1.87, z: -0.72, radius: 0.33 },
+    tail: { y: -0.62, z: 4.4, radius: 0.15 },
+    tailRetracts: false,
+    stroke: 0.24,
+    sink: 3.2,
+  },
   engine: {
     name: 'Daimler-Benz DB 601 A',
     cylinders: 12,
@@ -171,6 +178,10 @@ export const bf109e4: AircraftSpec = {
     mass: { provenance: 'verified', note: SHEET },
     inertia: { provenance: 'estimated', note: 'radii of gyration usual for fighters of the class' },
     aerodynamics: { provenance: 'derived', note: 'fitted to the flight tests in `references`' },
+    gear: {
+      provenance: 'estimated',
+      note: 'track about 2 m; heights read from drawings, strength usual for fighters',
+    },
     engine: { provenance: 'verified', note: `${SHEET}; above the rated height extrapolated` },
     controls: { provenance: 'derived', note: `stick force limits from ${RAE}` },
     guns: { provenance: 'estimated', note: 'muzzle positions read from drawings' },

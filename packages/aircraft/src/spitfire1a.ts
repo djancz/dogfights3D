@@ -51,6 +51,13 @@ export const spitfire1a: AircraftSpec = {
   fuselage: { sideArea: 6.2, sideCentreBack: -0.35 },
   staticMargin: 0.055,
   drag: { cd0: 0.0193, gear: 0.022, machCritical: 0.74 },
+  gear: {
+    main: { x: 0.86, y: -1.93, z: -0.62, radius: 0.3 },
+    tail: { y: -0.6, z: 4.88, radius: 0.13 },
+    tailRetracts: false,
+    stroke: 0.24,
+    sink: 3.4,
+  },
   engine: {
     name: 'Rolls-Royce Merlin III',
     cylinders: 12,
@@ -179,6 +186,10 @@ export const spitfire1a: AircraftSpec = {
     mass: { provenance: 'verified', note: A_AEE },
     inertia: { provenance: 'estimated', note: 'radii of gyration usual for fighters of the class' },
     aerodynamics: { provenance: 'derived', note: 'fitted to the flight tests in `references`' },
+    gear: {
+      provenance: 'estimated',
+      note: 'track 1.73 m published; heights read from drawings, strength usual for fighters',
+    },
     engine: {
       provenance: 'derived',
       note: 'Merlin III ratings +6¼ and +12 lb/sq in; values between the rated heights interpolated',

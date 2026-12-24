@@ -13,7 +13,7 @@ import {
   type Rng,
   type Vec3,
 } from '@df3d/shared';
-import type { Ground } from '@df3d/world';
+import { fromField, type Ground } from '@df3d/world';
 import {
   buildAirframe,
   createFlight,
@@ -23,6 +23,7 @@ import {
   type Airframe,
   type PilotCommand,
 } from '../flight/index.ts';
+import { headHome, parkingPlace, useField } from './bot/airfield.ts';
 import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, type Surroundings } from './bot/fighter.ts';
 import { createMind } from './bot/mind.ts';
@@ -30,6 +31,7 @@ import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
 import { applyHit, creditFor, isLost, noDamage, stepDamage, wreck } from './damage.ts';
 import { stepGuns } from './gunnery.ts';
 import { reach, strike } from './hits.ts';
+import { meetGround, service } from './landing.ts';
 import { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
 import type { BattleEvent, Entry, Plane } from './types.ts';
 
@@ -79,9 +81,10 @@ export class World {
   }
 
   enter(e: Entry): Plane {
-    const attitude = fromHeading(quat(), e.heading);
-    const velocity = rotate(vec(), attitude, vec(0, 0, -e.speed));
     const spec = AIRCRAFT[e.type];
+    const flight = createFlight(e.type, e.position, vec(), quat(), spec.mass.fuel);
+    fromHeading(flight.attitude, e.heading);
+    rotate(flight.velocity, flight.attitude, vec(0, 0, -e.speed));
     const leader = e.leader === undefined ? undefined : this.planes[e.leader];
     // Place beside the leader, in his axes: x right, y up, z behind.
     const slot = leader
@@ -98,9 +101,12 @@ export class World {
       type: e.type,
       pilot: e.pilot,
       name: e.name ?? spec.shortName,
-      flight: createFlight(e.type, e.position, velocity, attitude, spec.mass.fuel),
+      flight,
       command: idleCommand(),
       status: 'flying',
+      lost: false,
+      grounded: false,
+      still: 0,
       damage: noDamage(spec.engine.mounts.length),
       rounds: arms.map((g) => g.rounds),
       cooldown: arms.map(() => this.rng.range(0, 0.06)),
@@ -113,7 +119,30 @@ export class World {
           : null,
     };
     this.planes.push(plane);
+    if (e.parked) this.park(plane, e.parked.field, e.parked.slot);
     return plane;
+  }
+
+  /** Puts an aircraft on its wheels at the end of a strip, engine idling. */
+  private park(p: Plane, name: string, slot: number): void {
+    const index = this.ground.fields.findIndex((f) => f.name === name);
+    const f = this.ground.fields[index];
+    if (!f) throw new Error(`no airfield ${name}`);
+    const { along, across, from } = parkingPlace(f, slot);
+    const { standing, standingPitch } = this.frame(p).gear;
+    const s = p.flight;
+    const at = fromField(f, along, across);
+    set(s.position, at.x, at.y + standing, at.z);
+    set(s.velocity, 0, 0, 0);
+    fromHeading(s.attitude, f.heading, standingPitch + Math.atan(f.along));
+    s.gear = 1;
+    s.throttle = 0;
+    s.rpm = 900;
+    p.grounded = true;
+    p.command.gear = true;
+    p.command.throttle = 0;
+    if (p.mind)
+      p.mind.task = { field: index, reversed: false, stage: 'waiting', lane: across, from };
   }
 
   plane(id: number): Plane | undefined {
@@ -140,7 +169,7 @@ export class World {
       rng: this.rng,
     };
     for (const p of this.planes) {
-      if (p.status === 'gone') continue;
+      if (p.status === 'gone' || p.status === 'down') continue;
       if (p.status === 'flying') {
         if (p.mind) this.think(p, around);
         stepGuns(p, this.shots, this.rng, this.report, TICK);
@@ -148,10 +177,11 @@ export class World {
       }
       const frame = this.frame(p);
       stepControls(p.flight, frame, p.command, TICK);
-      stepFlight(p.flight, frame, TICK);
+      stepFlight(p.flight, frame, TICK, this.ground);
       stepDamage(p, this.rng, this.report, TICK);
       this.judge(p);
       this.meetGround(p);
+      if (p.still > 0) service(p, this.ground, this.report, TICK);
     }
     this.meetEachOther();
     this.shots.move(TICK);
@@ -170,6 +200,8 @@ export class World {
     if (turn % LOOK_EVERY === 0) lookAround(p, mind, this.planes, this.sight, this.rng, s.now);
     if (turn % THINK_EVERY !== 0) return;
     followWithEyes(p, mind, this.planes, this.sight, s.now);
+    if (mind.mode === 'home') mind.task ??= headHome(p, this.ground);
+    if (useField(p, mind, s, this.frame(p))) return;
     if (AIRCRAFT[p.type].role === 'bomber') flyBomber(p, mind, s);
     else flyFighter(p, mind, s, THINK_EVERY * TICK);
   }
@@ -181,7 +213,8 @@ export class World {
     const dead = p.flight.pilot <= 0;
     const engines = p.flight.health.engines.some((h) => h > 0.08) && p.flight.fuel > 0;
     if (p.status === 'flying') {
-      const hopeless = p.mind && ((!engines && height < 1100) || p.damage.fire > 0.55);
+      const hopeless =
+        p.mind && !p.grounded && ((!engines && height < 1100) || p.damage.fire > 0.55);
       if (isLost(p) || hopeless || (p.command.bailOut && p.pilot === 'player')) {
         this.lose(p);
         if (p.mind) p.mind.jumpAt = this.time + this.rng.range(0.8, 3.2);
@@ -205,6 +238,7 @@ export class World {
   private lose(p: Plane): void {
     if (p.status !== 'flying') return;
     p.status = 'falling';
+    p.lost = true;
     const by = creditFor(p.damage);
     const winner = this.plane(by);
     if (winner && winner.side !== p.side) winner.victories++;
@@ -215,11 +249,24 @@ export class World {
   }
 
   private meetGround(p: Plane): void {
+    const contact = meetGround(p, this.ground, this.report, TICK);
+    if (contact === 'crash') this.crash(p);
+    else if (contact === 'wreck') {
+      this.lose(p);
+      this.rest(p);
+    } else if (p.mind?.task?.stage === 'rolling' && p.still > 2) this.rest(p);
+  }
+
+  /** The aircraft stays where it stands and takes no further part. */
+  private rest(p: Plane): void {
+    p.status = 'down';
+    p.flight.rpm = p.flight.power = p.flight.thrust = 0;
+  }
+
+  private crash(p: Plane): void {
     const at = p.flight.position;
-    const surface = this.ground.height(at.x, at.z);
-    if (at.y > surface + 0.8) return;
     this.lose(p);
-    at.y = surface;
+    at.y = this.ground.height(at.x, at.z);
     p.status = 'gone';
     this.report({
       kind: 'crash',
@@ -234,7 +281,8 @@ export class World {
       for (let j = i + 1; j < this.planes.length; j++) {
         const a = this.planes[i]!;
         const b = this.planes[j]!;
-        if (a.status === 'gone' || b.status === 'gone') continue;
+        if (a.grounded && b.grounded) continue;
+        if (!present(a) || !present(b)) continue;
         const size = (AIRCRAFT[a.type].wing.span + AIRCRAFT[b.type].wing.span) * 0.21;
         if (distance(a.flight.position, b.flight.position) > size) continue;
         for (const [p, other] of [
@@ -326,3 +374,4 @@ export class World {
 }
 
 const FORWARD = vec(0, 0, -1);
+const present = (p: Plane): boolean => p.status === 'flying' || p.status === 'falling';

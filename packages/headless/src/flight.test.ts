@@ -8,6 +8,7 @@ import {
   stepFlight,
   type FlightState,
 } from '@df3d/sim';
+import { LEVEL_GROUND } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
 import { airborne, fly, type TestAircraft } from './flight-tests.ts';
 
@@ -113,7 +114,7 @@ describe('flight model', () => {
         const frame = buildAirframe(AIRCRAFT[id]);
         const s = createFlight(
           id,
-          vec(0, 6000, 0),
+          vec(0, seed % 2 ? 6000 : 60, 0),
           vec(rng.range(-60, 60), rng.range(-60, 60), -rng.range(20, 220)),
           fromHeading(quat(), rng.range(-3, 3), rng.range(-1.4, 1.4), rng.range(-3, 3)),
           200,
@@ -129,9 +130,11 @@ describe('flight model', () => {
             cmd.throttle = rng.next();
             cmd.boost = rng.next() < 0.3;
             cmd.flaps = rng.next() < 0.3;
+            cmd.gear = rng.next() < 0.2;
+            cmd.brakes = rng.next() < 0.2;
           }
           stepControls(s, frame, cmd, 1 / 120);
-          stepFlight(s, frame, 1 / 120);
+          stepFlight(s, frame, 1 / 120, LEVEL_GROUND);
         }
         return s;
       });
@@ -141,6 +144,8 @@ describe('flight model', () => {
       for (const s of a) {
         expect(Number.isFinite(s.position.y + s.rate.x + s.attitude.w + s.heat)).toBe(true);
         expect(length(s.velocity)).toBeLessThan(420);
+        // Nothing sinks into the ground, however it was flown into it.
+        expect(s.position.y).toBeGreaterThan(-6);
       }
     }
   });

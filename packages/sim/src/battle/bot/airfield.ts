@@ -1,0 +1,243 @@
+import { AIRCRAFT } from '@df3d/aircraft';
+import { clamp, length, normalize, sub, vec, type Vec3 } from '@df3d/shared';
+import { density, fromField, onField, type Field, type Ground } from '@df3d/world';
+import { stallSpeed, type Airframe } from '../../flight/index.ts';
+import type { Plane } from '../types.ts';
+import type { Surroundings } from './fighter.ts';
+import type { BotMind } from './mind.ts';
+import { avoidOthers, clearGround } from './safety.ts';
+
+/** A bot's business with a strip: leaving it, or coming home to it. */
+export interface FieldTask {
+  field: number;
+  /** Uses the strip against its heading. */
+  reversed: boolean;
+  stage: 'waiting' | 'leaving' | 'outbound' | 'inbound' | 'final' | 'rolling';
+  /** Metres beside the middle of the strip, so that several can use it at once. */
+  lane: number;
+  /** When a waiting aircraft may go. */
+  from: number;
+}
+
+const LANES = [0, -60, 60, -30, 30, -90, 90];
+/** Aircraft standing side by side, and the distance between the rows. */
+const ABREAST = 3;
+const ROW = 48;
+
+/** Where the aircraft with this number stands before take-off, and when it may start to roll. */
+export function parkingPlace(
+  f: Field,
+  slot: number,
+): { along: number; across: number; from: number } {
+  const row = Math.floor(slot / ABREAST);
+  const place = slot % ABREAST;
+  return {
+    along: -f.length / 2 + 40 + (2 - Math.min(row, 2)) * ROW - (place === 0 ? 0 : 14),
+    across: place === 0 ? 0 : place === 1 ? 62 : -62,
+    from: 1.5 + row * 7 + place * 0.8,
+  };
+}
+
+/** The same strip, used from the other end. */
+export const turned = (f: Field): Field => ({
+  ...f,
+  heading: f.heading + Math.PI,
+  along: -f.along,
+  across: -f.across,
+});
+
+const used = (ground: Ground, t: FieldTask): Field => {
+  const f = ground.fields[t.field]!;
+  return t.reversed ? turned(f) : f;
+};
+
+/** Glide path of an approach, and where on the strip it ends. */
+const GLIDE = 0.075;
+const touchPoint = (f: Field): number => -f.length / 2 + 80;
+/** Beginning of the final approach: metres before that point. */
+const FINAL = 3600;
+
+/** Chooses the nearest strip of the own side, and the end with the lower ground before it. */
+export function headHome(p: Plane, ground: Ground): FieldTask | null {
+  const at = p.flight.position;
+  let best = -1;
+  let least = Infinity;
+  ground.fields.forEach((f, i) => {
+    const away = Math.hypot(f.x - at.x, f.z - at.z);
+    if (f.side === p.side && away < least) {
+      least = away;
+      best = i;
+    }
+  });
+  const f = ground.fields[best];
+  if (!f) return null;
+  const cost = (g: Field): number => {
+    // How far hills reach into the glide path.
+    let blocked = 0;
+    for (let d = 200; d <= FINAL; d += 200) {
+      const q = fromField(g, touchPoint(g) - d, 0);
+      const path = fromField(g, touchPoint(g), 0).y + d * GLIDE;
+      blocked = Math.max(blocked, ground.height(q.x, q.z) + 25 - path);
+    }
+    const q = fromField(g, -FINAL, 0);
+    return blocked * 400 + Math.hypot(q.x - at.x, q.z - at.z);
+  };
+  return {
+    field: best,
+    reversed: cost(turned(f)) < cost(f),
+    stage: 'outbound',
+    lane: LANES[p.id % LANES.length]!,
+    from: 0,
+  };
+}
+
+const towards = (from: Vec3, x: number, y: number, z: number): Vec3 =>
+  normalize(vec(), sub(vec(), vec(x, y, z), from));
+
+/**
+ * Flies the part of a sortie that has to do with a strip. Returns false when the bot is free to
+ * do something else.
+ */
+export function useField(p: Plane, mind: BotMind, s: Surroundings, frame: Airframe): boolean {
+  const t = mind.task;
+  if (!t) return false;
+  const c = p.command;
+  c.mode = 'assisted';
+  c.pitch = c.roll = c.yaw = 0;
+  c.boost = c.firePrimary = c.fireSecondary = false;
+  c.effort = 0.8;
+  if (t.stage === 'waiting' || t.stage === 'leaving') return leave(p, mind, t, s, frame);
+  comeHome(p, mind, t, s, frame);
+  return true;
+}
+
+function leave(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame: Airframe): boolean {
+  const f = used(s.ground, t);
+  const { position, touch } = p.flight;
+  const c = p.command;
+  const place = onField(f, position.x, position.z);
+  const high = touch.clearance - frame.gear.standing;
+  c.gear = high < 10;
+  c.flaps = false;
+  c.brakes = t.stage === 'waiting';
+  c.throttle = t.stage === 'waiting' ? 0 : 1;
+  const ahead = fromField(f, place.along + 500, t.lane);
+  const rise = AIRCRAFT[p.type].role === 'bomber' ? 38 : 75;
+  c.aim = towards(position, ahead.x, position.y + (high > 10 ? rise : 0), ahead.z);
+  if (t.stage === 'waiting') {
+    if (s.now >= t.from) t.stage = 'leaving';
+    return true;
+  }
+  const stall = stallSpeed(frame, density(position.y));
+  if (high < 90 || length(p.flight.velocity) < 1.45 * stall) return true;
+  mind.task = null;
+  return false;
+}
+
+function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame: Airframe): void {
+  const f = used(s.ground, t);
+  const { position, velocity, touch } = p.flight;
+  const c = p.command;
+  const place = onField(f, position.x, position.z);
+  const end = touchPoint(f);
+  const left = end - place.along;
+  const speed = length(velocity);
+  const stall = stallSpeed(frame, density(position.y));
+  const base = fromField(f, end, t.lane);
+
+  if (t.stage === 'outbound' || t.stage === 'inbound') {
+    const slow = speed < 1.4 * stall;
+    c.gear = c.brakes = false;
+    // After a missed approach the flaps carry until there is speed again.
+    c.flaps = slow && p.flight.flaps > 0.3;
+    let goal: { x: number; y: number; z: number };
+    if (t.stage === 'outbound') {
+      // Past the strip on one side, far enough out to turn in.
+      const wide = 1900 + 9 * Math.abs(t.lane);
+      goal = fromField(f, end - FINAL - 2400, (place.across >= 0 ? 1 : -1) * wide);
+      if (left > FINAL + 1700) t.stage = 'inbound';
+    } else {
+      // Slide onto the extended middle of the strip.
+      const aside = Math.abs(place.across - t.lane);
+      goal = fromField(f, place.along + 900 + aside * 0.45, t.lane);
+      if (left < FINAL * 0.6) t.stage = 'outbound';
+    }
+    if (touch.clearance < 70) {
+      // Low after a missed approach: straight on and up first.
+      const v = velocity;
+      const flat = Math.max(Math.hypot(v.x, v.z), 1);
+      c.aim = normalize(vec(), vec(v.x / flat, slow ? 0.08 : 0.16, v.z / flat));
+      c.throttle = 1;
+      return;
+    }
+    // Everybody has a height of his own until he lines up.
+    const stack = t.stage === 'outbound' ? (p.id % 5) * 45 : 0;
+    const height = base.y + Math.min(left, FINAL + 400) * GLIDE + 40 + stack;
+    const flat = Math.hypot(goal.x - position.x, goal.z - position.z);
+    const steepest = slow ? 0.07 : 0.15;
+    const drop = clamp(height - position.y, -0.16 * flat, steepest * flat);
+    const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
+    c.aim = clearGround(p, s, aim, mind.skill);
+    c.throttle = slow ? 1 : clamp(0.55 + (1.9 * stall - speed) * 0.04, 0.15, 0.85);
+    const lined = left < FINAL + 900 && Math.abs(place.across - t.lane) < 260;
+    const high = position.y - (base.y + left * GLIDE);
+    if (t.stage !== 'inbound' || !lined || high < -70 || high > 170) return;
+    if (dotHeading(f, velocity) < 0.93) return;
+    const busy = s.planes.some((o) => {
+      const other = o.mind?.task;
+      if (o === p || other?.stage !== 'final' || other.field !== t.field) return false;
+      const gap = onField(f, o.flight.position.x, o.flight.position.z).along - place.along;
+      return other.lane === t.lane && gap > 0 && gap < 500;
+    });
+    t.stage = busy ? 'outbound' : 'final';
+    return;
+  }
+
+  c.gear = true;
+  const onStrip =
+    Math.abs(place.along) < f.length / 2 + 60 && Math.abs(place.across) < f.width / 2 + 30;
+  if (t.stage === 'rolling' || (onStrip && touch.wheels[0] + touch.wheels[1] > 0)) {
+    t.stage = 'rolling';
+    const ahead = fromField(f, place.along + 300, t.lane);
+    c.aim = towards(position, ahead.x, position.y, ahead.z);
+    c.throttle = 0;
+    c.flaps = speed > 15;
+    c.brakes = speed < 0.75 * stall;
+    return;
+  }
+
+  c.flaps = left < 2600;
+  c.brakes = false;
+  const over = touch.clearance < frame.gear.standing + 9;
+  const far = over ? 400 : clamp(left * 0.35, 160, 500);
+  const ahead = fromField(f, place.along + far, t.lane + (place.across - t.lane) * 0.35);
+  // Hills and woods under the glide path are passed with room to spare.
+  const hill = left > 350 ? highest(s.ground, position, ahead, 5) + 28 : 0;
+  const path = Math.max(base.y + Math.max(0, left - far) * GLIDE + 2, hill);
+  c.aim = towards(position, ahead.x, over ? position.y - far * 0.04 : path, ahead.z);
+  const approach = stall * (left > 1500 ? 1.45 : 1.24);
+  const most = left > 1200 || position.y < base.y + left * GLIDE - 12 ? 1 : 0.6;
+  c.throttle = over ? 0 : clamp(0.4 + (approach - speed) * 0.1, 0, most);
+  // Too far beside or past the strip: once more.
+  if (
+    (left < 700 && Math.abs(place.across - t.lane) > 70 && touch.clearance > 25) ||
+    (left < -f.length * 0.42 && touch.clearance > frame.gear.standing + 1.5)
+  )
+    t.stage = 'outbound';
+}
+
+/** Highest ground between two points. */
+function highest(ground: Ground, a: Vec3, b: Vec3, steps: number): number {
+  let most = 0;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    most = Math.max(most, ground.height(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+  }
+  return most;
+}
+
+/** Cosine of the angle between the flight path and the strip, seen from above. */
+function dotHeading(f: Field, v: Vec3): number {
+  const flat = Math.max(Math.hypot(v.x, v.z), 1e-3);
+  return (v.x * Math.sin(f.heading) - v.z * Math.cos(f.heading)) / flat;
+}
