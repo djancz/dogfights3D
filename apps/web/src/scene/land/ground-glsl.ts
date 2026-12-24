@@ -1,0 +1,123 @@
+/** Colours of the land: fields with hedges, woods, towns, chalk cliffs and beaches. */
+export const GROUND_GLSL = /* glsl */ `
+float hash1(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+vec2 hash2(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.xx + q.yz) * q.zy);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash1(i), hash1(i + vec2(1, 0)), f.x), mix(hash1(i + vec2(0, 1)), hash1(i + vec2(1, 1)), f.x), f.y);
+}
+/* Irregular fields: distance to the nearest border (m) and a number of the field. */
+vec4 fields(vec2 p, float size) {
+  vec2 q = p / size;
+  q += 0.22 * vec2(vnoise(q * 0.7), vnoise(q * 0.7 + 19.0));
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  float d1 = 9.0;
+  vec2 near = vec2(0.0);
+  vec2 cell = vec2(0.0);
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 r = g + 0.18 + 0.64 * hash2(i + g) - f;
+      /* squarish cells: fields were laid out along roads and streams */
+      float d = max(abs(r.x), abs(r.y)) * 0.7 + 0.3 * length(r);
+      if (d < d1) { d1 = d; near = r; cell = i + g; }
+    }
+  float edge = 9.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 r = g + 0.18 + 0.64 * hash2(i + g) - f;
+      float d = max(abs(r.x), abs(r.y)) * 0.7 + 0.3 * length(r);
+      if (dot(r - near, r - near) > 0.0001) edge = min(edge, d - d1);
+    }
+  return vec4(edge * size * 0.6, hash1(cell + 7.3), cell);
+}
+vec3 crop(float n) {
+  if (n < 0.24) return vec3(0.44, 0.31, 0.10);
+  if (n < 0.42) return vec3(0.36, 0.29, 0.12);
+  if (n < 0.60) return vec3(0.13, 0.20, 0.045);
+  if (n < 0.74) return vec3(0.075, 0.15, 0.035);
+  if (n < 0.87) return vec3(0.25, 0.18, 0.105);
+  return vec3(0.30, 0.31, 0.11);
+}
+struct Ground { vec3 albedo; vec2 bump; };
+Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px) {
+  Ground g;
+  g.bump = vec2(0.0);
+  float slope = 1.0 - n.y;
+  float broad = vnoise(p / 900.0) * 0.6 + vnoise(p / 310.0) * 0.4;
+  float middle = vnoise(p / 47.0);
+  float fine = px < 6.0 ? vnoise(p / 3.1) : 0.5;
+
+  /* pasture and arable land in fields */
+  vec4 f = fields(p, mix(150.0, 250.0, step(0.5, cover.r)));
+  float seen = 1.0 - smoothstep(35.0, 130.0, px);
+  float arable = clamp(cover.r * 1.6 - 0.3 + (f.y - 0.5) * 0.9, 0.0, 1.0);
+  vec3 grass = mix(vec3(0.095, 0.155, 0.035), vec3(0.17, 0.205, 0.06), broad * 0.7 + f.y * 0.3 * seen);
+  vec3 field = mix(vec3(0.27, 0.235, 0.09), crop(fract(f.y * 7.0)), seen);
+  vec3 c = mix(grass, field, smoothstep(0.35, 0.65, arable));
+  c *= 0.86 + 0.2 * middle + 0.12 * fine;
+  /* tramlines and furrows run along each field */
+  float a = f.y * 9.0;
+  float across = dot(p, vec2(cos(a), sin(a)));
+  float rows = 0.5 + 0.5 * sin(across * 0.62);
+  c *= 1.0 - 0.16 * arable * rows * (1.0 - smoothstep(1.5, 5.0, px));
+  /* hedges, with trees standing in them */
+  float wide = 3.2 + 4.0 * vnoise(p / 23.0);
+  float hedge = (1.0 - smoothstep(wide, wide + max(1.5, px), f.x)) * (1.0 - smoothstep(9.0, 40.0, px));
+  hedge *= step(0.3, vnoise(p / 140.0 + 3.0));
+  vec3 leaf = vec3(0.03, 0.058, 0.014) * (0.7 + 0.6 * vnoise(p / 6.0));
+  c = mix(c, leaf, hedge * 0.9);
+
+  /* woods: crowns of different size and colour */
+  float crowns = vnoise(p / 11.0) * 0.6 + vnoise(p / 5.0) * 0.4;
+  float woodEdge = cover.g + (crowns - 0.5) * 0.5 * (1.0 - smoothstep(10.0, 60.0, px));
+  float wood = smoothstep(0.42, 0.58, woodEdge);
+  vec3 woods = mix(vec3(0.024, 0.045, 0.012), vec3(0.062, 0.092, 0.022), crowns * 0.7 + broad * 0.3);
+  c = mix(c, woods, wood);
+
+  /* towns: roofs along streets, gardens between them */
+  float town = smoothstep(0.3, 0.6, cover.b);
+  if (town > 0.01) {
+    float turn = floor(vnoise(p / 700.0) * 6.0) * 0.5;
+    vec2 q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p;
+    vec2 block = vec2(74.0, 46.0);
+    vec2 b = abs(fract(q / block) - 0.5) * block;
+    float street = 1.0 - smoothstep(3.0, 3.0 + max(1.0, px), min(block.x * 0.5 - b.x, block.y * 0.5 - b.y));
+    vec2 lot = vec2(9.5, 15.0);
+    vec2 id = floor(q / lot);
+    vec2 in_ = abs(fract(q / lot) - 0.5);
+    float roof = step(in_.x, 0.4) * step(in_.y, 0.3) * step(0.25, hash1(id));
+    vec3 tile = mix(vec3(0.24, 0.095, 0.055), vec3(0.15, 0.145, 0.15), step(0.62, hash1(id + 5.0)));
+    tile *= 0.75 + 0.5 * hash1(id + 11.0);
+    vec3 built = mix(vec3(0.09, 0.12, 0.045), tile, roof);
+    built = mix(built, vec3(0.2, 0.19, 0.175), street);
+    vec3 mean = vec3(0.15, 0.115, 0.085);
+    c = mix(c, mix(built, mean, smoothstep(4.0, 16.0, px)), town);
+  }
+
+  /* shingle, sand and marsh */
+  c = mix(c, vec3(0.36, 0.31, 0.22) * (0.85 + 0.3 * middle), smoothstep(0.3, 0.7, cover.a));
+  float beach = smoothstep(0.42, 0.5, coast) * (1.0 - smoothstep(2.5, 7.0, height));
+  c = mix(c, vec3(0.42, 0.37, 0.27) * (0.85 + 0.25 * fine), beach);
+
+  /* chalk where the land breaks off into the sea */
+  float cliff = smoothstep(0.1, 0.24, slope + (middle - 0.5) * 0.06) * smoothstep(0.12, 0.3, coast);
+  float bands = 0.88 + 0.12 * sin(height * 0.9 + middle * 5.0) - 0.14 * vnoise(vec2(p.x + p.y, height * 0.4) / 9.0);
+  c = mix(c, vec3(0.78, 0.77, 0.7) * bands, cliff);
+  g.bump = (vec2(vnoise(p / 11.0 + 0.7), vnoise(p / 11.0 + 9.7)) - 0.5) * (wood * 1.1 + hedge * 0.8) * (1.0 - smoothstep(8.0, 40.0, px));
+  g.albedo = c;
+  return g;
+}
+`;

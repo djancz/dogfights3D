@@ -14,7 +14,7 @@ export function App() {
   const picture = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
-  const [phase, setPhase] = useState<Phase>('menu');
+  const [phase, setPhase] = useState<Phase>('loading');
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [battle, setBattle] = useState<QuickBattle>(DEFAULT_BATTLE);
   const [page, setPage] = useState<Page>('start');
@@ -25,15 +25,17 @@ export function App() {
     const g = new Game(host.current!, picture.current!, overlay.current!, loadSettings());
     g.onPhase = setPhase;
     game.current = g;
-    if (import.meta.env.DEV || new URLSearchParams(location.search).has('test'))
-      (window as unknown as { __df3d: Game }).__df3d = g;
+    // `?test` gives tests a handle and stops the clock, `?test=live` leaves it running.
+    const test = new URLSearchParams(location.search).get('test');
+    if (test !== null && test !== 'live') g.hold();
+    if (import.meta.env.DEV || test !== null) (window as unknown as { __df3d: Game }).__df3d = g;
   }, []);
 
   const change = (next: Partial<Settings>): void => {
     const s = { ...settings, ...next };
     setSettings(s);
     saveSettings(s);
-    if (game.current) game.current.settings = s;
+    game.current?.configure(s);
   };
   /** Starts something and takes the mouse in the same click. */
   const go = (start: (g: Game) => void): void => {
@@ -45,6 +47,14 @@ export function App() {
     <div ref={host} className="game">
       <canvas ref={picture} className="layer" />
       <canvas ref={overlay} className="layer" />
+      {phase === 'loading' && <p className="notice">{t('Loading the Strait of Dover…')}</p>}
+      {phase === 'failed' && (
+        <main className="panel">
+          <h2>{t('The map could not be loaded')}</h2>
+          <p>{t('Check the connection and try again.')}</p>
+          <button onClick={() => void game.current?.load()}>{t('Try again')}</button>
+        </main>
+      )}
       {phase === 'menu' && (
         <main className="panel">
           <h1>Dogfights 3D</h1>

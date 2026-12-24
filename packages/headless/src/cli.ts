@@ -41,7 +41,7 @@ function team(text: string | undefined): Team {
 
 if (command === 'duel') {
   const [a, b, battles = '10', first = '1'] = args;
-  const r = tally(team(a), team(b), Number(battles), Number(first));
+  const r = await tally(team(a), team(b), Number(battles), Number(first));
   console.log(
     `${a}: ${r.a} won   ${b}: ${r.b} won   undecided: ${r.draw}\n` +
       `mean ${r.seconds.toFixed(0)} s, ${(r.accuracy * 100).toFixed(1)} % of the shots hit`,

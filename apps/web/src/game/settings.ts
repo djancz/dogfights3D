@@ -1,3 +1,5 @@
+import type { QualityId } from '../scene/graphics.ts';
+
 /** Choices of the player that outlive the page. */
 export interface Settings {
   mouseSensitivity: number;
@@ -9,6 +11,7 @@ export interface Settings {
   /** Marks around aircraft, and the point to aim at. */
   showMarks: boolean;
   showLead: boolean;
+  quality: QualityId;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -19,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   flying: 'assisted',
   showMarks: true,
   showLead: true,
+  quality: 'medium',
 };
 
 const KEY = 'df3d-settings';
@@ -39,6 +43,8 @@ export function decodeSettings(json: string | null): Settings {
     s.mouseSensitivity = Math.min(3, Math.max(0.2, r['mouseSensitivity']));
   for (const k of ['invertMouse', 'invertKeys', 'invertPad', 'showMarks', 'showLead'] as const)
     if (typeof r[k] === 'boolean') s[k] = r[k];
+  const q = r['quality'];
+  if (q === 'low' || q === 'medium' || q === 'high' || q === 'ultra') s.quality = q;
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];
   return s;
 }

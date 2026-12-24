@@ -2,6 +2,8 @@ import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { WING_BREAK, type FlightState, type Part } from '@df3d/sim';
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Air } from '../air/air.ts';
+import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
 import { SHAPES, type Shape } from './shapes.ts';
 import { surfacePiece, type Piece, type Plan } from './surface.ts';
@@ -45,9 +47,6 @@ function camouflage(g: THREE.BufferGeometry, shape: Shape): THREE.BufferGeometry
   return flat;
 }
 
-const material = (): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 });
-
 /** An aircraft in the scene; `update` moves its controls and propeller. */
 export class AircraftModel {
   readonly group = new THREE.Group();
@@ -74,10 +73,17 @@ export class AircraftModel {
   });
   private readonly canopy: THREE.Mesh;
 
-  constructor(id: AircraftId) {
+  /** What clouds take away from its light and from the view of it. */
+  readonly veil = createVeil();
+
+  constructor(id: AircraftId, air: Air) {
     const shape = (this.shape = SHAPES[id]);
     const spec = AIRCRAFT[id];
-    const skin = material();
+    const skin = inAir(
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 }),
+      air,
+      this.veil,
+    );
     const fixed: THREE.BufferGeometry[] = [
       camouflage(loftBody(shape.fuselage, 48, 28), shape),
       ...this.wings(shape, skin),
@@ -103,13 +109,17 @@ export class AircraftModel {
 
     this.canopy = new THREE.Mesh(
       loftBody(shape.canopy, 24, 24),
-      new THREE.MeshStandardMaterial({
-        color: 0x9db4c0,
-        roughness: 0.08,
-        metalness: 0.3,
-        transparent: true,
-        opacity: 0.42,
-      }),
+      inAir(
+        new THREE.MeshStandardMaterial({
+          color: 0x9db4c0,
+          roughness: 0.08,
+          metalness: 0.3,
+          transparent: true,
+          opacity: 0.42,
+        }),
+        air,
+        this.veil,
+      ),
     );
     this.group.add(this.canopy);
 

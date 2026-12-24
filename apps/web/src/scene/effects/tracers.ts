@@ -70,8 +70,6 @@ export class Tracers {
             float core = 1.0 - abs(vUv.y);
             float k = core * core * smoothstep(0.0, 0.75, vUv.x);
             gl_FragColor = vec4(vColour * k + vec3(k * k * 0.6), k);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
           }`,
       }),
     );

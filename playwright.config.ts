@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   timeout: 120_000,
+  // Loading the map and the sky takes a while in software.
+  expect: { timeout: 30_000 },
   // Software rendering keeps several cores busy per page.
   workers: 2,
   reporter: [['list']],

@@ -36,28 +36,33 @@ try {
   const browser = await chromium.launch({
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
-  const take = async (shot) => {
-    const cut = shot.indexOf('=');
-    const name = shot.slice(0, cut);
+  const open = async () => {
     const page = await browser.newPage({ viewport: { width, height } });
-    page.on('pageerror', (e) => console.log(`${name}: ${e.message}`));
+    page.on('pageerror', (e) => console.log(e.message));
     page.on('console', (m) => {
-      if (m.type() === 'error' || m.type() === 'warning') console.log(`${name}: ${m.text()}`);
+      if (['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall'))
+        console.log(m.text());
     });
     await page.goto(`http://localhost:${port}/?test${process.env.DF3D_SHOOT_QUERY ?? ''}`);
-    await page.waitForFunction(() => globalThis.__df3d !== undefined);
+    await page.waitForFunction(() => globalThis.__df3d?.phase === 'menu');
+    return page;
+  };
+  const take = async (page, shot) => {
+    const cut = shot.indexOf('=');
+    const name = shot.slice(0, cut);
     const result = await page.evaluate(
       `(async (game) => { game.hold(); ${shot.slice(cut + 1)}; game.paint(); })(globalThis.__df3d)`,
     );
     await page.screenshot({ path: join(folder, `${name}.png`) });
     if (result !== undefined) console.log(name, JSON.stringify(result));
-    await page.close();
   };
   // Two pages at a time: software rendering keeps several cores busy per page.
   const queue = [...shots];
   await Promise.all(
     [0, 1].map(async () => {
-      for (let s = queue.shift(); s; s = queue.shift()) await take(s);
+      if (queue.length === 0) return;
+      const page = await open();
+      for (let s = queue.shift(); s; s = queue.shift()) await take(page, s);
     }),
   );
   await browser.close();

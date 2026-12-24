@@ -1,7 +1,7 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import type { WorldSetup } from '@df3d/sim';
-import { createTrainingGround } from '@df3d/world';
+import type { Land } from '@df3d/world';
 import { Hud } from '../hud/hud.ts';
 import { chooseTarget, marks, type Mark } from '../hud/targets.ts';
 import { Keys } from '../input/keys.ts';
@@ -10,13 +10,15 @@ import { Pad } from '../input/pad.ts';
 import { PilotInput, type PilotButton } from '../input/pilot.ts';
 import { placeCamera, type CameraPose, type View } from '../scene/camera.ts';
 import { Stage } from '../scene/stage.ts';
+import { QUALITIES } from '../scene/graphics.ts';
 import { AimFrame } from './aim-frame.ts';
+import { loadDover, scenery, sightIn, type Conditions } from './battlefield.ts';
 import { BattleLog } from './log.ts';
 import { battleEntries, DEFAULT_BATTLE, type QuickBattle } from './quick-battle.ts';
 import { LocalSession, type PlaneView, type Session } from './session.ts';
 import type { Settings } from './settings.ts';
 
-export type Phase = 'menu' | 'flying' | 'paused' | 'over';
+export type Phase = 'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'over';
 
 /** How a flight ended, for the panel after it. */
 export interface Outcome {
@@ -30,13 +32,17 @@ export interface Outcome {
 
 type Flight = { kind: 'free'; aircraft: AircraftId } | { kind: 'battle'; battle: QuickBattle };
 
+/** Over the harbour of Dover, where most quick battles are fought. */
+const DOVER_ROADS = { x: -7500, z: -7500 };
+const FINE: Conditions = { weather: 'scattered', time: 'morning' };
+
 /** Time to look at the end before the panel comes up (s). */
 const EPILOGUE = 5;
 
 /** The running game: one battle, its input and its picture. React only starts and stops it. */
 export class Game {
   settings: Settings;
-  phase: Phase = 'menu';
+  phase: Phase = 'loading';
   outcome: Outcome | null = null;
   session: Session | null = null;
   view: View = 'outside';
@@ -57,6 +63,7 @@ export class Game {
   private target = 0;
   private ending = 0;
   private flights = 0;
+  private land: Land | null = null;
 
   constructor(
     host: HTMLElement,
@@ -66,7 +73,7 @@ export class Game {
   ) {
     this.host = host;
     this.settings = s;
-    this.stage = new Stage(picture);
+    this.stage = new Stage(picture, QUALITIES[s.quality]);
     this.hud = new Hud(overlay);
     this.mouse = new Mouse(host, () => {
       if (this.phase === 'flying') this.setPhase('paused');
@@ -74,9 +81,29 @@ export class Game {
     this.input = new PilotInput(this.keys, this.mouse, new Pad());
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
+    void this.load();
+  }
+
+  /** Gets the map; can be tried again after a failure. */
+  async load(): Promise<void> {
+    this.setPhase('loading');
+    try {
+      this.land = await loadDover();
+    } catch (e) {
+      console.error(e);
+      this.setPhase('failed');
+      return;
+    }
     this.freeFlight('spitfire1a');
     this.setPhase('menu');
     requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /** Takes over changed settings; a new level of quality rebuilds the picture. */
+  configure(s: Settings): void {
+    const redraw = s.quality !== this.settings.quality;
+    this.settings = s;
+    if (redraw) this.stage.setQuality(QUALITIES[s.quality]);
   }
 
   freeFlight(aircraft: AircraftId): void {
@@ -95,28 +122,31 @@ export class Game {
   }
 
   private start(): void {
-    const ground = createTrainingGround(11);
+    const ground = this.land!;
     const seed = 1 + ++this.flights * 97 + (this.held ? 0 : Math.floor(Math.random() * 1e6));
     const f = this.flight;
+    const sky = scenery(ground, f.kind === 'battle' ? f.battle : FINE);
     const setup: WorldSetup = {
       seed,
       ground,
+      sight: sightIn(sky),
       entries:
         f.kind === 'battle'
-          ? battleEntries(f.battle, ground, seed)
+          ? battleEntries(f.battle, ground, seed, DOVER_ROADS)
           : [
               {
                 side: AIRCRAFT[f.aircraft].side,
                 type: f.aircraft,
                 pilot: 'player',
-                position: vec(0, 1400, 0),
-                heading: 0.4,
+                // Out at sea, flying towards the cliffs.
+                position: vec(-4200, 900, -5200),
+                heading: -0.75,
                 speed: 118,
               },
             ],
     };
     this.session = new LocalSession(setup);
-    this.stage.setGround(ground);
+    this.stage.setScenery(sky);
     this.input.reset();
     this.log.clear();
     this.target = 0;
@@ -153,8 +183,7 @@ export class Game {
 
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.host;
-    const ratio = Math.min(window.devicePixelRatio, 1.5);
-    this.stage.resize(w, h, ratio);
+    this.stage.resize(w, h);
     this.hud.resize(w, h, window.devicePixelRatio);
   }
 

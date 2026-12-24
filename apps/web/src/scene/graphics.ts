@@ -1,0 +1,60 @@
+import type { CloudQuality } from './clouds/volume.ts';
+
+export type QualityId = 'low' | 'medium' | 'high' | 'ultra';
+
+/** What a level of quality costs. Nothing here changes who can see whom. */
+export interface Quality {
+  id: QualityId;
+  /** Most pixels drawn for each point of the page. */
+  pixelRatio: number;
+  samples: number;
+  glare: boolean;
+  fxaa: boolean;
+  shadowMap: number;
+  clouds: CloudQuality;
+  /** Trees and houses around the camera. */
+  scatter: { distance: number; density: number };
+}
+
+export const QUALITIES: Record<QualityId, Quality> = {
+  low: {
+    id: 'low',
+    pixelRatio: 1,
+    samples: 0,
+    glare: false,
+    fxaa: true,
+    shadowMap: 512,
+    clouds: { scale: 0.25, steps: 26, lightSteps: 2, detail: false },
+    scatter: { distance: 1600, density: 0.35 },
+  },
+  medium: {
+    id: 'medium',
+    pixelRatio: 1,
+    samples: 0,
+    glare: true,
+    fxaa: true,
+    shadowMap: 1024,
+    clouds: { scale: 0.34, steps: 40, lightSteps: 3, detail: true },
+    scatter: { distance: 2800, density: 0.7 },
+  },
+  high: {
+    id: 'high',
+    pixelRatio: 1.5,
+    samples: 4,
+    glare: true,
+    fxaa: false,
+    shadowMap: 2048,
+    clouds: { scale: 0.5, steps: 60, lightSteps: 4, detail: true },
+    scatter: { distance: 4200, density: 1 },
+  },
+  ultra: {
+    id: 'ultra',
+    pixelRatio: 2,
+    samples: 4,
+    glare: true,
+    fxaa: false,
+    shadowMap: 4096,
+    clouds: { scale: 0.6, steps: 96, lightSteps: 5, detail: true },
+    scatter: { distance: 6000, density: 1.4 },
+  },
+};

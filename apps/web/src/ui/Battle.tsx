@@ -74,6 +74,28 @@ export function BattlePage(p: {
         ]}
         change={(start) => change({ start })}
       />
+      <Choice
+        label={t('Weather')}
+        value={b.weather}
+        options={[
+          ['clear', t('Clear')],
+          ['scattered', t('Scattered clouds')],
+          ['broken', t('Broken clouds')],
+          ['overcast', t('Overcast')],
+        ]}
+        change={(weather) => change({ weather })}
+      />
+      <Choice
+        label={t('Time of day')}
+        value={b.time}
+        options={[
+          ['dawn', t('Dawn')],
+          ['morning', t('Morning')],
+          ['noon', t('Noon')],
+          ['evening', t('Evening')],
+        ]}
+        change={(time) => change({ time })}
+      />
       <button disabled={empty} onClick={p.start}>
         {empty ? t('Choose at least one enemy') : t('Take off')}
       </button>

@@ -1,5 +1,6 @@
 import type { Settings } from '../game/settings.ts';
 import { t } from '../i18n.ts';
+import { Choice } from './Choice.tsx';
 import { ACTION_NAMES, BINDINGS, keyLabel, type Action } from '../input/keys.ts';
 
 export function Controls(p: {
@@ -31,6 +32,17 @@ export function Controls(p: {
           'Controller: left stick flies, right stick looks around, RT fires, LT looks closer, LB and RB move the rudder, d-pad sets the throttle, X gives emergency power, pressing the right stick looks at the target.',
         )}
       </p>
+      <Choice
+        label={t('Picture quality')}
+        value={s.quality}
+        options={[
+          ['low', t('Low')],
+          ['medium', t('Medium')],
+          ['high', t('High')],
+          ['ultra', t('Ultra')],
+        ]}
+        change={(quality) => change({ quality })}
+      />
       <label>
         {t('Mouse speed')}
         <input

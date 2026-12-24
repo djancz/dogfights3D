@@ -22,19 +22,22 @@ export interface TestGame {
   run(seconds: number): void;
   paint(): void;
   player(): { plane: TestPlane };
-  session: { world: { planes: TestPlane[] } };
+  session: { time: number; world: { planes: TestPlane[] } };
   aim: { turn(right: number, up: number): void };
 }
 
-/** Runs in the page with the clock stopped, so software rendering does not slow the test down. */
+/** Runs in the page, whose clock stands still, so software rendering does not slow the test down. */
 export const play = <T>(page: Page, script: (game: TestGame) => T): Promise<T> =>
   page.evaluate(`(${script.toString()})(window.__df3d)`) as Promise<T>;
 
-export async function open(page: Page): Promise<void> {
+export async function open(page: Page, address = '/?test'): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?test');
-  await page.waitForFunction('window.__df3d !== undefined');
-  await play(page, (g) => g.hold());
+  // The cheapest picture: these tests are about the game, not about its looks.
+  await page.addInitScript(() => {
+    localStorage['df3d-settings'] ??= JSON.stringify({ quality: 'low' });
+  });
+  await page.goto(address);
+  await page.waitForFunction("window.__df3d?.phase === 'menu'");
   expect(errors).toEqual([]);
 }

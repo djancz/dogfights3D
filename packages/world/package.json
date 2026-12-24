@@ -5,7 +5,8 @@
   "description": "Battlefields: terrain heights, coast, airfields, clouds.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./maps/*": "./maps/*"
   },
   "scripts": {
     "typecheck": "tsc -p . --noEmit"

@@ -1,7 +1,7 @@
 import { AIRCRAFT, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, vec } from '@df3d/shared';
 import type { Entry } from '@df3d/sim';
-import { indicatedToTrue, type Ground } from '@df3d/world';
+import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
 
 /** Choices for a battle flown right away. */
 export interface QuickBattle {
@@ -14,6 +14,8 @@ export interface QuickBattle {
   level: 0 | 1 | 2 | 3;
   altitude: 1000 | 3000 | 6000;
   start: 'even' | 'advantage' | 'bounced';
+  weather: WeatherId;
+  time: DayTime;
 }
 
 export const DEFAULT_BATTLE: QuickBattle = {
@@ -24,19 +26,26 @@ export const DEFAULT_BATTLE: QuickBattle = {
   level: 0,
   altitude: 3000,
   start: 'even',
+  weather: 'scattered',
+  time: 'morning',
 };
 
 export const SKILLS = [0.15, 0.45, 0.72, 0.95] as const;
 
 const FIGHTER: Record<Side, AircraftId> = { allies: 'spitfire1a', axis: 'bf109e4' };
 
-/** Places both sides over the middle of the battlefield. */
-export function battleEntries(b: QuickBattle, ground: Ground, seed: number): Entry[] {
+/** Places both sides around a point of the map. */
+export function battleEntries(
+  b: QuickBattle,
+  ground: Ground,
+  seed: number,
+  centre: { x: number; z: number } = { x: 0, z: 0 },
+): Entry[] {
   const rng = createRng(seed);
   const own = AIRCRAFT[b.aircraft].side;
   const other: Side = own === 'allies' ? 'axis' : 'allies';
   const skill = SKILLS[b.level];
-  const floor = ground.height(0, 0) + b.altitude;
+  const floor = ground.height(centre.x, centre.z) + b.altitude;
   const cruise = (altitude: number): number => indicatedToTrue(100, altitude);
   const entries: Entry[] = [];
 
@@ -68,14 +77,14 @@ export function battleEntries(b: QuickBattle, ground: Ground, seed: number): Ent
         type,
         pilot: playerFirst && i === 0 ? 'player' : 'bot',
         position: vec(
-          x + place * gap * cos - back * sin,
+          centre.x + x + place * gap * cos - back * sin,
           y + (bomber ? place * 6 : place * 18),
-          z + place * gap * sin + back * cos,
+          centre.z + z + place * gap * sin + back * cos,
         ),
         heading,
         speed,
         skill: Math.min(1, Math.max(0.05, level + rng.range(-0.08, 0.08))),
-        ...(route ? { route } : {}),
+        ...(route ? { route: route.map((p) => vec(p.x + centre.x, p.y, p.z + centre.z)) } : {}),
         ...(i > 0 ? { leader: first } : {}),
       });
     }

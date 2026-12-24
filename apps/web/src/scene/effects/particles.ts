@@ -1,5 +1,6 @@
 import type { Vec3 } from '@df3d/shared';
 import * as THREE from 'three';
+import { HAZE_GLSL, type Air } from '../air/air.ts';
 
 export interface Puff {
   at: Vec3;
@@ -29,6 +30,7 @@ varying vec2 vUv;
 varying vec4 vColour;
 varying float vAge;
 varying float vSeed;
+varying float vAway;
 void main() {
   float t = uTime - aLife.x;
   float k = t / aLife.y;
@@ -50,14 +52,18 @@ void main() {
   mv.xy += q * size;
   vColour = aColour;
   gl_Position = projectionMatrix * mv;
+  vAway = length(mv.xyz);
   #include <logdepthbuf_vertex>
 }`;
 
 const FRAGMENT = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uLight;
+uniform vec3 uSunLight;
+uniform vec3 uSkyAmbient;
 uniform float uGlow;
+varying float vAway;
+${HAZE_GLSL}
 varying vec2 vUv;
 varying vec4 vColour;
 varying float vAge;
@@ -78,10 +84,10 @@ void main() {
   float fade = smoothstep(0.0, 0.06, vAge) * pow(1.0 - vAge, 1.35);
   float a = vColour.a * body * fade;
   vec3 c = vColour.rgb;
-  if (uGlow < 0.5) c *= uLight * (0.72 + 0.4 * n + 0.25 * vUv.y);
+  if (uGlow < 0.5) c *= uSunLight * 0.3183 * (0.4 + 0.5 * n + 0.3 * vUv.y) + uSkyAmbient * 0.9;
+  vec4 air = hazeAt(gl_FragCoord.xy * uPixel, vAway);
+  c = uGlow < 0.5 ? c * air.a + air.rgb : c * air.a;
   gl_FragColor = vec4(c, a);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
 }`;
 
 /**
@@ -132,7 +138,6 @@ export class Particles {
       uniforms: {
         uTime: { value: 0 },
         uGlow: { value: glow ? 1 : 0 },
-        uLight: { value: new THREE.Color(1, 0.98, 0.95) },
       },
     });
     this.mesh = new THREE.Mesh(g, this.material);
@@ -153,7 +158,9 @@ export class Particles {
     this.dirtyTo = Math.max(this.dirtyTo, i);
   }
 
-  update(now: number): void {
+  update(now: number, air: Air): void {
+    // The light of the day is shared by all; adding it again costs nothing.
+    Object.assign(this.material.uniforms, air.uniforms);
     this.material.uniforms['uTime']!.value = now;
     if (this.dirtyTo < 0) return;
     for (const a of Object.values(this.data)) {

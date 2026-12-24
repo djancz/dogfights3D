@@ -1,3 +1,4 @@
+import { Worker } from 'node:worker_threads';
 import { AIRCRAFT, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, distance, vec } from '@df3d/shared';
 import { TICK_RATE, World, type BattleEvent, type Entry } from '@df3d/sim';
@@ -99,18 +100,50 @@ export interface Tally {
   causes: Record<string, number>;
 }
 
-export function tally(a: Team, b: Team, battles: number, firstSeed = 1, limit = 300): Tally {
+export interface Task {
+  a: Team;
+  b: Team;
+  seeds: number[];
+  limit: number;
+}
+
+function sum(results: readonly DuelResult[]): Tally {
   const t: Tally = { a: 0, b: 0, draw: 0, seconds: 0, accuracy: 0, causes: {} };
   let shots = 0;
   let hits = 0;
-  for (let i = 0; i < battles; i++) {
-    const r = duel(a, b, firstSeed + i, limit);
+  for (const r of results) {
     t[r.winner]++;
-    t.seconds += r.seconds / battles;
+    t.seconds += r.seconds / results.length;
     shots += r.shots;
     hits += r.hits;
     for (const [k, n] of Object.entries(r.causes)) t.causes[k] = (t.causes[k] ?? 0) + n;
   }
   t.accuracy = shots > 0 ? hits / shots : 0;
   return t;
+}
+
+/** Flies many battles, shared between a few threads; the outcome does not depend on how many. */
+export async function tally(
+  a: Team,
+  b: Team,
+  battles: number,
+  firstSeed = 1,
+  limit = 300,
+): Promise<Tally> {
+  const seeds = Array.from({ length: battles }, (_, i) => firstSeed + i);
+  const threads = Math.min(4, battles);
+  const parts = await Promise.all(
+    Array.from({ length: threads }, (_, k) => {
+      const task: Task = { a, b, seeds: seeds.filter((_, i) => i % threads === k), limit };
+      return new Promise<DuelResult[]>((resolve, reject) => {
+        const worker = new Worker(new URL('./duel-worker.ts', import.meta.url), {
+          workerData: task,
+          execArgv: [],
+        });
+        worker.once('message', resolve);
+        worker.once('error', reject);
+      });
+    }),
+  );
+  return sum(parts.flat());
 }

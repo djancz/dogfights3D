@@ -1,9 +1,9 @@
 import { distance } from '@df3d/shared';
-import { createTrainingGround } from '@df3d/world';
+import { LEVEL_GROUND } from '@df3d/world';
 import { expect, it } from 'vitest';
 import { battleEntries, DEFAULT_BATTLE } from './quick-battle.ts';
 
-const ground = createTrainingGround(1);
+const ground = LEVEL_GROUND;
 
 it('puts exactly one player in front and everybody apart from each other', () => {
   const e = battleEntries({ ...DEFAULT_BATTLE, friends: 3, fighters: 4, bombers: 5 }, ground, 1);

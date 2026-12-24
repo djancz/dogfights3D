@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { tally } from './duel.ts';
 
-it('neither fighter dominates between equal pilots', () => {
-  const r = tally(
+it('neither fighter dominates between equal pilots', async () => {
+  const r = await tally(
     { type: 'spitfire1a', count: 2, skill: 0.6 },
     { type: 'bf109e4', count: 2, skill: 0.6 },
     6,

@@ -3,6 +3,7 @@ import { rotate, vec, type Vec3 } from '@df3d/shared';
 import type { BattleEvent } from '@df3d/sim';
 import * as THREE from 'three';
 import type { PlaneView, Session } from '../../game/session.ts';
+import type { Air } from '../air/air.ts';
 import { Chutes } from './chutes.ts';
 import { Particles, type Puff } from './particles.ts';
 import { Tracers } from './tracers.ts';
@@ -13,16 +14,16 @@ const GREY = colour(0x8b8c90);
 const STEAM = colour(0xe8ecef);
 const DUST = colour(0x8a7a5a);
 const SPRAY = colour(0xe6f0f4);
-const FLAME = colour(0xff7a1e, 2.4);
-const FLASH = colour(0xffc873, 4);
-const SPARK = colour(0xffb050, 3);
+const FLAME = colour(0xff6a14, 9);
+const FLASH = colour(0xffc873, 16);
+const SPARK = colour(0xffb050, 12);
 const STILL = vec();
 
 const TRACER = {
-  browning303: colour(0xffd9a0, 3.2),
-  mg17: colour(0xfff0b8, 3),
-  mgffm: colour(0xff9a4a, 4.5),
-  mg15: colour(0xc8ffb8, 2.6),
+  browning303: colour(0xffcf8a, 11),
+  mg17: colour(0xffe9a0, 11),
+  mgffm: colour(0xff8a3a, 16),
+  mg15: colour(0xb8ffa8, 9),
 };
 
 /** Turns events and the state of damaged aircraft into smoke, fire and flying pieces. */
@@ -97,10 +98,10 @@ export class Effects {
   }
 
   /** Brings the picture up to date before it is drawn. */
-  update(session: Session): void {
+  update(session: Session, air: Air): void {
     this.tracers.update(session.shots, session.ahead, TRACER);
-    this.smoke.update(session.time + session.ahead);
-    this.glow.update(session.time + session.ahead);
+    this.smoke.update(session.time + session.ahead, air);
+    this.glow.update(session.time + session.ahead, air);
   }
 
   /** Smoke, steam and flames behind a damaged aircraft; vapour at the wing tips in hard turns. */

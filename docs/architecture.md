@@ -51,6 +51,23 @@ model feels.
 `BattleEvent`s and the state of damaged aircraft become particles. Each puff is written once at its
 birth; the vertex shader works out its path and size, so thousands cost one draw call.
 
+## A frame
+
+1. Sky picture and haze volume for the position of the camera (`scene/air`).
+2. Land and sea in one draw call: a quadtree of equal grids lifted by the height texture
+   (`scene/land`). Fields, woods, towns and cliffs are worked out in the shader from land cover.
+3. Clouds, marched at reduced resolution up to the depth of the land (`scene/clouds`).
+4. Aircraft, smoke and tracers, with haze, cloud shadow and cloud cover applied to each.
+5. Glare, exposure and film curve (`scene/frame.ts`).
+
+`tools/shoot.mjs` takes pictures of any situation in a headless browser.
+
+## Maps
+
+`packages/headless/src/terrain/bake.ts` samples open elevation and land cover data once and writes a
+file of less than a megabyte; the game never asks a map service. The simulation and the picture read
+the same heights.
+
 ## Decisions
 
 Architecture decisions are recorded in `docs/adr/`.

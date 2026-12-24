@@ -3,9 +3,29 @@
 Accepted: things made in code, CC0 or public domain, and open data that may be adapted and passed on
 with a notice. Every item is listed here before it is committed.
 
-| Item       | Source | Licence | Used for | Added |
-| ---------- | ------ | ------- | -------- | ----- |
-| (none yet) |        |         |          |       |
+| Item                                          | Source                                                             | Licence                                   | Used for                            | Added      |
+| --------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- | ----------------------------------- | ---------- |
+| Heights in `packages/world/maps/dover.bin`    | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Kent and the French coast | 2026-12-24 |
+| Land cover in `packages/world/maps/dover.bin` | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-24 |
+
+The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
+the terms below.
+
+## Copernicus DEM
+
+Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
+2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The
+organisations in charge of the Copernicus programme by law or by delegation do not incur any
+liability for any use of the Copernicus WorldDEM-30.
+
+The heights were resampled to 42 m, smoothed and rounded to quarters of a metre.
+
+## ESA WorldCover
+
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
+WorldCover consortium.
+
+The classes were resampled to 42 m, joined into seven, and the towns reduced towards their size in 1940.
 
 ## Historical figures
 
