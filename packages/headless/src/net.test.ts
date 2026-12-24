@@ -78,6 +78,37 @@ describe('the host of a battle', () => {
     expect(match.planeOf(seat)!.pilot).toBe('player');
   });
 
+  it('is found again by a page that has slept, whatever has piled up meanwhile', () => {
+    const { match, seat, host, mirror, run } = begin();
+    run(2);
+    const mail: Uint8Array[] = [];
+    for (let i = 0; i < 25 * 120; i++) {
+      host.step();
+      if (match.world.tick % 6 === 0) mail.push(host.snapshots().get(1)!);
+    }
+    expect(seat.away).toBe(true);
+    for (const b of mail) {
+      mirror.receive(b);
+      expect(mirror.tick - mirror.latest).toBeGreaterThanOrEqual(0);
+      expect(mirror.tick - mirror.latest).toBeLessThanOrEqual(90);
+    }
+    run(1.5);
+    expect(seat.away).toBe(false);
+    expect(mirror.flying).toBe(true);
+    expect(mirror.tick - mirror.latest).toBeLessThan(30);
+    expect(mirror.correction).toBeLessThan(0.05);
+  });
+
+  it('is followed in step by a player who keeps silent', () => {
+    const { mirror, run } = begin();
+    run(2);
+    run(12, false);
+    expect(mirror.tick - mirror.latest).toBeLessThan(40);
+    run(1);
+    expect(mirror.flying).toBe(true);
+    expect(mirror.correction).toBeLessThan(0.05);
+  });
+
   it('ignores commands from the far future and follows a clock that was set back', () => {
     const { match, seat, host, run } = begin();
     run(1);

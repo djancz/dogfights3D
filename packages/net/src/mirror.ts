@@ -108,6 +108,9 @@ export class Mirror {
   private readonly tracks = new Map<number, Tracked>();
   private readonly history: TimedCommand[] = [];
   private slacks: number[] = [];
+  /** Step of the newest command that has reached the server, and the step the clock was last set to. */
+  private arrived = -1;
+  private since = 0;
   private outbox: TimedCommand[] = [];
   private command: PilotCommand = idleCommand();
   private events: BattleEvent[] = [];
@@ -237,22 +240,25 @@ export class Mirror {
   }
 
   private setClock(s: Snapshot): void {
-    if (this.tick < 0) {
-      this.tick = s.tick + FIRST_LEAD;
-      return;
-    }
+    if (this.tick < 0) return this.jump(s.tick + FIRST_LEAD);
     if (s.slack !== null) {
-      this.slacks.push(s.slack);
-      if (this.slacks.length > WINDOW) this.slacks.shift();
+      // Only commands that have just arrived tell anything, and none from before the clock was set.
+      const newest = s.tick + s.slack;
+      if (newest > this.arrived && newest >= this.since) {
+        this.slacks.push(s.slack);
+        if (this.slacks.length > WINDOW) this.slacks.shift();
+      }
+      this.arrived = newest;
     }
     const late = this.slacks.length > 0 ? SLACK - Math.min(...this.slacks) : 0;
     const lead = this.tick - s.tick;
-    if (late > JUMP) this.jump(this.tick + late);
-    else if (lead > LONGEST_LEAD || lead < 0) this.jump(s.tick + FIRST_LEAD);
+    // A page that slept, or one that was asleep on the other side.
+    if (lead < 0 || lead > LONGEST_LEAD) this.jump(s.tick + FIRST_LEAD);
+    else if (late > JUMP) this.jump(Math.min(this.tick + late, s.tick + LONGEST_LEAD));
   }
 
   private jump(tick: number): void {
-    this.tick = tick;
+    this.tick = this.since = tick;
     this.slacks = [];
     this.history.length = 0;
   }
