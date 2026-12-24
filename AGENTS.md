@@ -19,16 +19,19 @@ pnpm test:e2e     # browser tests against a production build (run `pnpm build` f
 pnpm flight       # flight tests of every aircraft against the historical figures
 pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5   # bot against bot
 pnpm match mode=team year=1944 battles=4       # battles with the rules of online play
+pnpm net          # eight players on slow and uneven lines, in a time of its own
+pnpm server       # server for online play on :5188, with the built client
 node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"   # screenshots
 ```
 
 ## Rules that must hold
 
-1. **The simulation is deterministic.** `shared`, `aircraft`, `world`, `sim`, `campaign` and `match` never use
+1. **The simulation is deterministic.** `shared`, `aircraft`, `world`, `sim`, `campaign`, `match` and `net`
+   never use
    `Math.random()`, clocks, the DOM or Node. Randomness comes from the seeded generator, time only
    from fixed steps of 1/120 s. ESLint enforces this.
-2. **Imports go one way:** `shared` → `aircraft`, `world` → `sim` → `campaign` → `match` → `headless`,
-   `web`, `server`.
+2. **Imports go one way:** `shared` → `aircraft`, `world` → `sim` → `campaign` → `match` → `net` →
+   `headless`, `web`, `server`.
    Nothing below `apps/web` imports Three.js or React.
 3. **One kind of command.** Players, bots and remote players all send a `PilotCommand`. Bots fly the
    same flight model and see only what a pilot could see.

@@ -139,8 +139,9 @@ function keepFiring(t: Thing, crew: GunCrew, spec: FlakSpec, s: FlakScene, dt: n
   error.y *= 0.95;
   error.z *= 0.95;
   normalize(aim, aim);
-  s.shots.add(spec.weapon, t.id, true, muzzle, addScaled(vec(), t.velocity, aim, w.muzzleSpeed));
-  s.report({ kind: 'shot', plane: t.id, weapon: spec.weapon, at: { ...muzzle } });
+  const flying = addScaled(vec(), t.velocity, aim, w.muzzleSpeed);
+  s.shots.add(spec.weapon, t.id, true, muzzle, flying);
+  s.report({ kind: 'shot', plane: t.id, weapon: spec.weapon, at: { ...muzzle }, velocity: flying });
 }
 
 /** Where the cable of a balloon meets the wing of an aircraft: metres from its middle, or null. */

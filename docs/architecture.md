@@ -3,8 +3,8 @@
 ## Parts
 
 ```
-shared ──► aircraft ──► sim ──► campaign ──► match ──► headless (tools, tests)
-   └─────► world ───────┘                        └───► web (client) · server (later)
+shared ──► aircraft ──► sim ──► campaign ──► match ──► net ──► headless (tools, tests)
+   └─────► world ───────┘                                └───► web (client) · server
 ```
 
 | Package    | Knows about                                          | Never touches              |
@@ -15,7 +15,9 @@ shared ──► aircraft ──► sim ──► campaign ──► match ─�
 | `sim`      | flight, weapons, damage, bots, rules of a battle     | DOM, Node, Three.js, clock |
 | `campaign` | what stands on the battlefield, missions, the career | DOM, Node, Three.js, clock |
 | `match`    | battles for several players: places, lives, score    | DOM, Node, Three.js, clock |
+| `net`      | messages, snapshots, prediction of a battle          | DOM, Node, Three.js, clock |
 | `headless` | flight tests, bot duels, terrain baking              | the browser                |
+| `server`   | connections, rooms, the clock of the battles         | rules of the battle        |
 | `web`      | drawing, input, sound, menus                         | rules of the battle        |
 
 ## Axes and units
@@ -135,6 +137,28 @@ may start again, and what decides.
 `pnpm match [mode=team|free] [year=1944] [planes=4] [battles=8] …` lets bots fight such battles. Between
 equal bots the tighter turning types win, so the bots of the Luftwaffe are more experienced
 (`EXPERIENCE` in `modes/team.ts`).
+
+## Online
+
+The decision and its reasons stand in `docs/adr/0004-online.md`.
+
+- `packages/net/src/host.ts`: `BattleHost` runs a `Match`, takes commands and writes a snapshot for each
+  client. It has no clock and no sockets, so tests run it in a time of their own.
+- `mirror.ts`: `Mirror` is the copy of a client. `receive` takes a snapshot, `step` flies on, `pace` says
+  how fast its clock should run, `look` works out what is drawn.
+- `snapshot.ts`, `events.ts`, `command.ts`: the binary form of everything. The state of flight is written
+  field by field from a sample (`plain.ts`), so a new field travels along by itself. A new kind of
+  `BattleEvent` needs a line in `events.ts`; the compiler asks for it.
+- `messages.ts`: everything about rooms, as JSON. Whatever comes from outside is read item by item.
+  Raise `VERSION` when client and server would no longer understand each other.
+- `apps/server`: `server.ts` has sockets, limits and the clock, `rooms.ts` and `room.ts` the players, and
+  `files.ts` hands out the built client. `GET /health` tells how many rooms and players there are.
+
+`pnpm server` starts it on port 5188. `DF3D_PORT`, `DF3D_BIND`, `DF3D_WEB` and `DF3D_ROOMS` change port,
+address, folder of the client, and the number of rooms.
+
+`pnpm net [seconds]` lets eight players fight on lines of different quality and prints how far they see
+others from where they are, how well they hit, and what the line has to carry.
 
 ## Effects in the client
 

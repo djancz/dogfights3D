@@ -24,6 +24,8 @@
     "duel": "node packages/headless/src/cli.ts duel",
     "mission": "node packages/headless/src/cli.ts mission",
     "match": "node packages/headless/src/cli.ts match",
+    "net": "node packages/headless/src/cli.ts net",
+    "server": "pnpm --filter @df3d/server start",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {
