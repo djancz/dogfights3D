@@ -9,7 +9,7 @@ import type { Pad } from './pad.ts';
 /** Radians per pixel of mouse travel at sensitivity 1. */
 const MOUSE_RATE = 0.0016;
 
-const BUTTONS = ['view', 'flaps', 'hud', 'mute', 'pause', 'restart'] as const;
+const BUTTONS = ['view', 'flaps', 'gear', 'hud', 'mute', 'pause', 'restart'] as const;
 export type PilotButton = (typeof BUTTONS)[number];
 
 /** Reads all input devices and writes the command of the player. */
@@ -33,8 +33,9 @@ export class PilotInput {
     this.pad = pad;
   }
 
-  reset(): void {
-    Object.assign(this.command, idleCommand());
+  /** Starts anew; `parked` = on the wheels with the throttle closed. */
+  reset(parked: boolean): void {
+    Object.assign(this.command, idleCommand(), { gear: parked, throttle: parked ? 0 : 1 });
     this.look = { x: 0, y: 0 };
     this.keys.clear();
     this.mouse.take();
@@ -89,6 +90,7 @@ export class PilotInput {
     command.throttle = clamp(command.throttle + throttle * dt - m.wheel * 0.05, 0, 1);
     command.boost = keys.isHeld('boost') || (pad?.boost ?? false);
     if (command.boost) command.throttle = 1;
+    command.brakes = keys.isHeld('brakes') || (pad?.brakes ?? false);
     if (keys.isHeld('bailOut')) command.bailOut = true;
     const fire = mouse.fire || keys.isHeld('fire') || (pad?.fire ?? false);
     command.firePrimary = fire;

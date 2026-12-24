@@ -1,51 +1,6 @@
-import type { Ground } from './ground.ts';
-
-/** A real piece of land; its heights and land cover come from a baked file. */
-export interface MapSpec {
-  id: string;
-  name: string;
-  /** Centre of the map, which is the origin of the world. */
-  latitude: number;
-  longitude: number;
-  /** Metres between two samples. */
-  spacing: number;
-  columns: number;
-  rows: number;
-  places: readonly {
-    name: string;
-    kind: 'town' | 'airfield' | 'radar';
-    latitude: number;
-    longitude: number;
-  }[];
-}
-
-/** What grows or stands on a sample. */
-export const COVER = {
-  water: 0,
-  grass: 1,
-  crops: 2,
-  trees: 3,
-  town: 4,
-  bare: 5,
-  marsh: 6,
-} as const;
-
-const METRES_PER_DEGREE = 111_250;
-
-/** World position of a place; the Earth is flat enough over a hundred kilometres. */
-export function toWorld(m: MapSpec, latitude: number, longitude: number): { x: number; z: number } {
-  return {
-    x: (longitude - m.longitude) * METRES_PER_DEGREE * Math.cos((m.latitude * Math.PI) / 180),
-    z: (m.latitude - latitude) * METRES_PER_DEGREE,
-  };
-}
-
-export function toPlace(m: MapSpec, x: number, z: number): { latitude: number; longitude: number } {
-  return {
-    latitude: m.latitude - z / METRES_PER_DEGREE,
-    longitude: m.longitude + x / (METRES_PER_DEGREE * Math.cos((m.latitude * Math.PI) / 180)),
-  };
-}
+import { layFields } from './fields.ts';
+import type { Field, Ground } from './ground.ts';
+import { COVER, type MapSpec } from './map-spec.ts';
 
 /** Heights are stored in quarters of a metre. */
 export const HEIGHT_STEP = 0.25;
@@ -61,11 +16,14 @@ export class Land implements Ground {
   /** Metres, row by row from the north-west corner. */
   readonly heights: Float32Array;
   readonly cover: Uint8Array;
+  readonly fields: readonly Field[];
   readonly halfWidth: number;
   readonly halfDepth: number;
 
+  /** Takes over the samples and lays the airfields into them. */
   constructor(spec: MapSpec, heights: Float32Array, cover: Uint8Array) {
     this.spec = spec;
+    this.fields = layFields(spec, spec.fields, heights, cover);
     this.heights = heights;
     this.cover = cover;
     this.halfWidth = ((spec.columns - 1) * spec.spacing) / 2;
@@ -98,6 +56,11 @@ export class Land implements Ground {
 
   isWater(x: number, z: number): boolean {
     return this.coverAt(x, z) === COVER.water;
+  }
+
+  isBlocked(x: number, z: number): boolean {
+    const c = this.coverAt(x, z);
+    return c === COVER.trees || c === COVER.town;
   }
 }
 

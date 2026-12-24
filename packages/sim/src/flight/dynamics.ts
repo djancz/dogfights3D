@@ -12,13 +12,17 @@ import {
   unrotate,
   vec,
 } from '@df3d/shared';
-import { density as airDensity, GRAVITY, speedOfSound } from '@df3d/world';
+import { density as airDensity, GRAVITY, OPEN_AIR, speedOfSound, type Ground } from '@df3d/world';
 import { downwash, twistLoss, type Airframe, type Surface } from './airframe.ts';
 import { shaftTorque, stepEngine } from './engine.ts';
+import { touchGround } from './gear.ts';
 import type { FlightState } from './state.ts';
 
 /** A shot-off wing breaks at this share of the half span. */
 export const WING_BREAK = 0.32;
+
+/** Share of the lift added by flaps that is still there at the stall. */
+export const FLAP_REACH = 0.75;
 
 /** Width of the stall behind the angle of the largest lift (rad). */
 const STALL_BEFORE = 0.02;
@@ -31,8 +35,10 @@ export function coefficients(
   s: Pick<Surface, 'slope' | 'clMax' | 'induced'>,
   angle: number,
   clMaxFactor = 1,
+  /** What lowered flaps add to the largest lift. */
+  gain = 0,
 ): typeof out {
-  const limit = ((angle >= 0 ? s.clMax : s.clMax * 0.78) * clMaxFactor) / s.slope;
+  const limit = ((angle >= 0 ? s.clMax + gain : s.clMax * 0.78) * clMaxFactor) / s.slope;
   const a = Math.abs(angle);
   const stalled = smoothstep(limit - STALL_BEFORE, limit + STALL_AFTER, a);
   const attached = s.slope * angle;
@@ -52,6 +58,7 @@ const airBody = vec();
 const local = vec();
 const force = vec();
 const moment = vec();
+const sum = { force, moment };
 const part = vec();
 const arm = vec();
 const spin = vec();
@@ -59,7 +66,12 @@ const world = vec();
 const UP = vec(0, 1, 0);
 
 /** Advances one aircraft by `dt`; the deflections in `controls` are already set. */
-export function stepFlight(s: FlightState, frame: Airframe, dt: number): void {
+export function stepFlight(
+  s: FlightState,
+  frame: Airframe,
+  dt: number,
+  ground: Ground = OPEN_AIR,
+): void {
   const { spec } = frame;
   const rho = airDensity(s.position.y);
   unrotate(airBody, s.attitude, s.velocity);
@@ -114,7 +126,7 @@ export function stepFlight(s: FlightState, frame: Airframe, dt: number): void {
       if (v2 < 0.01) continue;
       const v = Math.sqrt(v2);
       const angle = Math.atan2(-across, ahead) + f.rigging + deflection - wash;
-      const k = coefficients(f, angle, clMaxFactor);
+      const k = coefficients(f, angle, clMaxFactor, FLAP_REACH * f.flap * f.slope * s.flaps);
       const load = 0.5 * rho * v2 * surfaceArea * share;
       const lift = load * k.cl;
       const drag = load * (k.cd + f.flapDrag * s.flaps);
@@ -161,10 +173,11 @@ export function stepFlight(s: FlightState, frame: Airframe, dt: number): void {
   moment.y -= s.rate.x * angular;
 
   const { mass } = spec;
-  s.load = force.y / (mass.loaded * GRAVITY);
   s.angle = Math.atan2(-airBody.y, forward) + frame.wingRigging;
   s.sideslip = Math.asin(clamp(airBody.x / speed, -1, 1));
   s.stall = wingArea > 0 ? stalled / wingArea : 1;
+  touchGround(s, ground, frame.gear, sum);
+  s.load = force.y / (mass.loaded * GRAVITY);
 
   const { pitch: ix, yaw: iy, roll: iz } = mass.inertia;
   const w = s.rate;

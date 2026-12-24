@@ -30,6 +30,9 @@ export class BattleLog {
       if (e.kind === 'hit') {
         if (e.by === own.id && e.plane !== own.id) this.scored = 0;
         if (e.plane === own.id) this.struck = 0;
+      } else if (e.kind === 'serviced') {
+        if (e.plane === own.id)
+          this.messages.unshift({ text: t('Repaired, refuelled and rearmed'), good: true, age: 0 });
       } else if (e.kind === 'lost') {
         const p = find(e.plane);
         if (!p || p === own) continue;

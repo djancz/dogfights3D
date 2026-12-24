@@ -100,6 +100,21 @@ export interface ControlSpec {
   fullRudderTo: number;
 }
 
+/**
+ * Undercarriage with a tail wheel. Places are where the tyres touch the ground, in body axes,
+ * with the legs hanging free.
+ */
+export interface GearSpec {
+  /** Right main wheel; the left one mirrors it. */
+  main: { x: number; y: number; z: number; radius: number };
+  tail: { y: number; z: number; radius: number };
+  tailRetracts: boolean;
+  /** Travel of the main legs. */
+  stroke: number;
+  /** Sinking speed (m/s) at touchdown that does no harm. */
+  sink: number;
+}
+
 export interface GunSpec {
   weapon: WeaponId;
   /** Muzzle position in body axes. */
@@ -203,6 +218,7 @@ export interface AircraftSpec {
   /** Stability: neutral point behind the centre of gravity, in mean chords. */
   staticMargin: number;
   drag: { cd0: number; gear: number; machCritical: number };
+  gear: GearSpec;
   engine: EngineSpec;
   controls: ControlSpec;
   limits: {
@@ -217,7 +233,7 @@ export interface AircraftSpec {
   toughness: Toughness;
   references: readonly Reference[];
   sources: Record<
-    'dimensions' | 'mass' | 'inertia' | 'aerodynamics' | 'engine' | 'controls' | 'guns',
+    'dimensions' | 'mass' | 'inertia' | 'aerodynamics' | 'gear' | 'engine' | 'controls' | 'guns',
     Source
   >;
 }

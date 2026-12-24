@@ -11,8 +11,20 @@ export interface TestPlane {
   type: string;
   status: string;
   hits: number;
+  grounded: boolean;
+  still: number;
   damage: { fire: number };
-  flight: { position: Vec; velocity: Vec; attitude: object; controls: { roll: number } };
+  flight: {
+    position: Vec;
+    velocity: Vec;
+    attitude: object;
+    controls: { roll: number };
+    gear: number;
+    flaps: number;
+    throttle: number;
+    touch: { clearance: number };
+    health: { legs: number[] };
+  };
 }
 
 /** The part of the game the tests use; `?test` puts it on the window. */
@@ -25,7 +37,11 @@ export interface TestGame {
   settings: { quality: string };
   stage: { quality: { id: string } };
   player(): { plane: TestPlane };
-  session: { time: number; world: { planes: TestPlane[] } };
+  session: {
+    time: number;
+    world: { planes: TestPlane[] };
+    ground: { fields: { x: number; y: number; z: number; heading: number }[] };
+  };
   aim: { turn(right: number, up: number): void };
 }
 

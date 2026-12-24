@@ -1,5 +1,6 @@
 import type { AircraftSpec, TailSpec } from '@df3d/aircraft';
 import { clamp, degToRad, normalize, vec, type Vec3 } from '@df3d/shared';
+import { buildGear, type Undercarriage } from './gear.ts';
 
 /**
  * The aircraft cut into lifting surfaces. Every strip meets the air at its own
@@ -52,6 +53,9 @@ export interface Airframe {
   rollPerSpeed: number;
   /** Steady yaw moment per radian of sideslip and unit of dynamic pressure. */
   weathercock: number;
+  /** What full flaps add to the mean angle of the wing. */
+  flapAngle: number;
+  gear: Undercarriage;
 }
 
 const STRIPS = 6;
@@ -243,6 +247,8 @@ export function buildAirframe(spec: AircraftSpec): Airframe {
     rudderPower: sum((s) => -s.area * s.slope * s.rudder * s.at.z),
     rollPerSpeed: (2 * spec.controls.rollHelix) / w.span,
     weathercock: sum((s) => s.normal.x ** 2 * s.area * s.slope * s.at.z),
+    flapAngle: mean((s) => s.flap),
+    gear: buildGear(spec),
   };
 }
 

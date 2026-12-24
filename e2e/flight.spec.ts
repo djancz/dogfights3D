@@ -32,6 +32,49 @@ test('a crash ends the flight and a new one can start', async ({ page }) => {
   ]);
 });
 
+test('takes off from an airfield, lands there again and is made ready', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Free flight' }).click();
+  await page.getByText('On the airfield', { exact: true }).click();
+  await page.getByRole('button', { name: /Spitfire/ }).click();
+  await page.keyboard.down('KeyW');
+  const up = await play(page, (g) => {
+    g.run(17);
+    const { flight, grounded } = g.player().plane;
+    return { grounded, height: flight.touch.clearance, legs: flight.gear };
+  });
+  await page.keyboard.up('KeyW');
+  expect(up.grounded).toBe(false);
+  expect(up.height).toBeGreaterThan(8);
+  expect(up.legs).toBe(1);
+
+  // Put it on the last part of the approach, with the throttle closed and the flaps down.
+  await page.keyboard.press('KeyF', { delay: 0 });
+  await page.keyboard.down('KeyS');
+  const down = await play(page, (g) => {
+    g.run(2);
+    const { plane } = g.player();
+    const f = g.session.ground.fields[0]!;
+    const sin = Math.sin(f.heading);
+    const cos = Math.cos(f.heading);
+    const s = plane.flight;
+    s.position = { x: f.x - 330 * sin, y: f.y + 330 * 0.0145 + 11, z: f.z + 330 * cos };
+    s.velocity = { x: 44 * sin, y: -2, z: -44 * cos };
+    s.flaps = 1;
+    g.run(45);
+    g.paint();
+    return {
+      grounded: plane.grounded,
+      status: plane.status,
+      legs: s.health.legs,
+      still: plane.still,
+    };
+  });
+  await page.keyboard.up('KeyS');
+  expect(down).toMatchObject({ grounded: true, status: 'flying', legs: [1, 1] });
+  expect(down.still).toBeGreaterThan(3);
+});
+
 test('speaks Czech and remembers it', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Čeština' }).click();

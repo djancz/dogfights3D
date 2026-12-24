@@ -14,8 +14,16 @@ export interface Plane {
   name: string;
   flight: FlightState;
   command: PilotCommand;
-  /** `flying`; `falling` = lost but still in the air; `gone` = on the ground or left. */
-  status: 'flying' | 'falling' | 'gone';
+  /**
+   * `flying`, also while it rolls on a strip; `falling` = lost but still in the air; `down` =
+   * stands on the ground for good; `gone` = nothing left of it.
+   */
+  status: 'flying' | 'falling' | 'down' | 'gone';
+  /** Shot down, crashed or given up; a landing at home is not a loss. */
+  lost: boolean;
+  /** On the ground since the last touchdown, and seconds it has been standing still. */
+  grounded: boolean;
+  still: number;
   damage: Damage;
   /** Rounds left and time to the next shot of every gun, then of every turret. */
   rounds: number[];
@@ -40,6 +48,8 @@ export interface Entry {
   route?: readonly Vec3[];
   /** Bots: index of the entry they follow, and their place beside it. */
   leader?: number;
+  /** Starts parked on a strip instead of in the air; position, heading and speed do not count. */
+  parked?: { field: string; slot: number };
 }
 
 /** What happened in a step, for sound, effects, messages and score. */
@@ -50,5 +60,7 @@ export type BattleEvent =
   | { kind: 'break'; plane: number; part: Part; at: Vec3 }
   | { kind: 'lost'; plane: number; by: number; at: Vec3 }
   | { kind: 'bailout'; plane: number; at: Vec3; velocity: Vec3 }
+  | { kind: 'touchdown'; plane: number; at: Vec3; sink: number; belly: boolean }
+  | { kind: 'serviced'; plane: number; field: string }
   | { kind: 'splash'; at: Vec3; water: boolean; weapon: WeaponId }
   | { kind: 'crash'; plane: number; at: Vec3; water: boolean };

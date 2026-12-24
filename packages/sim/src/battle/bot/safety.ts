@@ -33,7 +33,8 @@ export function avoidOthers(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
     if (time < 0 || time > 1.6) continue;
     const miss = addScaled(vec(), r, v, time);
     const gap = length(miss);
-    if (gap > 26 + 14 * time) continue;
+    const room = 1.3 * (AIRCRAFT[p.type].wing.span + AIRCRAFT[o.type].wing.span);
+    if (gap > room + 14 * time) continue;
     const away = gap > 2 ? miss : rotate(vec(), f.attitude, vec(-1, 0, 0));
     p.command.effort = 1;
     return normalize(vec(), addScaled(vec(), aim, normalize(away, away), -0.9));

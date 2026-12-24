@@ -17,6 +17,8 @@ Air combat over the Strait of Dover in the summer of 1940, in the browser, with 
   Messerschmitt does not.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
+- **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
+  round. At home the ground crew repairs, refuels and rearms the aircraft.
 - **Guns** with real ballistics, damage part by part: leaking coolant, fire, wings that break.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
@@ -53,6 +55,7 @@ integrated graphics to strong cards; `http://localhost:5180/?bench` measures all
 | Roll, rudder                | A / D, Q / E       | left stick, LB / RB |
 | Look around, look at target | C, X               | right stick         |
 | Cockpit or outside          | V                  | Y                   |
+| Undercarriage, wheel brakes | G, B               | d-pad left, right   |
 | Flaps, parachute            | F, J               | B, –                |
 | Pause, sound, instruments   | Esc, M, H          | Start               |
 

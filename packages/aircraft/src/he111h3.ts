@@ -40,6 +40,13 @@ export const he111h3: AircraftSpec = {
   fuselage: { sideArea: 24, sideCentreBack: -0.8 },
   staticMargin: 0.14,
   drag: { cd0: 0.0235, gear: 0.02, machCritical: 0.62 },
+  gear: {
+    main: { x: 2.6, y: -2.55, z: -1.25, radius: 0.55 },
+    tail: { y: -0.8, z: 7.7, radius: 0.22 },
+    tailRetracts: false,
+    stroke: 0.32,
+    sink: 3,
+  },
   engine: {
     name: 'Junkers Jumo 211 D',
     cylinders: 12,
@@ -185,6 +192,7 @@ export const he111h3: AircraftSpec = {
     mass: { provenance: 'derived', note: DATA },
     inertia: { provenance: 'estimated', note: GUESS },
     aerodynamics: { provenance: 'estimated', note: GUESS },
+    gear: { provenance: 'estimated', note: 'read from drawings; strength usual for bombers' },
     engine: { provenance: 'estimated', note: 'Jumo 211 D ratings, rounded' },
     controls: { provenance: 'estimated', note: GUESS },
     guns: { provenance: 'derived', note: 'usual five MG 15 of 1940; fields of fire estimated' },

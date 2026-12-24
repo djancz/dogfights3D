@@ -1,6 +1,6 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
-import type { WorldSetup } from '@df3d/sim';
+import { homeField, type WorldSetup } from '@df3d/sim';
 import type { Land } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
 import { Hud } from '../hud/hud.ts';
@@ -33,11 +33,16 @@ export interface Outcome {
   seconds: number;
 }
 
-type Flight = { kind: 'free'; aircraft: AircraftId } | { kind: 'battle'; battle: QuickBattle };
+type Flight =
+  { kind: 'free'; aircraft: AircraftId; parked: boolean } | { kind: 'battle'; battle: QuickBattle };
 
 /** Over the harbour of Dover, where most quick battles are fought. */
 const DOVER_ROADS = { x: -7500, z: -7500 };
 const FINE: Conditions = { weather: 'scattered', time: 'morning' };
+
+/** The first airfield of the side an aircraft belongs to. */
+const homeOf = (land: Land, id: AircraftId): string =>
+  land.fields.find((f) => f.side === AIRCRAFT[id].side)!.name;
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -72,7 +77,7 @@ export class Game {
   private readonly resolution = new Resolution();
   private times: number[] | null = null;
   private last = 0;
-  private flight: Flight = { kind: 'free', aircraft: 'spitfire1a' };
+  private flight: Flight = { kind: 'free', aircraft: 'spitfire1a', parked: false };
   private target = 0;
   private ending = 0;
   private flights = 0;
@@ -123,8 +128,8 @@ export class Game {
     this.stage.setQuality(QUALITIES[s.quality]);
   }
 
-  freeFlight(aircraft: AircraftId): void {
-    this.flight = { kind: 'free', aircraft };
+  freeFlight(aircraft: AircraftId, parked = false): void {
+    this.flight = { kind: 'free', aircraft, parked };
     this.start();
   }
 
@@ -159,17 +164,21 @@ export class Game {
                 position: vec(-4200, 900, -5200),
                 heading: -0.75,
                 speed: 118,
+                ...(f.parked ? { parked: { field: homeOf(ground, f.aircraft), slot: 0 } } : {}),
               },
             ],
     };
     this.session = new LocalSession(setup);
     this.stage.setScenery(sky);
-    this.input.reset();
+    const { grounded, flight } = this.player()!.plane;
+    this.input.reset(grounded);
     this.log.clear();
     this.target = 0;
     this.ending = 0;
     this.outcome = null;
-    this.aim.reset(this.player()!.plane.flight.attitude);
+    // On the ground the nose points at the sky, but the pilot looks along the strip.
+    const nose = rotate(vec(), flight.attitude, vec(0, 0, -1));
+    this.aim.reset(grounded ? fromHeading(quat(), Math.atan2(nose.x, -nose.z)) : flight.attitude);
     this.setPhase('flying');
   }
 
@@ -327,8 +336,7 @@ export class Game {
     this.outcome = {
       kind: won ? 'won' : flight.kind === 'battle' ? 'lost' : 'crashed',
       victories: p.victories,
-      friendsLost: planes.filter((o) => o !== p && o.side === p.side && o.status !== 'flying')
-        .length,
+      friendsLost: planes.filter((o) => o !== p && o.side === p.side && o.lost).length,
       shots: p.shots,
       hits: p.hits,
       seconds: session!.time,
@@ -384,6 +392,7 @@ export class Game {
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
       marks: list,
       target,
+      home: own.plane.grounded && homeField(own.plane, session.ground) !== null,
       edge:
         Math.abs(own.position.x) > session.ground.halfWidth * 0.94 ||
         Math.abs(own.position.z) > session.ground.halfDepth * 0.94,
@@ -409,6 +418,7 @@ export class Game {
   private button(b: PilotButton): void {
     if (b === 'pause' && this.phase === 'flying') this.setPhase('paused');
     if (b === 'view') this.view = this.view === 'outside' ? 'cockpit' : 'outside';
+    if (b === 'gear') this.input.command.gear = !this.input.command.gear;
     if (b === 'flaps') this.input.command.flaps = !this.input.command.flaps;
     if (b === 'hud') this.instruments = !this.instruments;
     if (b === 'mute') this.sound.muted = !this.sound.muted;

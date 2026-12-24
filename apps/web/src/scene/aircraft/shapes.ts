@@ -23,6 +23,13 @@ export interface Shape {
   flapTo: number;
   /** Eye of the pilot. */
   eye: { x: number; y: number; z: number };
+  /** Main leg: its hinge on the right side, the way it folds, and the colour of its doors. */
+  leg: {
+    pivot: { x: number; y: number; z: number };
+    folds: 'outward' | 'back';
+    door: number;
+    wheelWidth: number;
+  };
 }
 
 function wingPlan(id: AircraftId): Plan {
@@ -167,6 +174,12 @@ const spitfire: Shape = {
   aileron: { from: 0.6, to: 0.93 },
   flapTo: 0.52,
   eye: { x: 0, y: 0.7, z: 0.18 },
+  leg: {
+    pivot: { x: 0.74, y: -0.42, z: -0.34 },
+    folds: 'outward',
+    door: 0x9fa88c,
+    wheelWidth: 0.17,
+  },
 };
 
 const messerschmitt: Shape = {
@@ -222,6 +235,12 @@ const messerschmitt: Shape = {
   aileron: { from: 0.55, to: 0.94 },
   flapTo: 0.52,
   eye: { x: 0, y: 0.7, z: 0.24 },
+  leg: {
+    pivot: { x: 0.52, y: -0.5, z: -0.52 },
+    folds: 'outward',
+    door: 0x94a8ae,
+    wheelWidth: 0.17,
+  },
 };
 
 const heinkel: Shape = {
@@ -282,6 +301,7 @@ const heinkel: Shape = {
   aileron: { from: 0.55, to: 0.94 },
   flapTo: 0.5,
   eye: { x: -0.35, y: 0.6, z: -4.5 },
+  leg: { pivot: { x: 2.6, y: -0.55, z: -1.55 }, folds: 'back', door: 0x8b9da3, wheelWidth: 0.36 },
 };
 
 export const SHAPES: Record<AircraftId, Shape> = {

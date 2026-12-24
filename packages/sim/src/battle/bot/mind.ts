@@ -1,4 +1,5 @@
 import type { Rng, Vec3 } from '@df3d/shared';
+import type { FieldTask } from './airfield.ts';
 
 export type BotMode = 'cruise' | 'attack' | 'evade' | 'extend' | 'home';
 
@@ -34,6 +35,8 @@ export interface BotMind {
   slot: Vec3;
   /** When the pilot decided to jump; 0 = not yet. */
   jumpAt: number;
+  /** Take-off or landing in progress. */
+  task: FieldTask | null;
 }
 
 export function createMind(
@@ -60,5 +63,6 @@ export function createMind(
     leader,
     slot,
     jumpAt: 0,
+    task: null,
   };
 }

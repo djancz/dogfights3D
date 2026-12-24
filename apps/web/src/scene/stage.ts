@@ -232,7 +232,7 @@ export class Stage {
     camera.updateMatrixWorld();
     renderer.info.reset();
     this.air.update(renderer, camera);
-    terrain.update(camera, session.time);
+    terrain.update(camera, session.time, session.views());
     this.scatter?.update(camera.position.x, camera.position.z);
     this.landmarks?.update(session.time);
     this.landLight();

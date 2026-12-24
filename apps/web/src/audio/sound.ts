@@ -200,7 +200,10 @@ export class Sound {
       0.1,
     );
     this.wind.band.frequency.setTargetAtTime(260 + air * 4.2, t, 0.1);
-    this.shake.gain.setTargetAtTime(alive * Math.min(1, s.stall * 1.6) * 1.4, t, 0.05);
+    const rolling = s.touch.belly || s.touch.wheels[0] + s.touch.wheels[1] > 0 ? 1 : 0;
+    const rumble = rolling * Math.min(1, speed / 38) * (s.touch.belly ? 1.6 : 0.7);
+    const buffet = rolling ? 0 : Math.min(1, s.stall * 1.6) * 1.4;
+    this.shake.gain.setTargetAtTime(alive * Math.max(buffet, rumble), t, 0.05);
   }
 
   handle(events: readonly BattleEvent[], session: Session, ear: Ear): void {
@@ -222,6 +225,12 @@ export class Sound {
             big ? 420 : 3200,
             P.delayOf(far),
           );
+      } else if (e.kind === 'touchdown') {
+        const mine = e.plane === session.playerId;
+        const loud = Math.min(1.4, 0.25 + e.sink * 0.22) * (e.belly ? 1.6 : 1);
+        const delay = mine ? 0 : P.delayOf(distance(e.at, ear.position));
+        this.burst(e.at, ear, loud, e.belly ? 1.1 : 0.22, e.belly ? 420 : 260, delay, mine);
+        this.thump(e.at, ear, loud, 58, 0.24, delay);
       } else if (e.kind === 'crash' || e.kind === 'break') {
         const far = distance(e.at, ear.position);
         this.burst(

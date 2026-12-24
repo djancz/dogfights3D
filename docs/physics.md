@@ -26,6 +26,22 @@ Stick forces grow with dynamic pressure, so above a certain indicated speed the 
 reaches full deflection. The wing also twists against the ailerons. Together they make fast rolls
 heavy, as both types were reported.
 
+## On the ground
+
+Three wheels on sprung and damped legs push along the normal of the ground, roll, brake and grip
+sideways. They act where the wheels are, so an aircraft bounces, swings round its main wheels and
+stands on its tail wheel by itself. The hull and the wing tips touch at places of their own: with the
+wheels up, or with a leg broken by a hard landing, the aircraft slides on its belly. Flaps raise the
+largest lift by three quarters of what they add at a given angle.
+
+The instructor steers with rudder and tail wheel, lifts the tail, takes the aircraft off when it is
+fast enough and keeps the nose up in the first climb. With wheels and flaps down the aim is the path
+instead of the nose: the pilot looks at the place where he wants to touch down. Over the strip the
+instructor holds off, the more gently the closer the ground is.
+
+`pnpm flight` also measures the take-off run and the landing on level grass. No historical figures
+are claimed for them: strength, height and springs of the legs are estimates.
+
 ## Pilot
 
 Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints within seconds.

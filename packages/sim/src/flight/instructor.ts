@@ -14,6 +14,7 @@ import {
 } from '@df3d/shared';
 import { density, GRAVITY } from '@df3d/world';
 import { authority, twistLoss, type Airframe } from './airframe.ts';
+import { FLAP_REACH } from './dynamics.ts';
 import type { FlightState, PilotCommand } from './state.ts';
 
 /**
@@ -62,7 +63,12 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   let yaw = cmd.yaw;
   if (cmd.mode === 'assisted') {
     followAim(s, cmd.aim, dt);
-    const want = assist(s, frame, cmd, speed, q);
+    const phase = nearGround(s, frame, cmd, speed, rho);
+    const eased =
+      phase === 'climb-out' ? climbOut(cmd) : phase === 'approach' ? onPath(s, frame, cmd, q) : cmd;
+    assist(s, frame, eased, speed, q);
+    if (phase === 'roll') rollAlong(s, frame, cmd, speed, rho);
+    else if (phase === 'flare') flare(s, frame, cmd, speed, q);
     const { inertia } = spec.mass;
     // The tail also feels the slipstream.
     const tailQ = q + 0.5 * rho * 0.7 * ((speed + 1.8 * s.inflow) ** 2 - speed ** 2);
@@ -79,6 +85,15 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
     yaw =
       s.controls.yaw +
       (((want.yaw + s.rate.y) * RATE_GAIN.yaw + s.rateChange.y) * inertia.yaw) / rudder;
+    if (phase === 'roll') {
+      // With the tail wheel on the ground the pedals steer directly.
+      if (s.touch.wheels[2] > 0) yaw = steer(s, cmd, speed);
+      // Without a stream of air the controls rest in the middle.
+      const flow = smoothstep(7, 15, speed + 0.4 * s.inflow * s.throttle);
+      pitch *= flow;
+      roll *= flow;
+      yaw *= smoothstep(5, 6.5, speed);
+    }
   }
   const step = dt / TRAVEL;
   const k = s.controls;
@@ -88,7 +103,15 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   s.throttle = moveTowards(s.throttle, clamp(cmd.throttle, 0, 1), dt * 1.5);
   s.boost = cmd.boost;
   s.flaps = moveTowards(s.flaps, cmd.flaps && speed < 90 ? 1 : 0, dt / 1.5);
-  s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
+  // The lever is locked while the legs carry weight.
+  const { wheels } = s.touch;
+  if (wheels[0] + wheels[1] === 0 || cmd.gear)
+    s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
+  // With the throttle closed the instructor brakes once the wings no longer carry.
+  const rolling = s.touch.clearance < frame.gear.standing + 0.5;
+  const slow = speed < (cmd.mode === 'assisted' ? 0.7 * stallSpeed(frame, rho) : 5.5);
+  const parked = cmd.throttle < 0.05 && rolling && slow;
+  s.brakes = moveTowards(s.brakes, cmd.brakes || parked ? 1 : 0, dt * 3);
 }
 
 /** Longest jump of the aim (rad) within a step that still counts as steady motion. */
@@ -128,10 +151,13 @@ function assist(
     (q * spec.wing.area * frame.wingSlope * (s.health.leftWing + s.health.rightWing)) / 2;
   unrotate(up, s.attitude, gravityUp);
 
-  // Usable angles: just short of the stall, or as much as the load limit allows.
+  // Usable angles: just short of the stall, or as much as the load limit allows. Flaps lift as
+  // if the wing stood at a larger angle.
   const effort = clamp(cmd.effort, 0.1, 1);
-  const stallAngle = frame.stallAngle * 0.93 * effort + s.flaps * 0.05;
-  const largest = Math.min(stallAngle, (LOAD_LIMIT * effort ** 1.5 * weight) / liftPerAngle);
+  const angle = s.angle + s.flaps * frame.flapAngle;
+  const stallAngle = usable(s, frame) * 0.93 * effort;
+  const most = Math.min(LOAD_LIMIT, 0.7 * spec.limits.loadPositive);
+  const largest = Math.min(stallAngle, (most * effort ** 1.5 * weight) / liftPerAngle);
   const float = spec.engine.carburettor === 'float';
   const smallest = Math.max(
     -0.5 * frame.stallAngle,
@@ -139,8 +165,8 @@ function assist(
   );
   // Rotation of the flight path; holding an angle of attack means turning with it.
   const path = ((s.load - up.y) * GRAVITY) / speed;
-  const pitchMost = path + ANGLE_RATE * (largest - s.angle);
-  const pitchLeast = path + ANGLE_RATE * (smallest - s.angle);
+  const pitchMost = path + ANGLE_RATE * (largest - angle);
+  const pitchLeast = path + ANGLE_RATE * (smallest - angle);
 
   const rollMost =
     frame.rollPerSpeed * speed * authority(spec.controls.fullAileronTo, q) * twistLoss(spec, q);
@@ -213,9 +239,9 @@ function assist(
   if (stickPitch !== 0) {
     // The stick asks for a share of the usable angle on top of level flight.
     const rest = clamp((up.y * weight) / liftPerAngle, smallest, largest);
-    const angle =
+    const wanted =
       stickPitch > 0 ? rest + stickPitch * (largest - rest) : rest - stickPitch * (smallest - rest);
-    pitchRate = path + ANGLE_RATE * (angle - s.angle);
+    pitchRate = path + ANGLE_RATE * (wanted - angle);
   }
   if (stickRoll !== 0) rollRate = stickRoll * rollMost;
   if (stickYaw !== 0) slip = -stickYaw * 0.16;
@@ -226,4 +252,126 @@ function assist(
   const sideways = (up.x * GRAVITY) / speed;
   want.yaw = sideways + 2.6 * (s.sideslip - slip);
   return want;
+}
+
+/** What the instructor does close to the ground. */
+type Phase = 'flight' | 'roll' | 'climb-out' | 'approach' | 'flare';
+
+/** Angle at which the first strip stalls, with the lift of the flaps counted as angle. */
+const usable = (s: FlightState, frame: Airframe): number =>
+  frame.stallAngle + (1 - 2 * (1 - FLAP_REACH)) * frame.flapAngle * s.flaps;
+
+/** Speed at which the wings just carry the aircraft with everything retracted. */
+export function stallSpeed(frame: Airframe, rho: number): number {
+  const { mass, wing } = frame.spec;
+  return Math.sqrt((2 * mass.loaded * GRAVITY) / (rho * wing.area * wing.clMaxRoot));
+}
+
+/** Throttle above which a pilot near the ground wants to climb away. */
+const LEAVING = 0.62;
+
+function nearGround(
+  s: FlightState,
+  frame: Airframe,
+  cmd: PilotCommand,
+  speed: number,
+  rho: number,
+): Phase {
+  const { clearance, wheels } = s.touch;
+  const high = clearance - frame.gear.standing;
+  if (s.gear === 0) return 'flight';
+  if (wheels[0] + wheels[1] > 0 && high < 0.5) return 'roll';
+  const up = cmd.aim ? cmd.aim.y : 0;
+  if (cmd.throttle > LEAVING && high < 45)
+    return speed < 1.7 * stallSpeed(frame, rho) && up > -0.12 && cmd.pitch === 0
+      ? 'climb-out'
+      : 'flight';
+  if (s.gear < 0.9 || cmd.pitch > 0.02) return 'flight';
+  if (high < 13 && s.velocity.y < 0.5) return 'flare';
+  return s.flaps > 0.5 && up < 0.12 ? 'approach' : 'flight';
+}
+
+const raised = vec();
+
+/** The same command with the aim lifted to another height over the horizon (rad). */
+function withRise(cmd: PilotCommand, rise: number): PilotCommand {
+  if (!cmd.aim) return cmd;
+  const flat = Math.max(Math.sqrt(cmd.aim.x ** 2 + cmd.aim.z ** 2), 1e-3);
+  const k = Math.cos(rise) / flat;
+  set(raised, cmd.aim.x * k, Math.sin(rise), cmd.aim.z * k);
+  return { ...cmd, aim: raised };
+}
+
+const riseOf = (cmd: PilotCommand): number => (cmd.aim ? Math.asin(clamp(cmd.aim.y, -1, 1)) : 0);
+
+/** Straight after take-off the nose stays up, even when the pilot looks at the horizon. */
+const climbOut = (cmd: PilotCommand): PilotCommand => withRise(cmd, Math.max(riseOf(cmd), 0.17));
+
+/**
+ * With wheels and flaps down the aim is the path, not the nose: the pilot looks at the place
+ * where he wants to touch down, and the instructor finds the attitude that leads there.
+ */
+function onPath(s: FlightState, frame: Airframe, cmd: PilotCommand, q: number): PilotCommand {
+  const { spec } = frame;
+  const wing = (s.health.leftWing + s.health.rightWing) / 2;
+  const needed =
+    (spec.mass.loaded * GRAVITY) / (q * spec.wing.area * frame.wingSlope * Math.max(wing, 0.3));
+  const nose =
+    Math.min(needed, usable(s, frame) * 0.9) - s.flaps * frame.flapAngle - frame.wingRigging;
+  return withRise(cmd, riseOf(cmd) + nose);
+}
+
+/** Wanted rates on the wheels: wings level, tail up when fast enough, then off the ground. */
+function rollAlong(
+  s: FlightState,
+  frame: Airframe,
+  cmd: PilotCommand,
+  speed: number,
+  rho: number,
+): void {
+  const share = speed / stallSpeed(frame, rho);
+  unrotate(up, s.attitude, gravityUp);
+  // Angle of the nose over the horizon.
+  const nose = Math.asin(clamp(-up.z, -1, 1));
+  const tailDown = frame.gear.standingPitch;
+  let level = tailDown;
+  if (cmd.throttle > LEAVING)
+    level = share < 0.5 ? tailDown : share < 1.08 ? tailDown * 0.35 : tailDown * 0.85;
+  want.pitch = clamp(1.8 * (level - nose), -0.35, 0.3);
+  // Slowing down, the stick comes back and keeps the tail on the ground.
+  if (cmd.throttle <= LEAVING && share < 0.9) want.pitch = 0.25;
+  want.roll = 2.5 * Math.atan2(up.x, Math.max(up.y, 0.2));
+  want.yaw = clamp(1.6 * astray(s, cmd) + 0.5 * cmd.yaw, -0.5, 0.5);
+}
+
+/** Angle from the nose to the direction the pilot wants to roll in; right is positive. */
+function astray(s: FlightState, cmd: PilotCommand): number {
+  if (!cmd.aim) return 0;
+  unrotate(aim, s.attitude, cmd.aim);
+  return Math.atan2(aim.x, -aim.z);
+}
+
+/** Rudder that holds or finds the direction of the aim while rolling. */
+function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
+  const turning = -s.rate.y;
+  if (cmd.yaw !== 0) return cmd.yaw * 0.8 - turning * 0.8;
+  if (!cmd.aim) return clamp(-turning * 3 - s.sideslip * 2, -1, 1);
+  const quick = clamp(speed / 14, 0.45, 1);
+  return clamp((3.2 * astray(s, cmd)) / quick - 2.4 * turning * quick, -1, 1);
+}
+
+/** Holds off over the runway: the closer the ground, the more gently it may come up. */
+function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number, q: number): void {
+  const { spec } = frame;
+  const weight = spec.mass.loaded * GRAVITY;
+  const high = Math.max(0, s.touch.clearance - frame.gear.standing);
+  // As the pilot points, but never faster than the height left allows, and never away again.
+  const climb = clamp(speed * Math.sin(riseOf(cmd)), -0.45 - 0.3 * high, -0.45 - 0.2 * high);
+  unrotate(up, s.attitude, gravityUp);
+  const wing = (s.health.leftWing + s.health.rightWing) / 2;
+  const liftPerAngle = q * spec.wing.area * frame.wingSlope * wing;
+  const load = clamp(1 + (1.6 * (climb - s.velocity.y)) / GRAVITY, 0.75, 1.8);
+  const angle = Math.min((load * weight) / liftPerAngle, usable(s, frame) * 0.97);
+  const path = ((s.load - up.y) * GRAVITY) / speed;
+  want.pitch = clamp(path + ANGLE_RATE * (angle - s.flaps * frame.flapAngle - s.angle), -0.3, 0.5);
 }
