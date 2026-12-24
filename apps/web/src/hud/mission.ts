@@ -22,6 +22,8 @@ function progress({ goal, now, of }: GoalState): string {
   return guards ? t('lost {n}, at most {m}', { n: now, m: of - 1 }) : `${Math.min(now, of)}/${of}`;
 }
 
+export const lastName = (name: string): string => name.slice(name.lastIndexOf(' ') + 1);
+
 /** Breaks a sentence into lines that fit. */
 export function wrap(g: CanvasRenderingContext2D, s: string, width: number): string[] {
   const lines: string[] = [];
@@ -76,7 +78,8 @@ export function drawMission(pen: Pen, v: MissionView): void {
   const wide = Math.min(620, width * 0.52);
   if (v.radio) {
     g.font = '500 16px system-ui, sans-serif';
-    const lines = wrap(g, `${t(v.radio.from)}: ${t(v.radio.text)}`, wide);
+    const { from, name, text } = v.radio;
+    const lines = wrap(g, `${t(from)}${name ? ` (${lastName(name)})` : ''}: ${t(text)}`, wide);
     lines.forEach((l, i) => pen.text(l, width / 2, height - 34 - (lines.length - 1 - i) * 21, INK));
   }
   if (v.note) {

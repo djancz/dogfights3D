@@ -32,6 +32,8 @@ export const from = (
 export const CONTROL = msg('Control');
 export const BLUE_TWO = msg('Blue Two');
 export const BLUE_THREE = msg('Blue Three');
+/** The wing of the player, in order. */
+export const WING_CALLS: readonly string[] = [BLUE_TWO, BLUE_THREE, msg('Blue Four')];
 export const RED_LEADER = msg('Red Leader');
 
 /** Names on the maps of both summers. */

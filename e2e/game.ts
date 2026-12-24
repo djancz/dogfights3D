@@ -7,6 +7,7 @@ interface Vec {
 }
 
 export interface TestPlane {
+  name: string;
   side: string;
   group: string;
   type: string;

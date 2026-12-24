@@ -10,6 +10,7 @@ import {
   type World,
 } from '@df3d/sim';
 import { indicatedToTrue, type Ground } from '@df3d/world';
+import { WING_CALLS } from '../missions/places.ts';
 import { theatre } from '../theatre.ts';
 import {
   scaled,
@@ -53,6 +54,8 @@ export interface GoalState {
 
 export interface RadioLine {
   from: string;
+  /** The pilot behind the call, when he has a name of his own. */
+  name?: string;
   text: string;
   at: number;
 }
@@ -258,7 +261,7 @@ export class MissionRun {
     this.mission.triggers.forEach((t, i) => {
       if (this.fired.has(i) || !this.test(t.when, world)) return;
       this.fired.add(i);
-      if (t.radio) this.radio.push({ ...t.radio, at: world.time });
+      if (t.radio) this.say(t.radio, world);
       for (const g of t.enter ?? [])
         for (const f of this.mission.flights) if (f.group === g) this.enter(world, f);
       if (t.orders)
@@ -266,6 +269,26 @@ export class MissionRun {
           if (p.group === t.orders.group && p.status === 'flying') world.order(p, t.orders.orders);
       if (t.halt) world.halt(t.halt);
       if (t.recall) this.recalled = world.time;
+    });
+  }
+
+  /** Somebody else of the wing speaks for a pilot who is down; nobody does when all are. */
+  private say(line: { from: string; text: string }, world: World): void {
+    const call = WING_CALLS.indexOf(line.from);
+    if (call < 0) {
+      this.radio.push({ ...line, at: world.time });
+      return;
+    }
+    const wing = this.planes('wing', world);
+    const flying = (i: number): boolean => wing[i]?.status === 'flying';
+    const i = flying(call) ? call : wing.findIndex((_, k) => flying(k));
+    if (i < 0) return;
+    const { name, type } = wing[i]!;
+    this.radio.push({
+      from: WING_CALLS[i]!,
+      text: line.text,
+      at: world.time,
+      ...(name === AIRCRAFT[type].shortName ? {} : { name }),
     });
   }
 

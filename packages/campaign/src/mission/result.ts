@@ -1,10 +1,17 @@
-import type { World } from '@df3d/sim';
+import type { Plane, World } from '@df3d/sim';
+import type { Ground } from '@df3d/world';
 import type { Failure, MissionRun } from './run.ts';
 import type { Level } from './types.ts';
 
 /** What a line of the final account is for. */
 export type Merit =
   'mission' | 'extra' | 'victories' | 'targets' | 'landing' | 'friends' | 'aircraft';
+
+/**
+ * What became of somebody who flew along. Who jumps, or comes down in one piece, is `rescued` close
+ * to his own airfields and `captured` close to those of the enemy.
+ */
+export type Fate = 'home' | 'rescued' | 'captured' | 'killed';
 
 export interface MissionResult {
   id: string;
@@ -23,8 +30,8 @@ export interface MissionResult {
   shots: number;
   hits: number;
   seconds: number;
-  /** Names of those who flew with the player and were lost. */
-  lost: string[];
+  /** Those who flew with the player. */
+  wing: { name: string; victories: number; fate: Fate }[];
   /** The player landed at home, and came through at all. */
   landed: boolean;
   alive: boolean;
@@ -44,11 +51,20 @@ const WORTH: Record<Merit, number> = {
 /** More for those who chose the harder way. */
 const FACTOR = [0.7, 1, 1.35] as const;
 
+export function fateOf(p: Plane, ground: Ground): Fate {
+  if (!p.lost) return 'home';
+  if (!p.jumped && (p.flight.pilot <= 0 || p.status === 'gone')) return 'killed';
+  const { x, z } = p.flight.position;
+  const away = (f: { x: number; z: number }): number => Math.hypot(f.x - x, f.z - z);
+  const nearest = [...ground.fields].sort((a, b) => away(a) - away(b))[0];
+  return nearest?.side === p.side ? 'rescued' : 'captured';
+}
+
 /** Adds up what a flight was worth. A lost mission earns only what was shot down. */
 export function resultOf(run: MissionRun, world: World): MissionResult {
   const player = world.planes[0]!;
   const won = run.outcome === 'won';
-  const lost = world.planes.filter((p) => p.group === 'wing' && p.lost).map((p) => p.name);
+  const wing = world.planes.filter((p) => p.group === 'wing');
   const landed = won && run.landed && !player.lost;
   const counts: Record<Merit, number> = {
     mission: won ? 1 : 0,
@@ -56,7 +72,7 @@ export function resultOf(run: MissionRun, world: World): MissionResult {
     victories: player.victories,
     targets: player.destroyed,
     landing: landed ? 1 : 0,
-    friends: lost.length,
+    friends: wing.filter((p) => p.lost).length,
     aircraft: player.lost ? 1 : 0,
   };
   const factor = FACTOR[run.options.level];
@@ -84,7 +100,11 @@ export function resultOf(run: MissionRun, world: World): MissionResult {
     shots: player.shots,
     hits: player.hits,
     seconds: world.time,
-    lost,
+    wing: wing.map((p) => ({
+      name: p.name,
+      victories: p.victories,
+      fate: fateOf(p, world.ground),
+    })),
     landed,
     alive: !player.lost,
     account,

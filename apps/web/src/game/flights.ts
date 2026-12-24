@@ -1,5 +1,5 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { missionById, MissionRun, theatre, type Level } from '@df3d/campaign';
+import { missionById, MissionRun, theatre, type Level, type Wingman } from '@df3d/campaign';
 import { vec } from '@df3d/shared';
 import type { WorldSetup } from '@df3d/sim';
 import type { Land } from '@df3d/world';
@@ -11,7 +11,14 @@ import { battleEntries, type QuickBattle } from './quick-battle.ts';
 export type Flight =
   | { kind: 'free'; aircraft: AircraftId; parked: boolean; bombs: boolean }
   | { kind: 'battle'; battle: QuickBattle }
-  | { kind: 'mission'; id: string; level: Level; start: 'air' | 'field' };
+  | {
+      kind: 'mission';
+      id: string;
+      level: Level;
+      start: 'air' | 'field';
+      /** Pilots of the squadron who fly along in a career; null = a mission on its own. */
+      wing: readonly Wingman[] | null;
+    };
 
 /** Over the harbour of Dover, where most quick battles are fought. */
 const DOVER_ROADS = { x: -7500, z: -7500 };
@@ -36,7 +43,8 @@ export function prepare(
 ): { setup: WorldSetup; run: MissionRun | null } {
   const base = { seed, ground, sight: sightIn(sky) };
   if (f.kind === 'mission') {
-    const run = new MissionRun(missionById(f.id)!, { level: f.level, start: f.start, seed });
+    const { level, start, wing } = f;
+    const run = new MissionRun(missionById(f.id)!, { level, start, seed, wing: wing ?? [] });
     return { setup: { ...base, ...run.setup(ground) }, run };
   }
   const guns = f.kind === 'free' || f.battle.guns;

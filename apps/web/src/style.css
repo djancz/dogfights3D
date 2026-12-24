@@ -281,3 +281,196 @@ details p {
   border-top: 1px solid rgb(244 240 226 / 0.35);
   font-weight: 600;
 }
+
+form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+input:not([type]),
+select {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 3px;
+  background: rgb(244 240 226 / 0.14);
+  color: var(--paper);
+}
+
+select option {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+select:focus-visible {
+  outline: 3px solid #ffb03a;
+  outline-offset: 2px;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.next {
+  border-left: 0.5rem solid var(--red);
+}
+
+th small,
+button small,
+.awards small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+th small,
+.awards small {
+  color: rgb(244 240 226 / 0.75);
+}
+
+.roster caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.3rem;
+}
+
+.roster th,
+.roster td {
+  width: auto;
+  padding: 0.2rem 0.6rem 0.2rem 0;
+  font-weight: 400;
+  vertical-align: top;
+}
+
+.roster thead th {
+  font-size: 0.85rem;
+  color: rgb(244 240 226 / 0.75);
+}
+
+.roster th:first-child {
+  width: 50%;
+}
+
+.roster td {
+  font-variant-numeric: tabular-nums;
+}
+
+.question {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 0 0.9rem 0.9rem;
+  border-left: 0.25rem solid var(--red);
+}
+
+.wing {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.wing legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  color: rgb(244 240 226 / 0.75);
+}
+
+.wing label {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+}
+
+.lines {
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.promotion {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.awards:empty {
+  display: none;
+}
+
+.awards li {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+/* Ribbons in the colours of the real ones. */
+.ribbon {
+  position: relative;
+  height: 1rem;
+  border-radius: 1px;
+}
+
+.ribbon.dso {
+  background: linear-gradient(90deg, #1f2f66 13%, #a11d2e 13% 87%, #1f2f66 87%);
+}
+
+.ribbon.dfc,
+.ribbon.dfc-bar {
+  background: repeating-linear-gradient(45deg, #f1efe8 0 3px, #5a3d8a 3px 6px);
+}
+
+.ribbon.star-1939 {
+  background: linear-gradient(90deg, #1b2a57 33.3%, #a4212f 33.3% 66.6%, #7fb2dc 66.6%);
+}
+
+.ribbon.star-france {
+  background: linear-gradient(
+    90deg,
+    #23408c 20%,
+    #f1efe8 20% 40%,
+    #b02532 40% 60%,
+    #f1efe8 60% 80%,
+    #23408c 80%
+  );
+}
+
+.ribbon.despatches {
+  background: #39424b;
+}
+
+/* A rosette for the bar and the clasp, a bronze leaf for the mention. */
+.ribbon.dfc-bar::after,
+.ribbon.star-1939::after,
+.ribbon.despatches::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: radial-gradient(#8d949b 20%, #e8ebee 45%, #9aa1a8);
+  box-shadow: 0 0 0 1px #2a2f36;
+}
+
+.ribbon.star-1939::after {
+  background: radial-gradient(#a8842c 20%, #f0d684 45%, #b28e36);
+}
+
+.ribbon.despatches::after {
+  width: 1.7rem;
+  height: 0.5rem;
+  border-radius: 80% 20%;
+  background: linear-gradient(8deg, #8a5a24 48%, #c98f4a 52%);
+  box-shadow: none;
+}

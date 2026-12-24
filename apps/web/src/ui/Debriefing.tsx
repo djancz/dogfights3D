@@ -1,6 +1,7 @@
-import type { Failure, Merit, MissionResult } from '@df3d/campaign';
+import type { CareerNews, Failure, Merit, MissionResult } from '@df3d/campaign';
 import type { Outcome } from '../game/outcome.ts';
 import { fx, msg, t } from '../i18n.ts';
+import { News } from './Career.tsx';
 
 type Row = readonly [string, string];
 
@@ -67,9 +68,15 @@ function Account(p: { result: MissionResult }) {
   );
 }
 
-export function Debriefing(p: { outcome: Outcome; again(): void; next(): void; leave(): void }) {
+export function Debriefing(p: {
+  outcome: Outcome;
+  news: CareerNews | null;
+  again(): void;
+  next(): void;
+  leave(): void;
+}) {
   const { outcome: o } = p;
-  const { mission } = o;
+  const { mission, career } = o;
   const title = mission
     ? mission.won
       ? t('Mission accomplished')
@@ -82,6 +89,7 @@ export function Debriefing(p: { outcome: Outcome; again(): void; next(): void; l
   return (
     <main className="panel">
       <h2>{title}</h2>
+      {career && <News news={p.news} />}
       {mission && <Account result={mission} />}
       {o.kind !== 'crashed' && (
         <table>
@@ -95,8 +103,12 @@ export function Debriefing(p: { outcome: Outcome; again(): void; next(): void; l
           </tbody>
         </table>
       )}
-      {mission && <button onClick={p.next}>{t('Missions')}</button>}
-      <button onClick={p.again}>{mission ? t('Fly it again') : t('Start again')}</button>
+      {mission && (
+        <button onClick={p.next}>{career ? t('Back to the squadron') : t('Missions')}</button>
+      )}
+      {!(career && mission?.won) && (
+        <button onClick={p.again}>{mission ? t('Fly it again') : t('Start again')}</button>
+      )}
       <button className="quiet" onClick={p.leave}>
         {t('Main menu')}
       </button>

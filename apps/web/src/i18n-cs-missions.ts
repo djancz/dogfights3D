@@ -3,6 +3,7 @@ export const CS_MISSIONS: Record<string, string | [string, string, string]> = {
   Control: 'Velín',
   'Blue Two': 'Modrá dvě',
   'Blue Three': 'Modrá tři',
+  'Blue Four': 'Modrá čtyři',
   'Red Leader': 'Rudá jedna',
 
   'Morning Patrol': 'Ranní hlídka',

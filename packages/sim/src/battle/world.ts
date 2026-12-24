@@ -154,6 +154,7 @@ export class World {
       command: idleCommand(),
       status: 'flying',
       lost: false,
+      jumped: false,
       grounded: false,
       still: 0,
       damage: noDamage(spec.engine.mounts.length),
@@ -329,6 +330,7 @@ export class World {
     if (!jump || height < 90) return;
     if (p.mind) p.mind.jumpAt = 0;
     p.command.bailOut = false;
+    p.jumped = true;
     p.flight.pilot = 0;
     this.report({
       kind: 'bailout',

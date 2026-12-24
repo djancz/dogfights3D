@@ -1,15 +1,20 @@
+import { asWingmen, nextMission, wingFor, type Career } from '@df3d/campaign';
 import { useEffect, useRef, useState } from 'react';
+import { CareerBook } from '../game/career-book.ts';
 import { Game, type Phase } from '../game/game.ts';
 import { DEFAULT_BATTLE, type QuickBattle } from '../game/quick-battle.ts';
 import { loadSettings, saveSettings, type Settings } from '../game/settings.ts';
 import { getLang, LANG_LABELS, LANGS, setLang, t } from '../i18n.ts';
 import { BenchPanel } from './Bench.tsx';
 import { BattlePage, FreeFlightPage } from './Battle.tsx';
+import { CareerPage, WingChoice } from './Career.tsx';
 import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
 import { BriefingPage, MissionsPage, type MissionChoice } from './Missions.tsx';
 
-type Page = 'start' | 'missions' | 'briefing' | 'battle' | 'free' | 'controls';
+/** `orders` is the briefing of the next mission in a career. */
+type Page =
+  'start' | 'career' | 'orders' | 'missions' | 'briefing' | 'battle' | 'free' | 'controls';
 
 export function App() {
   const host = useRef<HTMLDivElement>(null);
@@ -22,12 +27,14 @@ export function App() {
   const [page, setPage] = useState<Page>('start');
   const [mission, setMission] = useState('patrol');
   const [choice, setChoice] = useState<MissionChoice>({ level: 1, start: 'air' });
+  const [book] = useState(() => new CareerBook());
   const [, redraw] = useState(0);
 
   useEffect(() => {
     if (game.current) return;
     const g = new Game(host.current!, picture.current!, overlay.current!, loadSettings());
     g.onPhase = (next) => {
+      if (next === 'over' && g.outcome?.career) book.enter(g.outcome.mission!);
       setPhase(next);
       redraw((n) => n + 1);
     };
@@ -36,8 +43,13 @@ export function App() {
     const test = new URLSearchParams(location.search).get('test');
     if (test !== null && test !== 'live') g.hold();
     if (import.meta.env.DEV || test !== null) (window as unknown as { __df3d: Game }).__df3d = g;
-  }, []);
+  }, [book]);
 
+  const changeCareer = (next: Career): void => {
+    book.change(next);
+    redraw((n) => n + 1);
+  };
+  const orders = book.career && nextMission(book.career);
   const change = (next: Partial<Settings>): void => {
     const s = { ...settings, ...next };
     setSettings(s);
@@ -67,6 +79,7 @@ export function App() {
           <h1>Dogfights 3D</h1>
           {page === 'start' && (
             <nav>
+              <button onClick={() => setPage('career')}>{t('Career')}</button>
               <button onClick={() => setPage('missions')}>{t('Missions')}</button>
               <button onClick={() => setPage('battle')}>{t('Quick battle')}</button>
               <button onClick={() => setPage('free')}>{t('Free flight')}</button>
@@ -87,6 +100,33 @@ export function App() {
                 ))}
               </div>
             </nav>
+          )}
+          {page === 'career' && (
+            <CareerPage
+              career={book.career}
+              begin={(pilot) => {
+                book.begin(pilot);
+                redraw((n) => n + 1);
+              }}
+              fly={() => setPage('orders')}
+              back={() => setPage('start')}
+            />
+          )}
+          {page === 'orders' && book.career && orders && (
+            <BriefingPage
+              id={orders.id}
+              land={game.current!.land!}
+              choice={book.career}
+              change={(next) => changeCareer({ ...book.career!, ...next })}
+              start={() => {
+                const { level, start } = book.career!;
+                const wing = asWingmen(wingFor(book.career!, orders));
+                go((g) => g.mission(orders.id, level, start, wing));
+              }}
+              back={() => setPage('career')}
+            >
+              <WingChoice career={book.career} mission={orders} change={changeCareer} />
+            </BriefingPage>
           )}
           {page === 'missions' && (
             <MissionsPage
@@ -154,9 +194,10 @@ export function App() {
       {phase === 'over' && game.current?.outcome && (
         <Debriefing
           outcome={game.current.outcome}
+          news={book.news}
           again={() => go((g) => g.again())}
           next={() => {
-            setPage('missions');
+            setPage(game.current?.outcome?.career ? 'career' : 'missions');
             game.current?.leave();
           }}
           leave={() => {
