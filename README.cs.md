@@ -19,6 +19,8 @@ Letecké souboje nad Doverským průlivem v létě 1940, v prohlížeči a se sk
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
 - **Zbraně** se skutečnou balistikou a poškození po částech: únik chladicí kapaliny, požár, ulomená
   křídla.
+- **Lodě, stožáry radaru, balony, letiště a děla** stojí na obou stranách průlivu. Pumy shodíš
+  podle zaměřovače, který ukazuje místo dopadu; pozor na flak a na lana balonů.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
@@ -47,7 +49,8 @@ integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny
 | Akce                       | Myš a klávesnice        | Gamepad             |
 | -------------------------- | ----------------------- | ------------------- |
 | Směr přídě                 | myš                     | levá páčka          |
-| Střelba                    | levé tlačítko, mezerník | RT, A               |
+| Střelba                    | levé tlačítko, mezerník | RT                  |
+| Shození pumy               | T                       | A                   |
 | Přiblížení                 | pravé tlačítko          | LT                  |
 | Plyn                       | W / S, kolečko          | kříž nahoru / dolů  |
 | Nouzový výkon              | Shift                   | X                   |
@@ -75,6 +78,7 @@ pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5    # bot proti botovi
 | `packages/aircraft` | letadla a zbraně jako data i se zdroji                               |
 | `packages/world`    | atmosféra, mapy, slunce a mraky                                      |
 | `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti             |
+| `packages/campaign` | co stojí na bojišti                                                  |
 | `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje, příprava map |
 | `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu                         |
 

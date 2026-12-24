@@ -3,18 +3,19 @@
 ## Parts
 
 ```
-shared ──► aircraft ──► sim ──► headless (tools, tests)
-   └─────► world ───────┘  └──► web (client) · server (later)
+shared ──► aircraft ──► sim ──► campaign ──► headless (tools, tests)
+   └─────► world ───────┘              └───► web (client) · server (later)
 ```
 
-| Package    | Knows about                                         | Never touches              |
-| ---------- | --------------------------------------------------- | -------------------------- |
-| `shared`   | vectors, quaternions, seeded randomness             | anything else              |
-| `aircraft` | numbers of real aircraft and weapons, their sources | how they are used          |
-| `world`    | atmosphere, terrain heights                         | aircraft                   |
-| `sim`      | flight, weapons, damage, bots, rules of a battle    | DOM, Node, Three.js, clock |
-| `headless` | flight tests, bot duels, terrain baking             | the browser                |
-| `web`      | drawing, input, sound, menus                        | rules of the battle        |
+| Package    | Knows about                                          | Never touches              |
+| ---------- | ---------------------------------------------------- | -------------------------- |
+| `shared`   | vectors, quaternions, seeded randomness              | anything else              |
+| `aircraft` | numbers of real aircraft and weapons, their sources  | how they are used          |
+| `world`    | atmosphere, terrain heights                          | aircraft                   |
+| `sim`      | flight, weapons, damage, bots, rules of a battle     | DOM, Node, Three.js, clock |
+| `campaign` | what stands on the battlefield, missions, the career | DOM, Node, Three.js, clock |
+| `headless` | flight tests, bot duels, terrain baking              | the browser                |
+| `web`      | drawing, input, sound, menus                         | rules of the battle        |
 
 ## Axes and units
 
@@ -55,6 +56,23 @@ land as the plane that fits best and blends the ground around it, so the simulat
 meet the same surface. `battle/landing.ts` judges every contact with the ground: rolling, a forced
 landing, or a crash; at home it mends and reloads an aircraft that stands still.
 `battle/bot/airfield.ts` flies take-offs, circuits and landings with the same commands a player has.
+
+## Things on the ground, bombs and flak
+
+What stands, sails, rolls or hangs in the air is a `Thing` (`battle/things.ts`): a kind from
+`TARGETS`, a place, perhaps a track, and the damage it has taken. Kinds are data: boxes for hits, the
+share of bullets, shells and blast that counts, and the guns of its crew. `packages/campaign` places
+them on the map: convoy, radar station, balloons with their cables, airfields and batteries.
+
+- `battle/bombs.ts` drops bombs and predicts their impact; the bomb sight of the player and the bots
+  use the same function. A bomb dropped low waits three seconds after the impact.
+- `battle/flak.ts` lets crews pick targets they can see. Heavy guns set a time fuse for the place
+  where the target will be, light ones fire tracers and correct what they see.
+- An explosion hurts everything around it, and what goes up with it can set off more.
+- `battle/bot/attack.ts` dives with bombs, strafes, and aims the sticks of level bombers.
+
+Numbers of things start at 1001, so that a bullet's owner is always clear. In the client each kind is
+one instanced mesh (`scene/objects/`).
 
 ## Effects in the client
 
