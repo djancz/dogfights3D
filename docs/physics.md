@@ -1,0 +1,57 @@
+# Flight model
+
+## Lifting surfaces
+
+The wing is cut into twelve strips; the two halves of the tailplane, the fin and the side of the
+fuselage are surfaces of their own. Each surface meets the air with its own speed and angle, because
+the rotation of the aircraft is added at its place. Damping, adverse yaw, the stall of one wing,
+spins and flight with a missing wing come out of this without extra rules.
+
+A surface has a lift slope for its finite span, a largest lift coefficient, and induced drag. Behind
+the stall it turns smoothly into a flat plate. The tail flies in the downwash of the wing. The inner
+wing and the tail partly stand in the slipstream.
+
+## Engine and propeller
+
+Power depends on the pressure altitude including ram pressure, for three ratings: climb, combat and
+emergency. The propeller is a disc: thrust and slipstream follow from the power by momentum theory
+with one efficiency for blade losses. Torque rolls the aircraft against the propeller, the twist of
+the slipstream pushes the fin, and the propeller acts as a gyroscope. The coolant heats up with
+power and cools with airspeed; above the limit the engine wears out. A float carburettor starves
+under negative load, fuel injection does not.
+
+## Controls
+
+Stick forces grow with dynamic pressure, so above a certain indicated speed the pilot no longer
+reaches full deflection. The wing also twists against the ailerons. Together they make fast rolls
+heavy, as both types were reported.
+
+## Pilot
+
+Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints within seconds.
+
+## Checks
+
+`pnpm flight` flies every aircraft with a simple test pilot through the same model as the game.
+`references.test.ts` fails when a figure leaves its tolerance.
+
+| Aircraft       | Figure                   | Reference | Tolerance | Source                    |
+| -------------- | ------------------------ | --------- | --------- | ------------------------- |
+| Spitfire Mk Ia | speed at 3048 m          | 143.3 m/s | 5 %       | A&AEE, N.3171             |
+| Spitfire Mk Ia | speed at 5761 m          | 158.3 m/s | 5 %       | A&AEE, N.3171             |
+| Spitfire Mk Ia | speed at 7925 m          | 152.7 m/s | 5 %       | A&AEE, N.3171             |
+| Spitfire Mk Ia | climb at 610 m           | 14.3 m/s  | 10 %      | A&AEE, N.3171             |
+| Spitfire Mk Ia | climb at 3048 m          | 14.7 m/s  | 10 %      | A&AEE, N.3171             |
+| Spitfire Mk Ia | climb at 6096 m          | 9.3 m/s   | 10 %      | A&AEE, N.3171             |
+| Spitfire Mk Ia | tightest turn at 3658 m  | 212 m     | 10 %      | RAE, R&M 2361             |
+| Bf 109 E       | speed at sea level       | 138.9 m/s | 5 %       | Messerschmitt data sheet  |
+| Bf 109 E       | speed at 2000 m          | 147.2 m/s | 5 %       | Messerschmitt data sheet  |
+| Bf 109 E       | speed at 5000 m          | 158.3 m/s | 5 %       | Messerschmitt data sheet  |
+| Bf 109 E       | climb at 1500 m          | 17.5 m/s  | 10 %      | Messerschmitt data sheet  |
+| Bf 109 E       | climb at 4500 m          | 15.2 m/s  | 12 %      | Messerschmitt data sheet  |
+| Bf 109 E       | tightest turn at 3658 m  | 270 m     | 10 %      | RAE, R&M 2361             |
+| Bf 109 E       | quickest turn, sea level | 18.9 s    | 10 %      | Messerschmitt calculation |
+
+Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
+figures and the Messerschmitt turn time were calculated by their authors from measured performance.
+Moments of inertia are estimates.

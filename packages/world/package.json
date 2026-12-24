@@ -1,0 +1,16 @@
+{
+  "name": "@df3d/world",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Battlefields: terrain heights, coast, airfields, clouds.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/shared": "workspace:*"
+  }
+}

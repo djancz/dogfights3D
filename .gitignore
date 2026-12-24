@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+*.tsbuildinfo
+
+# Caches
+.vite/
+.eslintcache
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local settings of tools
+.claude/settings.local.json
+
+# Local run artifacts
+*.log
+telemetry/
+test-results/
+playwright-report/
+# Raw elevation tiles; only the baked maps are committed
+.cache/
+# Local playtest notes
+docs/playtest/

@@ -1,0 +1,13 @@
+{
+  "name": "@df3d/shared",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Math, vectors, seeded randomness and noise.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  }
+}

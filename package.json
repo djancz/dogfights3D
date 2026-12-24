@@ -1,0 +1,38 @@
+{
+  "name": "dogfights3d",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Dogfights 3D — aerial combat in the browser with a real flight model.",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @df3d/web dev",
+    "build": "pnpm --filter @df3d/web build",
+    "preview": "pnpm --filter @df3d/web preview",
+    "typecheck": "pnpm -r --no-sort --workspace-concurrency=4 run typecheck",
+    "lint": "eslint . --cache --cache-strategy content",
+    "format": "prettier --write .",
+    "format:check": "prettier --check . --cache --cache-strategy content",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "flight": "node packages/headless/src/cli.ts flight",
+    "duel": "node packages/headless/src/cli.ts duel",
+    "verify": "node tools/verify.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}
