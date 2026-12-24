@@ -14,6 +14,7 @@
     "@df3d/shared": "workspace:*",
     "@df3d/aircraft": "workspace:*",
     "@df3d/world": "workspace:*",
-    "@df3d/sim": "workspace:*"
+    "@df3d/sim": "workspace:*",
+    "@df3d/campaign": "workspace:*"
   }
 }

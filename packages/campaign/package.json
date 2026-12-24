@@ -1,0 +1,19 @@
+{
+  "name": "@df3d/campaign",
+  "version": "0.0.1",
+  "private": true,
+  "description": "What stands on the battlefield, missions, and the career of a pilot.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/shared": "workspace:*",
+    "@df3d/aircraft": "workspace:*",
+    "@df3d/world": "workspace:*",
+    "@df3d/sim": "workspace:*"
+  }
+}

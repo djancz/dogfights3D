@@ -22,6 +22,8 @@ export interface PilotCommand {
   fireSecondary: boolean;
   /** Leave the aircraft with the parachute. */
   bailOut: boolean;
+  /** Lets a bomb go; held, one after the other. */
+  dropBomb: boolean;
 }
 
 export const idleCommand = (): PilotCommand => ({
@@ -39,6 +41,7 @@ export const idleCommand = (): PilotCommand => ({
   firePrimary: false,
   fireSecondary: false,
   bailOut: false,
+  dropBomb: false,
 });
 
 /** 1 = intact, 0 = gone. A wing at 0 has lost everything outside of `WING_BREAK`. */
@@ -108,6 +111,8 @@ export interface FlightState {
   coolant: number;
   heat: number;
   fuel: number;
+  /** Weight (kg) and drag of what hangs under the aircraft. */
+  burden: { mass: number; cd: number };
   /** Seconds the float carburettor has been without petrol. */
   starved: number;
   /** Load factor along the body up axis. */
@@ -157,6 +162,7 @@ export function createFlight(
     coolant: 1,
     heat: 0.75,
     fuel,
+    burden: { mass: 0, cd: 0 },
     starved: 0,
     load: 1,
     angle: 0,

@@ -109,7 +109,8 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
     s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
   // With the throttle closed the instructor brakes once the wings no longer carry.
   const rolling = s.touch.clearance < frame.gear.standing + 0.5;
-  const slow = speed < (cmd.mode === 'assisted' ? 0.7 * stallSpeed(frame, rho) : 5.5);
+  const slow =
+    speed < (cmd.mode === 'assisted' ? 0.7 * stallSpeed(frame, rho, s.burden.mass) : 5.5);
   const parked = cmd.throttle < 0.05 && rolling && slow;
   s.brakes = moveTowards(s.brakes, cmd.brakes || parked ? 1 : 0, dt * 3);
 }
@@ -146,7 +147,7 @@ function assist(
   q: number,
 ): typeof want {
   const { spec } = frame;
-  const weight = spec.mass.loaded * GRAVITY;
+  const weight = weightOf(s, frame);
   const liftPerAngle =
     (q * spec.wing.area * frame.wingSlope * (s.health.leftWing + s.health.rightWing)) / 2;
   unrotate(up, s.attitude, gravityUp);
@@ -254,6 +255,9 @@ function assist(
   return want;
 }
 
+const weightOf = (s: FlightState, frame: Airframe): number =>
+  (frame.spec.mass.loaded + s.burden.mass) * GRAVITY;
+
 /** What the instructor does close to the ground. */
 type Phase = 'flight' | 'roll' | 'climb-out' | 'approach' | 'flare';
 
@@ -262,9 +266,9 @@ const usable = (s: FlightState, frame: Airframe): number =>
   frame.stallAngle + (1 - 2 * (1 - FLAP_REACH)) * frame.flapAngle * s.flaps;
 
 /** Speed at which the wings just carry the aircraft with everything retracted. */
-export function stallSpeed(frame: Airframe, rho: number): number {
+export function stallSpeed(frame: Airframe, rho: number, burden = 0): number {
   const { mass, wing } = frame.spec;
-  return Math.sqrt((2 * mass.loaded * GRAVITY) / (rho * wing.area * wing.clMaxRoot));
+  return Math.sqrt((2 * (mass.loaded + burden) * GRAVITY) / (rho * wing.area * wing.clMaxRoot));
 }
 
 /** Throttle above which a pilot near the ground wants to climb away. */
@@ -283,7 +287,7 @@ function nearGround(
   if (wheels[0] + wheels[1] > 0 && high < 0.5) return 'roll';
   const up = cmd.aim ? cmd.aim.y : 0;
   if (cmd.throttle > LEAVING && high < 45)
-    return speed < 1.7 * stallSpeed(frame, rho) && up > -0.12 && cmd.pitch === 0
+    return speed < 1.7 * stallSpeed(frame, rho, s.burden.mass) && up > -0.12 && cmd.pitch === 0
       ? 'climb-out'
       : 'flight';
   if (s.gear < 0.9 || cmd.pitch > 0.02) return 'flight';
@@ -314,8 +318,7 @@ const climbOut = (cmd: PilotCommand): PilotCommand => withRise(cmd, Math.max(ris
 function onPath(s: FlightState, frame: Airframe, cmd: PilotCommand, q: number): PilotCommand {
   const { spec } = frame;
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
-  const needed =
-    (spec.mass.loaded * GRAVITY) / (q * spec.wing.area * frame.wingSlope * Math.max(wing, 0.3));
+  const needed = weightOf(s, frame) / (q * spec.wing.area * frame.wingSlope * Math.max(wing, 0.3));
   const nose =
     Math.min(needed, usable(s, frame) * 0.9) - s.flaps * frame.flapAngle - frame.wingRigging;
   return withRise(cmd, riseOf(cmd) + nose);
@@ -329,7 +332,7 @@ function rollAlong(
   speed: number,
   rho: number,
 ): void {
-  const share = speed / stallSpeed(frame, rho);
+  const share = speed / stallSpeed(frame, rho, s.burden.mass);
   unrotate(up, s.attitude, gravityUp);
   // Angle of the nose over the horizon.
   const nose = Math.asin(clamp(-up.z, -1, 1));
@@ -363,7 +366,7 @@ function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
 /** Holds off over the runway: the closer the ground, the more gently it may come up. */
 function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number, q: number): void {
   const { spec } = frame;
-  const weight = spec.mass.loaded * GRAVITY;
+  const weight = weightOf(s, frame);
   const high = Math.max(0, s.touch.clearance - frame.gear.standing);
   // As the pilot points, but never faster than the height left allows, and never away again.
   const climb = clamp(speed * Math.sin(riseOf(cmd)), -0.45 - 0.3 * high, -0.45 - 0.2 * high);

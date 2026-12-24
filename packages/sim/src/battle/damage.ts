@@ -108,6 +108,36 @@ export function applyHit(
   settle(p, report);
 }
 
+/** An explosion close by throws splinters into everything. */
+export function applyBlast(
+  p: Plane,
+  amount: number,
+  owner: number,
+  rng: Rng,
+  report: Report,
+): void {
+  const d = p.damage;
+  d.by[owner] = (d.by[owner] ?? 0) + amount;
+  d.body += amount * 0.5;
+  d[rng.next() < 0.5 ? 'leftWing' : 'rightWing'] += amount * 0.4;
+  d[rng.next() < 0.5 ? 'tailplane' : 'fin'] += amount * 0.15;
+  const engine = Math.floor(rng.next() * d.engines.length);
+  d.engines[engine] = d.engines[engine]! + amount * 0.12;
+  if (rng.next() < amount * 0.03) d.coolantLeak += 0.01;
+  if (rng.next() < amount * 0.02) d.fuelLeak += 0.1;
+  if (rng.next() < amount * 0.006) d.pilot += 1;
+  if (rng.next() < amount * 0.004) ignite(d, report, p);
+  settle(p, report);
+}
+
+/** A cable tears into a wing, or into the propeller. */
+export function cutBy(p: Plane, x: number, report: Report): void {
+  const tough = AIRCRAFT[p.type].toughness;
+  if (Math.abs(x) < 0.7) p.damage.engines[0] = tough.engine;
+  else p.damage[x > 0 ? 'rightWing' : 'leftWing'] += tough.wing;
+  settle(p, report);
+}
+
 function ignite(d: Damage, report: Report, p: Plane): void {
   if (d.fire > 0) return;
   d.fire = 0.05;
@@ -165,7 +195,7 @@ export function stepDamage(p: Plane, rng: Rng, report: Report, dt: number): void
     settle(p, report);
   }
   // Pulling or diving beyond the limits tears the structure, sooner when it is shot up.
-  const wings = Math.min(s.health.leftWing, s.health.rightWing);
+  const wings = Math.max(0.1, Math.min(s.health.leftWing, s.health.rightWing));
   const over = Math.max(
     s.load / (spec.limits.loadPositive * (0.35 + 0.65 * wings)) - 1.05,
     s.load / (spec.limits.loadNegative * wings) - 1.1,
@@ -200,7 +230,7 @@ export function isLost(p: Plane): boolean {
 }
 
 /** Who gets the victory: the one who did most of the damage; 0 = nobody. */
-export function creditFor(d: Damage): number {
+export function creditFor(d: Pick<Damage, 'by'>): number {
   let best = 0;
   let most = 0;
   for (const [id, amount] of Object.entries(d.by))

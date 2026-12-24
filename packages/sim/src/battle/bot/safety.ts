@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
 import {
   addScaled,
   clamp,
@@ -38,6 +38,30 @@ export function avoidOthers(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
     const away = gap > 2 ? miss : rotate(vec(), f.attitude, vec(-1, 0, 0));
     p.command.effort = 1;
     return normalize(vec(), addScaled(vec(), aim, normalize(away, away), -0.9));
+  }
+  return aim;
+}
+
+/** Keeps out from under balloons, whose cables cut wings. */
+export function avoidCables(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
+  const { position, velocity } = p.flight;
+  for (const t of s.things) {
+    if (!TARGETS[t.kind].tethered || t.status !== 'whole') continue;
+    if (position.y > t.position.y + 60) continue;
+    const x = t.position.x - position.x;
+    const z = t.position.z - position.z;
+    const v2 = Math.max(velocity.x ** 2 + velocity.z ** 2, 1);
+    const time = (x * velocity.x + z * velocity.z) / v2;
+    if (time < 0 || time > 5) continue;
+    const mx = x - velocity.x * time;
+    const mz = z - velocity.z * time;
+    const miss = Math.hypot(mx, mz);
+    if (miss > 45) continue;
+    // Round it on the side where the way is shorter.
+    const speed = Math.sqrt(v2);
+    const side = mx * -velocity.z + mz * velocity.x > 0 ? -1 : 1;
+    const around = vec((-velocity.z / speed) * side, 0.05, (velocity.x / speed) * side);
+    return normalize(vec(), addScaled(vec(), aim, around, 1.1 * (1 - time / 6)));
   }
   return aim;
 }

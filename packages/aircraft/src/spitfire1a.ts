@@ -122,6 +122,7 @@ export const spitfire1a: AircraftSpec = {
   limits: { neverExceed: mph(450), loadPositive: 10, loadNegative: -5 },
   guns,
   turrets: [],
+  bombs: null,
   hull: [
     { module: 'engine', a: [0, 0, -2.2], b: [0, -0.02, -1.25], r: 0.38 },
     { module: 'tank', a: [0, 0.1, -0.95], b: [0, -0.1, -0.7], r: 0.42 },

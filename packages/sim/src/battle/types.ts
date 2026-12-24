@@ -1,7 +1,7 @@
 import type { AircraftId, Side, WeaponId } from '@df3d/aircraft';
 import type { Vec3 } from '@df3d/shared';
 import type { FlightState, Part, PilotCommand } from '../flight/index.ts';
-import type { BotMind } from './bot/mind.ts';
+import type { BotMind, Orders } from './bot/mind.ts';
 import type { Damage } from './damage.ts';
 
 /** One aircraft taking part in a battle. */
@@ -28,7 +28,12 @@ export interface Plane {
   /** Rounds left and time to the next shot of every gun, then of every turret. */
   rounds: number[];
   cooldown: number[];
+  /** Bombs still on board, and seconds until the next one can go. */
+  bombs: number;
+  bombPause: number;
   victories: number;
+  /** Things on the ground and at sea destroyed by this aircraft. */
+  destroyed: number;
   shots: number;
   hits: number;
   mind: BotMind | null;
@@ -48,9 +53,15 @@ export interface Entry {
   route?: readonly Vec3[];
   /** Bots: index of the entry they follow, and their place beside it. */
   leader?: number;
+  /** Takes off with bombs, if the type can carry any. */
+  bombs?: boolean;
+  /** Bots: what they are sent to attack. */
+  orders?: Orders;
   /** Starts parked on a strip instead of in the air; position, heading and speed do not count. */
   parked?: { field: string; slot: number };
 }
+
+export type BlastPlace = 'air' | 'land' | 'water';
 
 /** What happened in a step, for sound, effects, messages and score. */
 export type BattleEvent =
@@ -60,6 +71,19 @@ export type BattleEvent =
   | { kind: 'break'; plane: number; part: Part; at: Vec3 }
   | { kind: 'lost'; plane: number; by: number; at: Vec3 }
   | { kind: 'bailout'; plane: number; at: Vec3; velocity: Vec3 }
+  | { kind: 'strike'; thing: number; by: number; weapon: WeaponId; at: Vec3 }
+  | { kind: 'gunfire'; thing: number; at: Vec3 }
+  | { kind: 'bomb'; plane: number; at: Vec3 }
+  /** Something went up: a bomb, a flak shell, or what was hit. */
+  | {
+      kind: 'blast';
+      cause: 'bomb' | 'flak' | 'thing';
+      at: Vec3;
+      radius: number;
+      surface: BlastPlace;
+    }
+  | { kind: 'destroyed'; thing: number; by: number; at: Vec3 }
+  | { kind: 'away'; thing: number }
   | { kind: 'touchdown'; plane: number; at: Vec3; sink: number; belly: boolean }
   | { kind: 'serviced'; plane: number; field: string }
   | { kind: 'splash'; at: Vec3; water: boolean; weapon: WeaponId }

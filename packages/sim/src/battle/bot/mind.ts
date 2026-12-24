@@ -13,6 +13,31 @@ export interface Contact {
   seen: number;
 }
 
+/** An attack on things: `group` names them, see `Placement`. */
+export interface Orders {
+  group: string;
+  how: 'dive' | 'level' | 'strafe';
+  /** Runs against it after the bombs are gone. */
+  runs?: number;
+  /** Flies home when it is done, instead of joining the fight. */
+  thenHome?: boolean;
+}
+
+/** An attack in progress. */
+export interface Attack extends Orders {
+  runs: number;
+  thenHome: boolean;
+  goal: number;
+  stage: 'approach' | 'dive' | 'away';
+  since: number;
+  /** Last distance between the predicted impact and the target. */
+  last: number;
+  /** How far the aim had to be moved so far to bring the impact onto the target (m). */
+  walked: { x: number; z: number };
+  /** Error of the bomb aimer along and across the path (m). */
+  bias: { x: number; y: number };
+}
+
 /** Memory and character of a bot; plain data like the rest of a plane. */
 export interface BotMind {
   skill: number;
@@ -37,6 +62,23 @@ export interface BotMind {
   jumpAt: number;
   /** Take-off or landing in progress. */
   task: FieldTask | null;
+  attack: Attack | null;
+}
+
+/** Turns orders into an attack about to begin. */
+export function takeOrders(o: Orders, skill: number, rng: Rng): Attack {
+  const off = (1.15 - skill) * 95;
+  return {
+    ...o,
+    runs: o.runs ?? (o.how === 'level' ? 0 : 2),
+    thenHome: o.thenHome ?? false,
+    goal: 0,
+    stage: 'approach',
+    since: 0,
+    last: Infinity,
+    walked: { x: 0, z: 0 },
+    bias: { x: rng.range(-off, off), y: rng.range(-off, off) },
+  };
 }
 
 export function createMind(
@@ -64,5 +106,6 @@ export function createMind(
     slot,
     jumpAt: 0,
     task: null,
+    attack: null,
   };
 }

@@ -26,7 +26,8 @@ node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"  
 1. **The simulation is deterministic.** `shared`, `aircraft`, `world` and `sim` never use
    `Math.random()`, clocks, the DOM or Node. Randomness comes from the seeded generator, time only
    from fixed steps of 1/120 s. ESLint enforces this.
-2. **Imports go one way:** `shared` → `aircraft`, `world` → `sim` → `headless`, `web`, `server`.
+2. **Imports go one way:** `shared` → `aircraft`, `world` → `sim` → `campaign` → `headless`, `web`,
+   `server`.
    Nothing below `apps/web` imports Three.js or React.
 3. **One kind of command.** Players, bots and remote players all send a `PilotCommand`. Bots fly the
    same flight model and see only what a pilot could see.
