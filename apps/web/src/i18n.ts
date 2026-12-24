@@ -1,7 +1,8 @@
 import { CS as GAME } from './i18n-cs.ts';
 import { CS_MISSIONS } from './i18n-cs-missions.ts';
+import { CS_ONLINE } from './i18n-cs-online.ts';
 
-export const CS = { ...GAME, ...CS_MISSIONS };
+export const CS = { ...GAME, ...CS_MISSIONS, ...CS_ONLINE };
 
 /**
  * Game language. The English text stays in the code, where it is read

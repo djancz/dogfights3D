@@ -154,7 +154,13 @@ The decision and its reasons stand in `docs/adr/0004-online.md`.
 - `apps/server`: `server.ts` has sockets, limits and the clock, `rooms.ts` and `room.ts` the players, and
   `files.ts` hands out the built client. `GET /health` tells how many rooms and players there are.
 
-`pnpm server` starts it on port 5188. `DF3D_PORT`, `DF3D_BIND`, `DF3D_WEB` and `DF3D_ROOMS` change port,
+- In the client, `net/line.ts` is the connection and `net/remote-session.ts` a `Session` around a `Mirror`,
+  so picture, sound and display do not know where a battle runs. `Session.online` holds what only such
+  a battle has. `game/sorties.ts` follows the player from one flight to the next: a last look, the
+  choice, and the aircraft of a friend to watch meanwhile. With a menu open the aircraft flies straight
+  on; after some seconds the client falls silent, and the server lets a bot fly.
+
+`pnpm server` starts it on port 5188; `pnpm dev` passes connections on to it. `DF3D_PORT`, `DF3D_BIND`, `DF3D_WEB` and `DF3D_ROOMS` change port,
 address, folder of the client, and the number of rooms.
 
 `pnpm net [seconds]` lets eight players fight on lines of different quality and prints how far they see

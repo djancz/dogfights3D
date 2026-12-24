@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-/** Port of the preview server under test; another one can be chosen to avoid clashes. */
+/** Port of the server under test; another one can be chosen to avoid clashes. */
 const PORT = Number(process.env['DF3D_E2E_PORT'] ?? 5190);
 
 export default defineConfig({
@@ -18,8 +18,10 @@ export default defineConfig({
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   webServer: {
-    command: `pnpm --filter @df3d/web exec vite preview --port ${PORT} --strictPort --bypass-lock`,
-    url: `http://localhost:${PORT}`,
+    // The server hands out the built game, as it does for players.
+    command: 'node apps/server/src/main.ts',
+    env: { DF3D_PORT: String(PORT) },
+    url: `http://localhost:${PORT}/health`,
     reuseExistingServer: false,
     timeout: 60_000,
   },

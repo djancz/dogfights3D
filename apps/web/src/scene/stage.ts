@@ -232,7 +232,8 @@ export class Stage {
     this.debris.update(dt, session.ground);
   }
 
-  render(session: Session, pose: CameraPose, view: View, dt: number): void {
+  /** `focus` is the aircraft in the middle of the picture; light and shadow are set for it. */
+  render(session: Session, pose: CameraPose, view: View, dt: number, focus: number): void {
     const { renderer, camera, frame, terrain, volume, layer } = this;
     if (!terrain || !volume || !layer) return;
     camera.position.copy(pose.position);
@@ -249,7 +250,7 @@ export class Stage {
     this.objects?.update(session);
     this.bombs.update(session.bombs, session.ahead - TICK);
     this.landLight();
-    this.place(session, view, layer, dt);
+    this.place(session, view, layer, dt, focus);
     this.effects.update(session, this.air, camera.position);
 
     renderer.autoClear = true;
@@ -281,12 +282,18 @@ export class Stage {
     return 0.62 / Math.max(light, 0.05) ** 0.86;
   }
 
-  private place(session: Session, view: View, layer: CloudLayer, dt: number): void {
-    const { playerId } = session;
+  private place(session: Session, view: View, layer: CloudLayer, dt: number, focus: number): void {
     const { sun, fill, air, camera } = this;
     const eye = camera.position;
     const lens = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 2;
-    for (const v of session.views()) {
+    const views = session.views();
+    for (const [id, m] of this.models) {
+      if (views.some((v) => v.plane.id === id)) continue;
+      this.craft.remove(m.group);
+      m.dispose();
+      this.models.delete(id);
+    }
+    for (const v of views) {
       let m = this.models.get(v.plane.id);
       if (!m) {
         m = new AircraftModel(v.plane.type, air, this.quality.sheet);
@@ -297,7 +304,7 @@ export class Stage {
       if (!m.group.visible) continue;
       m.group.position.copy(v.position);
       m.group.quaternion.copy(v.attitude);
-      const own = v.plane.id === playerId;
+      const own = v.plane.id === focus;
       const far = eye.distanceTo(m.group.position) * lens > DETAILED;
       m.setView(view === 'cockpit' && own, far, v.plane.flight);
       m.veil.uSunShare.value = layer.shade(v.position);

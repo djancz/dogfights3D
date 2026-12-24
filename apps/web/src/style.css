@@ -413,6 +413,68 @@ th small,
   align-items: center;
 }
 
+.trouble {
+  padding-left: 0.9rem;
+  border-left: 0.25rem solid var(--red);
+}
+
+.invitation {
+  display: flex;
+  align-items: end;
+  gap: 0.4rem;
+}
+
+.invitation label {
+  flex: 1;
+  min-width: 0;
+}
+
+.invitation input {
+  width: 100%;
+}
+
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.members li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.45rem 0.8rem;
+  background: rgb(244 240 226 / 0.08);
+}
+
+.mine,
+.roster .mine th,
+.roster .mine td {
+  font-weight: 700;
+}
+
+.last {
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.roster .friend {
+  color: #9fd0ff;
+}
+
+.roster .enemy {
+  color: #ff9a82;
+}
+
 /* Ribbons in the colours of the real ones. */
 .ribbon {
   position: relative;

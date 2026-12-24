@@ -15,7 +15,7 @@ export interface Wish extends Choice {
 }
 
 /** Sentences for the radio; every client says them in the language of its player. */
-export const CALLS = ['attack', 'help', 'cover', 'regroup', 'yes', 'no', 'thanks', 'home'] as const;
+export const CALLS = ['attack', 'help', 'cover', 'regroup', 'yes', 'no', 'praise', 'home'] as const;
 export type Call = (typeof CALLS)[number];
 
 export type ClientMessage =

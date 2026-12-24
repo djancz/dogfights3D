@@ -1,4 +1,5 @@
 import { asWingmen, nextMission, wingFor, type Career } from '@df3d/campaign';
+import { readCode } from '@df3d/net';
 import { useEffect, useRef, useState } from 'react';
 import { CareerBook } from '../game/career-book.ts';
 import { Game, type Phase } from '../game/game.ts';
@@ -11,10 +12,20 @@ import { CareerPage, WingChoice } from './Career.tsx';
 import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
 import { BriefingPage, MissionsPage, type MissionChoice } from './Missions.tsx';
+import { OnlinePage } from './Online.tsx';
+import { NextFlight, RoomPage } from './Room.tsx';
 
 /** `orders` is the briefing of the next mission in a career. */
 type Page =
-  'start' | 'career' | 'orders' | 'missions' | 'briefing' | 'battle' | 'free' | 'controls';
+  | 'start'
+  | 'online'
+  | 'career'
+  | 'orders'
+  | 'missions'
+  | 'briefing'
+  | 'battle'
+  | 'free'
+  | 'controls';
 
 export function App() {
   const host = useRef<HTMLDivElement>(null);
@@ -24,7 +35,11 @@ export function App() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [battle, setBattle] = useState<QuickBattle>(DEFAULT_BATTLE);
-  const [page, setPage] = useState<Page>('start');
+  // Friends come with the code of a room in the address.
+  const [invited] = useState(
+    () => readCode(new URLSearchParams(location.search).get('room')) ?? '',
+  );
+  const [page, setPage] = useState<Page>(invited ? 'online' : 'start');
   const [mission, setMission] = useState('patrol');
   const [choice, setChoice] = useState<MissionChoice>({ level: 1, start: 'air' });
   const [book] = useState(() => new CareerBook());
@@ -38,6 +53,7 @@ export function App() {
       setPhase(next);
       redraw((n) => n + 1);
     };
+    g.onLine = () => redraw((n) => n + 1);
     game.current = g;
     // `?test` gives tests a handle and stops the clock, `?test=live` leaves it running.
     const test = new URLSearchParams(location.search).get('test');
@@ -50,6 +66,8 @@ export function App() {
     redraw((n) => n + 1);
   };
   const orders = book.career && nextMission(book.career);
+  const line = game.current?.line;
+  const online = game.current?.session?.online;
   const change = (next: Partial<Settings>): void => {
     const s = { ...settings, ...next };
     setSettings(s);
@@ -82,6 +100,7 @@ export function App() {
               <button onClick={() => setPage('career')}>{t('Career')}</button>
               <button onClick={() => setPage('missions')}>{t('Missions')}</button>
               <button onClick={() => setPage('battle')}>{t('Quick battle')}</button>
+              <button onClick={() => setPage('online')}>{t('Online battle')}</button>
               <button onClick={() => setPage('free')}>{t('Free flight')}</button>
               <button onClick={() => setPage('controls')}>{t('Controls and help')}</button>
               <div className="langs">
@@ -101,6 +120,22 @@ export function App() {
               </div>
             </nav>
           )}
+          {page === 'online' &&
+            line &&
+            (line.room ? (
+              <RoomPage line={line} room={line.room} leave={() => line.say({ t: 'quit' })} />
+            ) : (
+              <OnlinePage
+                line={line}
+                nick={settings.nick}
+                invited={invited}
+                rename={(nick) => change({ nick })}
+                back={() => {
+                  line.close();
+                  setPage('start');
+                }}
+              />
+            ))}
           {page === 'career' && (
             <CareerPage
               career={book.career}
@@ -180,17 +215,24 @@ export function App() {
       )}
       {phase === 'paused' && (
         <main className="panel">
-          <h2>{t('Paused')}</h2>
-          <button onClick={() => game.current?.resume()}>{t('Continue')}</button>
+          <h2>{online ? t('The battle goes on') : t('Paused')}</h2>
+          {online && <p>{t('Your aircraft flies straight on. After a while a bot takes over.')}</p>}
+          <button onClick={() => game.current?.resume()}>
+            {online ? t('Take the controls') : t('Continue')}
+          </button>
           {game.current?.session?.run?.outcome === 'won' && (
             <button onClick={() => game.current?.finish()}>{t('Finish the mission')}</button>
           )}
-          <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>
+          {!online && <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>}
+          {online && line?.room?.founder === line?.id && (
+            <button onClick={() => line?.say({ t: 'stop' })}>{t('End the battle for all')}</button>
+          )}
           <button className="quiet" onClick={() => game.current?.leave()}>
-            {t('Leave the flight')}
+            {online ? t('Leave the battle') : t('Leave the flight')}
           </button>
         </main>
       )}
+      {phase === 'waiting' && online && <NextFlight game={game.current!} online={online} />}
       {phase === 'over' && game.current?.outcome && (
         <Debriefing
           outcome={game.current.outcome}
