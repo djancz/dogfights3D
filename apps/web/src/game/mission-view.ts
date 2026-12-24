@@ -73,16 +73,16 @@ const DANGER = 7000;
 
 /** Nothing would be missed if time ran faster now. */
 export function quiet(session: Session, own: Plane): boolean {
-  const { flight, damage, side } = own;
+  const { flight, damage, team } = own;
   if (own.status !== 'flying' || damage.fire > 0 || flight.touch.clearance < 60) return false;
   const near = (o: Vec3): boolean => distance(flight.position, o) < DANGER;
   const enemy = session
     .views()
-    .some(({ plane: p }) => p.side !== side && p.status === 'flying' && near(p.flight.position));
+    .some(({ plane: p }) => p.team !== team && p.status === 'flying' && near(p.flight.position));
   // Things that shoot, and things that are on their way.
   const alive = session.things.some(
     (o) =>
-      o.side !== side &&
+      o.team !== team &&
       o.status === 'whole' &&
       (TARGETS[o.kind].guns.length > 0 || o.speed > 0) &&
       near(o.position),

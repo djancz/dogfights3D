@@ -4,5 +4,6 @@ export * from './ground.ts';
 export * from './map.ts';
 export * from './map-spec.ts';
 export * from './maps/dover.ts';
+export * from './sky.ts';
 export * from './sun.ts';
 export * from './weather.ts';

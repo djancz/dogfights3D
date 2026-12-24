@@ -1,6 +1,7 @@
 import { TARGETS, type Side, type TargetId } from '@df3d/aircraft';
 import { normalize, set, vec, type Vec3 } from '@df3d/shared';
 import { GRAVITY, type Ground } from '@df3d/world';
+import { TEAM } from './types.ts';
 
 /** A way over land, sea or through the air, given by its corners. */
 export type Track = readonly Vec3[];
@@ -39,6 +40,7 @@ export interface Thing {
   id: number;
   kind: TargetId;
   side: Side;
+  team: number;
   group: string;
   position: Vec3;
   heading: number;
@@ -94,6 +96,7 @@ export function placeThing(id: number, p: Placement, ground: Ground): Thing {
     id,
     kind: p.kind,
     side: p.side,
+    team: TEAM[p.side],
     group: p.group ?? p.kind,
     position: { ...p.position },
     heading: p.heading,

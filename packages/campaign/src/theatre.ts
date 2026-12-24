@@ -10,6 +10,9 @@ export interface TheatreOptions {
   convoy: boolean;
 }
 
+/** Over the harbour of Dover, where most battles are fought. */
+export const DOVER_ROADS = { x: -7500, z: -7500 };
+
 export const CONVOY = { x: -3600, z: -4200, heading: 0.95, speed: 4.6 };
 
 const place = (name: string): { x: number; z: number } => {

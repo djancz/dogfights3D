@@ -1,6 +1,6 @@
 import { AIRCRAFT, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, vec } from '@df3d/shared';
-import { besideLeader, type Entry } from '@df3d/sim';
+import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
 import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
 
 /** Choices for a battle flown right away. */
@@ -35,8 +35,6 @@ export const DEFAULT_BATTLE: QuickBattle = {
   bombs: false,
   guns: true,
 };
-
-export const SKILLS = [0.15, 0.45, 0.72, 0.95] as const;
 
 /** Places both sides around a point of the map. */
 export function battleEntries(

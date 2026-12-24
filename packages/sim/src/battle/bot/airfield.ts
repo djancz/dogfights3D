@@ -1,5 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { clamp, length, normalize, sub, vec, type Vec3 } from '@df3d/shared';
+import { clamp, length, normalize, rotate, sub, vec, type Vec3 } from '@df3d/shared';
 import { density, fromField, onField, type Field, type Ground } from '@df3d/world';
 import { stallSpeed, type Airframe } from '../../flight/index.ts';
 import type { Plane } from '../types.ts';
@@ -91,6 +91,24 @@ export function headHome(p: Plane, ground: Ground): FieldTask | null {
     lane: LANES[p.id % LANES.length]!,
     from: 0,
   };
+}
+
+/** Metres of the strip a take-off needs. */
+const RUN = 380;
+
+/** Takes off from where the aircraft is on a strip of its side; null when there is no room. */
+export function leaveFrom(p: Plane, ground: Ground, now: number): FieldTask | null {
+  const { position, attitude } = p.flight;
+  const field = ground.fields.findIndex((f) => {
+    const { along, across } = onField(f, position.x, position.z);
+    return f.side === p.side && Math.abs(along) < f.length / 2 && Math.abs(across) < f.width / 2;
+  });
+  const f = ground.fields[field];
+  if (!f) return null;
+  const reversed = dotHeading(f, rotate(vec(), attitude, vec(0, 0, -1))) < 0;
+  const { along, across } = onField(reversed ? turned(f) : f, position.x, position.z);
+  if (along > f.length / 2 - RUN) return null;
+  return { field, reversed, stage: 'waiting', lane: across, from: now + 2 };
 }
 
 const towards = (from: Vec3, x: number, y: number, z: number): Vec3 =>

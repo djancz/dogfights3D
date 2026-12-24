@@ -24,7 +24,7 @@ import {
   type Airframe,
   type PilotCommand,
 } from '../flight/index.ts';
-import { headHome, parkingPlace, useField } from './bot/airfield.ts';
+import { headHome, leaveFrom, parkingPlace, useField } from './bot/airfield.ts';
 import { flyAttack } from './bot/attack.ts';
 import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
@@ -58,7 +58,7 @@ import {
   type Placement,
   type Thing,
 } from './things.ts';
-import type { BattleEvent, Entry, Plane } from './types.ts';
+import { TEAM, type BattleEvent, type Entry, type Plane } from './types.ts';
 
 export const TICK_RATE = 120;
 export const TICK = 1 / TICK_RATE;
@@ -146,6 +146,7 @@ export class World {
     const plane: Plane = {
       id: this.nextId++,
       side: e.side,
+      team: e.team ?? TEAM[e.side],
       type: e.type,
       pilot: e.pilot,
       name: e.name ?? spec.shortName,
@@ -190,13 +191,42 @@ export class World {
     if (p.mind) p.mind.attack = takeOrders(o, p.mind.skill, this.rng);
   }
 
-  /** Takes an aircraft that has left the battlefield, and whoever follows it, out of the battle. */
+  /** Takes an aircraft that has left the battlefield out of the battle, without a loss. */
   retire(p: Plane): void {
     if (p.status !== 'flying') return;
     p.status = 'gone';
     this.report({ kind: 'left', plane: p.id });
+  }
+
+  /** The same for a whole formation. */
+  private retireAll(leader: Plane): void {
+    if (leader.status !== 'flying') return;
+    this.retire(leader);
     for (const o of this.planes)
-      if (o.mind?.leader === p.id && o.mind.mode === 'cruise') this.retire(o);
+      if (o.mind?.leader === leader.id && o.mind.mode === 'cruise') this.retireAll(o);
+  }
+
+  /** Somebody else takes the controls during the flight: a player, or a bot of this skill. */
+  handOver(p: Plane, to: 'player' | 'bot', skill = 0.5, route: readonly Vec3[] = []): void {
+    if (p.pilot === to) return;
+    p.pilot = to;
+    p.command.bailOut = p.command.dropBomb = false;
+    p.command.firePrimary = p.command.fireSecondary = false;
+    p.mind = to === 'bot' ? createMind(skill, route, 0, vec(), this.rng) : null;
+    if (!p.mind || !p.grounded || p.status !== 'flying') return;
+    p.mind.task = leaveFrom(p, this.ground, this.time);
+    // Nobody finds a way out of a meadow.
+    if (!p.mind.task) this.retire(p);
+  }
+
+  /**
+   * Forgets an aircraft that is out of the battle. Only some seconds after its end, when no bot
+   * thinks of it any more.
+   */
+  clearAway(p: Plane): void {
+    if (p.status !== 'gone' && p.status !== 'down') return;
+    const i = this.planes.indexOf(p);
+    if (i >= 0) this.planes.splice(i, 1);
   }
 
   /** Stops everything of a group where it is, like the wagons behind a dead locomotive. */
@@ -308,7 +338,7 @@ export class World {
     if (flyAttack(p, mind, s)) return;
     if (AIRCRAFT[p.type].role === 'bomber') flyBomber(p, mind, s);
     else flyFighter(p, mind, s);
-    if (mind.leaves && mind.mode === 'cruise' && mind.leg >= mind.route.length) this.retire(p);
+    if (mind.leaves && mind.mode === 'cruise' && mind.leg >= mind.route.length) this.retireAll(p);
   }
 
   /** Decides whether an aircraft is lost and whether its pilot jumps. */
@@ -347,7 +377,7 @@ export class World {
     p.lost = true;
     const by = creditFor(p.damage);
     const winner = this.plane(by);
-    if (winner && winner.side !== p.side) winner.victories++;
+    if (winner && winner.team !== p.team) winner.victories++;
     p.command.firePrimary = p.command.fireSecondary = false;
     p.command.aim = null;
     p.command.throttle = 0.3;
@@ -395,7 +425,7 @@ export class World {
           [a, b],
           [b, a],
         ] as const) {
-          if (p.side !== other.side) p.damage.by[other.id] = (p.damage.by[other.id] ?? 0) + 1;
+          if (p.team !== other.team) p.damage.by[other.id] = (p.damage.by[other.id] ?? 0) + 1;
           wreck(p, this.report);
         }
       }
@@ -555,7 +585,7 @@ export class World {
     if (t.damage < spec.toughness) return;
     const winner = creditFor({ by: t.by });
     const plane = this.plane(winner);
-    if (plane && plane.side !== t.side) plane.destroyed++;
+    if (plane && plane.team !== t.team) plane.destroyed++;
     t.since = this.time;
     this.report({ kind: 'destroyed', thing: t.id, by: winner, at: { ...t.position } });
     // Something that flies may only lose its way, and goes up when it hits the ground.

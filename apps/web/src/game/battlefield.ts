@@ -1,16 +1,5 @@
 import type { WorldSetup } from '@df3d/sim';
-import {
-  AUGUST_15,
-  CloudField,
-  DAY_TIMES,
-  DOVER,
-  readMap,
-  sunDirection,
-  WEATHERS,
-  type DayTime,
-  type Land,
-  type WeatherId,
-} from '@df3d/world';
+import { DOVER, readMap, skyOver, type Conditions, type Land } from '@df3d/world';
 import doverFile from '@df3d/world/maps/dover.bin?url';
 import type { Scenery } from '../scene/stage.ts';
 
@@ -30,25 +19,13 @@ export function loadDover(): Promise<Land> {
   return dover;
 }
 
-export interface Conditions {
-  weather: WeatherId;
-  time: DayTime;
-}
-
 const known = new Map<string, Scenery>();
 
-/** Sky over the map; the same choice gives the same clouds, so it is kept. */
+/** Sky over the map; the same object for the same choice, so that the picture is not rebuilt. */
 export function scenery(land: Land, c: Conditions): Scenery {
   const key = `${c.weather} ${c.time}`;
   let s = known.get(key);
-  if (!s) {
-    s = {
-      land,
-      clouds: new CloudField(WEATHERS[c.weather], 1940),
-      sun: sunDirection(AUGUST_15, DAY_TIMES[c.time], DOVER.latitude),
-    };
-    known.set(key, s);
-  }
+  if (!s) known.set(key, (s = { land, ...skyOver(DOVER, c) }));
   return s;
 }
 

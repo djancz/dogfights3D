@@ -1,3 +1,4 @@
+export { parkingPlace } from './bot/airfield.ts';
 export * from './bot/mind.ts';
 export { believed, type Sight } from './bot/perception.ts';
 export { condition, type Damage } from './damage.ts';
