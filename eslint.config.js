@@ -35,7 +35,13 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    files: ['packages/headless/**/*.ts', '**/*.config.ts', '**/*.config.js', 'tools/**/*.mjs'],
+    files: [
+      'packages/headless/**/*.ts',
+      'apps/server/**/*.ts',
+      '**/*.config.ts',
+      '**/*.config.js',
+      'tools/**/*.mjs',
+    ],
     languageOptions: { globals: { ...globals.node } },
   },
   {

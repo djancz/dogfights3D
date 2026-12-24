@@ -4,6 +4,7 @@ import { tally, type Team } from './duel.ts';
 import { LEVEL_GROUND } from '@df3d/world';
 import { landing, takeOff } from './field-tests.ts';
 import { matchTask, playMatches } from './match.ts';
+import { showLines } from './net.ts';
 import { bestTurn, checkReference, rollRate } from './flight-tests.ts';
 import type { MissionOutcome, MissionTask } from './mission.ts';
 import { inThreads } from './threads.ts';
@@ -13,6 +14,7 @@ import { inThreads } from './threads.ts';
  *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5+800 [battles] [first seed]
  *   node packages/headless/src/cli.ts mission 1…10|all [easy|medium|hard] [flights] [first seed] [skill|idle]
  *   node packages/headless/src/cli.ts match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …
+ *   node packages/headless/src/cli.ts net [seconds]         players on lines of different quality
  */
 const [command, ...args] = process.argv.slice(2);
 
@@ -101,6 +103,8 @@ if (command === 'mission') {
   for (const n of numbers) await mission(n, level, Number(flights), Number(first), who);
 } else if (command === 'match') {
   console.log(await playMatches(matchTask(args)));
+} else if (command === 'net') {
+  console.log(await showLines(Number(args[0] ?? 45)));
 } else if (command === 'duel') {
   const [a, b, battles = '10', first = '1'] = args;
   const r = await tally(team(a), team(b), Number(battles), Number(first));
@@ -117,7 +121,8 @@ if (command === 'mission') {
   console.error(
     'usage: cli.ts flight [aircraft …] | duel <team> <team> [battles] [first seed]\n' +
       '       | mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]\n' +
-      '       | match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …',
+      '       | match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …\n' +
+      '       | net [seconds]',
   );
   process.exitCode = 1;
 }

@@ -1,0 +1,23 @@
+{
+  "name": "@df3d/server",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Server for battles of several players: rooms, the clock of the battles, and the files of the game.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/aircraft": "workspace:*",
+    "@df3d/match": "workspace:*",
+    "@df3d/net": "workspace:*",
+    "@df3d/shared": "workspace:*",
+    "@df3d/sim": "workspace:*",
+    "@df3d/world": "workspace:*",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2"
+  }
+}

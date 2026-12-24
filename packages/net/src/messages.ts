@@ -1,0 +1,141 @@
+import { FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
+import { readSetup, type Choice, type MatchSetup } from '@df3d/match';
+import type { MatchView } from './view.ts';
+
+/** Changes whenever client and server would no longer understand each other. */
+export const VERSION = 1;
+/** Players in one room, whatever the number of aircraft. */
+export const MOST_PLAYERS = 8;
+/** Longest message about anything but flying. */
+const LONGEST = 2000;
+
+/** What a player wants to fly; `team` null = wherever there are fewer. */
+export interface Wish extends Choice {
+  team: number | null;
+}
+
+/** Sentences for the radio; every client says them in the language of its player. */
+export const CALLS = ['attack', 'help', 'cover', 'regroup', 'yes', 'no', 'thanks', 'home'] as const;
+export type Call = (typeof CALLS)[number];
+
+export type ClientMessage =
+  | { t: 'hello'; version: number; name: string }
+  | { t: 'create'; open: boolean; setup: MatchSetup }
+  | { t: 'join'; code: string }
+  | { t: 'quit' }
+  | { t: 'setup'; open: boolean; setup: MatchSetup }
+  | { t: 'wish'; wish: Partial<Wish> }
+  /** The founder begins the battle, or ends it for all. */
+  | { t: 'begin' }
+  | { t: 'stop' }
+  /** Fly again after a loss; end a flight far from everybody. */
+  | { t: 'ask' }
+  | { t: 'home' }
+  | { t: 'call'; call: Call }
+  | { t: 'ping'; n: number };
+
+export interface Member extends Wish {
+  id: number;
+  name: string;
+}
+
+export interface RoomView {
+  code: string;
+  /** Anybody may see it in the list. */
+  open: boolean;
+  founder: number;
+  setup: MatchSetup;
+  stage: 'lobby' | 'battle';
+  members: Member[];
+}
+
+export type Refusal =
+  | 'outdated'
+  | 'name'
+  | 'unknown'
+  | 'full'
+  | 'busy'
+  /** The setup has fewer places than there are players in the room. */
+  | 'small'
+  | 'flood';
+
+export type ServerMessage =
+  | { t: 'welcome'; id: number; version: number }
+  | { t: 'refused'; why: Refusal }
+  | { t: 'room'; room: RoomView }
+  | { t: 'left' }
+  /** A battle begins, or one that goes on is entered. */
+  | { t: 'battle'; setup: MatchSetup; seat: number }
+  | { t: 'match'; match: MatchView }
+  | { t: 'call'; seat: number; call: Call }
+  | { t: 'pong'; n: number };
+
+const record = (v: unknown): Record<string, unknown> | null =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+
+/** Letters of any language, digits and a little punctuation; null when it is no name. */
+export function readName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const name = raw.normalize('NFC').trim().replace(/\s+/g, ' ');
+  return /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{1,15}$/u.test(name) ? name : null;
+}
+
+/** Codes of rooms: letters that cannot be mistaken for each other or for digits. */
+export const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+export const CODE_LENGTH = 5;
+export function readCode(raw: unknown): string | null {
+  const code = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  return code.length === CODE_LENGTH && [...code].every((c) => CODE_LETTERS.includes(c))
+    ? code
+    : null;
+}
+
+function readWish(raw: unknown): Partial<Wish> {
+  const o = record(raw) ?? {};
+  const wish: Partial<Wish> = {};
+  if (o['team'] === null || o['team'] === 1 || o['team'] === 2) wish.team = o['team'];
+  if (FIGHTER_IDS.includes(o['type'] as AircraftId)) wish.type = o['type'] as AircraftId;
+  if (o['start'] === 'air' || o['start'] === 'field') wish.start = o['start'];
+  if (typeof o['bombs'] === 'boolean') wish.bombs = o['bombs'];
+  return wish;
+}
+
+/** Takes a message from outside; null when it is none we know. */
+export function readClientMessage(text: string): ClientMessage | null {
+  if (text.length > LONGEST) return null;
+  let o: Record<string, unknown> | null;
+  try {
+    o = record(JSON.parse(text));
+  } catch {
+    return null;
+  }
+  switch (o?.['t']) {
+    case 'hello':
+      return {
+        t: 'hello',
+        version: typeof o['version'] === 'number' ? o['version'] : 0,
+        name: typeof o['name'] === 'string' ? o['name'] : '',
+      };
+    case 'create':
+    case 'setup':
+      return { t: o['t'], open: o['open'] === true, setup: readSetup(o['setup']) };
+    case 'join':
+      return { t: 'join', code: readCode(o['code']) ?? '' };
+    case 'wish':
+      return { t: 'wish', wish: readWish(o['wish']) };
+    case 'call':
+      return CALLS.includes(o['call'] as Call) ? { t: 'call', call: o['call'] as Call } : null;
+    case 'ping':
+      return typeof o['n'] === 'number' && Number.isFinite(o['n'])
+        ? { t: 'ping', n: o['n'] }
+        : null;
+    case 'quit':
+    case 'begin':
+    case 'stop':
+    case 'ask':
+    case 'home':
+      return { t: o['t'] };
+    default:
+      return null;
+  }
+}
