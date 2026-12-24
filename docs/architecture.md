@@ -101,6 +101,21 @@ each has a Czech entry in `apps/web/src/i18n-cs-missions.ts`.
 with a bot in the seat of the player. At medium difficulty a bot of skill 0.75 should win at least
 half of its flights, and a player who does nothing none.
 
+## Career
+
+`packages/campaign/src/career/` holds the rules, without a browser. A `Career` is the squadron, the
+wing the player prefers and the log book; rank, awards and totals are worked out from the log book,
+so they cannot contradict it. `enterFlight` turns a `MissionResult` into the next career and the news
+about it. It accepts only the next mission, and only when it was won, so a lost flight costs nothing.
+
+Pilots of the wing enter a mission with their names and skills. `fateOf` decides what became of those
+who were lost: who jumped or came down in one piece is back when the nearest airfield is his own, and
+a prisoner when it is not.
+
+`saved.ts` reads a saved career item by item and makes anew what is damaged. A change that old
+records cannot follow needs a new version number there. The client keeps the record in the storage of
+the browser (`game/career-book.ts`).
+
 ## Effects in the client
 
 `BattleEvent`s and the state of damaged aircraft become particles. Each puff is written once at its

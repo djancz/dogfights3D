@@ -1,7 +1,7 @@
 import { AIRCRAFT } from '@df3d/aircraft';
 import { missionById, MISSIONS, type Level, type Mission } from '@df3d/campaign';
 import type { Land } from '@df3d/world';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { getLang, msg, t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
 import { drawMap } from './map-picture.ts';
@@ -72,6 +72,8 @@ export function BriefingPage(p: {
   change(next: Partial<MissionChoice>): void;
   start(): void;
   back(): void;
+  /** What a career adds to the choice. */
+  children?: ReactNode;
 }) {
   const m = missionById(p.id)!;
   return (
@@ -107,6 +109,7 @@ export function BriefingPage(p: {
           change={(start) => p.change({ start })}
         />
       )}
+      {p.children}
       <details>
         <summary>{t('What really happened')}</summary>
         <p>{t(m.history)}</p>

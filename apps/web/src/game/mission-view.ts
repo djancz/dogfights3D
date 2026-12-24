@@ -16,7 +16,7 @@ export interface Pointer {
 export interface MissionView {
   goals: readonly GoalState[];
   /** The last words on the radio, while they are fresh. */
-  radio: { from: string; text: string } | null;
+  radio: RadioLine | null;
   pointer: Pointer | null;
   note: string | null;
 }

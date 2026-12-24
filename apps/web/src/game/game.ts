@@ -1,5 +1,5 @@
 import type { AircraftId } from '@df3d/aircraft';
-import type { Level } from '@df3d/campaign';
+import type { Level, Wingman } from '@df3d/campaign';
 import { fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { homeField, impactPoint } from '@df3d/sim';
 import type { Land } from '@df3d/world';
@@ -128,8 +128,14 @@ export class Game {
     this.start();
   }
 
-  mission(id: string, level: Level, start: 'air' | 'field'): void {
-    this.flight = { kind: 'mission', id, level, start };
+  /** In a career the pilots of the squadron fly along. */
+  mission(
+    id: string,
+    level: Level,
+    start: 'air' | 'field',
+    wing: readonly Wingman[] | null = null,
+  ): void {
+    this.flight = { kind: 'mission', id, level, start, wing };
     this.start();
   }
 
@@ -397,7 +403,8 @@ export class Game {
     if (b === 'mute') this.sound.muted = !this.sound.muted;
     if (b === 'finish' && this.phase === 'flying' && this.session?.run?.outcome === 'won')
       this.finish();
-    if (b === 'restart') {
+    // A mission of a career is over once it is won.
+    if (b === 'restart' && !(this.outcome?.career && this.outcome.mission?.won)) {
       this.again();
       this.grab();
     }

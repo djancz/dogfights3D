@@ -13,6 +13,8 @@ export interface Outcome {
   hits: number;
   seconds: number;
   mission: MissionResult | null;
+  /** The flight belongs to a career. */
+  career: boolean;
 }
 
 /** Time to look at the end before the panel comes up (s). */
@@ -44,5 +46,6 @@ export function outcomeOf(flight: Flight, session: Session, own: Plane): Outcome
     hits: own.hits,
     seconds: session.time,
     mission,
+    career: flight.kind === 'mission' && flight.wing !== null,
   };
 }

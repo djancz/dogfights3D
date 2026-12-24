@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+import { open, play } from './game.ts';
+
+test('a career goes on after a lost flight, a won one, and a reload', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Career' }).click();
+  await expect(page.getByRole('button', { name: 'Join the squadron' })).toBeDisabled();
+  await page.getByLabel('Your name').fill('Novák');
+  await page.getByRole('button', { name: 'Join the squadron' }).click();
+  await expect(page.getByRole('heading', { name: 'Pilot Officer Novák' })).toBeVisible();
+  // Twelve pilots and the line above them.
+  const squadron = page.getByRole('table', { name: 'Squadron' });
+  await expect(squadron.getByRole('row')).toHaveCount(13);
+
+  await page.getByRole('button', { name: /Morning Patrol/ }).click();
+  const choice = page.getByLabel('Blue Two');
+  await choice.selectOption({ index: 11 });
+  const mate = (await choice.inputValue()).trim();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  const wing = await play(page, (g) => {
+    g.run(0.5);
+    g.player().plane.flight.health.leftWing = 0;
+    g.run(9);
+    return g.session.world.planes.filter((p) => p.group === 'wing').map((p) => p.name);
+  });
+  expect(wing).toEqual([mate]);
+  await expect(page.getByText('This flight does not count.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Fly it again' }).click();
+  await play(page, (g) => {
+    g.run(1);
+    for (const p of g.session.world.planes) if (p.group === 'scout') p.flight.health.leftWing = 0;
+    g.run(1);
+  });
+  await page.keyboard.press('Enter');
+  await play(page, (g) => g.run(0.1));
+  await expect(page.getByRole('heading', { name: 'Mission accomplished' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fly it again' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to the squadron' }).click();
+  await expect(page.getByRole('button', { name: /Convoy/ })).toBeVisible();
+
+  await page.reload();
+  await page.waitForFunction("window.__df3d?.phase === 'menu'");
+  await page.getByRole('button', { name: 'Čeština' }).click();
+  await page.getByRole('button', { name: 'Kariéra' }).click();
+  await expect(page.getByRole('button', { name: /Konvoj/ })).toContainText('Mise 2 z 10');
+  await expect(page.getByRole('table', { name: 'Deník letů' })).toContainText('Ranní hlídka');
+  await expect(
+    page.getByRole('table', { name: 'Letka' }).getByRole('row', { name: mate }),
+  ).toContainText('1');
+
+  // A new career asks first, and leaves the old one alone until it begins.
+  await page.getByRole('button', { name: 'Začít novou kariéru' }).click();
+  await page.getByRole('button', { name: 'Nechat si tuhle' }).click();
+  await expect(page.getByRole('button', { name: /Konvoj/ })).toBeVisible();
+});

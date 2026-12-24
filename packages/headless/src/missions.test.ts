@@ -1,5 +1,5 @@
 import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
-import { LEVELS, MISSIONS, MissionRun, resultOf, type Test } from '@df3d/campaign';
+import { fateOf, LEVELS, MISSIONS, MissionRun, resultOf, type Test } from '@df3d/campaign';
 import { World } from '@df3d/sim';
 import { COVER } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
@@ -109,6 +109,46 @@ describe('a mission', () => {
     expect(enemies).toBe(0);
     expect(before).toBeGreaterThan(40);
     expect(o).toMatchObject({ outcome: 'won', landed: true, alive: true });
+  });
+
+  it('knows the pilots of a wing, and what became of them', () => {
+    const wing = ['Ann', 'Ben', 'Cid'].map((name) => ({ name: `${name} Test`, skill: 0.5 }));
+    const run = new MissionRun(MISSIONS[1]!, { level: 1, start: 'air', seed: 4, wing });
+    const world = new World({ seed: 4, ground: land, ...run.setup(land) });
+    const [, ann, ben, cid] = world.planes;
+    expect([ann, ben, cid].map((p) => p!.name)).toEqual(wing.map((w) => w.name));
+    const over = (p: typeof ann, field: string): void => {
+      const f = land.fields.find((o) => o.name === field)!;
+      Object.assign(p!.flight.position, { x: f.x + 2500, y: f.y + 1500, z: f.z });
+      p!.flight.health.leftWing = 0;
+    };
+    over(ann, 'Hawkinge');
+    over(ben, 'Marck');
+    cid!.flight.pilot = 0;
+    while (world.time < 60 && [ann, ben, cid].some((p) => p!.status !== 'gone')) {
+      world.step();
+      run.watch(world);
+    }
+    expect([ann, ben, cid].map((p) => [p!.jumped, fateOf(p!, land)])).toEqual([
+      [true, 'rescued'],
+      [true, 'captured'],
+      [false, 'killed'],
+    ]);
+    expect(resultOf(run, world).wing.map((w) => w.fate)).toEqual(['rescued', 'captured', 'killed']);
+    // Nobody is left to speak for the wing, so only Control does.
+    expect(run.radio.every((r) => r.from === 'Control')).toBe(true);
+  });
+
+  it('lets another pilot speak for one who is down', () => {
+    const wing = ['Ann', 'Ben'].map((name) => ({ name: `${name} Test`, skill: 0.5 }));
+    const run = new MissionRun(MISSIONS[0]!, { level: 1, start: 'air', seed: 1, wing });
+    const world = new World({ seed: 1, ground: land, ...run.setup(land) });
+    for (const p of world.planes) if (p.group === 'scout') p.flight.health.leftWing = 0;
+    while (world.time < 1) {
+      world.step();
+      run.watch(world);
+    }
+    expect(run.radio.at(-1)).toMatchObject({ from: 'Blue Two', name: 'Ann Test' });
   });
 
   it('pays more for the harder way', () => {

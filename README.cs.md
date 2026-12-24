@@ -7,10 +7,11 @@ modelem.
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
-|                                                                        |                                                            |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------- |
-| ![Spitfire nad Doverem](docs/images/dover.jpg)                         | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg) |
-| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                 |
+|                                                                        |                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ![Spitfire nad Doverem](docs/images/dover.jpg)                         | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)          |
+| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                          |
+| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)          | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg) |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
   z roku 1940 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí a stoupavosti naměřených při
@@ -26,6 +27,8 @@ modelem.
 - **Deset misí** sleduje obě léta nad průlivem, od osamělého průzkumníka v červenci 1940 po poslední
   letiště v srpnu 1944: konvoje, balony, radar, poplach, létající pumy i rampu, ze které startují.
   Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
+- **Kariéra** tě provede všemi: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
+  jmény. Každým letem se učí, a kdo padne, už se nevrátí.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
@@ -34,8 +37,8 @@ modelem.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
-> **Stav:** ve vývoji. Hrát jdou mise, rychlý souboj a volný let; kariéra a online souboje jsou v plánu,
-> viz [docs/roadmap.md](docs/roadmap.md) (anglicky).
+> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj a volný let; další na řadě jsou
+> online souboje, viz [docs/roadmap.md](docs/roadmap.md) (anglicky).
 
 Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.
 
@@ -88,7 +91,7 @@ pnpm mission 3 medium 8                         # bot odletí třetí misi osmkr
 | `packages/aircraft` | letadla a zbraně jako data i se zdroji                             |
 | `packages/world`    | atmosféra, mapy, slunce a mraky                                    |
 | `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti           |
-| `packages/campaign` | co stojí na bojišti, a mise                                        |
+| `packages/campaign` | co stojí na bojišti, mise a kariéra                                |
 | `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje, mise, mapy |
 | `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu                       |
 

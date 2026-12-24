@@ -5,7 +5,7 @@ import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
 import type { MissionView, Pointer } from '../game/mission-view.ts';
-import { drawMission } from './mission.ts';
+import { drawMission, lastName } from './mission.ts';
 import { THING_NAMES } from './names.ts';
 import { sightOnThing, sightPoint, type GroundMark, type Mark } from './targets.ts';
 
@@ -14,6 +14,8 @@ const WARN = '#ffb03a';
 const DANGER = '#ff5a3c';
 const ENEMY = '#ff7a5c';
 const FRIEND = '#9fd0ff';
+/** Closer than this (m) pilots of the own squadron have their names beside them. */
+const NAMED = 1200;
 
 export interface HudFrame {
   flight: FlightState;
@@ -232,6 +234,11 @@ export class Hud {
               : `${Math.round(m.distance / 10) * 10} m`;
           g.font = '600 13px system-ui, sans-serif';
           this.text(`${AIRCRAFT[m.plane.type].shortName}  ${away}`, p.x, p.y - size - 7, colour);
+        } else if (m.friend && m.distance < NAMED && m.plane.group === 'wing') {
+          const { name, type } = m.plane;
+          g.font = '500 12px system-ui, sans-serif';
+          if (name !== AIRCRAFT[type].shortName)
+            this.text(lastName(name), p.x, p.y - size - 6, colour);
         }
       } else if (chosen) this.arrow(m.at, f.camera, ENEMY);
     }

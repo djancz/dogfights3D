@@ -7,10 +7,11 @@ flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                                                               |                                                              |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg) |
-| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                    |
+|                                                                               |                                                                                 |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg)                    |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                                       |
+| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)             | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg) |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
   Spitfire Mk Ia and Bf 109 E of 1940 and the Mustang III and Bf 109 G-6 of 1944 reach the speeds
@@ -28,6 +29,8 @@ flight model.
   airfield in August 1944: convoys, balloons, radar, a scramble, flying bombs and the ramp they come
   from. Each has a briefing with a map, goals, radio and three levels of difficulty; begin in the air
   or on the airfield.
+- **A career** leads through all of them: four ranks, medals, a log book and a squadron of twelve
+  pilots with names. They learn with every flight; those who fall are gone for good.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
@@ -36,8 +39,8 @@ flight model.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
-> **Status:** in development. Missions, quick battles and free flight are playable; a career and
-> online battles are planned, see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** in development. The career, single missions, quick battles and free flight are playable;
+> online battles are next, see [docs/roadmap.md](docs/roadmap.md).
 
 The missions are inspired by what happened. The squadron, its pilots and the enemy aces are
 fictional.
@@ -91,7 +94,7 @@ pnpm mission 3 medium 8                         # a bot flies the third mission 
 | `packages/aircraft` | aircraft and weapons as data with their sources               |
 | `packages/world`    | atmosphere, maps, sun and clouds                              |
 | `packages/sim`      | the deterministic simulation: flight, weapons, damage, pilots |
-| `packages/campaign` | what stands on the battlefield, and the missions              |
+| `packages/campaign` | what stands on the battlefield, missions and the career       |
 | `packages/headless` | command line tools: flight tests, duels, missions, terrain    |
 | `apps/web`          | the game client: Three.js, input, sound, menus                |
 

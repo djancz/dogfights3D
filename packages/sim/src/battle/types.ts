@@ -23,6 +23,8 @@ export interface Plane {
   status: 'flying' | 'falling' | 'down' | 'gone';
   /** Shot down, crashed or given up; a landing at home is not a loss. */
   lost: boolean;
+  /** The pilot left it under a parachute. */
+  jumped: boolean;
   /** On the ground since the last touchdown, and seconds it has been standing still. */
   grounded: boolean;
   still: number;
