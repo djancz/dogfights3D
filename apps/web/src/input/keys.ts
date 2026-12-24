@@ -15,7 +15,9 @@ export const BINDINGS = {
   flaps: ['KeyF'],
   view: ['KeyV'],
   look: ['KeyC'],
+  track: ['KeyX'],
   hud: ['KeyH'],
+  bailOut: ['KeyJ'],
   restart: ['KeyR'],
   pause: ['Escape', 'KeyP'],
 } as const satisfies Record<string, readonly string[]>;
@@ -36,7 +38,9 @@ export const ACTION_NAMES: Record<Action, string> = {
   flaps: msg('Flaps'),
   view: msg('Cockpit or outside view'),
   look: msg('Look around (hold)'),
+  track: msg('Look at the target (hold)'),
   hud: msg('Show or hide instruments'),
+  bailOut: msg('Jump with the parachute'),
   restart: msg('Start again'),
   pause: msg('Pause'),
 };

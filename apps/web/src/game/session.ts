@@ -5,6 +5,7 @@ import {
   type BattleEvent,
   type PilotCommand,
   type Plane,
+  type Projectiles,
   type WorldSetup,
 } from '@df3d/sim';
 import type { Ground } from '@df3d/world';
@@ -24,6 +25,9 @@ export interface Session {
   readonly playerId: number;
   readonly ground: Ground;
   readonly time: number;
+  /** Bullets in the air at the last step, and how far the picture is past it (s). */
+  readonly shots: Projectiles;
+  readonly ahead: number;
   /** Advances by real time and hands the player's command to the simulation. */
   advance(seconds: number, command: PilotCommand): void;
   views(): readonly PlaneView[];
@@ -56,6 +60,14 @@ export class LocalSession implements Session {
 
   get time(): number {
     return this.world.time;
+  }
+
+  get shots(): Projectiles {
+    return this.world.shots;
+  }
+
+  get ahead(): number {
+    return this.pending;
   }
 
   advance(seconds: number, command: PilotCommand): void {

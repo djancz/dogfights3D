@@ -1,13 +1,16 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
 import { addScaled, clamp, rotate, smoothstep, vec, type Vec3 } from '@df3d/shared';
-import type { FlightState } from '@df3d/sim';
+import type { FlightState, Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
-import { t } from '../i18n.ts';
+import { fx, t } from '../i18n.ts';
+import { sightPoint, type Mark } from './targets.ts';
 
 const INK = '#f4f0e2';
 const WARN = '#ffb03a';
 const DANGER = '#ff5a3c';
+const ENEMY = '#ff7a5c';
+const FRIEND = '#9fd0ff';
 
 export interface HudFrame {
   flight: FlightState;
@@ -19,6 +22,16 @@ export interface HudFrame {
   instruments: boolean;
   /** Metres above land or water. */
   clearance: number;
+  plane: Plane;
+  marks: readonly Mark[];
+  target: Mark | null;
+  /** Aids the player switched on. */
+  showMarks: boolean;
+  showLead: boolean;
+  messages: readonly { text: string; good: boolean; age: number }[];
+  /** Seconds since the last hit scored and the last hit taken. */
+  scored: number;
+  struck: number;
 }
 
 /** The display over the picture, painted on its own canvas every frame. */
@@ -52,10 +65,12 @@ export class Hud {
     const { g } = this;
     this.clear();
     g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
-    this.sight(f.flight);
+    this.sight(f.flight, f.struck);
     if (f.instruments) {
+      if (f.showMarks) this.markers(f);
       this.crosshair(f);
       this.instruments(f);
+      this.messages(f);
     }
     if (f.aim) this.aimRing(f);
   }
@@ -81,6 +96,91 @@ export class Hud {
     g.globalAlpha = 1;
   }
 
+  private markers(f: HudFrame): void {
+    const { g } = this;
+    g.textAlign = 'center';
+    for (const m of f.marks) {
+      const p = this.project(m.at, f.camera);
+      const chosen = m === f.target;
+      const colour = m.friend ? FRIEND : chosen ? ENEMY : 'rgba(255,130,104,0.75)';
+      if (p && p.x > 0 && p.x < this.width && p.y > 0 && p.y < this.height) {
+        const size = Math.max(7, Math.min(40, (this.height * 9) / Math.max(m.distance, 60)));
+        g.strokeStyle = colour;
+        g.lineWidth = chosen ? 1.8 : 1.2;
+        g.beginPath();
+        // Corners only: the aircraft itself stays free.
+        for (const [x, y] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ] as const) {
+          g.moveTo(p.x + x * size, p.y + y * size * 0.45);
+          g.lineTo(p.x + x * size, p.y + y * size);
+          g.lineTo(p.x + x * size * 0.45, p.y + y * size);
+        }
+        g.stroke();
+        if (chosen) {
+          const away =
+            m.distance >= 1000
+              ? `${fx(m.distance / 1000, 1)} km`
+              : `${Math.round(m.distance / 10) * 10} m`;
+          g.font = '600 13px system-ui, sans-serif';
+          this.text(`${AIRCRAFT[m.plane.type].shortName}  ${away}`, p.x, p.y - size - 7, colour);
+        }
+      } else if (chosen) this.arrow(m, f.camera);
+    }
+    g.textAlign = 'left';
+    if (f.target && f.showLead) {
+      const at = sightPoint(f.plane, f.target);
+      const p = at && this.project(at, f.camera);
+      if (p) {
+        g.strokeStyle = WARN;
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.arc(p.x, p.y, 6, 0, Math.PI * 2);
+        g.moveTo(p.x + 1.5, p.y);
+        g.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+  }
+
+  /** Points from the middle of the picture towards a target outside of it. */
+  private arrow(m: Mark, camera: THREE.PerspectiveCamera): void {
+    const { g } = this;
+    this.p.set(m.at.x, m.at.y, m.at.z).applyMatrix4(camera.matrixWorldInverse);
+    const a = Math.atan2(-this.p.y, this.p.x);
+    const r = Math.min(this.width, this.height) * 0.36;
+    const x = this.width / 2 + Math.cos(a) * r;
+    const y = this.height / 2 + Math.sin(a) * r;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.fillStyle = ENEMY;
+    g.beginPath();
+    g.moveTo(12, 0);
+    g.lineTo(-6, -8);
+    g.lineTo(-2, 0);
+    g.lineTo(-6, 8);
+    g.fill();
+    g.restore();
+  }
+
+  private messages(f: HudFrame): void {
+    const { g } = this;
+    g.textAlign = 'right';
+    g.font = '500 15px system-ui, sans-serif';
+    let y = 34;
+    for (const m of f.messages) {
+      g.globalAlpha = clamp((9 - m.age) / 2, 0, 1);
+      this.text(m.text, this.width - 26, y, m.good ? FRIEND : INK);
+      y += 23;
+    }
+    g.globalAlpha = 1;
+    g.textAlign = 'left';
+  }
+
   /** Where the guns point. */
   private crosshair(f: HudFrame): void {
     const nose = rotate(vec(), f.attitude, vec(0, 0, -1));
@@ -98,6 +198,17 @@ export class Hud {
     ] as const) {
       g.moveTo(p.x + x * 5, p.y + y * 5);
       g.lineTo(p.x + x * 13, p.y + y * 13);
+    }
+    if (f.scored < 0.25) {
+      for (const [x, y] of [
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1],
+      ] as const) {
+        g.moveTo(p.x + x * 7, p.y + y * 7);
+        g.lineTo(p.x + x * 12, p.y + y * 12);
+      }
     }
     g.stroke();
   }
@@ -129,8 +240,16 @@ export class Hud {
         `${Math.round(40 + s.heat * 75)} °C`,
         s.heat > 1 ? DANGER : s.heat > 0.93 ? WARN : INK,
       ],
-      [t('Load'), `${s.load.toFixed(1)} g`, Math.abs(s.blackout) > 0.35 ? WARN : INK],
+      [t('Load'), `${fx(s.load, 1)} g`, Math.abs(s.blackout) > 0.35 ? WARN : INK],
     ];
+    spec.guns.forEach((gun, i) => {
+      if (spec.guns.findIndex((o) => o.weapon === gun.weapon) !== i) return;
+      const left = spec.guns.reduce(
+        (sum, o, k) => sum + (o.weapon === gun.weapon ? f.plane.rounds[k]! : 0),
+        0,
+      );
+      rows.push([WEAPONS[gun.weapon].name, String(left), left < 60 ? WARN : INK]);
+    });
     const x = 26;
     let y = this.height - 26 - (rows.length - 1) * 24;
     g.textBaseline = 'alphabetic';
@@ -138,10 +257,16 @@ export class Hud {
       g.font = '500 13px system-ui, sans-serif';
       this.text(name, x, y, 'rgba(244,240,226,0.72)');
       g.font = '600 17px system-ui, sans-serif';
-      this.text(value, x + 92, y, colour);
+      this.text(value, x + 112, y, colour);
       y += 24;
     }
     const warnings: string[] = [];
+    const { damage } = f.plane;
+    if (damage.fire > 0) warnings.push(t('Fire! Dive to put it out, or jump'));
+    if (damage.coolantLeak > 0) warnings.push(t('Coolant is leaking'));
+    if (damage.fuelLeak > 0.04) warnings.push(t('Fuel is leaking'));
+    if (s.health.engines.some((h) => h <= 0.05)) warnings.push(t('Engine dead'));
+    if (s.pilot < 0.99) warnings.push(t('You are wounded'));
     if (s.stall > 0.3) warnings.push(t('Stall'));
     if (s.starved > 0.35) warnings.push(t('Engine starved: stop pushing'));
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
@@ -154,16 +279,21 @@ export class Hud {
 
   private text(s: string, x: number, y: number, colour: string): void {
     const { g } = this;
-    g.lineWidth = 3;
-    g.strokeStyle = 'rgba(12,16,20,0.55)';
+    g.lineJoin = 'round';
+    g.lineWidth = 2.5;
+    g.strokeStyle = 'rgba(12,16,20,0.4)';
     g.strokeText(s, x, y);
     g.fillStyle = colour;
     g.fillText(s, x, y);
   }
 
   /** Sight narrows and greys under load, reddens under negative load. */
-  private sight(s: FlightState): void {
+  private sight(s: FlightState, struck: number): void {
     const { g, width, height } = this;
+    if (struck < 0.35) {
+      g.fillStyle = `rgba(150,20,10,${(0.22 * (1 - struck / 0.35)).toFixed(3)})`;
+      g.fillRect(0, 0, width, height);
+    }
     const k = clamp(Math.abs(s.blackout), 0, 1);
     if (k < 0.05) return;
     const r = Math.hypot(width, height) / 2;

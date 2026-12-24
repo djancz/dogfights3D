@@ -16,7 +16,7 @@ export default defineConfig({
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   webServer: {
-    command: `pnpm --filter @df3d/web exec vite preview --port ${PORT} --strictPort`,
+    command: `pnpm --filter @df3d/web exec vite preview --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 60_000,

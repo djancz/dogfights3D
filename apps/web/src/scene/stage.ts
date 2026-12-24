@@ -1,8 +1,11 @@
+import type { BattleEvent } from '@df3d/sim';
 import type { Ground } from '@df3d/world';
 import * as THREE from 'three';
-import type { PlaneView } from '../game/session.ts';
+import type { Session } from '../game/session.ts';
 import { AircraftModel } from './aircraft/model.ts';
 import type { CameraPose, View } from './camera.ts';
+import { Debris } from './effects/debris.ts';
+import { Effects } from './effects/effects.ts';
 import { createSky, NOON } from './sky.ts';
 import { TrainingLand } from './training-land.ts';
 
@@ -14,6 +17,8 @@ export class Stage {
   private readonly sun = new THREE.DirectionalLight(0xfff2dc, 3.2);
   private readonly sky = createSky(NOON);
   private readonly models = new Map<number, AircraftModel>();
+  private readonly effects = new Effects();
+  private readonly debris = new Debris();
   private land: TrainingLand | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -40,6 +45,8 @@ export class Stage {
       this.sky,
       this.sun,
       this.sun.target,
+      this.effects.group,
+      this.debris.group,
       new THREE.HemisphereLight(0xbcd6ee, 0x6d6a4c, 1.5),
     );
   }
@@ -53,6 +60,19 @@ export class Stage {
       m.dispose();
     }
     this.models.clear();
+    this.effects.clear();
+    this.debris.clear();
+  }
+
+  /** Shows what happened in the battle. */
+  handle(events: readonly BattleEvent[], session: Session): void {
+    for (const e of events) {
+      this.effects.handle(e, session);
+      if (e.kind !== 'break') continue;
+      const v = session.views().find((o) => o.plane.id === e.plane);
+      const part = this.models.get(e.plane)?.detach(e.part);
+      if (v && part) this.debris.add(part, v.plane.flight.velocity);
+    }
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
@@ -62,14 +82,15 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  render(
-    views: readonly PlaneView[],
-    pose: CameraPose,
-    view: View,
-    playerId: number,
-    dt: number,
-  ): void {
-    for (const v of views) {
+  /** Lets time pass for everything that only decorates the battle. */
+  advance(session: Session, dt: number): void {
+    this.effects.advance(session, dt);
+    this.debris.update(dt, session.ground);
+  }
+
+  render(session: Session, pose: CameraPose, view: View, dt: number): void {
+    const { playerId } = session;
+    for (const v of session.views()) {
       let m = this.models.get(v.plane.id);
       if (!m) {
         m = new AircraftModel(v.plane.type);
@@ -94,6 +115,7 @@ export class Stage {
       c.updateProjectionMatrix();
     }
     this.land?.update(c.position.x, c.position.z);
+    this.effects.update(session);
     this.renderer.render(this.scene, c);
   }
 }

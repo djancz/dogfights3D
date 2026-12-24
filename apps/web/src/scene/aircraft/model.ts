@@ -1,5 +1,5 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import type { FlightState } from '@df3d/sim';
+import { WING_BREAK, type FlightState, type Part } from '@df3d/sim';
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loftBody } from './body.ts';
@@ -52,6 +52,13 @@ const material = (): THREE.MeshStandardMaterial =>
 export class AircraftModel {
   readonly group = new THREE.Group();
   readonly shape: Shape;
+  /** Outer wings and tail surfaces hang in groups of their own, so they can come off. */
+  readonly loose: Record<'leftWing' | 'rightWing' | 'tailplane' | 'fin', THREE.Group> = {
+    leftWing: new THREE.Group(),
+    rightWing: new THREE.Group(),
+    tailplane: new THREE.Group(),
+    fin: new THREE.Group(),
+  };
   private readonly hinged: Hinged[] = [];
   private readonly propellers: {
     turning: THREE.Group;
@@ -74,8 +81,9 @@ export class AircraftModel {
     const fixed: THREE.BufferGeometry[] = [
       camouflage(loftBody(shape.fuselage, 48, 28), shape),
       ...this.wings(shape, skin),
-      ...this.tail(shape, skin),
     ];
+    this.tail(shape, skin);
+    this.group.add(...Object.values(this.loose));
     if (shape.nacelle)
       for (const x of shape.nacelle.at) {
         const y = spec.engine.mounts[0]!.y;
@@ -153,21 +161,25 @@ export class AircraftModel {
   }
 
   private wings(shape: Shape, skin: THREE.Material): THREE.BufferGeometry[] {
-    const out: THREE.BufferGeometry[] = [];
+    const inner: THREE.BufferGeometry[] = [];
     const { aileron, hinge, flapTo, wing } = shape;
+    const cut = WING_BREAK;
     for (const side of [1, -1] as const) {
+      const holder = this.loose[side > 0 ? 'rightWing' : 'leftWing'];
       const piece = (t0: number, t1: number, c0: number, c1: number): THREE.BufferGeometry =>
-        surfacePiece(wing, { side, t0, t1, c0, c1, ...steps(t1 - t0, c0) });
-      for (const g of [
-        piece(0.02, 0.12, 0, 1),
-        piece(0.12, flapTo, 0, hinge.flap),
+        camouflage(surfacePiece(wing, { side, t0, t1, c0, c1, ...steps(t1 - t0, c0) }), shape);
+      inner.push(piece(0.02, 0.12, 0, 1), piece(0.12, cut, 0, hinge.flap));
+      this.solid(holder, skin, [
+        piece(cut, flapTo, 0, hinge.flap),
         piece(flapTo, aileron.from, 0, 1),
         piece(aileron.from, aileron.to, 0, hinge.aileron),
         piece(aileron.to, 1, 0, 1),
-      ])
-        out.push(camouflage(g, shape));
-      this.hang(shape, skin, wing, side, 0.12, flapTo, hinge.flap, (s) => s.flaps * 0.9);
+      ]);
+      const flap = (s: FlightState): number => s.flaps * 0.9;
+      this.hang(this.group, shape, skin, wing, side, 0.12, cut, hinge.flap, flap);
+      this.hang(holder, shape, skin, wing, side, cut, flapTo, hinge.flap, flap);
       this.hang(
+        holder,
         shape,
         skin,
         wing,
@@ -178,14 +190,13 @@ export class AircraftModel {
         (s) => -side * s.controls.roll * 0.38 * s.health.ailerons,
       );
     }
-    return out;
+    return inner;
   }
 
-  private tail(shape: Shape, skin: THREE.Material): THREE.BufferGeometry[] {
-    const out: THREE.BufferGeometry[] = [];
+  private tail(shape: Shape, skin: THREE.Material): void {
     const { tailplane, fin, hinge } = shape;
     for (const side of [1, -1] as const) {
-      out.push(
+      this.solid(this.loose.tailplane, skin, [
         camouflage(
           surfacePiece(tailplane, {
             side,
@@ -197,22 +208,30 @@ export class AircraftModel {
           }),
           shape,
         ),
+      ]);
+      this.hang(
+        this.loose.tailplane,
+        shape,
+        skin,
+        tailplane,
+        side,
+        0.06,
+        0.97,
+        hinge.elevator,
+        (s) => -s.controls.pitch * 0.45 * s.health.elevator,
       );
-      this.hang(shape, skin, tailplane, side, 0.06, 0.97, hinge.elevator, (s) => {
-        return -s.controls.pitch * 0.45 * s.health.elevator;
-      });
     }
     // The fin is a wing turned on edge.
     const upright = (g: THREE.BufferGeometry): THREE.BufferGeometry =>
       g.rotateZ(Math.PI / 2).translate(0, shape.finBase, 0);
-    out.push(
+    this.solid(this.loose.fin, skin, [
       camouflage(
         upright(
           surfacePiece(fin, { side: 1, t0: 0, t1: 1, c0: 0, c1: hinge.rudder, ...steps(0.6, 0) }),
         ),
         shape,
       ),
-    );
+    ]);
     const g = upright(
       surfacePiece(fin, { side: 1, t0: 0, t1: 0.98, c0: hinge.rudder, c1: 1, ...steps(0.6, 0.5) }),
     );
@@ -222,12 +241,37 @@ export class AircraftModel {
         shape.finBase + t * fin.halfSpan,
         fin.lead(t) + hinge.rudder * fin.chord(t),
       );
-    this.pivot(camouflage(g, shape), skin, at(0), at(0.7), (s) => s.controls.yaw * 0.45);
-    return out;
+    this.pivot(
+      this.loose.fin,
+      camouflage(g, shape),
+      skin,
+      at(0),
+      at(0.7),
+      (s) => s.controls.yaw * 0.45,
+    );
+  }
+
+  private solid(holder: THREE.Group, skin: THREE.Material, parts: THREE.BufferGeometry[]): void {
+    const mesh = new THREE.Mesh(mergeGeometries(parts), skin);
+    mesh.castShadow = mesh.receiveShadow = true;
+    holder.add(mesh);
+  }
+
+  /** Takes a broken part off the aircraft; the caller lets it fall on its own. */
+  detach(part: Part): THREE.Group | null {
+    if (part === 'fuselage') return null;
+    const g = this.loose[part];
+    if (g.parent !== this.group) return null;
+    this.group.updateMatrixWorld(true);
+    g.updateMatrixWorld(true);
+    this.group.remove(g);
+    g.matrixWorld.decompose(g.position, g.quaternion, g.scale);
+    return g;
   }
 
   /** A control surface that turns about its hinge line. */
   private hang(
+    holder: THREE.Group,
     shape: Shape,
     skin: THREE.Material,
     plan: Plan,
@@ -248,10 +292,11 @@ export class AircraftModel {
     const at = (t: number): THREE.Vector3 =>
       new THREE.Vector3(side * t * plan.halfSpan, plan.y(t), plan.lead(t) + hinge * plan.chord(t));
     const [a, b] = side > 0 ? [at(t0), at(t1)] : [at(t1), at(t0)];
-    this.pivot(camouflage(g, shape), skin, a, b, angle);
+    this.pivot(holder, camouflage(g, shape), skin, a, b, angle);
   }
 
   private pivot(
+    holder: THREE.Group,
     g: THREE.BufferGeometry,
     skin: THREE.Material,
     a: THREE.Vector3,
@@ -262,7 +307,7 @@ export class AircraftModel {
     const mesh = new THREE.Mesh(g, skin);
     mesh.position.copy(a);
     mesh.castShadow = mesh.receiveShadow = true;
-    this.group.add(mesh);
+    holder.add(mesh);
     this.hinged.push({ mesh, axis: b.clone().sub(a).normalize(), angle });
   }
 }

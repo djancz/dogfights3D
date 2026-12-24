@@ -6,6 +6,9 @@ export interface Settings {
   invertPad: boolean;
   /** `assisted`: point and fly; `direct`: the sticks move the control surfaces. */
   flying: 'assisted' | 'direct';
+  /** Marks around aircraft, and the point to aim at. */
+  showMarks: boolean;
+  showLead: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,6 +17,8 @@ export const DEFAULT_SETTINGS: Settings = {
   invertKeys: false,
   invertPad: false,
   flying: 'assisted',
+  showMarks: true,
+  showLead: true,
 };
 
 const KEY = 'df3d-settings';
@@ -32,7 +37,7 @@ export function decodeSettings(json: string | null): Settings {
   const r = raw as Record<string, unknown>;
   if (typeof r['mouseSensitivity'] === 'number' && Number.isFinite(r['mouseSensitivity']))
     s.mouseSensitivity = Math.min(3, Math.max(0.2, r['mouseSensitivity']));
-  for (const k of ['invertMouse', 'invertKeys', 'invertPad'] as const)
+  for (const k of ['invertMouse', 'invertKeys', 'invertPad', 'showMarks', 'showLead'] as const)
     if (typeof r[k] === 'boolean') s[k] = r[k];
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];
   return s;

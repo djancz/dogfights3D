@@ -13,20 +13,24 @@ const port = Number(process.env.DF3D_SHOOT_PORT ?? 5191);
 const [width, height] = (process.env.DF3D_SHOOT_SIZE ?? '960x540').split('x').map(Number);
 mkdirSync(folder, { recursive: true });
 
+// A server for playing may run next to this one, on a port of its own: Vite asks for the
+// last flag then.
 const server = spawn(
   'pnpm',
-  ['--filter', '@df3d/web', 'exec', 'vite', 'preview', '--port', String(port), '--strictPort'],
+  [
+    ...['--filter', '@df3d/web', 'exec', 'vite', 'preview'],
+    ...['--port', String(port), '--strictPort', '--bypass-lock'],
+  ],
   { stdio: 'ignore', detached: true },
 );
+const up = () =>
+  fetch(`http://localhost:${port}`).then(
+    (r) => r.ok,
+    () => false,
+  );
 try {
-  for (let i = 0; i < 60; i++) {
-    if (
-      await fetch(`http://localhost:${port}`).then(
-        (r) => r.ok,
-        () => false,
-      )
-    )
-      break;
+  for (let i = 0; !(await up()); i++) {
+    if (i > 60 || server.exitCode !== null) throw new Error('the preview server did not start');
     await new Promise((r) => setTimeout(r, 200));
   }
   const browser = await chromium.launch({
@@ -58,5 +62,5 @@ try {
   );
   await browser.close();
 } finally {
-  process.kill(-server.pid);
+  if (server.exitCode === null) process.kill(-server.pid);
 }

@@ -18,6 +18,7 @@ export class PilotInput {
   scheme: 'mouse' | 'stick' = 'mouse';
   zoom = false;
   looking = false;
+  tracking = false;
   look = { x: 0, y: 0 };
   private readonly keys: Keys;
   private readonly mouse: Mouse;
@@ -60,6 +61,7 @@ export class PilotInput {
     else if (moved && mouse.locked) this.scheme = 'mouse';
 
     this.looking = keys.isHeld('look') || Math.abs(pad?.lookX ?? 0) + Math.abs(pad?.lookY ?? 0) > 0;
+    this.tracking = keys.isHeld('track') || (pad?.track ?? false);
     this.zoom = mouse.zoom || (pad?.zoom ?? false);
     const rate = MOUSE_RATE * settings.mouseSensitivity * (this.zoom ? 0.45 : 1);
     const dx = m.dx * rate;
@@ -87,6 +89,7 @@ export class PilotInput {
     command.throttle = clamp(command.throttle + throttle * dt - m.wheel * 0.05, 0, 1);
     command.boost = keys.isHeld('boost') || (pad?.boost ?? false);
     if (command.boost) command.throttle = 1;
+    if (keys.isHeld('bailOut')) command.bailOut = true;
     const fire = mouse.fire || keys.isHeld('fire') || (pad?.fire ?? false);
     command.firePrimary = fire;
     command.fireSecondary = fire;

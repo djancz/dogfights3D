@@ -29,8 +29,27 @@ The simulation runs at 120 steps per second.
 2. The instructor (`flight/instructor.ts`) turns the command into deflections of the controls.
 3. The flight model (`flight/dynamics.ts`) turns deflections into forces, moments and motion.
 
+4. Guns fire, damage goes on (leaks, fire, overstress), lost aircraft are credited.
+5. All bullets move and are tested against every aircraft near them, both moving during the step.
+
+Bots think twenty times a second and look around four times a second. What they know is a list of
+contacts with the last seen position and motion (`battle/bot/`): nobody shoots at what he has not
+seen.
+
 `FlightState` is plain data: it can be copied, sent over a network and stepped again, which is what
 prediction in online play needs.
+
+## Damage
+
+A bullet is tested against thin sheets (wings, tail) and capsules (hull, engine, tanks, radiators,
+pilot) in the axes of the aircraft (`battle/hits.ts`). Behind the skin it goes on for a random depth
+and may find something that matters. `battle/damage.ts` turns collected damage into what the flight
+model feels.
+
+## Effects in the client
+
+`BattleEvent`s and the state of damaged aircraft become particles. Each puff is written once at its
+birth; the vertex shader works out its path and size, so thousands cost one draw call.
 
 ## Decisions
 

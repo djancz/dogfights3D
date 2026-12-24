@@ -20,6 +20,7 @@ export interface PadState {
   fire: boolean;
   boost: boolean;
   zoom: boolean;
+  track: boolean;
   /** Buttons that went down since the last reading. */
   pressed: ('view' | 'flaps' | 'pause' | 'restart')[];
   touched: boolean;
@@ -64,6 +65,7 @@ export class Pad {
       fire: value(BUTTON.rt) > 0.35 || held(BUTTON.a),
       boost: held(BUTTON.x),
       zoom: value(BUTTON.lt) > 0.35,
+      track: held(11),
       pressed,
       touched: false,
     };

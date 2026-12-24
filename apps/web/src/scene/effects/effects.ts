@@ -1,0 +1,257 @@
+import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
+import { rotate, vec, type Vec3 } from '@df3d/shared';
+import type { BattleEvent } from '@df3d/sim';
+import * as THREE from 'three';
+import type { PlaneView, Session } from '../../game/session.ts';
+import { Chutes } from './chutes.ts';
+import { Particles, type Puff } from './particles.ts';
+import { Tracers } from './tracers.ts';
+
+const colour = (hex: number, k = 1): THREE.Color => new THREE.Color(hex).multiplyScalar(k);
+const SMOKE = colour(0x16151a);
+const GREY = colour(0x8b8c90);
+const STEAM = colour(0xe8ecef);
+const DUST = colour(0x8a7a5a);
+const SPRAY = colour(0xe6f0f4);
+const FLAME = colour(0xff7a1e, 2.4);
+const FLASH = colour(0xffc873, 4);
+const SPARK = colour(0xffb050, 3);
+const STILL = vec();
+
+const TRACER = {
+  browning303: colour(0xffd9a0, 3.2),
+  mg17: colour(0xfff0b8, 3),
+  mgffm: colour(0xff9a4a, 4.5),
+  mg15: colour(0xc8ffb8, 2.6),
+};
+
+/** Turns events and the state of damaged aircraft into smoke, fire and flying pieces. */
+export class Effects {
+  readonly group = new THREE.Group();
+  private readonly smoke = new Particles(5000, false);
+  private readonly glow = new Particles(1800, true);
+  private readonly tracers = new Tracers();
+  private readonly chutes = new Chutes();
+  private readonly due = new Map<number, number>();
+
+  constructor() {
+    this.group.add(this.smoke.mesh, this.glow.mesh, this.tracers.mesh, this.chutes.group);
+  }
+
+  clear(): void {
+    this.smoke.clear();
+    this.glow.clear();
+    this.chutes.clear();
+    this.due.clear();
+  }
+
+  handle(e: BattleEvent, session: Session): void {
+    const now = session.time;
+    const plane =
+      'plane' in e ? session.views().find((v) => v.plane.id === e.plane)?.plane : undefined;
+    const own = plane?.flight.velocity ?? STILL;
+    switch (e.kind) {
+      case 'shot':
+        this.fire(now, e.at, own, WEAPONS[e.weapon].explosive ? 0.42 : 0.24, 0.035, FLASH, 0.9);
+        break;
+      case 'hit': {
+        const big = WEAPONS[e.weapon].explosive;
+        this.fire(now, e.at, own, big ? 1.5 : 0.35, big ? 0.11 : 0.05, big ? FLASH : SPARK, 1);
+        this.puff(now, e.at, own, big ? 1.1 : 0.3, big ? 3.4 : 1.1, big ? 0.9 : 0.4, GREY, 0.5);
+        break;
+      }
+      case 'splash':
+        this.puff(
+          now,
+          e.at,
+          vec(0, e.water ? 9 : 4, 0),
+          0.3,
+          e.water ? 1.6 : 2.2,
+          0.9,
+          e.water ? SPRAY : DUST,
+          0.7,
+        );
+        break;
+      case 'break':
+        this.blast(now, e.at, own, 1.6);
+        break;
+      case 'fire':
+        this.fire(now, plane?.flight.position ?? STILL, own, 2.6, 0.3, FLAME, 1);
+        break;
+      case 'bailout':
+        this.chutes.open(e.at, e.velocity);
+        break;
+      case 'crash':
+        if (e.water) this.fountain(now, e.at);
+        else this.blast(now, e.at, vec(0, 5, 0), 5.5);
+        break;
+      case 'lost':
+        break;
+    }
+  }
+
+  /** Lets time pass: new smoke behind the aircraft, parachutes sink. */
+  advance(session: Session, dt: number): void {
+    for (const v of session.views()) this.trail(v, session.time, dt);
+    this.chutes.update(dt, session.ground);
+  }
+
+  /** Brings the picture up to date before it is drawn. */
+  update(session: Session): void {
+    this.tracers.update(session.shots, session.ahead, TRACER);
+    this.smoke.update(session.time + session.ahead);
+    this.glow.update(session.time + session.ahead);
+  }
+
+  /** Smoke, steam and flames behind a damaged aircraft; vapour at the wing tips in hard turns. */
+  private trail(v: PlaneView, now: number, dt: number): void {
+    const { plane } = v;
+    if (plane.status === 'gone') return;
+    const s = plane.flight;
+    const d = plane.damage;
+    const spec = AIRCRAFT[plane.type];
+    let due = (this.due.get(plane.id) ?? 0) + dt;
+    const every = 0.028;
+    while (due > every) {
+      due -= every;
+      const back = due;
+      const at = (x: number, y: number, z: number): Vec3 => {
+        const p = rotate(vec(), v.attitude, vec(x, y, z));
+        return {
+          x: v.position.x + p.x - s.velocity.x * back,
+          y: v.position.y + p.y - s.velocity.y * back,
+          z: v.position.z + p.z - s.velocity.z * back,
+        };
+      };
+      const slow = scaled(s.velocity, 0.16);
+      spec.engine.mounts.forEach((m, i) => {
+        const hurt = 1 - s.health.engines[i]!;
+        const place = at(m.x, m.y + 0.2, m.z + 1.6);
+        if (hurt > 0.12 || s.heat > 1.02)
+          this.puff(
+            now,
+            place,
+            slow,
+            0.5,
+            3.4 + hurt * 3,
+            1.3 + hurt * 2,
+            hurt > 0.5 ? SMOKE : GREY,
+            0.18 + 0.4 * hurt,
+          );
+      });
+      if (d.coolantLeak > 0 && s.coolant > 0.01)
+        this.puff(
+          now,
+          at(spec.engine.mounts[0]!.x + 0.9, -0.5, 0.8),
+          slow,
+          0.3,
+          2.4,
+          1.6,
+          STEAM,
+          0.34,
+        );
+      if (d.fuelLeak > 0.04 && s.fuel > 0)
+        this.puff(now, at(0.3, -0.4, 0.6), slow, 0.18, 1.5, 0.9, STEAM, 0.2);
+      if (d.fire > 0) {
+        const m = spec.engine.mounts[0]!;
+        const k = 0.7 + d.fire * 1.8;
+        this.fire(
+          now,
+          at(m.x, m.y + 0.1, m.z + 1.9),
+          scaled(s.velocity, 0.72),
+          k,
+          0.22,
+          FLAME,
+          0.85,
+        );
+        this.puff(now, at(m.x, m.y + 0.4, m.z + 3), slow, 0.8, 5.5, 3.2, SMOKE, 0.62);
+      }
+      if (s.load > 4.6 && s.position.y > 1200) {
+        const tip = spec.wing.span / 2;
+        for (const side of [-1, 1])
+          this.puff(
+            now,
+            at(side * tip, 0.1, 0.5),
+            STILL,
+            0.05,
+            0.35,
+            0.7,
+            STEAM,
+            0.05 * (s.load - 4.4),
+          );
+      }
+    }
+    this.due.set(plane.id, due);
+  }
+
+  private blast(now: number, at: Vec3, velocity: Vec3, size: number): void {
+    for (let i = 0; i < 9; i++)
+      this.fire(
+        now,
+        at,
+        burst(velocity, size * 3),
+        size * 0.9,
+        0.35 + Math.random() * 0.35,
+        FLAME,
+        0.9,
+      );
+    this.fire(now, at, velocity, size * 2.2, 0.12, FLASH, 1);
+    for (let i = 0; i < 16; i++)
+      this.puff(
+        now,
+        at,
+        burst(scaled(velocity, 0.4), size * 2.4),
+        size * 0.5,
+        size * 2.6,
+        3 + Math.random() * 4,
+        SMOKE,
+        0.7,
+      );
+  }
+
+  private fountain(now: number, at: Vec3): void {
+    for (let i = 0; i < 46; i++) {
+      const v = burst(vec(0, 17 + Math.random() * 15, 0), 6);
+      this.puff(now, at, v, 0.9, 5.5, 2.2 + Math.random() * 1.4, SPRAY, 0.75, 0.7, -9);
+    }
+  }
+
+  private fire(
+    now: number,
+    at: Vec3,
+    velocity: Vec3,
+    size: number,
+    life: number,
+    c: THREE.Color,
+    opacity: number,
+  ): void {
+    this.glow.add(
+      { at, velocity, life, from: size * 0.6, to: size, colour: c, opacity, drag: 1.5, lift: 0 },
+      now,
+      Math.random(),
+    );
+  }
+
+  private puff(
+    now: number,
+    at: Vec3,
+    velocity: Vec3,
+    from: number,
+    to: number,
+    life: number,
+    c: THREE.Color,
+    opacity: number,
+    drag = 1.6,
+    lift = 0.6,
+  ): void {
+    const p: Puff = { at, velocity, life, from, to, colour: c, opacity, drag, lift };
+    this.smoke.add(p, now, Math.random());
+  }
+}
+
+const scaled = (v: Vec3, k: number): Vec3 => ({ x: v.x * k, y: v.y * k, z: v.z * k });
+const burst = (v: Vec3, k: number): Vec3 => ({
+  x: v.x + (Math.random() - 0.5) * k * 2,
+  y: v.y + (Math.random() - 0.3) * k * 2,
+  z: v.z + (Math.random() - 0.5) * k * 2,
+});
