@@ -16,7 +16,7 @@ export default tseslint.config(
   },
   {
     // The simulation must not read clocks, unseeded randomness or the browser.
-    files: ['packages/{shared,aircraft,world,sim,campaign,net}/src/**/*.ts'],
+    files: ['packages/{shared,aircraft,world,sim,campaign,match,net}/src/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', 'window', 'document', 'performance', 'process'],
       'no-restricted-properties': [

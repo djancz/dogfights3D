@@ -64,7 +64,7 @@ export class BattleLog {
       } else if (e.kind === 'lost') {
         const p = find(e.plane);
         if (!p || p === own) continue;
-        const enemy = p.side !== own.side;
+        const enemy = p.team !== own.team;
         this.messages.unshift({ text: lossOf(p, enemy, e.by === own.id), good: enemy, age: 0 });
       }
     }

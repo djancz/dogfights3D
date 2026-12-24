@@ -1,0 +1,20 @@
+{
+  "name": "@df3d/match",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Rules of battles for several players: places, lives, score.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@df3d/shared": "workspace:*",
+    "@df3d/aircraft": "workspace:*",
+    "@df3d/world": "workspace:*",
+    "@df3d/sim": "workspace:*",
+    "@df3d/campaign": "workspace:*"
+  }
+}

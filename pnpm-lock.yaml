@@ -285,6 +285,27 @@ importers:
       '@df3d/campaign':
         specifier: workspace:*
         version: link:../campaign
+      '@df3d/match':
+        specifier: workspace:*
+        version: link:../match
+      '@df3d/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@df3d/sim':
+        specifier: workspace:*
+        version: link:../sim
+      '@df3d/world':
+        specifier: workspace:*
+        version: link:../world
+
+  packages/match:
+    dependencies:
+      '@df3d/aircraft':
+        specifier: workspace:*
+        version: link:../aircraft
+      '@df3d/campaign':
+        specifier: workspace:*
+        version: link:../campaign
       '@df3d/shared':
         specifier: workspace:*
         version: link:../shared

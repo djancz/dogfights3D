@@ -19,7 +19,7 @@ export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
     const p = v.plane;
     if (p === own || p.status !== 'flying') continue;
     const away = distance(from, v.position);
-    const friend = p.side === own.side;
+    const friend = p.team === own.team;
     const reach = friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000;
     // Control tells where those are whom the mission is about.
     if (away > reach && !shown?.has(p.group)) continue;
@@ -44,7 +44,7 @@ export function groundMarks(session: Session, own: Plane, from: Vec3, most = 9):
   const reach = own.bombs > 0 ? LOOKOUT.bombs : LOOKOUT.guns;
   const shown = session.run?.shown();
   return session.things
-    .filter((t) => t.side !== own.side && t.status === 'whole')
+    .filter((t) => t.team !== own.team && t.status === 'whole')
     .map((thing) => ({
       thing,
       at: thing.position,

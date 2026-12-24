@@ -2,6 +2,9 @@ import type { Role } from '@df3d/aircraft';
 import type { Rng, Vec3 } from '@df3d/shared';
 import type { FieldTask } from './airfield.ts';
 
+/** What beginners, regulars, veterans and aces can do. */
+export const SKILLS = [0.15, 0.45, 0.72, 0.95] as const;
+
 export type BotMode = 'cruise' | 'attack' | 'evade' | 'extend' | 'home';
 
 /** What a bot knows about another aircraft. */

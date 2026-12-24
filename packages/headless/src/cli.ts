@@ -3,6 +3,7 @@ import { LEVELS, MISSIONS } from '@df3d/campaign';
 import { tally, type Team } from './duel.ts';
 import { LEVEL_GROUND } from '@df3d/world';
 import { landing, takeOff } from './field-tests.ts';
+import { matchTask, playMatches } from './match.ts';
 import { bestTurn, checkReference, rollRate } from './flight-tests.ts';
 import type { MissionOutcome, MissionTask } from './mission.ts';
 import { inThreads } from './threads.ts';
@@ -11,6 +12,7 @@ import { inThreads } from './threads.ts';
  *   node packages/headless/src/cli.ts flight [aircraft …]   flight tests against the references
  *   node packages/headless/src/cli.ts duel 4xspitfire1a@0.5 4xbf109e4@0.5+800 [battles] [first seed]
  *   node packages/headless/src/cli.ts mission 1…10|all [easy|medium|hard] [flights] [first seed] [skill|idle]
+ *   node packages/headless/src/cli.ts match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …
  */
 const [command, ...args] = process.argv.slice(2);
 
@@ -97,6 +99,8 @@ if (command === 'mission') {
   const [which = 'all', level = 'medium', flights = '8', first = '1', who = '0.75'] = args;
   const numbers = which === 'all' ? MISSIONS.map((_, i) => i + 1) : [Number(which)];
   for (const n of numbers) await mission(n, level, Number(flights), Number(first), who);
+} else if (command === 'match') {
+  console.log(await playMatches(matchTask(args)));
 } else if (command === 'duel') {
   const [a, b, battles = '10', first = '1'] = args;
   const r = await tally(team(a), team(b), Number(battles), Number(first));
@@ -112,7 +116,8 @@ if (command === 'mission') {
 } else {
   console.error(
     'usage: cli.ts flight [aircraft …] | duel <team> <team> [battles] [first seed]\n' +
-      '       | mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]',
+      '       | mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]\n' +
+      '       | match [mode=team|free] [year=1944] [planes=4] [battles=8] [seed=1] …',
   );
   process.exitCode = 1;
 }

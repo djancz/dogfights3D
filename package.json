@@ -23,6 +23,7 @@
     "flight": "node packages/headless/src/cli.ts flight",
     "duel": "node packages/headless/src/cli.ts duel",
     "mission": "node packages/headless/src/cli.ts mission",
+    "match": "node packages/headless/src/cli.ts match",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {

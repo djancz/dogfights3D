@@ -7,7 +7,10 @@ import type { Damage } from './damage.ts';
 /** One aircraft taking part in a battle. */
 export interface Plane {
   id: number;
+  /** Whose aircraft it is: its livery, and the airfields where it is at home. */
   side: Side;
+  /** Whom its pilot fights for: everybody of another team is an enemy. */
+  team: number;
   type: AircraftId;
   /** `player`: commands come from outside; `bot`: the simulation flies it. */
   pilot: 'player' | 'bot';
@@ -44,8 +47,13 @@ export interface Plane {
   mind: BotMind | null;
 }
 
+/** Teams of a battle between the two sides. */
+export const TEAM: Readonly<Record<Side, number>> = { allies: 1, axis: 2 };
+
 export interface Entry {
   side: Side;
+  /** Left out: the team of the side. */
+  team?: number;
   type: AircraftId;
   pilot: 'player' | 'bot';
   name?: string;

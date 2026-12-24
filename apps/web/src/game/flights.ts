@@ -1,10 +1,17 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { missionById, MissionRun, theatre, type Level, type Wingman } from '@df3d/campaign';
+import {
+  DOVER_ROADS,
+  missionById,
+  MissionRun,
+  theatre,
+  type Level,
+  type Wingman,
+} from '@df3d/campaign';
 import { vec } from '@df3d/shared';
 import type { WorldSetup } from '@df3d/sim';
-import type { Land } from '@df3d/world';
+import type { Conditions, Land } from '@df3d/world';
 import type { Scenery } from '../scene/stage.ts';
-import { sightIn, type Conditions } from './battlefield.ts';
+import { sightIn } from './battlefield.ts';
 import { battleEntries, type QuickBattle } from './quick-battle.ts';
 
 /** What the player chose to fly. */
@@ -20,8 +27,6 @@ export type Flight =
       wing: readonly Wingman[] | null;
     };
 
-/** Over the harbour of Dover, where most quick battles are fought. */
-const DOVER_ROADS = { x: -7500, z: -7500 };
 const FINE: Conditions = { weather: 'scattered', time: 'morning' };
 
 export function conditionsOf(f: Flight): Conditions {

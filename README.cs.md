@@ -83,6 +83,7 @@ pnpm test:e2e       # testy v prohlížeči; nejdřív `pnpm build`
 pnpm flight         # letové zkoušky proti historickým údajům
 pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5+800    # bot proti botovi, jedna strana o 800 m výš
 pnpm mission 3 medium 8                         # bot odletí třetí misi osmkrát
+pnpm match mode=team planes=4 battles=4         # boti bojují podle pravidel bitev pro více hráčů
 ```
 
 | Složka              | Obsah                                                              |

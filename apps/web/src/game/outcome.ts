@@ -22,7 +22,7 @@ const EPILOGUE = 5;
 const CRASHED = 2.5;
 
 const beaten = (session: Session, own: Plane): boolean =>
-  session.views().every(({ plane: o }) => o.side === own.side || o.status !== 'flying');
+  session.views().every(({ plane: o }) => o.team === own.team || o.status !== 'flying');
 
 /** Seconds to wait before the end of the flight is shown; null = it goes on. */
 export function epilogue(flight: Flight, session: Session, own: Plane): number | null {
@@ -41,7 +41,7 @@ export function outcomeOf(flight: Flight, session: Session, own: Plane): Outcome
     destroyed: own.destroyed,
     friendsLost: session
       .views()
-      .filter(({ plane: o }) => o !== own && o.side === own.side && o.lost).length,
+      .filter(({ plane: o }) => o !== own && o.team === own.team && o.lost).length,
     shots: own.shots,
     hits: own.hits,
     seconds: session.time,

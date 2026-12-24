@@ -74,7 +74,7 @@ function choose(t: Thing, spec: FlakSpec, s: FlakScene): Plane | null {
   let best: Plane | null = null;
   let least = spec.range;
   for (const p of s.planes) {
-    if (p.side === t.side || p.status !== 'flying') continue;
+    if (p.team === t.team || p.status !== 'flying') continue;
     const at = p.flight.position;
     if (at.y - muzzle.y < spec.lowest) continue;
     const away = distance(at, muzzle);
@@ -97,7 +97,7 @@ function visible(from: Vec3, to: Vec3, s: FlakScene): boolean {
 
 const friendsNear = (t: Thing, at: Vec3, s: FlakScene): boolean =>
   s.planes.some(
-    (p) => p.side === t.side && p.status === 'flying' && distance(p.flight.position, at) < FRIENDS,
+    (p) => p.team === t.team && p.status === 'flying' && distance(p.flight.position, at) < FRIENDS,
   );
 
 /** Works out where the target will be and sends a shell there. */

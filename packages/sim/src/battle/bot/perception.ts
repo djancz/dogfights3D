@@ -70,7 +70,7 @@ export function lookAround(
   const near = chased && distance(p.flight.position, believed(chased, now)) < FIXED;
   const others = near ? 0.12 + 0.4 * mind.skill : 1;
   for (const q of planes) {
-    if (q.side === p.side) continue;
+    if (q.team === p.team) continue;
     const i = mind.contacts.findIndex((c) => c.id === q.id);
     if (q.status !== 'flying') {
       if (i >= 0) mind.contacts.splice(i, 1);

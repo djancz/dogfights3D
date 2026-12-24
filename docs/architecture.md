@@ -3,8 +3,8 @@
 ## Parts
 
 ```
-shared ──► aircraft ──► sim ──► campaign ──► headless (tools, tests)
-   └─────► world ───────┘              └───► web (client) · server (later)
+shared ──► aircraft ──► sim ──► campaign ──► match ──► headless (tools, tests)
+   └─────► world ───────┘                        └───► web (client) · server (later)
 ```
 
 | Package    | Knows about                                          | Never touches              |
@@ -14,6 +14,7 @@ shared ──► aircraft ──► sim ──► campaign ──► headless (t
 | `world`    | atmosphere, terrain heights                          | aircraft                   |
 | `sim`      | flight, weapons, damage, bots, rules of a battle     | DOM, Node, Three.js, clock |
 | `campaign` | what stands on the battlefield, missions, the career | DOM, Node, Three.js, clock |
+| `match`    | battles for several players: places, lives, score    | DOM, Node, Three.js, clock |
 | `headless` | flight tests, bot duels, terrain baking              | the browser                |
 | `web`      | drawing, input, sound, menus                         | rules of the battle        |
 
@@ -115,6 +116,25 @@ a prisoner when it is not.
 `saved.ts` reads a saved career item by item and makes anew what is damaged. A change that old
 records cannot follow needs a new version number there. The client keeps the record in the storage of
 the browser (`game/career-book.ts`).
+
+## Battles for several players
+
+`packages/match` puts rules around a `World`. A `Match` has a fixed number of places (`Seat`); each is
+taken by a player or by a bot and flies one aircraft after the other. `World.handOver` changes the
+pilot in flight, so a player who joins gets the aircraft of a bot as it is, and a bot flies on when he
+leaves. What differs between the kinds of battles stands in `modes/`: teams, places to start from, who
+may start again, and what decides.
+
+- `side` says whose aircraft it is (livery, airfields), `team` whom its pilot fights for. Bots, guns
+  and credits look only at `team`, so in a battle of everybody for himself each place has its own.
+- In a battle of teams every loss takes an aircraft from the stock. When none is left on the ground, a
+  player gets one that a bot flies.
+- An aircraft far from every enemy may be flown home: that costs a pause, but no aircraft.
+- The arena lies half way between the nearest airfields of both sides.
+
+`pnpm match [mode=team|free] [year=1944] [planes=4] [battles=8] …` lets bots fight such battles. Between
+equal bots the tighter turning types win, so the bots of the Luftwaffe are more experienced
+(`EXPERIENCE` in `modes/team.ts`).
 
 ## Effects in the client
 

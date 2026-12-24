@@ -99,7 +99,7 @@ function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null 
     if (q.mind?.mode === 'home' && away > 500) cost *= 3;
     // Friends already on it make a target less attractive, the leader's quarry more so.
     for (const f of s.planes)
-      if (f !== p && f.side === p.side && f.mind?.target === c.id) cost *= f === leader ? 1.1 : 1.5;
+      if (f !== p && f.team === p.team && f.mind?.target === c.id) cost *= f === leader ? 1.1 : 1.5;
     if (cost < least) {
       least = cost;
       best = c;
@@ -207,10 +207,10 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   c.fireSecondary = press && away < 330;
 }
 
-/** Somebody of the own side is in the line of fire. */
+/** Somebody of the own team is in the line of fire. */
 function friendAhead(p: Plane, s: Surroundings, nose: Vec3): boolean {
   return s.planes.some((o) => {
-    if (o === p || o.side !== p.side || o.status !== 'flying') return false;
+    if (o === p || o.team !== p.team || o.status !== 'flying') return false;
     const to = sub(vec(), o.flight.position, p.flight.position);
     const away = length(to);
     return away < 700 && between(nose, normalize(to, to)) < 0.035 + 9 / Math.max(away, 1);

@@ -86,6 +86,7 @@ pnpm test:e2e       # browser tests; run `pnpm build` first
 pnpm flight         # flight tests against historical figures
 pnpm duel 2xspitfire1a@0.5 2xbf109e4@0.5+800    # bot against bot, one side 800 m higher
 pnpm mission 3 medium 8                         # a bot flies the third mission eight times
+pnpm match mode=team planes=4 battles=4         # bots fight with the rules of battles for several players
 ```
 
 | Folder              | Contents                                                      |
