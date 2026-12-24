@@ -1,10 +1,11 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { theatre } from '@df3d/campaign';
 import { fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
-import { homeField, type WorldSetup } from '@df3d/sim';
+import { homeField, impactPoint, type WorldSetup } from '@df3d/sim';
 import type { Land } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
 import { Hud } from '../hud/hud.ts';
-import { chooseTarget, marks, type Mark } from '../hud/targets.ts';
+import { chooseTarget, groundMarks, marks, type Mark } from '../hud/targets.ts';
 import { Keys } from '../input/keys.ts';
 import { Mouse } from '../input/mouse.ts';
 import { Pad } from '../input/pad.ts';
@@ -27,6 +28,7 @@ export type Phase = 'loading' | 'failed' | 'menu' | 'flying' | 'paused' | 'over'
 export interface Outcome {
   kind: 'won' | 'lost' | 'crashed';
   victories: number;
+  destroyed: number;
   friendsLost: number;
   shots: number;
   hits: number;
@@ -34,7 +36,8 @@ export interface Outcome {
 }
 
 type Flight =
-  { kind: 'free'; aircraft: AircraftId; parked: boolean } | { kind: 'battle'; battle: QuickBattle };
+  | { kind: 'free'; aircraft: AircraftId; parked: boolean; bombs: boolean }
+  | { kind: 'battle'; battle: QuickBattle };
 
 /** Over the harbour of Dover, where most quick battles are fought. */
 const DOVER_ROADS = { x: -7500, z: -7500 };
@@ -77,7 +80,12 @@ export class Game {
   private readonly resolution = new Resolution();
   private times: number[] | null = null;
   private last = 0;
-  private flight: Flight = { kind: 'free', aircraft: 'spitfire1a', parked: false };
+  private flight: Flight = {
+    kind: 'free',
+    aircraft: 'spitfire1a',
+    parked: false,
+    bombs: false,
+  };
   private target = 0;
   private ending = 0;
   private flights = 0;
@@ -128,8 +136,8 @@ export class Game {
     this.stage.setQuality(QUALITIES[s.quality]);
   }
 
-  freeFlight(aircraft: AircraftId, parked = false): void {
-    this.flight = { kind: 'free', aircraft, parked };
+  freeFlight(aircraft: AircraftId, parked = false, bombs = false): void {
+    this.flight = { kind: 'free', aircraft, parked, bombs };
     this.start();
   }
 
@@ -152,6 +160,7 @@ export class Game {
       seed,
       ground,
       sight: sightIn(sky),
+      things: theatre(ground, { convoy: true, guns: f.kind === 'free' || f.battle.guns }),
       entries:
         f.kind === 'battle'
           ? battleEntries(f.battle, ground, seed, DOVER_ROADS)
@@ -164,6 +173,7 @@ export class Game {
                 position: vec(-4200, 900, -5200),
                 heading: -0.75,
                 speed: 118,
+                bombs: f.bombs,
                 ...(f.parked ? { parked: { field: homeOf(ground, f.aircraft), slot: 0 } } : {}),
               },
             ],
@@ -336,6 +346,7 @@ export class Game {
     this.outcome = {
       kind: won ? 'won' : flight.kind === 'battle' ? 'lost' : 'crashed',
       victories: p.victories,
+      destroyed: p.destroyed,
       friendsLost: planes.filter((o) => o !== p && o.side === p.side && o.lost).length,
       shots: p.shots,
       hits: p.hits,
@@ -392,6 +403,8 @@ export class Game {
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
       marks: list,
       target,
+      ground: groundMarks(session, own.plane, own.position),
+      impact: own.plane.bombs > 0 ? (impactPoint(own.plane, session.ground)?.at ?? null) : null,
       home: own.plane.grounded && homeField(own.plane, session.ground) !== null,
       edge:
         Math.abs(own.position.x) > session.ground.halfWidth * 0.94 ||

@@ -16,6 +16,10 @@ export interface QuickBattle {
   start: 'even' | 'advantage' | 'bounced';
   weather: WeatherId;
   time: DayTime;
+  /** Takes off with bombs, when the type can carry any. */
+  bombs: boolean;
+  /** Anti-aircraft guns on land and on the ships. */
+  guns: boolean;
 }
 
 export const DEFAULT_BATTLE: QuickBattle = {
@@ -28,6 +32,8 @@ export const DEFAULT_BATTLE: QuickBattle = {
   start: 'even',
   weather: 'scattered',
   time: 'morning',
+  bombs: false,
+  guns: true,
 };
 
 export const SKILLS = [0.15, 0.45, 0.72, 0.95] as const;
@@ -86,6 +92,9 @@ export function battleEntries(
         skill: Math.min(1, Math.max(0.05, level + rng.range(-0.08, 0.08))),
         ...(route ? { route: route.map((p) => vec(p.x + centre.x, p.y, p.z + centre.z)) } : {}),
         ...(i > 0 ? { leader: first } : {}),
+        // Bombers come for the convoy off Dover.
+        ...(bomber ? { bombs: true, orders: { group: 'convoy', how: 'level' } } : {}),
+        ...(playerFirst && i === 0 && b.bombs ? { bombs: true } : {}),
       });
     }
   };

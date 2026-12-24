@@ -1,0 +1,284 @@
+import { AIRCRAFT, type Side, type TargetId } from '@df3d/aircraft';
+import { buildAirframe } from '@df3d/sim';
+import * as THREE from 'three';
+import { loftBody } from '../aircraft/body.ts';
+import { SHAPES } from '../aircraft/shapes.ts';
+import { surfacePiece } from '../aircraft/surface.ts';
+import { mast } from '../land/mast.ts';
+import { beam, box, paint, type Part } from '../land/parts.ts';
+import { destroyer, steamer } from './ships.ts';
+
+const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+/** Hangar with a round roof; its doors look along +x. */
+function hangar(): Part[] {
+  const roof = new THREE.CylinderGeometry(17, 17, 52, 14, 1, false, 0, Math.PI)
+    .rotateZ(Math.PI / 2)
+    .scale(1, 0.52, 1);
+  return [
+    paint(roof.translate(0, 6, 0), 0x4a5038),
+    box(52, 7, 33, 0, 3, 0, 0x6a6650),
+    box(0.6, 8, 24, 26.2, 4, 0, 0x2d2f2a),
+  ];
+}
+
+function lorry(): Part[] {
+  const cover = new THREE.CylinderGeometry(1.05, 1.05, 3.7, 10, 1, false, 0, Math.PI)
+    .rotateZ(Math.PI / 2)
+    .rotateY(Math.PI / 2);
+  return [
+    box(2, 0.45, 6.2, 0, 0.9, 0, 0x2c2e28),
+    box(1.9, 1.5, 1.5, 0, 1.75, -2.2, 0x4d523e),
+    box(1.6, 0.8, 0.9, 0, 1.35, -3, 0x4d523e),
+    box(2.1, 0.8, 3.8, 0, 1.45, 1.1, 0x565a43),
+    paint(cover.translate(0, 1.85, 1.1), 0x6a6a4e),
+    ...[-2.3, 1.7].flatMap((z) => [-0.95, 0.95].map((x) => tyre(x, 0.48, z, 0.48, 0.3))),
+  ];
+}
+
+const tyre = (x: number, y: number, z: number, r: number, wide: number): Part =>
+  paint(
+    new THREE.CylinderGeometry(r, r, wide, 12).rotateZ(Math.PI / 2).translate(x, y, z),
+    0x191918,
+  );
+
+/** Three tanks lying in a bed of earth, and a stack of drums. */
+function fuelStore(): Part[] {
+  const parts: Part[] = [box(12.5, 1.4, 18.5, 0, 0.2, 0, 0x5c6339)];
+  for (const x of [-3.4, 0, 3.4]) {
+    const tank = new THREE.CapsuleGeometry(1.45, 11, 5, 14).rotateX(Math.PI / 2);
+    parts.push(paint(tank.translate(x, 2.1, 0), 0x7a7f76));
+  }
+  for (let i = 0; i < 12; i++)
+    parts.push(
+      paint(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.9, 8).translate(
+          -5.4 + (i % 6) * 0.7,
+          1.35,
+          8.2 + Math.floor(i / 6) * 0.7,
+        ),
+        0x7c3f28,
+      ),
+    );
+  return parts;
+}
+
+/** A fighter of the side on its wheels, simple enough to stand there by the dozen. */
+function parked(side: Side): Part[] {
+  const id = side === 'allies' ? 'spitfire1a' : 'bf109e4';
+  const shape = SHAPES[id];
+  const spec = AIRCRAFT[id];
+  const { standing, standingPitch } = buildAirframe(spec).gear;
+  const top = side === 'allies' ? 0x46483a : 0x5a5e55;
+  const dark = 0x1c1c1a;
+  const parts: Part[] = [
+    paint(loftBody(shape.fuselage, 18, 14), top),
+    paint(loftBody(shape.canopy, 8, 10), 0x7f8c90),
+    paint(
+      new THREE.ConeGeometry(shape.spinner.radius, 0.6, 12)
+        .rotateX(-Math.PI / 2)
+        .translate(0, 0, shape.spinner.base - 0.3),
+      dark,
+    ),
+  ];
+  const piece = { t0: 0, t1: 1, c0: 0, c1: 1, spanSteps: 7, chordSteps: 5 };
+  for (const s of [1, -1] as const) {
+    parts.push(paint(surfacePiece(shape.wing, { ...piece, side: s }), top));
+    parts.push(paint(surfacePiece(shape.tailplane, { ...piece, side: s }), top));
+    const { main } = spec.gear;
+    parts.push(tyre(s * main.x, main.y + main.radius, main.z, main.radius, 0.18));
+    parts.push(
+      beam(
+        v(s * main.x, main.y + main.radius, main.z),
+        v(s * shape.leg.pivot.x, shape.leg.pivot.y, shape.leg.pivot.z),
+        0.06,
+        0x6f7a66,
+      ),
+    );
+  }
+  parts.push(
+    paint(
+      surfacePiece(shape.fin, { ...piece, side: 1 })
+        .rotateZ(Math.PI / 2)
+        .translate(0, shape.finBase, 0),
+      side === 'allies' ? top : 0xb08a2a,
+    ),
+  );
+  const r = spec.engine.propeller.diameter / 2;
+  for (let i = 0; i < 3; i++)
+    parts.push(
+      paint(
+        new THREE.BoxGeometry(0.2, r, 0.05)
+          .translate(0, r / 2, 0)
+          .rotateZ((i * Math.PI * 2) / 3 + 0.4)
+          .translate(0, 0, shape.spinner.base - 0.2),
+        dark,
+      ),
+    );
+  return parts.map((g) => g.rotateX(standingPitch).translate(0, standing, 0));
+}
+
+function balloon(): Part[] {
+  const silver = 0x9a9d9c;
+  const hull = loftBody(
+    [
+      { z: -9.2, top: 0.5, bottom: -0.5, half: 0.5 },
+      { z: -7.6, top: 2.3, bottom: -2.3, half: 2.3 },
+      { z: -4, top: 3.6, bottom: -3.6, half: 3.5 },
+      { z: 0, top: 3.6, bottom: -3.7, half: 3.6 },
+      { z: 4.5, top: 2.7, bottom: -2.9, half: 2.7 },
+      { z: 8, top: 1.3, bottom: -1.4, half: 1.3 },
+      { z: 9.4, top: 0.3, bottom: -0.3, half: 0.3 },
+    ],
+    18,
+    18,
+  );
+  const fin = (turn: number): Part =>
+    paint(
+      new THREE.SphereGeometry(1, 12, 8).scale(0.7, 2.5, 2.9).translate(0, 3.4, 7).rotateZ(turn),
+      0x8b8f8f,
+    );
+  return [
+    paint(hull, silver),
+    fin(Math.PI),
+    fin(Math.PI / 2.7),
+    fin(-Math.PI / 2.7),
+    // The cable runs on into the ground, whatever the height.
+    beam(v(0, -3.6, -1), v(0, -1700, -1), 0.14, 0x4a4d4d),
+  ];
+}
+
+function radarHut(): Part[] {
+  return [
+    box(13, 3.6, 7, 0, 1.9, 0, 0x77705c),
+    box(14, 0.5, 8, 0, 3.9, 0, 0x55574a),
+    box(16.5, 1.7, 0.9, 0, 0.8, -5.2, 0x8a7d5c),
+    box(16.5, 1.7, 0.9, 0, 0.8, 5.2, 0x8a7d5c),
+    box(1.2, 2.2, 0.2, 2, 1.3, -3.55, 0x2f332c),
+  ];
+}
+
+function locomotive(): Part[] {
+  const black = 0x26282a;
+  const boiler = new THREE.CylinderGeometry(0.95, 0.95, 7, 16).rotateX(Math.PI / 2);
+  return [
+    box(2.6, 0.7, 11, 0, 1.1, -3, 0x1b1c1d),
+    paint(boiler.translate(0, 2.6, -4.2), black),
+    box(2.7, 2.2, 2.2, 0, 2.9, 0.5, black),
+    box(3, 0.2, 2.8, 0, 4.1, 0.6, 0x1b1c1d),
+    paint(new THREE.CylinderGeometry(0.3, 0.35, 0.9, 10).translate(0, 3.8, -7), black),
+    paint(new THREE.SphereGeometry(0.4, 10, 8).translate(0, 3.6, -4), black),
+    // tender
+    box(2.7, 2.1, 5.6, 0, 2.1, 5, black),
+    box(2.2, 0.5, 4.4, 0, 3.2, 5.2, 0x101010),
+    ...[-6.6, -4.9, -3.2, -1.5, 3.4, 5, 6.6].flatMap((z) =>
+      [-0.85, 0.85].map((x) => tyre(x, 0.7, z, 0.7, 0.14)),
+    ),
+  ];
+}
+
+function wagon(): Part[] {
+  const roof = new THREE.CylinderGeometry(1.5, 1.5, 9, 10, 1, false, 0, Math.PI)
+    .rotateZ(Math.PI / 2)
+    .rotateY(Math.PI / 2)
+    .scale(1, 0.35, 1);
+  return [
+    box(2.6, 0.5, 9.2, 0, 0.95, 0, 0x1f1f1e),
+    box(2.75, 2.2, 8.8, 0, 2.2, 0, 0x5a3b2c),
+    paint(roof.translate(0, 3.2, 0), 0x3d3c39),
+    box(0.06, 1.9, 1.8, 1.4, 2.2, 0, 0x47301f),
+    ...[-3.2, 3.2].flatMap((z) => [-0.8, 0.8].map((x) => tyre(x, 0.5, z, 0.5, 0.14))),
+  ];
+}
+
+/** Inclined rails on concrete blocks, a flying bomb on them, and the hut where it is armed. */
+function ramp(): Part[] {
+  const parts: Part[] = [];
+  const concrete = 0x8b897f;
+  for (let i = 0; i < 9; i++) {
+    const z = 17 - i * 5.4;
+    const h = 0.7 + i * 0.52;
+    parts.push(box(3, h, 1.2, 0, h / 2, z, concrete));
+  }
+  for (const x of [-0.7, 0.7]) parts.push(beam(v(x, 1, 19), v(x, 5.6, -28), 0.28, 0x3d4144));
+  parts.push(box(7, 3.4, 9, 11, 1.7, 14, concrete), box(3.4, 2.4, 5, -9, 1.2, 9, concrete));
+  for (const g of flyingBomb()) parts.push(g.rotateX(0.098).translate(0, 2.6, 13));
+  return parts;
+}
+
+function flyingBomb(): Part[] {
+  const grey = 0x4c5650;
+  const tube = new THREE.CylinderGeometry(0.29, 0.22, 3.4, 14).rotateX(-Math.PI / 2);
+  return [
+    paint(
+      loftBody(
+        [
+          { z: -3.6, top: 0.04, bottom: -0.04, half: 0.04 },
+          { z: -3, top: 0.28, bottom: -0.28, half: 0.28 },
+          { z: -1.9, top: 0.42, bottom: -0.42, half: 0.42 },
+          { z: 1.2, top: 0.42, bottom: -0.42, half: 0.42 },
+          { z: 3.5, top: 0.16, bottom: -0.16, half: 0.16 },
+        ],
+        14,
+        16,
+      ),
+      grey,
+    ),
+    box(5.3, 0.13, 1.05, 0, 0, 0.1, grey),
+    box(2, 0.08, 0.6, 0, 0.05, 3.1, grey),
+    box(0.1, 1.05, 0.6, 0, 0.5, 3.1, grey),
+    paint(tube.translate(0, 0.95, 2.4), 0x33383a),
+    paint(
+      new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12).rotateX(Math.PI / 2).translate(0, 0.95, 4.12),
+      0xff9a4a,
+    ),
+  ];
+}
+
+/** Ring of sandbags with a gun in the middle, its barrel raised. */
+function gunSite(size: number, barrel: number, calibre: number, barrels: number): Part[] {
+  const ring = new THREE.TorusGeometry(size, 0.55, 6, 18).rotateX(Math.PI / 2).scale(1, 1.5, 1);
+  const iron = 0x3f453c;
+  const parts = [
+    paint(ring.translate(0, 0.45, 0), 0x8d8059),
+    box(size * 0.5, 0.9, size * 0.5, 0, 0.7, 0, iron),
+    box(size * 0.45, 0.5, size * 0.6, 0, 1.4, 0, iron),
+  ];
+  for (let i = 0; i < barrels; i++) {
+    const x = (i - (barrels - 1) / 2) * 0.35;
+    parts.push(beam(v(x, 1.4, 0.4), v(x, 1.4 + barrel * 0.78, 0.4 - barrel * 0.62), calibre, iron));
+  }
+  // Men of the crew.
+  for (const [x, z] of [
+    [size * 0.45, 0.6],
+    [-size * 0.45, 0.5],
+    [0.2, size * 0.5],
+  ] as const)
+    parts.push(
+      paint(new THREE.CapsuleGeometry(0.22, 1.1, 3, 7).translate(x, 0.85, z), 0x5a5540),
+      paint(new THREE.SphereGeometry(0.16, 7, 6).translate(x, 1.65, z), 0x6b6a55),
+    );
+  return parts;
+}
+
+const MODELS: Record<TargetId, (side: Side) => Part[]> = {
+  steamer,
+  destroyer,
+  mast: () => mast(110, 13),
+  radarHut,
+  balloon,
+  locomotive,
+  wagon,
+  truck: lorry,
+  hangar,
+  fuelStore,
+  parkedPlane: parked,
+  ramp,
+  flyingBomb,
+  heavyGun: () => gunSite(3, 4.6, 0.12, 1),
+  mediumGun: () => gunSite(2.1, 2.6, 0.06, 1),
+  lightGun: () => gunSite(1.7, 1.7, 0.04, 2),
+};
+
+/** Parts of a kind around its own origin: x right, y up, z back. */
+export const modelOf = (kind: TargetId, side: Side): Part[] => MODELS[kind](side);

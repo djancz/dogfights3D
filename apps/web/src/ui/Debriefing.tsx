@@ -9,6 +9,9 @@ export function Debriefing(p: { outcome: Outcome; again(): void; leave(): void }
       ? []
       : [
           [t('Victories'), String(o.victories)],
+          ...(o.destroyed > 0
+            ? ([[t('Targets destroyed'), String(o.destroyed)]] as [string, string][])
+            : []),
           [t('Friends lost'), String(o.friendsLost)],
           [t('Hits'), o.shots > 0 ? `${o.hits} (${fx((100 * o.hits) / o.shots, 1)} %)` : '0'],
           [t('Time'), `${minutes}:${String(Math.floor(o.seconds % 60)).padStart(2, '0')}`],

@@ -225,6 +225,17 @@ export class Sound {
             big ? 420 : 3200,
             P.delayOf(far),
           );
+      } else if (e.kind === 'blast') {
+        const far = distance(e.at, ear.position);
+        const flak = e.cause === 'flak';
+        if (far > (flak ? 2600 : 9000)) continue;
+        // Big charges carry far; the ear gets them late and dull.
+        const loud = flak ? 1.6 : 2 + e.radius / 14;
+        this.burst(e.at, ear, loud, flak ? 0.5 : 2.4, flak ? 330 : 150, P.delayOf(far));
+        this.thump(e.at, ear, loud * 0.6, flak ? 70 : 42, flak ? 0.25 : 0.9, P.delayOf(far));
+      } else if (e.kind === 'gunfire') {
+        const far = distance(e.at, ear.position);
+        if (far < 2500) this.thump(e.at, ear, 1.1, 64, 0.3, P.delayOf(far));
       } else if (e.kind === 'touchdown') {
         const mine = e.plane === session.playerId;
         const loud = Math.min(1.4, 0.25 + e.sink * 0.22) * (e.belly ? 1.6 : 1);

@@ -94,7 +94,7 @@ export function App() {
           )}
           {page === 'free' && (
             <FreeFlightPage
-              start={(id, parked) => go((g) => g.freeFlight(id, parked))}
+              start={(id, parked, bombs) => go((g) => g.freeFlight(id, parked, bombs))}
               back={() => setPage('start')}
             />
           )}

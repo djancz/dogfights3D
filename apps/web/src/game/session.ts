@@ -3,9 +3,11 @@ import {
   TICK,
   World,
   type BattleEvent,
+  type Bomb,
   type PilotCommand,
   type Plane,
   type Projectiles,
+  type Thing,
   type WorldSetup,
 } from '@df3d/sim';
 import type { Ground } from '@df3d/world';
@@ -28,6 +30,9 @@ export interface Session {
   /** Bullets in the air at the last step, and how far the picture is past it (s). */
   readonly shots: Projectiles;
   readonly ahead: number;
+  /** What stands on the ground, sails, or hangs in the air; and bombs on their way down. */
+  readonly things: readonly Thing[];
+  readonly bombs: readonly Bomb[];
   /** Advances by real time and hands the player's command to the simulation. */
   advance(seconds: number, command: PilotCommand): void;
   views(): readonly PlaneView[];
@@ -64,6 +69,14 @@ export class LocalSession implements Session {
 
   get shots(): Projectiles {
     return this.world.shots;
+  }
+
+  get things(): readonly Thing[] {
+    return this.world.things;
+  }
+
+  get bombs(): readonly Bomb[] {
+    return this.world.bombs;
   }
 
   get ahead(): number {
