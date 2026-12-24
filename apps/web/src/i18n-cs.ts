@@ -4,6 +4,16 @@ export const CS: Record<string, string | [string, string, string]> = {
   Controls: 'Ovládání',
   'Controls and help': 'Ovládání a nápověda',
   'Quick battle': 'Rychlý souboj',
+  'In the air': 'Ve vzduchu',
+  'On the airfield': 'Na letišti',
+  Undercarriage: 'Podvozek',
+  'Wheel brakes (hold)': 'Brzdy kol (držet)',
+  'Repaired, refuelled and rearmed': 'Opraveno, natankováno a nabito',
+  'Undercarriage broken: land on the belly': 'Podvozek je zlomený: přistaň na břicho',
+  'Wheels moving': 'Podvozek se pohybuje',
+  'Wheels down, {m} m to the ground': 'Podvozek venku, {m} m nad zemí',
+  'The ground crew is at work: {p} %': 'Mechanici pracují: {p} %',
+  'Open the throttle to take off': 'Přidej plyn a vzlétni',
   'Your aircraft': 'Tvoje letadlo',
   'Friends beside you': 'Spolubojovníci',
   'Enemy fighters': 'Nepřátelské stíhačky',
@@ -70,8 +80,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   Back: 'Zpět',
   'Point the ring with the mouse: the pilot flies the nose to it. Left button fires, right button looks closer, the wheel sets the throttle.':
     'Myší ukazuj kroužkem, pilot za ním povede příď. Levé tlačítko střílí, pravé přiblíží pohled, kolečko nastavuje plyn.',
-  'Controller: left stick flies, right stick looks around, RT fires, LT looks closer, LB and RB move the rudder, d-pad sets the throttle, X gives emergency power, pressing the right stick looks at the target.':
-    'Gamepad: levou páčkou se letí, pravou se rozhlížíš, RT střílí, LT přiblíží pohled, LB a RB hýbou směrovkou, kříž nastavuje plyn, X dá nouzový výkon, stisk pravé páčky sleduje cíl.',
+  'Controller: left stick flies, right stick looks around, RT fires, LT looks closer, LB and RB move the rudder, d-pad up and down sets the throttle, left moves the wheels, right brakes, X gives emergency power, pressing the right stick looks at the target.':
+    'Gamepad: levou páčkou se letí, pravou se rozhlížíš, RT střílí, LT přiblíží pohled, LB a RB hýbou směrovkou, kříž nahoru a dolů nastavuje plyn, vlevo hýbe podvozkem, vpravo brzdí, X dá nouzový výkon, stisk pravé páčky sleduje cíl.',
   Volume: 'Hlasitost',
   'Sound on or off': 'Zapnout nebo vypnout zvuk',
   Space: 'Mezerník',

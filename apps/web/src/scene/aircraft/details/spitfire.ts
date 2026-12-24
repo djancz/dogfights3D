@@ -1,19 +1,6 @@
 import * as THREE from 'three';
 import type { Shape } from '../shapes.ts';
-import {
-  bar,
-  cooler,
-  duct,
-  FRAME,
-  HOLE,
-  hoop,
-  IRON,
-  rail,
-  STEEL,
-  RUBBER,
-  wheel,
-  type Bench,
-} from './parts.ts';
+import { bar, cooler, duct, FRAME, HOLE, hoop, IRON, rail, STEEL, type Bench } from './parts.ts';
 
 export function buildSpitfire(b: Bench, { canopy }: Shape): void {
   const add = (g: THREE.BufferGeometry, colour: number): void => b.add(colour, g);
@@ -41,7 +28,7 @@ export function buildSpitfire(b: Bench, { canopy }: Shape): void {
         0x0c0b0b,
       );
     }
-  // Wireless mast, mirror, pitot head, tail wheel, light.
+  // Wireless mast, mirror, pitot head, light.
   add(
     bar({ x: 0, y: 0.55, z: 0.98 }, { x: 0, y: 1.32, z: 1.1 }, 0.034, 0.014).scale(0.55, 1, 1),
     FRAME,
@@ -50,8 +37,6 @@ export function buildSpitfire(b: Bench, { canopy }: Shape): void {
   add(bar({ x: 0, y: 0.9, z: -0.34 }, { x: 0, y: 1, z: -0.35 }, 0.008), FRAME);
   add(bar({ x: -4.35, y: -0.06, z: 0.1 }, { x: -4.35, y: -0.26, z: 0.06 }, 0.014), STEEL);
   add(bar({ x: -4.35, y: -0.26, z: 0.08 }, { x: -4.35, y: -0.25, z: -0.3 }, 0.013), STEEL);
-  add(bar({ x: 0, y: 0, z: 4.72 }, { x: 0, y: -0.26, z: 4.85 }, 0.03), STEEL);
-  add(wheel(0, -0.3, 4.88, 0.13), RUBBER);
   add(new THREE.SphereGeometry(0.03, 8, 6).translate(0, 0.62, 1.5), 0xc8c4b4);
   // Openings of the radiator and the oil cooler, with the honeycomb deep inside.
   add(new THREE.BoxGeometry(0.52, 0.15, 0.02).translate(1.75, -0.5, -0.13), HOLE);

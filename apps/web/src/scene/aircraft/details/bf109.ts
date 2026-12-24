@@ -1,18 +1,6 @@
 import * as THREE from 'three';
 import type { Shape } from '../shapes.ts';
-import {
-  bar,
-  cooler,
-  duct,
-  HOLE,
-  hoop,
-  IRON,
-  rail,
-  RUBBER,
-  STEEL,
-  wheel,
-  type Bench,
-} from './parts.ts';
+import { bar, cooler, duct, HOLE, hoop, IRON, rail, STEEL, type Bench } from './parts.ts';
 
 const FRAME = 0x474d49;
 
@@ -81,6 +69,4 @@ export function buildMesserschmitt(b: Bench, { canopy }: Shape): void {
   );
   b.add(FRAME, bar({ x: 0, y: 0.52, z: 1.72 }, { x: 0, y: 1.16, z: 1.8 }, 0.026, 0.012));
   b.add(STEEL, bar({ x: -4.2, y: -0.06, z: -0.35 }, { x: -4.2, y: -0.06, z: -0.72 }, 0.012));
-  b.add(STEEL, bar({ x: 0, y: 0, z: 4.2 }, { x: 0, y: -0.33, z: 4.36 }, 0.026));
-  b.add(RUBBER, wheel(0, -0.37, 4.4, 0.13));
 }

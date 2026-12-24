@@ -2,8 +2,10 @@ import type { Land } from '@df3d/world';
 import * as THREE from 'three';
 import { HAZE_GLSL, type Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
-import { GROUND_GLSL } from './ground-glsl.ts';
+import type { PlaneView } from '../../game/session.ts';
+import { GROUND_GLSL, STRIPS } from './ground-glsl.ts';
 import { landTextures, waveTexture } from './land-textures.ts';
+import { Shades, SHADES_GLSL } from './shades.ts';
 
 /** Quads along the side of a patch. */
 const GRID = 32;
@@ -29,6 +31,7 @@ export class Terrain {
   private readonly half: number;
   private readonly root: number;
   private readonly highest: number;
+  private readonly shades = new Shades();
   private count = 0;
 
   constructor(land: Land, air: Air, clouds: CloudLayer) {
@@ -40,6 +43,8 @@ export class Terrain {
     this.uniforms = {
       ...air.uniforms,
       ...clouds.uniforms,
+      ...this.shades.uniforms,
+      ...strips(land),
       uHeights: { value: t.heights },
       uShape: { value: t.shape },
       uCover: { value: t.cover },
@@ -79,13 +84,15 @@ export class Terrain {
           ${HAZE_GLSL}
           ${clouds.glsl}
           ${GROUND_GLSL}
+          ${SHADES_GLSL}
           ${FRAGMENT}`,
       }),
     );
     this.mesh.frustumCulled = false;
   }
 
-  update(camera: THREE.PerspectiveCamera, time: number): void {
+  update(camera: THREE.PerspectiveCamera, time: number, planes: readonly PlaneView[]): void {
+    this.shades.update(planes, camera.position);
     this.uniforms['uTime']!.value = time;
     this.uniforms['uEye']!.value.copy(camera.position);
     this.frustum.setFromProjectionMatrix(
@@ -135,6 +142,25 @@ export class Terrain {
     }
     if (this.count < MOST) this.patches.setXYZW(this.count++, x, z, side / GRID, side);
   }
+}
+
+/** Middle, direction and half size of the airfields for the shader. */
+function strips(land: Land): Record<string, THREE.IUniform> {
+  const { fields } = land;
+  if (fields.length > STRIPS) throw new Error(`more than ${STRIPS} airfields`);
+  return {
+    uStrips: {
+      value: Array.from({ length: STRIPS }, (_, i) => {
+        const f = fields[i];
+        return f
+          ? new THREE.Vector4(f.x, f.z, Math.sin(f.heading), Math.cos(f.heading))
+          : new THREE.Vector4(1e7, 1e7, 0, 1);
+      }),
+    },
+    uStripHalf: {
+      value: new THREE.Vector2((fields[0]?.width ?? 1) / 2, (fields[0]?.length ?? 1) / 2),
+    },
+  };
 }
 
 const VERTEX = /* glsl */ `
@@ -238,7 +264,7 @@ void main() {
   vec2 uv = (vWorld.xz / uSpacing + uSize * 0.5) / uSize;
   vec4 shape = texture2D(uShape, uv);
   vec3 v = normalize(uEye - vWorld);
-  float shade = cloudShade(vWorld);
+  float shade = cloudShade(vWorld) * craftShade(vWorld, uSunDir);
   float px = max(length(dFdx(vWorld.xz)), length(dFdy(vWorld.xz)));
   vec3 n = vec3(shape.x * 2.0 - 1.004, 0.0, shape.y * 2.0 - 1.004);
   n.y = sqrt(max(0.02, 1.0 - dot(n.xz, n.xz)));

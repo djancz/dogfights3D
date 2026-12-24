@@ -1,5 +1,5 @@
 import { hash2 } from '@df3d/shared';
-import { COVER, type Land } from '@df3d/world';
+import { COVER, fieldAt, type Land } from '@df3d/world';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Air } from '../air/air.ts';
@@ -196,7 +196,7 @@ export class Scatter {
             : name === 'house'
               ? c === COVER.town
               : c === COVER.grass || (c === COVER.crops && k % 3 === 0);
-        if (!stands || steep(land, x, z)) continue;
+        if (!stands || steep(land, x, z) || fieldAt(land, x, z, 130)) continue;
         const r = hash2(SEED + salt + 2, sx * 131 + k, sz);
         at.set(x, land.height(x, z) - 0.6, z);
         // Houses stand along streets, trees anyhow.

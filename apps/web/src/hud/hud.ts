@@ -1,6 +1,6 @@
 import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
 import { addScaled, clamp, rotate, smoothstep, vec, type Vec3 } from '@df3d/shared';
-import type { FlightState, Plane } from '@df3d/sim';
+import { LOCKED, serviceDone, type FlightState, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
@@ -25,6 +25,8 @@ export interface HudFrame {
   plane: Plane;
   marks: readonly Mark[];
   target: Mark | null;
+  /** Standing on a strip of the own side. */
+  home: boolean;
   /** Close to the edge of the map. */
   edge: boolean;
   /** Looking through the reflector sight instead of from outside. */
@@ -36,6 +38,26 @@ export interface HudFrame {
   /** Seconds since the last hit scored and the last hit taken. */
   scored: number;
   struck: number;
+}
+
+/** Wheels, brakes, and what a pilot on the ground may want to know. */
+function groundNotes(f: HudFrame): string[] {
+  const { flight: s, plane } = f;
+  const out: string[] = [];
+  if (s.health.legs.some((l) => l <= 0)) out.push(t('Undercarriage broken: land on the belly'));
+  else if (s.gear > 0 && s.gear < LOCKED) out.push(t('Wheels moving'));
+  else if (s.gear >= LOCKED && !plane.grounded)
+    out.push(
+      t('Wheels down, {m} m to the ground', { m: Math.max(0, Math.round(f.clearance - 1.8)) }),
+    );
+  if (!plane.grounded) return out;
+  if (plane.still > 1 && f.home) {
+    const done = serviceDone(plane);
+    if (done > 0 && done < 1)
+      out.push(t('The ground crew is at work: {p} %', { p: Math.round(done * 100) }));
+    else out.push(t('Open the throttle to take off'));
+  }
+  return out;
 }
 
 /** The display over the picture, painted on its own canvas every frame. */
@@ -294,6 +316,7 @@ export class Hud {
     if (s.stall > 0.3) warnings.push(t('Stall'));
     if (s.starved > 0.35) warnings.push(t('Engine starved: stop pushing'));
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
+    warnings.push(...groundNotes(f));
     if (s.flaps > 0.02) warnings.push(t('Flaps'));
     if (f.edge) warnings.push(t('You are leaving the battlefield: turn back'));
     g.font = '600 16px system-ui, sans-serif';

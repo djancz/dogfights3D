@@ -2,19 +2,7 @@ import { AIRCRAFT } from '@df3d/aircraft';
 import * as THREE from 'three';
 import { loftBody } from '../body.ts';
 import type { Shape } from '../shapes.ts';
-import {
-  bar,
-  duct,
-  HOLE,
-  hoop,
-  IRON,
-  pilot,
-  rail,
-  RUBBER,
-  STEEL,
-  wheel,
-  type Bench,
-} from './parts.ts';
+import { bar, duct, HOLE, hoop, IRON, pilot, rail, STEEL, type Bench } from './parts.ts';
 
 const FRAME = 0x3d453c;
 const GUN = 0x1d1e1f;
@@ -92,6 +80,4 @@ export function buildHeinkel(b: Bench, { canopy, eye }: Shape): void {
   }
   b.add(FRAME, bar({ x: 0, y: 1.05, z: -2.4 }, { x: 0, y: 1.85, z: -2.3 }, 0.04, 0.018));
   b.add(STEEL, bar({ x: -7.6, y: 0.3, z: -0.4 }, { x: -7.6, y: 0.3, z: -1.7 }, 0.02));
-  b.add(STEEL, bar({ x: 0, y: 0, z: 7.5 }, { x: 0, y: -0.42, z: 7.65 }, 0.045));
-  b.add(RUBBER, wheel(0, -0.5, 7.7, 0.2));
 }

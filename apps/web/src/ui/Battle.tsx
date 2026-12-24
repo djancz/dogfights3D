@@ -1,4 +1,5 @@
 import { AIRCRAFT, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
+import { useState } from 'react';
 import type { QuickBattle } from '../game/quick-battle.ts';
 import { t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
@@ -108,12 +109,22 @@ export function BattlePage(p: {
   );
 }
 
-export function FreeFlightPage(p: { start(id: AircraftId): void; back(): void }) {
+export function FreeFlightPage(p: { start(id: AircraftId, parked: boolean): void; back(): void }) {
+  const [start, setStart] = useState<'air' | 'field'>('air');
   return (
     <>
       <h2>{t('Free flight')}</h2>
+      <Choice
+        label={t('Start')}
+        value={start}
+        options={[
+          ['air', t('In the air')],
+          ['field', t('On the airfield')],
+        ]}
+        change={(v) => setStart(v)}
+      />
       {FIGHTER_IDS.map((id) => (
-        <button key={id} onClick={() => p.start(id)}>
+        <button key={id} onClick={() => p.start(id, start === 'field')}>
           {AIRCRAFT[id].name}
         </button>
       ))}

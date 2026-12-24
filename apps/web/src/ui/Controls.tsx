@@ -30,7 +30,7 @@ export function Controls(p: {
       </table>
       <p>
         {t(
-          'Controller: left stick flies, right stick looks around, RT fires, LT looks closer, LB and RB move the rudder, d-pad sets the throttle, X gives emergency power, pressing the right stick looks at the target.',
+          'Controller: left stick flies, right stick looks around, RT fires, LT looks closer, LB and RB move the rudder, d-pad up and down sets the throttle, left moves the wheels, right brakes, X gives emergency power, pressing the right stick looks at the target.',
         )}
       </p>
       <Choice

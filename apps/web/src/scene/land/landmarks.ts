@@ -4,33 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HAZE_GLSL, type Air } from '../air/air.ts';
 import { loftBody } from '../aircraft/body.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
+import { airfieldParts } from './airfield.ts';
+import { beam, box, paint, type Part } from './parts.ts';
 import { standing } from './standing.ts';
-
-type Part = THREE.BufferGeometry;
-
-function paint(g: Part, hex: number): Part {
-  const flat = g.index ? g.toNonIndexed() : g;
-  const c = new THREE.Color(hex);
-  const n = flat.getAttribute('position').count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-  flat.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  flat.deleteAttribute('uv');
-  if (g.index) flat.computeVertexNormals();
-  return flat;
-}
-
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, c: number): Part =>
-  paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
-
-function beam(a: THREE.Vector3, b: THREE.Vector3, r: number, c: number): Part {
-  const d = b.clone().sub(a);
-  const g = new THREE.CylinderGeometry(r, r, d.length(), 4, 1, true);
-  g.applyQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()),
-  );
-  return paint(g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), c);
-}
 
 /** Lattice mast of the coastal radar, 110 m high, with its three platforms. */
 function mast(height: number, foot: number): Part[] {
@@ -57,18 +33,6 @@ function mast(height: number, foot: number): Part[] {
   for (const h of [0.45, 0.72, 0.985])
     parts.push(box(foot * 1.15, 0.5, 3, 0, height * h, 0, 0x4d5257));
   return parts;
-}
-
-function hangar(x: number, z: number): Part[] {
-  const roof = new THREE.CylinderGeometry(17, 17, 52, 14, 1, false, 0, Math.PI)
-    .rotateZ(Math.PI / 2)
-    .rotateX(-Math.PI / 2)
-    .scale(1, 0.52, 1);
-  return [
-    paint(roof.translate(x, 6, z), 0x4a5038),
-    box(52, 7, 33, x, 3, z, 0x6a6650),
-    box(0.6, 8, 24, x + 26.2, 4, z, 0x2d2f2a),
-  ];
 }
 
 function steamer(): Part[] {
@@ -158,9 +122,8 @@ export class Landmarks {
         for (let i = 0; i < 4; i++)
           put(mast(73, 9), x - 170 + (i % 2) * 60, z - 130 - (i >> 1) * 60);
       }
-      if (p.kind === 'airfield')
-        for (let i = 0; i < 4; i++) put(hangar(0, 0), x + 260, z - 150 + i * 62);
     }
+    for (const f of land.fields) fixed.push(...airfieldParts(land, f));
     this.group.add(new THREE.Mesh(mergeGeometries(fixed), this.material));
 
     this.foam = new THREE.ShaderMaterial({

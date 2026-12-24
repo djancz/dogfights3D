@@ -21,8 +21,9 @@ export interface PadState {
   boost: boolean;
   zoom: boolean;
   track: boolean;
+  brakes: boolean;
   /** Buttons that went down since the last reading. */
-  pressed: ('view' | 'flaps' | 'pause' | 'restart')[];
+  pressed: ('view' | 'flaps' | 'gear' | 'pause' | 'restart')[];
   touched: boolean;
 }
 
@@ -51,6 +52,7 @@ export class Pad {
     const pressed: PadState['pressed'] = [];
     if (fresh(BUTTON.y)) pressed.push('view');
     if (fresh(BUTTON.b)) pressed.push('flaps');
+    if (fresh(14)) pressed.push('gear');
     if (fresh(BUTTON.start)) pressed.push('pause');
     if (fresh(BUTTON.back)) pressed.push('restart');
     this.down = now;
@@ -66,6 +68,7 @@ export class Pad {
       boost: held(BUTTON.x),
       zoom: value(BUTTON.lt) > 0.35,
       track: held(11),
+      brakes: held(15),
       pressed,
       touched: false,
     };

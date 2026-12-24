@@ -1,3 +1,6 @@
+/** Most airfields a map may have. */
+export const STRIPS = 4;
+
 /** Colours of the land: fields with hedges, woods, towns, chalk cliffs and beaches. */
 export const GROUND_GLSL = /* glsl */ `
 float hash1(vec2 p) {
@@ -50,6 +53,45 @@ vec3 crop(float n) {
   if (n < 0.74) return vec3(0.075, 0.15, 0.035);
   if (n < 0.87) return vec3(0.25, 0.18, 0.105);
   return vec3(0.30, 0.31, 0.11);
+}
+/* Grass strips: middle and direction of each, and their half size. */
+uniform vec4 uStrips[${STRIPS}];
+uniform vec2 uStripHalf;
+vec3 airfield(vec2 p, vec3 c, float px, inout float smooth_) {
+  for (int i = 0; i < ${STRIPS}; i++) {
+    vec4 s = uStrips[i];
+    vec2 d = p - s.xy;
+    if (dot(d, d) > 1.0e6) continue;
+    /* metres to the right of the middle, and along the strip */
+    vec2 q = vec2(d.x * s.w + d.y * s.z, d.x * s.z - d.y * s.w);
+    vec2 out_ = abs(q) - uStripHalf;
+    float ragged = 14.0 * (vnoise(p / 31.0) - 0.5);
+    float green = 1.0 - smoothstep(38.0, 62.0, max(out_.x, out_.y) + ragged);
+    if (green <= 0.0) continue;
+    float mown = 1.0 - smoothstep(-0.5, 1.5, max(out_.x, out_.y));
+    vec3 turf = mix(vec3(0.105, 0.155, 0.045), vec3(0.155, 0.185, 0.07), vnoise(p / 57.0));
+    turf *= 0.9 + 0.2 * vnoise(p / 6.0);
+    float lane = step(0.5, fract(q.x / 24.0));
+    turf *= 1.0 + mown * mix(-0.055, 0.055, lane) * (1.0 - smoothstep(4.0, 14.0, px));
+    /* earth shows where most aircraft touch down and turn */
+    float worn = smoothstep(0.42, 0.85, vnoise(vec2(q.x / 9.0, q.y / 75.0)) * (1.0 - 0.75 * abs(q.x) / uStripHalf.x))
+      * smoothstep(0.1, 0.9, abs(q.y) / uStripHalf.y) * mown;
+    turf = mix(turf, vec3(0.24, 0.19, 0.11), 0.75 * worn);
+    /* chalk: corners, marks along the edges, and a ring in the middle */
+    vec2 a = abs(q);
+    float soft = max(0.25, px);
+    float edge = 1.0 - smoothstep(1.0, 1.0 + soft, abs(a.x - uStripHalf.x));
+    float dash = 1.0 - smoothstep(5.0, 5.0 + soft, abs(mod(q.y + 50.0, 100.0) - 50.0));
+    float end = 1.0 - smoothstep(1.0, 1.0 + soft, abs(a.y - uStripHalf.y));
+    float corner = max(edge * step(uStripHalf.y - 26.0, a.y), end * step(uStripHalf.x - 26.0, a.x));
+    corner *= step(a.x, uStripHalf.x + 1.5) * step(a.y, uStripHalf.y + 1.5);
+    float ring = 1.0 - smoothstep(0.7, 0.7 + soft, abs(length(q) - 15.0));
+    float chalk = max(max(edge * dash * step(a.y, uStripHalf.y), corner), ring) * min(1.0, 2.6 / max(px, 0.1));
+    turf = mix(turf, vec3(0.62), 0.85 * chalk);
+    c = mix(c, turf, green);
+    smooth_ = max(smooth_, green);
+  }
+  return c;
 }
 struct Ground { vec3 albedo; vec2 bump; };
 Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px) {
@@ -117,7 +159,9 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   float bands = 0.88 + 0.12 * sin(height * 0.9 + middle * 5.0) - 0.14 * vnoise(vec2(p.x + p.y, height * 0.4) / 9.0);
   c = mix(c, vec3(0.78, 0.77, 0.7) * bands, cliff);
   g.bump = (vec2(vnoise(p / 11.0 + 0.7), vnoise(p / 11.0 + 9.7)) - 0.5) * (wood * 1.1 + hedge * 0.8) * (1.0 - smoothstep(8.0, 40.0, px));
-  g.albedo = c;
+  float level = 0.0;
+  g.albedo = airfield(p, c, px, level);
+  g.bump *= 1.0 - level;
   return g;
 }
 `;

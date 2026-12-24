@@ -6,6 +6,7 @@ import type { Air } from '../air/air.ts';
 import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
 import { Cockpit } from './cockpit.ts';
+import { mainLeg, type Leg } from './details/gear.ts';
 import { details } from './details/index.ts';
 import { SHAPES, type Shape } from './shapes.ts';
 import { createSkin } from './skin.ts';
@@ -63,6 +64,7 @@ export class AircraftModel {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
+  private readonly legs: { mesh: THREE.Mesh; leg: Leg }[] = [];
   private readonly canopy: THREE.Mesh;
   private readonly crew: THREE.Mesh;
   private readonly air: Air;
@@ -107,6 +109,17 @@ export class AircraftModel {
       const mesh = new THREE.Mesh(mergeGeometries(parts), material);
       mesh.castShadow = mesh.receiveShadow = true;
       this.group.add(mesh);
+    }
+
+    for (const side of [-1, 1] as const) {
+      const leg = mainLeg(id, shape, side);
+      const mesh = new THREE.Mesh(
+        mergeGeometries(leg.parts.map((p) => paint(p.geometry, p.colour))),
+        plain,
+      );
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.legs.push({ mesh, leg });
     }
 
     this.crew = new THREE.Mesh(
@@ -167,6 +180,13 @@ export class AircraftModel {
   update(s: FlightState, dt: number): void {
     if (this.cockpit?.group.visible) this.cockpit.update(s, dt);
     for (const h of this.hinged) h.mesh.setRotationFromAxisAngle(h.axis, h.angle(s));
+    this.legs.forEach(({ mesh, leg }, i) => {
+      mesh.visible = s.gear > 0.02 && s.health.legs[i]! > 0;
+      if (!mesh.visible) return;
+      mesh.setRotationFromAxisAngle(leg.axis, (1 - s.gear) * leg.fold);
+      mesh.position.copy(leg.pivot);
+      mesh.position.y += s.touch.wheels[i]!;
+    });
     const gear = AIRCRAFT[s.type].engine.propeller.gear;
     const turn = ((s.rpm * gear * Math.PI) / 30) * dt;
     // Faster than the eye: slow the blades down to a shimmer and let the disc take over.

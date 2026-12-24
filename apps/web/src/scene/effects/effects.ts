@@ -1,6 +1,6 @@
 import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
 import { rotate, vec, type Vec3 } from '@df3d/shared';
-import type { BattleEvent } from '@df3d/sim';
+import type { BattleEvent, Plane } from '@df3d/sim';
 import * as THREE from 'three';
 import type { PlaneView, Session } from '../../game/session.ts';
 import type { Air } from '../air/air.ts';
@@ -86,7 +86,12 @@ export class Effects {
         if (e.water) this.fountain(now, e.at);
         else this.blast(now, e.at, vec(0, 5, 0), 5.5);
         break;
+      case 'touchdown':
+        for (let i = 0; i < (e.belly ? 14 : 5); i++)
+          this.puff(now, e.at, burst(scaled(own, 0.25), 2.5), 0.5, 3.6, 1.8, DUST, 0.42);
+        break;
       case 'lost':
+      case 'serviced':
         break;
     }
   }
@@ -125,6 +130,7 @@ export class Effects {
         };
       };
       const slow = scaled(s.velocity, 0.16);
+      this.dust(plane, at, slow, now);
       spec.engine.mounts.forEach((m, i) => {
         const hurt = 1 - s.health.engines[i]!;
         const place = at(m.x, m.y + 0.2, m.z + 1.6);
@@ -183,6 +189,23 @@ export class Effects {
       }
     }
     this.due.set(plane.id, due);
+  }
+
+  /** Grass and earth behind the wheels, and much more of it behind a sliding hull. */
+  private dust(
+    plane: Plane,
+    at: (x: number, y: number, z: number) => Vec3,
+    slow: Vec3,
+    now: number,
+  ): void {
+    const { touch, velocity } = plane.flight;
+    const speed = Math.hypot(velocity.x, velocity.z);
+    const { main } = AIRCRAFT[plane.type].gear;
+    if (touch.belly && speed > 4) this.puff(now, at(0, -0.6, 1.5), slow, 0.7, 5.5, 2.6, DUST, 0.5);
+    if (speed < 11) return;
+    for (const [i, side] of [-1, 1].entries())
+      if (touch.wheels[i]! > 0 && Math.random() < 0.55)
+        this.puff(now, at(side * main.x, main.y, main.z + 0.6), slow, 0.25, 2.1, 1.3, DUST, 0.2);
   }
 
   private blast(now: number, at: Vec3, velocity: Vec3, size: number): void {
