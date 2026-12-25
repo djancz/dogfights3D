@@ -23,6 +23,7 @@ export const THEATRES: Readonly<Record<MapId, Theatre>> = {
 const MAP_OF: Readonly<Record<Year, MapId>> = {
   1918: 'somme',
   1940: 'dover',
+  1942: 'guadalcanal',
   1944: 'dover',
   1989: 'harz',
   2020: 'harz',

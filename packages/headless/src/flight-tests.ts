@@ -181,7 +181,8 @@ export function stallSpeed(id: AircraftId, altitude: number): number {
   t.cmd.mode = 'direct';
   let slowest = Infinity;
   let pull = 0;
-  fly(t, 40, () => {
+  // Light and clean aircraft take more than a minute to lose their speed.
+  fly(t, 80, () => {
     const right = rotate(vec(), s.attitude, vec(1, 0, 0));
     t.cmd.roll = clamp(right.y * 2 - s.rate.z * -0.6, -1, 1);
     t.cmd.yaw = clamp(s.sideslip * 4, -1, 1);

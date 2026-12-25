@@ -14,12 +14,14 @@ const BEHIND = [6000, 8000, 10_000];
 const ASIDE = [0, -3500, 3500, -7000, 7000];
 
 /**
- * The British types turn tighter, and between equal bots that decides. So those of the Luftwaffe
- * are more experienced by this much; measured with `pnpm match`. In 1989 it is the other way round.
+ * Between equal bots the British types win, because they turn tighter, and the Wildcat, because
+ * it takes far more than a Zero. So the pilots of the axis are more experienced by this much;
+ * measured with `pnpm match`. In 1989 it is the other way round.
  */
 const EXPERIENCE: Readonly<Record<Year, number>> = {
   1918: 0.5,
   1940: 0.3,
+  1942: 0.15,
   1944: 0.15,
   1989: -0.1,
   2020: 0.08,
@@ -37,7 +39,7 @@ export const byStock: Pick<Mode, 'mayStart' | 'lost'> = {
   lost: (m, seat) => void m.stock.set(seat.team, Math.max(0, (m.stock.get(seat.team) ?? 0) - 1)),
 };
 
-/** The RAF against the Luftwaffe. */
+/** The allies against the axis. */
 export const team: Mode = {
   ...byStock,
   pause: 8,

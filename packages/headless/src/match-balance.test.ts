@@ -3,7 +3,7 @@ import { ERAS } from '@df3d/aircraft';
 import { expect, it } from 'vitest';
 import { flyMatches } from './match.ts';
 
-it.concurrent.each([1918, 1940, 1944, 1989, 2020] as const)(
+it.concurrent.each([1918, 1940, 1942, 1944, 1989, 2020] as const)(
   'bots of both teams have a chance in %i',
   async (year) => {
     // Slow aircraft with two guns need longer.

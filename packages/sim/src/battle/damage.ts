@@ -1,4 +1,4 @@
-import { AIRCRAFT, hasCoolant, WEAPONS, type WeaponId } from '@df3d/aircraft';
+import { AIRCRAFT, hasCoolant, isRadial, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { clamp, moveTowards, rotate, vec, type Rng, type Vec3 } from '@df3d/shared';
 import type { Hit } from './hits.ts';
 import type { BattleEvent, Plane } from './types.ts';
@@ -14,7 +14,7 @@ export interface Damage {
   rightWing: number;
   tailplane: number;
   fin: number;
-  /** Coolant and fuel running out per second. */
+  /** Coolant, or the oil of an air-cooled engine, and fuel running out per second. */
   coolantLeak: number;
   fuelLeak: number;
   /** 0 = no fire; grows while it burns. */
@@ -43,7 +43,14 @@ export const noDamage = (engines: number): Damage => ({
 
 type Report = (e: BattleEvent) => void;
 
-const liquid = (p: Plane): boolean => hasCoolant(AIRCRAFT[p.type]);
+/**
+ * How fast an engine runs dry after a hit. A radial has no pipes full of coolant, only its oil can run
+ * out, and slowly; the simple engines of 1918 that the air cools lose nothing.
+ */
+function leaks({ type }: Plane, coolant: number, oil: number): number {
+  const spec = AIRCRAFT[type];
+  return hasCoolant(spec) ? coolant : isRadial(spec) ? oil : 0;
+}
 
 /** One bullet strikes: `energy` is the share of its muzzle energy left, `behind` 0…1. */
 export function applyHit(
@@ -57,7 +64,9 @@ export function applyHit(
   report: Report,
 ): void {
   const w = WEAPONS[weapon];
-  const tough = AIRCRAFT[p.type].toughness;
+  const spec = AIRCRAFT[p.type];
+  const tough = spec.toughness;
+  const fire = tough.fire ?? 1;
   const d = p.damage;
   const power = w.damage * (w.explosive ? 0.6 + 0.4 * energy : energy) * rng.range(0.7, 1.3);
   d.by[owner] = (d.by[owner] ?? 0) + power;
@@ -73,8 +82,8 @@ export function applyHit(
     }
     case 'engine': {
       d.engines[hit.index] = (d.engines[hit.index] ?? 0) + power;
-      if (luck < 0.1 && liquid(p)) d.coolantLeak += 0.012;
-      if (luck > (w.explosive ? 0.88 : 0.975)) ignite(d, report, p);
+      if (luck < 0.1) d.coolantLeak += leaks(p, 0.012, 0.004);
+      if (1 - luck < (w.explosive ? 0.12 : 0.025) * fire) ignite(d, report, p);
       break;
     }
     case 'radiator':
@@ -84,13 +93,13 @@ export function applyHit(
     case 'tank':
       d.tank += power;
       d.fuelLeak += 0.05 * power;
-      if (rng.next() < (w.explosive ? 0.18 : 0.06) * (1 + d.tank / tough.tank))
+      if (rng.next() < (w.explosive ? 0.18 : 0.06) * fire * (1 + d.tank / tough.tank))
         ignite(d, report, p);
       break;
     case 'body':
       d.body += power;
       // Pipes and lines run through the whole fuselage.
-      if (luck > 1 - 0.012 * power) d.coolantLeak += liquid(p) ? 0.01 : 0;
+      if (luck > 1 - 0.012 * power) d.coolantLeak += leaks(p, 0.01, 0);
       else if (luck > 1 - 0.02 * power) d.fuelLeak += 0.08;
       if (luck < 0.006 * power) p.flight.health.elevator *= 0.35;
       else if (luck < 0.012 * power) p.flight.health.rudder *= 0.35;
@@ -124,16 +133,17 @@ export function applyBlast(
   report: Report,
 ): void {
   const d = p.damage;
+  const { toughness: tough } = AIRCRAFT[p.type];
   d.by[owner] = (d.by[owner] ?? 0) + amount;
   d.body += amount * 0.5;
   d[rng.next() < 0.5 ? 'leftWing' : 'rightWing'] += amount * 0.4;
   d[rng.next() < 0.5 ? 'tailplane' : 'fin'] += amount * 0.15;
   const engine = Math.floor(rng.next() * d.engines.length);
   d.engines[engine] = d.engines[engine]! + amount * 0.12;
-  if (rng.next() < amount * 0.03 && liquid(p)) d.coolantLeak += 0.01;
+  if (rng.next() < amount * 0.03) d.coolantLeak += leaks(p, 0.01, 0.002);
   if (rng.next() < amount * 0.02) d.fuelLeak += 0.1;
   if (rng.next() < amount * 0.006) d.pilot += 1;
-  if (rng.next() < amount * 0.004) ignite(d, report, p);
+  if (rng.next() < amount * 0.004 * (tough.fire ?? 1)) ignite(d, report, p);
   settle(p, report);
 }
 

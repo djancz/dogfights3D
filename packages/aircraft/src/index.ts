@@ -1,3 +1,4 @@
+import { a6m2 } from './a6m2.ts';
 import { albatros5a } from './albatros5a.ts';
 import { bf109e4 } from './bf109e4.ts';
 import { bf109g6 } from './bf109g6.ts';
@@ -7,6 +8,7 @@ import { dr1 } from './dr1.ts';
 import { ERAS, type Era } from './eras.ts';
 import { f16a } from './f16a.ts';
 import { f35a } from './f35a.ts';
+import { f4f4 } from './f4f4.ts';
 import { he111h3 } from './he111h3.ts';
 import { mig29 } from './mig29.ts';
 import { mustang3 } from './mustang3.ts';
@@ -29,6 +31,8 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   he111h3,
   mustang3,
   bf109g6,
+  f4f4,
+  a6m2,
   camel,
   se5a,
   dr1,
@@ -62,4 +66,7 @@ export const hasEmergency = ({ engine: e }: AircraftSpec): boolean =>
 /** Engines that the air cools have no coolant to watch or to lose. */
 export const hasCoolant = ({ engine: e }: AircraftSpec): boolean =>
   e.kind !== 'jet' && e.cooling !== 'air' && e.layout !== 'radial' && e.layout !== 'rotary';
+/** Its oil, not a coolant, runs out after a hit, and its gauge shows the heat of the cylinders. */
+export const isRadial = ({ engine: e }: AircraftSpec): boolean =>
+  e.kind !== 'jet' && e.layout === 'radial';
 export const eraOf = (id: AircraftId): Era => ERAS[AIRCRAFT[id].year];

@@ -48,7 +48,10 @@ N.3171 and K.9787, RAE Reports and Memoranda No. 2361, NACA wartime report L-334
 Messerschmitt data sheet of the Bf 109 E. For 1944: A&AEE trials of Mustang III FX.953, Messerschmitt
 flight tests of the Bf 109 G-6 W.Nr. 16476 and the comparison of the G variants, and RAF Middle East
 trials of the Bf 109 G, read from the transcriptions at wwiiaircraftperformance.org and kurfurst.org.
-Turn times from Soviet trials of the Bf 109 G are quoted from secondary sources.
+Turn times from Soviet trials of the Bf 109 G are quoted from secondary sources. For 1942: the trials of
+a captured A6M2 in Informational Intelligence Summary No. 85 (December 1942, on Wikisource), and the
+Bureau of Aeronautics sheet of the F4F-4 of July 1943 as quoted at scharch.org; the remaining figures of
+both types and their engines are from Wikipedia and other secondary sources.
 
 For 1918: Martlesham Heath trials of the Camel F.1/3, of S.E.5a B4862 and of the R.E.8 (M.108B), and German type
 tests of the Albatros D.Va and D.F.W. C.V, quoted from J. M. Bruce, J. Herris and others; the flight of a

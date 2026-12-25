@@ -31,6 +31,7 @@ export const altitudeIn = (year: Year, from: Year, altitude: number): number =>
 export const ERAS: Readonly<Record<Year, Era>> = {
   1918: { pace: 0.45, reach: 0.45, sight: 0.75, dive: 0.88, altitudes: [1000, 2500, 4000] },
   1940: SECOND_WAR,
+  1942: SECOND_WAR,
   1944: SECOND_WAR,
   1989: JETS,
   2020: JETS,

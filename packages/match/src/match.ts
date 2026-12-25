@@ -228,7 +228,7 @@ export class Match {
   /** What the player takes the next time; types that are not his are left alone. */
   choose(s: Seat, c: Partial<Choice>): void {
     if (c.type && typesFor(this.setup, s.team).includes(c.type)) s.type = c.type;
-    if (c.start && fromFields(this.setup)) s.start = c.start;
+    if (c.start && fromFields(this.setup, s.type)) s.start = c.start;
     if (c.bombs !== undefined) s.bombs = c.bombs;
   }
 
