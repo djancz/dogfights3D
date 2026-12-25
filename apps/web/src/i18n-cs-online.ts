@@ -2,6 +2,8 @@
 export const CS_ONLINE: Record<string, string | readonly [string, string, string]> = {
   RAF: 'RAF',
   Luftwaffe: 'Luftwaffe',
+  'Marine Corps': 'Námořní pěchota',
+  'Japanese Navy': 'Japonské námořnictvo',
   'Bot {id}': 'Bot {id}',
   'Nobody has won': 'Nerozhodně',
   '{team} has won': 'Vítězství: {team}',

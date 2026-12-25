@@ -7,6 +7,8 @@ import { buildHeinkel } from './he111.ts';
 import { buildMustang } from './mustang.ts';
 import { Bench, FRAME, pilot, type Trim } from './parts.ts';
 import { buildSpitfire } from './spitfire.ts';
+import { buildWildcat } from './wildcat.ts';
+import { buildZero } from './zero.ts';
 
 const BUILDERS: Record<AircraftId, (b: Bench, shape: Shape) => void> = {
   spitfire1a: buildSpitfire,
@@ -14,6 +16,8 @@ const BUILDERS: Record<AircraftId, (b: Bench, shape: Shape) => void> = {
   he111h3: buildHeinkel,
   mustang3: buildMustang,
   bf109g6: buildGustav,
+  f4f4: buildWildcat,
+  a6m2: buildZero,
 };
 
 /** Parts that wear the livery, parts in plain colours, and the man at the stick. */

@@ -68,4 +68,5 @@ node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"  
 ## Assets
 
 Everything is made in code, or CC0, or open data with its notice. Each third-party item stands in
-`docs/ATTRIBUTIONS.md` before it is committed. Insignia are limited to roundels and crosses.
+`docs/ATTRIBUTIONS.md` before it is committed. Insignia are limited to roundels, crosses, the white star
+on a blue disc and the plain red disc; no flag with rays and no emblem of a party.

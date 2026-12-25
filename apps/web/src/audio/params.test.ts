@@ -10,6 +10,12 @@ describe('sounds', () => {
     expect(p[12]!).toBeGreaterThan(p[13]!);
   });
 
+  it('a double row of seven fires on the seventh partial and grumbles between', () => {
+    const [radial, merlin] = [AIRCRAFT.f4f4, AIRCRAFT.spitfire1a].map((a) => P.partials(a));
+    expect(radial![7]!).toBeGreaterThan(2 * radial![6]!);
+    expect(radial![5]! / radial![7]!).toBeGreaterThan(merlin![5]! / merlin![6]!);
+  });
+
   it('rises in pitch when something approaches and falls when it leaves', () => {
     expect(P.doppler(100)).toBeGreaterThan(1.3);
     expect(P.doppler(-100)).toBeLessThan(0.8);

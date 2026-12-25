@@ -80,6 +80,17 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 | Bf 109 G-6     | climb at sea level            | 17.5 m/s  | 10 %      | Messerschmitt, G variants   |
 | Bf 109 G-6     | climb at 2700 m               | 17.3 m/s  | 10 %      | RAF Middle East             |
 | Bf 109 G-6     | quickest turn at 1000 m       | 21.2 s    | 10 %      | NII VVS, quoted second-hand |
+| F4F-4 Wildcat  | speed at sea level            | 122.5 m/s | 5 %       | US Navy trials, published   |
+| F4F-4 Wildcat  | speed at 5913 m               | 142.2 m/s | 5 %       | US Navy trials, published   |
+| F4F-4 Wildcat  | climb at 1524 m, climb rating | 9.1 m/s   | 10 %      | BuAer sheet, July 1943      |
+| A6M2 Zero      | speed at sea level            | 120.7 m/s | 5 %       | US Navy, captured A6M2      |
+| A6M2 Zero      | speed at 3048 m               | 136.3 m/s | 5 %       | US Navy, captured A6M2      |
+| A6M2 Zero      | speed at 4877 m               | 145.7 m/s | 5 %       | US Navy, captured A6M2      |
+| A6M2 Zero      | speed at 7620 m               | 140.8 m/s | 5 %       | US Navy, captured A6M2      |
+| A6M2 Zero      | climb at 457 m                | 13.8 m/s  | 10 %      | US Navy, captured A6M2      |
+| A6M2 Zero      | climb at 4572 m               | 12.1 m/s  | 10 %      | US Navy, captured A6M2      |
+| A6M2 Zero      | climb at 6096 m               | 9.2 m/s   | 10 %      | US Navy, captured A6M2      |
+| A6M2 Zero      | stalling speed                | 34.9 m/s  | 5 %       | US Navy, captured A6M2      |
 
 Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
 figures and the Messerschmitt turn time were calculated by their authors from measured performance.
@@ -89,3 +100,8 @@ The Mustang has no stalling speed among its references: the speeds in its trials
 indicator with a large error at such angles, so its largest lift is an estimate. Its turn is checked
 only against the Bf 109 G-6, which it out-turns as in the tactical trials of 1944. The thrust of the
 exhausts, worth much at height, is counted in the efficiency of its propeller.
+
+The Zero was measured by the US Navy in autumn 1942 on a repaired aircraft at 35 inches of mercury, so
+the figures may understate it; what it did at its emergency boost is an estimate. Published rates of
+climb of the F4F-4 differ between 1950 and 2300 ft/min near the ground. The model follows the 5.6
+minutes to 10,000 ft of the Navy's own sheet, and no stalling speed was found for it.

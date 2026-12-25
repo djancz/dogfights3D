@@ -11,18 +11,26 @@ export const engineTone = (rpm: number): number => Math.max(rpm, 200) / 120;
 export const bladeTone = (rpm: number, spec: AircraftSpec): number =>
   (Math.max(rpm, 200) / 60) * spec.engine.propeller.gear * spec.engine.propeller.blades;
 
+/** How fast the high tones fade, and how loud those between the strokes are. */
+const TIMBRE = {
+  vee: { bright: 1.15, rough: 0.13 },
+  'inverted-vee': { bright: 1.45, rough: 0.13 },
+  radial: { bright: 1.32, rough: 0.24 },
+} as const;
+
 /**
  * Strength of the partials of the engine tone. A twelve-cylinder fires six times in a turn,
  * so every sixth partial stands out; the ones between make it rough. An inverted V with
- * long exhausts sounds duller than the Merlin with its short stubs.
+ * long exhausts sounds duller than the Merlin with its short stubs. A double row of seven
+ * cylinders gathers its exhaust in rings of unequal length, which makes it grumble.
  */
 export function partials(spec: AircraftSpec): Float32Array {
   const n = 64;
   const out = new Float32Array(n);
   const strokes = spec.engine.cylinders / 2;
-  const bright = spec.engine.layout === 'vee' ? 1.15 : 1.45;
+  const { bright, rough } = TIMBRE[spec.engine.layout];
   for (let i = 1; i < n; i++) {
-    const main = i % strokes === 0 ? 1 : i % (strokes / 2) === 0 ? 0.42 : 0.13;
+    const main = i % strokes === 0 ? 1 : i % (strokes / 2) === 0 ? 0.42 : rough;
     out[i] = (main * (0.75 + 0.5 * Math.abs(Math.sin(i * 2.3)))) / (i / strokes + 0.35) ** bright;
   }
   return out;

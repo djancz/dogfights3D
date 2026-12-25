@@ -3,6 +3,7 @@ import { distance, rotate, vec, type Vec3 } from '@df3d/shared';
 import type { BattleEvent, Plane, Thing } from '@df3d/sim';
 import * as THREE from 'three';
 import type { PlaneView, Session } from '../../game/session.ts';
+import { airCooled } from '../../readings.ts';
 import type { Air } from '../air/air.ts';
 import { Chutes } from './chutes.ts';
 import { Particles, type Puff } from './particles.ts';
@@ -170,17 +171,13 @@ export class Effects {
             0.18 + 0.4 * hurt,
           );
       });
-      if (d.coolantLeak > 0 && s.coolant > 0.01)
-        this.puff(
-          now,
-          at(spec.engine.mounts[0]!.x + 0.9, -0.5, 0.8),
-          slow,
-          0.3,
-          2.4,
-          1.6,
-          STEAM,
-          0.34,
-        );
+      if (d.coolantLeak > 0 && s.coolant > 0.01) {
+        const m = spec.engine.mounts[0]!;
+        // Coolant boils away white, oil burns on the exhaust and leaves a dark haze.
+        if (airCooled(spec))
+          this.puff(now, at(m.x + 0.3, m.y - 0.6, m.z + 1.6), slow, 0.3, 2.2, 1.4, SMOKE, 0.2);
+        else this.puff(now, at(m.x + 0.9, -0.5, 0.8), slow, 0.3, 2.4, 1.6, STEAM, 0.34);
+      }
       if (d.fuelLeak > 0.04 && s.fuel > 0)
         this.puff(now, at(0.3, -0.4, 0.6), slow, 0.18, 1.5, 0.9, STEAM, 0.2);
       if (d.fire > 0) {

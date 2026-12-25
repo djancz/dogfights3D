@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
 import { describe, expect, it } from 'vitest';
 import {
   airborne,
@@ -57,20 +57,48 @@ describe('the fighters of 1944 differ as the tactical trials found', () => {
   });
 });
 
+/** The least power (W) of the engine while the stick is pushed forward. */
+function powerInPush(id: AircraftId): number {
+  const t = airborne(id, 3000, 120);
+  t.cmd.mode = 'direct';
+  let least = Infinity;
+  fly(t, 2, (time) => {
+    t.cmd.pitch = time > 0.4 ? -0.14 : 0;
+    if (time > 0.6) least = Math.min(least, t.state.power);
+  });
+  expect(t.state.load).toBeLessThan(0);
+  return least;
+}
+
 describe('the two fighters of 1940 differ as their pilots described', () => {
   it('the Merlin cuts out in a push, the injected engine runs on', () => {
-    const power = (id: 'spitfire1a' | 'bf109e4'): number => {
-      const t = airborne(id, 3000, 120);
-      t.cmd.mode = 'direct';
-      let least = Infinity;
-      fly(t, 2, (time) => {
-        t.cmd.pitch = time > 0.4 ? -0.14 : 0;
-        if (time > 0.6) least = Math.min(least, t.state.power);
-      });
-      expect(t.state.load).toBeLessThan(0);
-      return least;
-    };
-    expect(power('spitfire1a')).toBeLessThan(200_000);
-    expect(power('bf109e4')).toBeGreaterThan(600_000);
+    expect(powerInPush('spitfire1a')).toBeLessThan(200_000);
+    expect(powerInPush('bf109e4')).toBeGreaterThan(600_000);
+  });
+});
+
+describe('the fighters over Guadalcanal differ as the trials of the captured Zero found', () => {
+  const both = ['a6m2', 'f4f4'] as const;
+
+  it('the Zero turns far tighter and climbs better', () => {
+    const [z, w] = both.map((id) => bestTurn(id, 3000, 'radius'));
+    expect(z!.radius / w!.radius).toBeLessThan(0.75);
+    const [up, slow] = both.map((id) => climbRate(id, 3000, 'combat'));
+    expect(up! / slow!).toBeGreaterThan(1.15);
+  });
+
+  it('both are about as fast near the sea', () => {
+    const [z, w] = both.map((id) => levelSpeed(id, 0));
+    expect(Math.abs(z! - w!)).toBeLessThan(4);
+  });
+
+  it('the Zero loses its ailerons at high speed, the Wildcat keeps more of them', () => {
+    expect(rollRate('a6m2', 80)).toBeGreaterThanOrEqual(rollRate('f4f4', 80) * 0.95);
+    expect(rollRate('a6m2', 150) / rollRate('f4f4', 150)).toBeLessThan(0.7);
+  });
+
+  it('a push stops the engine of the Zero and not that of the Wildcat', () => {
+    expect(powerInPush('a6m2')).toBeLessThan(200_000);
+    expect(powerInPush('f4f4')).toBeGreaterThan(600_000);
   });
 });

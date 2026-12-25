@@ -4,6 +4,7 @@ import { LOCKED, serviceDone, type FlightState, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
+import { airCooled, engineCelsius } from '../readings.ts';
 import type { MatchHud } from '../game/match-view.ts';
 import type { MissionView, Pointer } from '../game/mission-view.ts';
 import { drawMatch } from './match.ts';
@@ -404,8 +405,8 @@ export class Hud {
         s.boost ? WARN : INK,
       ],
       [
-        t('Coolant'),
-        `${Math.round(40 + s.heat * 75)} °C`,
+        airCooled(spec) ? t('Cylinders') : t('Coolant'),
+        `${Math.round(engineCelsius(spec, s.heat))} °C`,
         s.heat > 1 ? DANGER : s.heat > 0.93 ? WARN : INK,
       ],
       [t('Load'), `${fx(s.load, 1)} g`, Math.abs(s.blackout) > 0.35 ? WARN : INK],
@@ -434,7 +435,8 @@ export class Hud {
     const warnings: string[] = [];
     const { damage } = f.plane;
     if (damage.fire > 0) warnings.push(t('Fire! Dive to put it out, or jump'));
-    if (damage.coolantLeak > 0) warnings.push(t('Coolant is leaking'));
+    if (damage.coolantLeak > 0)
+      warnings.push(airCooled(spec) ? t('Oil is leaking') : t('Coolant is leaking'));
     if (damage.fuelLeak > 0.04) warnings.push(t('Fuel is leaking'));
     if (s.health.engines.some((h) => h <= 0.05)) warnings.push(t('Engine dead'));
     if (s.pilot < 0.99) warnings.push(t('You are wounded'));

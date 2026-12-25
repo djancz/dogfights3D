@@ -210,10 +210,11 @@ export class AircraftModel {
     if (this.cockpit?.group.visible) this.cockpit.update(s, dt);
     for (const h of this.hinged) h.mesh.setRotationFromAxisAngle(h.axis, h.angle(s));
     this.legs.forEach(({ mesh, leg }, i) => {
-      mesh.visible = s.gear > 0.02 && (s.health.legs[i] ?? 1) > 0;
+      mesh.visible = (s.gear > 0.02 || leg.lift !== undefined) && (s.health.legs[i] ?? 1) > 0;
       if (!mesh.visible) return;
       mesh.setRotationFromAxisAngle(leg.axis, (1 - s.gear) * leg.fold);
       mesh.position.copy(leg.pivot);
+      if (leg.lift) mesh.position.addScaledVector(leg.lift, 1 - s.gear);
       mesh.position.y += s.touch.wheels[i]!;
     });
     const gear = AIRCRAFT[s.type].engine.propeller.gear;
@@ -247,7 +248,7 @@ export class AircraftModel {
       const holder = this.loose[side > 0 ? 'rightWing' : 'leftWing'];
       const piece = (t0: number, t1: number, c0: number, c1: number): THREE.BufferGeometry =>
         dress(surfacePiece(wing, { side, t0, t1, c0, c1, ...steps(t1 - t0, c0) }));
-      inner.push(piece(0.02, 0.12, 0, 1), piece(0.12, cut, 0, hinge.flap));
+      inner.push(piece(shape.wingFrom ?? 0.02, 0.12, 0, 1), piece(0.12, cut, 0, hinge.flap));
       this.solid(holder, skin, [
         piece(cut, flapTo, 0, hinge.flap),
         piece(flapTo, aileron.from, 0, 1),

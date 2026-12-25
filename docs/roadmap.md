@@ -13,6 +13,6 @@
 - `[x]` **5 Online** — battles for up to eight players on an authoritative server: teams, everybody for
   himself, missions flown together, attack and defence; public rooms, and a server in Docker.
 - `[~]` **6 Pacific** — Guadalcanal, Wildcat and Zero, Betty and Dauntless, a career on either side, and
-  aircraft carriers. Done: the map, for free flight.
+  aircraft carriers. Done: the map, Wildcat and Zero in quick battles, free flight and online.
 - `[ ]` **7 First World War** — Camel, S.E.5a, Dr.I, Albatros.
 - `[ ]` **8 Modern jets** — F-16, F-35, MiG-29, Su-27, missiles and countermeasures.

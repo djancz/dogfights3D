@@ -52,6 +52,24 @@ test('a battle of 1944 is fought in the aircraft of 1944', async ({ page }) => {
   ).toEqual(['bf109g6', 'bf109g6', 'mustang3']);
 });
 
+test('a battle of 1942 is fought over Guadalcanal', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Quick battle' }).click();
+  await page.getByText('Autumn 1942', { exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Enemy bombers' })).toBeHidden();
+  await page.getByText('Zero', { exact: true }).click();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  await expect.poll(() => play(page, (g) => g.phase), { timeout: 60_000 }).not.toBe('loading');
+  const seen = await play(page, (g) => {
+    g.run(1);
+    g.view = 'cockpit';
+    g.paint();
+    return { map: g.session.ground.map, types: g.session.world.planes.map((p) => p.type) };
+  });
+  expect(seen.map).toBe('guadalcanal');
+  expect(seen.types.sort()).toEqual(['a6m2', 'a6m2', 'f4f4', 'f4f4']);
+});
+
 test('the pilot can jump, which ends the battle', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Quick battle' }).click();
