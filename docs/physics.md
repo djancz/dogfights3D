@@ -26,6 +26,13 @@ Stick forces grow with dynamic pressure, so above a certain indicated speed the 
 reaches full deflection. The wing also twists against the ailerons. Together they make fast rolls
 heavy, as both types were reported.
 
+## Air brakes
+
+The flaps of the Dauntless are split and full of holes. For landing only the lower half opens; in a dive
+both halves do. The model adds their drag to that of the whole aircraft, fitted to the 240 knots at
+which the type settled in a dive of seventy degrees. A change of trim or shaking of the tail is not
+modelled. They open in the air only, with the wheels up.
+
 ## On the ground
 
 Three wheels on sprung and damped legs push along the normal of the ground, roll, brake and grip
@@ -91,6 +98,11 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 | A6M2 Zero      | climb at 4572 m               | 12.1 m/s  | 10 %      | US Navy, captured A6M2      |
 | A6M2 Zero      | climb at 6096 m               | 9.2 m/s   | 10 %      | US Navy, captured A6M2      |
 | A6M2 Zero      | stalling speed                | 34.9 m/s  | 5 %       | US Navy, captured A6M2      |
+| SBD-3          | speed at 4877 m               | 111.8 m/s | 5 %       | US Navy museum              |
+| SBD-3          | climb at 300 m, climb rating  | 6.0 m/s   | 10 %      | SBD-4, published            |
+| SBD-3          | dive at 70°, brakes open      | 123.5 m/s | 5 %       | US Naval Institute          |
+| G4M1           | speed at 4200 m               | 118.9 m/s | 5 %       | published, 9500 kg          |
+| G4M1           | climb at 300 m, climb rating  | 9.2 m/s   | 10 %      | published, 9500 kg          |
 
 Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
 figures and the Messerschmitt turn time were calculated by their authors from measured performance.
@@ -105,3 +117,8 @@ The Zero was measured by the US Navy in autumn 1942 on a repaired aircraft at 35
 the figures may understate it; what it did at its emergency boost is an estimate. Published rates of
 climb of the F4F-4 differ between 1950 and 2300 ft/min near the ground. The model follows the 5.6
 minutes to 10,000 ft of the Navy's own sheet, and no stalling speed was found for it.
+
+No test report of the SBD-3 or the G4M1 was found. Their figures are published ones without the
+conditions they were measured under: for the Dauntless the height of its highest speed is taken from the
+second gear of its supercharger, and its climb from the SBD-4 with the same engine. Both are less certain
+than those of the fighters.
