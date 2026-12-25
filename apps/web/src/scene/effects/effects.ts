@@ -253,8 +253,8 @@ export class Effects {
       return;
     }
     const size = Math.min(2.4, 0.6 + spec.toughness / 700);
-    const falling = t.kind === 'balloon' ? Math.min(age * 13, p.y) : 0;
-    if (t.kind === 'balloon' && falling >= p.y) return;
+    const falling = spec.tethered ? Math.min(age * 13, p.y) : 0;
+    if (spec.tethered && falling >= p.y) return;
     const wander = (): number => (Math.random() - 0.5) * 6 * size;
     const at = vec(p.x + wander(), p.y + 2 * size - falling, p.z + wander());
     this.puff(now, at, vec(1.6, 5.5, 0.4), 2.2 * size, 13 * size, 11, SMOKE, 0.55, 0.25, 0.1);

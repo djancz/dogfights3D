@@ -8,6 +8,7 @@ import { MESSERSCHMITT_EXTENT, paintMesserschmitt } from './paint/bf109.ts';
 import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
+import { Sheets } from './paint/sheets.ts';
 import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
 import {
   ALBATROS_PAINT,
@@ -37,9 +38,9 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   dfw5: DFW5_PAINT,
 };
 
-const painted = new Map<string, THREE.DataArrayTexture>();
+const sheets = new Sheets(400e6);
 
-/** Doped and painted metal with seams, rivets and dirt; the drawings are made only once. */
+/** Doped and painted metal with seams, rivets and dirt; all of a type share the drawings. */
 export function createSkin(
   id: AircraftId,
   columns: number,
@@ -52,12 +53,12 @@ export function createSkin(
   const { extent, painter } = deck === undefined ? LIVERIES[id] : paintDeck(id, deck);
   const open = !!SHAPES[id].openCockpit;
   const key = deck === undefined ? `${id} ${columns}` : `${id} ${columns} deck ${deck}`;
-  let sheet = painted.get(key);
-  if (!sheet) painted.set(key, (sheet = paintSheet(extent, columns, painter)));
+  const { sheet, giveBack } = sheets.borrow(key, () => paintSheet(extent, columns, painter));
   const material = new THREE.MeshStandardMaterial({
     roughness: open ? (id === 'albatros5a' && deck === undefined ? 0.57 : 0.79) : 0.58,
     metalness: 0,
   });
+  material.addEventListener('dispose', giveBack);
   material.onBeforeCompile = (shader) => {
     shader.uniforms['uSkin'] = { value: sheet };
     shader.uniforms['uOpened'] = opened;
