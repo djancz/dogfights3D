@@ -1,4 +1,4 @@
-import { AIRCRAFT, TARGETS, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { distance, rotate, vec, type Vec3 } from '@df3d/shared';
 import type { BattleEvent, Plane, Thing } from '@df3d/sim';
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ const FLASH = colour(0xffc873, 16);
 const SPARK = colour(0xffb050, 12);
 const STILL = vec();
 
-const TRACER = {
+const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
   browning303: colour(0xffcf8a, 11),
   browning50: colour(0xffb27a, 14),
   mg17: colour(0xffe9a0, 11),
@@ -29,6 +29,10 @@ const TRACER = {
   mg151: colour(0xff9444, 17),
   mg15: colour(0xb8ffa8, 9),
   flak38: colour(0xffb060, 15),
+  type97: colour(0xffe2a0, 11),
+  type99: colour(0xff9040, 16),
+  browning30: colour(0xffcf8a, 10),
+  type92: colour(0xffe2a0, 10),
   bofors: colour(0xff7040, 20),
 };
 

@@ -62,14 +62,19 @@ test('a battle of 1942 is fought over Guadalcanal', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Enemy bombers' })).toBeHidden();
   await page.getByRole('button', { name: 'Take off' }).click();
   await expect.poll(() => play(page, (g) => g.phase), { timeout: 60_000 }).not.toBe('loading');
+  // Drawn while tracers are in the air.
+  await page.keyboard.down('Space');
   const seen = await play(page, (g) => {
     g.run(1);
     g.view = 'cockpit';
     g.paint();
-    return { map: g.session.ground.map, types: g.session.world.planes.map((p) => p.type) };
+    const { ground, shots, world } = g.session;
+    return { map: ground.map, shots: shots.count, types: world.planes.map((p) => p.type) };
   });
+  await page.keyboard.up('Space');
   expect(seen.map).toBe('guadalcanal');
   expect(seen.types.sort()).toEqual(['a6m2', 'a6m2', 'f4f4', 'f4f4']);
+  expect(seen.shots).toBeGreaterThan(10);
 });
 
 test('a Dauntless dives with open brakes and drops its bomb among the transports', async ({

@@ -44,6 +44,7 @@ export interface TestGame {
   session: {
     time: number;
     run: { stage: string; goals: { state: string }[]; radio: object[] } | null;
+    shots: { count: number };
     world: {
       planes: TestPlane[];
       things: { kind: string; status: string; position: Vec; damage: number }[];
