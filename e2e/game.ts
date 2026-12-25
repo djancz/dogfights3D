@@ -13,6 +13,7 @@ export interface TestPlane {
   type: string;
   status: string;
   hits: number;
+  victories: number;
   rounds: number[];
   grounded: boolean;
   still: number;

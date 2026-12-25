@@ -15,7 +15,11 @@ import { loadLand } from './land.ts';
 import { flyMission } from './mission.ts';
 
 const land = await loadLand('dover');
-const somme = await loadLand('somme');
+const lands = {
+  dover: land,
+  somme: await loadLand('somme'),
+  guadalcanal: await loadLand('guadalcanal'),
+};
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 
 /** Groups and goals a test speaks of. */
@@ -30,7 +34,7 @@ function names(t: Test): { groups: string[]; goals: string[] } {
 }
 
 describe.each(MISSIONS.map((m) => [m.id, m] as const))('mission %s', (_, m) => {
-  const on = landOfMission(m) === 'somme' ? somme : land;
+  const on = lands[landOfMission(m)];
   it('speaks only of groups and goals that exist', () => {
     for (const level of LEVELS) {
       const run = new MissionRun(m, { level, start: 'air', seed: 1 });

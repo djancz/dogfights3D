@@ -1,15 +1,21 @@
 import type { Side } from '@df3d/aircraft';
 import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
-import { CAREER_MISSIONS } from '../missions/index.ts';
+import { CACTUS_MISSIONS, CAREER_MISSIONS } from '../missions/index.ts';
 import { BLUE_THREE, BLUE_TWO, WING_CALLS } from '../missions/places.ts';
 import { SPRING_18_GERMAN } from '../missions/spring18-german.ts';
 import { SPRING_18_RAF } from '../missions/spring18-raf.ts';
-import { CHANNEL_AWARDS, GERMAN_AWARDS_18, RAF_AWARDS_18, type Award } from './awards.ts';
-import { NAMES, NAMES_18, NAMES_18_GERMAN } from './names.ts';
-import { GERMAN_RANKS_18, RAF_RANKS_18, RANKS, type Rank } from './ranks.ts';
+import {
+  CHANNEL_AWARDS,
+  GERMAN_AWARDS_18,
+  MARINE_AWARDS,
+  RAF_AWARDS_18,
+  type Award,
+} from './awards.ts';
+import { NAMES, NAMES_18, NAMES_18_GERMAN, NAMES_MARINES } from './names.ts';
+import { GERMAN_RANKS_18, MARINE_RANKS, RAF_RANKS_18, RANKS, type Rank } from './ranks.ts';
 
-export type CampaignId = 'channel' | 'somme-raf' | 'somme-german';
+export type CampaignId = 'channel' | 'somme-raf' | 'somme-german' | 'cactus';
 
 /** A career that can be lived through: whose it is, where it leads, and what can be earned. */
 export interface Campaign {
@@ -103,6 +109,36 @@ export const CAMPAIGNS: Readonly<Record<CampaignId, Campaign>> = {
     awards: GERMAN_AWARDS_18,
     names: NAMES_18_GERMAN,
     calls: NUMBERS,
+  },
+  cactus: {
+    id: 'cactus',
+    title: msg('Guadalcanal 1942, United States Marines'),
+    side: 'allies',
+    missions: CACTUS_MISSIONS,
+    opening: msg(
+      'August 1942. You land on Guadalcanal with a fighter squadron of the marines, as a Second Lieutenant. There is one strip, hardly any petrol, and a Japanese army in the jungle around it. Eight missions lie ahead of you.',
+    ),
+    meanwhile: {
+      'whose-field': msg(
+        'The engineers have rolled a second strip for the fighters, of nothing but grass. In the hills to the south of it the marines have dug in.',
+      ),
+      'what-still-flies': msg(
+        'A month later. Hardly anybody has been relieved, and half of the squadron has malaria. The night before last the shells of two battleships fell on the airfield for more than an hour.',
+      ),
+      'dugout-sunday': msg(
+        'New Wildcats have come from the south, and you have one of your own again. The infantry has held the perimeter for two nights in pouring rain.',
+      ),
+      hiei: msg(
+        'November. Both sides are sending everything they have. Last night the ships fought in the Sound, and at dawn it was full of wrecks and oil.',
+      ),
+    },
+    ending: msg(
+      'Hardly anything of the convoy got through, and the airfield is still ours. New squadrons take over, and you leave the island as you came, with one bag and a fever. In February 1943 the last Japanese are gone from Guadalcanal.',
+    ),
+    ranks: MARINE_RANKS,
+    awards: MARINE_AWARDS,
+    names: NAMES_MARINES,
+    calls: [BLUE_TWO, BLUE_THREE, WING_CALLS[2]!],
   },
 };
 export const CAMPAIGN_IDS = Object.keys(CAMPAIGNS) as CampaignId[];

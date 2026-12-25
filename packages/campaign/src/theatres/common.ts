@@ -19,6 +19,11 @@ export interface Theatre {
   /** The group of things that bombers of each side come for. */
   prey: Readonly<Record<Side, string>>;
   things(ground: Ground, o: TheatreOptions): Placement[];
+  /**
+   * Where each side picks up its pilots, and how far around (m), when only one of them has
+   * airfields on the map. Whoever comes down elsewhere is missing.
+   */
+  havens?: Readonly<Record<Side, readonly { x: number; z: number; within: number }[]>>;
 }
 
 /** Position of a place or an airfield of a map by its name. */

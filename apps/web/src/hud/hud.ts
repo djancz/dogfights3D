@@ -456,7 +456,7 @@ export class Hud {
     if (damage.fuelLeak > 0.04) warnings.push(t('Fuel is leaking'));
     if (s.health.engines.some((h) => h <= 0.05)) warnings.push(t('Engine dead'));
     if (s.pilot < 0.99) warnings.push(t('You are wounded'));
-    if (s.stall > 0.3) warnings.push(t('Stall'));
+    if (s.stall > 0.3 && !f.plane.grounded) warnings.push(t('Stall'));
     if (s.starved > 0.35) warnings.push(t('Engine starved: stop pushing'));
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
     warnings.push(...groundNotes(f));

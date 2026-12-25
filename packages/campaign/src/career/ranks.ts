@@ -27,6 +27,14 @@ export const GERMAN_RANKS_18: readonly Rank[] = [
   { name: 'Hauptmann', from: 6000 },
 ];
 
+/** The Marine Corps of the United States. */
+export const MARINE_RANKS: readonly Rank[] = [
+  { name: 'Second Lieutenant', from: 0 },
+  { name: 'First Lieutenant', from: 2400 },
+  { name: 'Captain', from: 5400 },
+  { name: 'Major', from: 9500 },
+];
+
 export const rankOf = (points: number, ranks = RANKS): Rank =>
   ranks.findLast((r) => points >= r.from)!;
 

@@ -55,9 +55,19 @@ export interface OwnFlight {
   field: string;
   /** The mission begins on the ground, whatever the player prefers. */
   scramble?: boolean;
+  /** After a take-off the action waits until they have most of the height of the meeting point. */
+  high?: boolean;
   bombs?: boolean;
   /** What the others do, and what a bot in the seat of the player would do. */
-  wing?: { orders?: Orders; prefer?: Role; only?: Role; bombs?: boolean; skill?: number };
+  wing?: {
+    orders?: Orders;
+    prefer?: Role;
+    only?: Role;
+    bombs?: boolean;
+    skill?: number;
+    /** The group they look after, while the rest is up to the player. */
+    against?: string;
+  };
   duty?: { orders?: Orders; prefer?: Role; only?: Role };
 }
 
@@ -67,6 +77,10 @@ export type Test =
   | { kind: 'after'; seconds: number }
   /** So many aircraft or things of a group are destroyed. */
   | { kind: 'destroyed'; group: string; count: Scaled }
+  /** Those of a group have shot down so many aircraft themselves. */
+  | { kind: 'victories'; group: string; count: Scaled }
+  /** The bullets of a group have hit so often. */
+  | { kind: 'hits'; group: string; count: Scaled }
   /** So many of a group got through: left the battlefield or reached the end of their way. */
   | { kind: 'through'; group: string; count: Scaled }
   /** Nobody of the group takes part any more: shot down, landed, on the way home, or gone. */

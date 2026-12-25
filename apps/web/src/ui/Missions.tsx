@@ -47,7 +47,7 @@ export function MissionsPage(p: { choose(id: string): void; back(): void }) {
       ))}
       <p className="small">
         {t(
-          'The missions follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional.',
+          'The missions follow what happened in those places and years. The squadrons, their pilots and the enemy aces are fictional.',
         )}
       </p>
       <button className="quiet" onClick={p.back}>

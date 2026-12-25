@@ -196,6 +196,16 @@ it('reads a career from the time when there was only one', () => {
   expect(decodeCareer(JSON.stringify(old))).toEqual(beginCareer('Novák', 7));
 });
 
+it('keeps those who are missing out of the squadron, also after it was saved', () => {
+  let c = beginCareer('Novák', 7, 'cactus');
+  const r = flight(c);
+  r.wing[0]!.fate = 'missing';
+  c = enterFlight(c, r)!.career;
+  expect(c.log[0]!.gone).toEqual([{ name: r.wing[0]!.name, fate: 'missing' }]);
+  expect(names(c)).not.toContain(r.wing[0]!.name);
+  expect(decodeCareer(encodeCareer(c))).toEqual(c);
+});
+
 describe('a saved career', () => {
   const played = (): Career => {
     let c = beginCareer('Novák', 7);

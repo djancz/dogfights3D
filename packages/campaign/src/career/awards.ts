@@ -1,5 +1,5 @@
 import { msg } from '@df3d/shared';
-import { CAREER_MISSIONS } from '../missions/index.ts';
+import { CACTUS_MISSIONS, CAREER_MISSIONS } from '../missions/index.ts';
 import { SPRING_18_GERMAN } from '../missions/spring18-german.ts';
 import { SPRING_18_RAF } from '../missions/spring18-raf.ts';
 import type { Sortie } from './career.ts';
@@ -21,7 +21,12 @@ export interface Award {
     | 'iron-cross-2'
     | 'iron-cross-1'
     | 'hohenzollern'
-    | 'merite';
+    | 'merite'
+    | 'navy-cross'
+    | 'dfc-us'
+    | 'dfc-us-star'
+    | 'air-medal'
+    | 'pacific';
   name: string;
   /** What it is given for. */
   reason: string;
@@ -132,6 +137,41 @@ export const GERMAN_AWARDS_18: readonly Award[] = [
     name: msg('Iron Cross, second class'),
     reason: msg('for the first mission'),
     earned: (log) => log.length >= 1,
+  },
+];
+
+/** The campaign medal was created on 6 November 1942, while the battle for the island went on. */
+export const MARINE_AWARDS: readonly Award[] = [
+  {
+    id: 'navy-cross',
+    name: msg('Navy Cross'),
+    reason: msg('for ten victories'),
+    earned: (log) => victories(log) >= 10,
+  },
+  {
+    id: 'dfc-us',
+    name: msg('Distinguished Flying Cross'),
+    reason: msg('for five victories'),
+    earned: (log) => victories(log) >= 5,
+  },
+  {
+    id: 'dfc-us-star',
+    name: msg('Gold star to the Distinguished Flying Cross'),
+    reason: msg('for three missions with every goal reached'),
+    // A star is worn on the ribbon of the cross, so the cross comes first.
+    earned: (log) => complete(log) >= 3 && victories(log) >= 5,
+  },
+  {
+    id: 'air-medal',
+    name: msg('Air Medal'),
+    reason: msg('for five missions'),
+    earned: (log) => log.length >= 5,
+  },
+  {
+    id: 'pacific',
+    name: msg('Asiatic-Pacific Campaign Medal'),
+    reason: msg('for the autumn on Guadalcanal'),
+    earned: (log) => log.length === CACTUS_MISSIONS.length,
   },
 ];
 

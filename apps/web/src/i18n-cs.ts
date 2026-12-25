@@ -171,8 +171,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   'You are leaving the battlefield: turn back': 'Opouštíš bojiště: obrať se',
   'Too fast': 'Příliš rychle',
   Missions: 'Mise',
-  'The missions follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional.':
-    'Mise vycházejí z toho, co se v těch letech dělo nad Sommou a nad Doverským průlivem. Letky, jejich piloti i nepřátelská esa jsou smyšlení.',
+  'The missions follow what happened in those places and years. The squadrons, their pilots and the enemy aces are fictional.':
+    'Mise vycházejí z toho, co se v těch letech na těch místech dělo. Letky, jejich piloti i nepřátelská esa jsou smyšlení.',
   'Map: your way in blue, the enemy in red': 'Mapa: tvoje cesta modře, nepřítel červeně',
   'for more points': 'body navíc',
   Difficulty: 'Obtížnost',
@@ -220,6 +220,7 @@ export const CS: Record<string, string | [string, string, string]> = {
   'Log book': 'Deník letů',
   Mission: 'Mise',
   '{name} is a prisoner of war': '{name} je v zajetí',
+  '{name} is missing': '{name} je nezvěstný',
   '{name} was killed': '{name} padl',
   '{name} lost the aircraft but is back with the squadron':
     '{name} přišel o letadlo, ale je zpátky u letky',
