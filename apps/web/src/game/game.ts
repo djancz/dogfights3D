@@ -22,7 +22,7 @@ import { loadDover, scenery } from './battlefield.ts';
 import { conditionsOf, prepare, type Flight } from './flights.ts';
 import { BattleLog } from './log.ts';
 import { BENCH_SCENES, cardName, rate, type BenchReport } from './bench.ts';
-import { Line } from '../net/line.ts';
+import { invitation, Line } from '../net/line.ts';
 import { RemoteSession } from '../net/remote-session.ts';
 import { matchHud, nameOf } from './match-view.ts';
 import { missionView, quiet } from './mission-view.ts';
@@ -132,6 +132,7 @@ export class Game {
     }
     this.background();
     requestAnimationFrame((now) => this.frame(now));
+    this.line.recall(invitation());
     if (new URLSearchParams(location.search).has('bench')) void this.bench();
   }
 
@@ -281,7 +282,7 @@ export class Game {
   }
 
   leave(): void {
-    if (this.session?.online) this.line.say({ t: 'quit' });
+    if (this.session?.online) this.line.quit();
     else this.setPhase('menu');
   }
 

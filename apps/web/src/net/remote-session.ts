@@ -90,6 +90,10 @@ export class RemoteSession implements Session, Online {
     return this.line.delay;
   }
 
+  get lost(): boolean {
+    return this.line.returning || this.mirror.cut;
+  }
+
   get mayGoHome(): boolean {
     return this.flying && (this.seat?.mayLeave ?? false);
   }

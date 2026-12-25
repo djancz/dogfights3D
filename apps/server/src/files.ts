@@ -18,6 +18,13 @@ const KINDS: Record<string, string> = {
 };
 const PACKED = new Set(['.html', '.js', '.css', '.json', '.svg', '.bin']);
 
+/** The page needs nothing from anywhere else, and the code of a room is nobody else's business. */
+const PAGE = {
+  'content-security-policy':
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  'referrer-policy': 'same-origin',
+};
+
 interface Kept {
   body: Buffer;
   small: Buffer | null;
@@ -76,6 +83,7 @@ export function filesOf(
       etag: file.tag,
       vary: 'accept-encoding',
       'x-content-type-options': 'nosniff',
+      ...(extname(path) === '.html' ? PAGE : {}),
     };
     if (request.headers['if-none-match'] === file.tag) {
       response.writeHead(304, headers).end();

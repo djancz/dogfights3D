@@ -69,6 +69,8 @@ const WINDOW = 20;
 const JUMP = 30;
 /** Never farther ahead of the server than this: beyond it nobody can predict anything. */
 const LONGEST_LEAD = 90;
+/** Without news for so many steps the copy stands still: it would only make things up. */
+const LOST = 240;
 /** Corrections fade with this time (s); beyond this distance (m) an aircraft is simply moved. */
 const FADE = 0.06;
 const MOVED = 60;
@@ -135,6 +137,11 @@ export class Mirror {
     return this.flies;
   }
 
+  /** Nothing has come from the server for so long that the copy stands still. */
+  get cut(): boolean {
+    return this.tick - this.latest > LOST;
+  }
+
   plane(id: number): Plane | undefined {
     return this.tracks.get(id)?.plane;
   }
@@ -173,7 +180,7 @@ export class Mirror {
 
   /** One step of 1/120 s with the controls as the player holds them. */
   step(command: PilotCommand): void {
-    if (this.tick < 0) return;
+    if (this.tick < 0 || this.cut) return;
     this.tick++;
     // Commands leave sixty times a second, and the copy flies with exactly what is sent.
     if (this.tick % 2 === 0 || this.history.length === 0) {

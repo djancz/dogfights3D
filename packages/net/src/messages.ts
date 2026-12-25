@@ -3,7 +3,7 @@ import { readSetup, type Choice, type MatchSetup } from '@df3d/match';
 import type { MatchView } from './view.ts';
 
 /** Changes whenever client and server would no longer understand each other. */
-export const VERSION = 2;
+export const VERSION = 3;
 /** Players in one room, whatever the number of aircraft. */
 export const MOST_PLAYERS = 8;
 /** Longest message about anything but flying. */
@@ -19,7 +19,8 @@ export const CALLS = ['attack', 'help', 'cover', 'regroup', 'yes', 'no', 'praise
 export type Call = (typeof CALLS)[number];
 
 export type ClientMessage =
-  | { t: 'hello'; version: number; name: string }
+  /** `back` is the key of a place in a room, for whoever has lost the connection. */
+  | { t: 'hello'; version: number; name: string; back: string }
   | { t: 'create'; open: boolean; setup: MatchSetup }
   | { t: 'join'; code: string }
   | { t: 'quit' }
@@ -28,6 +29,8 @@ export type ClientMessage =
   /** The founder begins the battle, or ends it for all. */
   | { t: 'begin' }
   | { t: 'stop' }
+  /** The founder sends somebody away. */
+  | { t: 'remove'; id: number }
   /** Fly again after a loss; end a flight far from everybody. */
   | { t: 'ask' }
   | { t: 'home' }
@@ -37,10 +40,14 @@ export type ClientMessage =
 export interface Member extends Wish {
   id: number;
   name: string;
+  /** The connection is lost; the place is kept for a while. */
+  away: boolean;
 }
 
 export interface RoomView {
   code: string;
+  /** Made up by the server, so nobody can write anything into the public list. */
+  name: string;
   /** Anybody may see it in the list. */
   open: boolean;
   founder: number;
@@ -49,18 +56,43 @@ export interface RoomView {
   members: Member[];
 }
 
+/** A room as everybody may see it. */
+export interface RoomEntry extends Pick<RoomView, 'code' | 'name' | 'setup' | 'stage'> {
+  players: number;
+  places: number;
+}
+
+/** Answer to `GET /rooms`; null = the server keeps no public list. */
+export interface RoomList {
+  rooms: RoomEntry[] | null;
+}
+
 export type Refusal =
   | 'outdated'
   | 'name'
+  /** The name is one nobody should have to read. */
+  | 'rude'
   | 'unknown'
   | 'full'
   | 'busy'
   /** The setup has fewer places than there are players in the room. */
   | 'small'
+  /** Too many players or rooms from one address. */
+  | 'crowd'
+  /** The founder has sent the player away. */
+  | 'removed'
+  /** Nothing has happened in the room for a long time. */
+  | 'idle'
+  /** The player goes on in another window. */
+  | 'moved'
   | 'flood';
 
 export type ServerMessage =
-  | { t: 'welcome'; id: number; version: number }
+  /**
+   * `key` opens the way back after the connection was lost, `back` = that has just happened;
+   * `lists` = there is a public list of rooms.
+   */
+  | { t: 'welcome'; id: number; version: number; key: string; back: boolean; lists: boolean }
   | { t: 'refused'; why: Refusal }
   | { t: 'room'; room: RoomView }
   | { t: 'left' }
@@ -77,7 +109,10 @@ const record = (v: unknown): Record<string, unknown> | null =>
 export function readName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const name = raw.normalize('NFC').trim().replace(/\s+/g, ' ');
-  return /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{1,15}$/u.test(name) ? name : null;
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{1,15}$/u.test(name)) return null;
+  // Letters that look alike in two alphabets would let somebody pass for somebody else.
+  const alphabets = [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u];
+  return alphabets.filter((a) => a.test(name)).length > 1 ? null : name;
 }
 
 /** Codes of rooms: letters that cannot be mistaken for each other or for digits. */
@@ -115,12 +150,15 @@ export function readClientMessage(text: string): ClientMessage | null {
         t: 'hello',
         version: typeof o['version'] === 'number' ? o['version'] : 0,
         name: typeof o['name'] === 'string' ? o['name'] : '',
+        back: typeof o['back'] === 'string' ? o['back'] : '',
       };
     case 'create':
     case 'setup':
       return { t: o['t'], open: o['open'] === true, setup: readSetup(o['setup']) };
     case 'join':
       return { t: 'join', code: readCode(o['code']) ?? '' };
+    case 'remove':
+      return typeof o['id'] === 'number' ? { t: 'remove', id: o['id'] } : null;
     case 'wish':
       return { t: 'wish', wish: readWish(o['wish']) };
     case 'call':

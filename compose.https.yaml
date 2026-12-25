@@ -1,0 +1,18 @@
+# HTTPS in front of the game; Caddy gets the certificate and renews it:
+#   DF3D_DOMAIN=dogfights.example.com docker compose -f compose.yaml -f compose.https.yaml up -d --build
+services:
+  dogfights3d:
+    ports: !reset []
+    environment:
+      DF3D_PROXY: 1
+  caddy:
+    image: caddy:2
+    command: caddy reverse-proxy --from ${DF3D_DOMAIN:?the name of the server} --to dogfights3d:5188
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy:/data
+    restart: unless-stopped
+volumes:
+  caddy:

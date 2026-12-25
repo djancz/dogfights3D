@@ -29,6 +29,9 @@ modelem.
   Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
 - **Kariéra** tě provede všemi: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
   jmény. Každým letem se učí, a kdo padne, už se nevrátí.
+- **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
+  a útok nebo obrana konvoje, radaru, odpalovací základny či letiště. Pošli přátelům odkaz, nebo si
+  najdi místnost ve veřejném seznamu. Bez účtu, a server si nic neukládá.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
@@ -37,8 +40,9 @@ modelem.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
-> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj a volný let; další na řadě jsou
-> online souboje, viz [docs/roadmap.md](docs/roadmap.md) (anglicky).
+> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy; další
+> na řadě je Pacifik, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
+> chce hrát online, spustí si vlastní.
 
 Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.
 
@@ -53,6 +57,20 @@ pnpm dev            # http://localhost:5180
 
 Běží v současném Chromu, Edgi, Firefoxu a Safari s WebGL 2. Čtyři úrovně kvality obrazu sahají od
 integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny změří.
+
+## Online bitvy
+
+Jeden server vydává hru a zároveň řídí bitvy. Spusť ho na jednom počítači; ostatní v síti otevřou
+v prohlížeči `http://<jeho adresa>:5188`.
+
+```bash
+pnpm build && pnpm server         # s Node.js a pnpm
+docker compose up -d --build      # nebo jen s Dockerem
+```
+
+Zvol **Online bitva**, zadej jméno a založ místnost. Komu vypadne spojení, ten se do minuty vrátí na
+stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
+[docs/server.md](docs/server.md) (anglicky).
 
 ## Ovládání
 
@@ -71,6 +89,7 @@ integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny
 | Klapky, padák              | F, J                    | B, –                |
 | Čas ×4 daleko od nepřítele | N (držet)               | –                   |
 | Ukončit splněnou misi      | Enter                   | –                   |
+| Online: tabulka, rádio     | Tab, 1–8                | –                   |
 | Pauza, zvuk, přístroje     | Esc, M, H               | Start               |
 
 Šipkami se dá létat i bez myši.
@@ -93,8 +112,11 @@ pnpm match mode=team planes=4 battles=4         # boti bojují podle pravidel bi
 | `packages/world`    | atmosféra, mapy, slunce a mraky                                    |
 | `packages/sim`      | deterministická simulace: let, zbraně, poškození, piloti           |
 | `packages/campaign` | co stojí na bojišti, mise a kariéra                                |
+| `packages/match`    | pravidla bitev pro více hráčů                                      |
+| `packages/net`      | zprávy, snímky a předpověď pro online hraní                        |
 | `packages/headless` | nástroje pro příkazovou řádku: letové zkoušky, souboje, mise, mapy |
 | `apps/web`          | herní klient: Three.js, ovládání, zvuk, menu                       |
+| `apps/server`       | server pro online bitvy: místnosti, limity, hodiny                 |
 
 Víc v [docs/architecture.md](docs/architecture.md) a [docs/physics.md](docs/physics.md) (anglicky).
 

@@ -107,7 +107,8 @@ export function matchHud(
   const crew = setup.mode === 'mission';
   const over = result !== null || (table?.story?.outcome ?? null) !== null;
   let note: string | null = null;
-  if (seat && !seat.flying && !over) {
+  if (o.lost) note = t('The connection is lost. On the way back…');
+  else if (seat && !seat.flying && !over) {
     const wait = Math.ceil(seat.back - now);
     if (!asked)
       note = crew

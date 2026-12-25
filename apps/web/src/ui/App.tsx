@@ -1,19 +1,19 @@
 import { asWingmen, nextMission, wingFor, type Career } from '@df3d/campaign';
-import { readCode } from '@df3d/net';
 import { useEffect, useRef, useState } from 'react';
 import { CareerBook } from '../game/career-book.ts';
 import { Game, type Phase } from '../game/game.ts';
 import { DEFAULT_BATTLE, type QuickBattle } from '../game/quick-battle.ts';
 import { loadSettings, saveSettings, type Settings } from '../game/settings.ts';
 import { getLang, LANG_LABELS, LANGS, setLang, t } from '../i18n.ts';
+import { invitation, storedPlace } from '../net/line.ts';
 import { BenchPanel } from './Bench.tsx';
 import { BattlePage, FreeFlightPage } from './Battle.tsx';
 import { CareerPage, WingChoice } from './Career.tsx';
 import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
 import { BriefingPage, MissionsPage, type MissionChoice } from './Missions.tsx';
-import { OnlinePage } from './Online.tsx';
-import { EndForAll, NextFlight, RoomPage } from './Room.tsx';
+import { OnlinePage, WayBack } from './Online.tsx';
+import { EndForAll, Members, NextFlight, RoomPage } from './Room.tsx';
 
 /** `orders` is the briefing of the next mission in a career. */
 type Page =
@@ -35,11 +35,10 @@ export function App() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [battle, setBattle] = useState<QuickBattle>(DEFAULT_BATTLE);
-  // Friends come with the code of a room in the address.
-  const [invited] = useState(
-    () => readCode(new URLSearchParams(location.search).get('room')) ?? '',
+  const [invited] = useState(invitation);
+  const [page, setPage] = useState<Page>(() =>
+    invited || storedPlace(invited) ? 'online' : 'start',
   );
-  const [page, setPage] = useState<Page>(invited ? 'online' : 'start');
   const [mission, setMission] = useState('patrol');
   const [choice, setChoice] = useState<MissionChoice>({ level: 1, start: 'air' });
   const [book] = useState(() => new CareerBook());
@@ -123,7 +122,7 @@ export function App() {
           {page === 'online' &&
             line &&
             (line.room ? (
-              <RoomPage line={line} room={line.room} leave={() => line.say({ t: 'quit' })} />
+              <RoomPage line={line} room={line.room} leave={() => line.quit()} />
             ) : (
               <OnlinePage
                 line={line}
@@ -217,6 +216,7 @@ export function App() {
         <main className="panel">
           <h2>{online ? t('The battle goes on') : t('Paused')}</h2>
           {online && <p>{t('Your aircraft flies straight on. After a while a bot takes over.')}</p>}
+          {online && line && <WayBack line={line} />}
           <button onClick={() => game.current?.resume()}>
             {online ? t('Take the controls') : t('Continue')}
           </button>
@@ -225,6 +225,9 @@ export function App() {
           )}
           {!online && <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>}
           {online && line && <EndForAll line={line} />}
+          {online && line?.room && line.room.founder === line.id && (
+            <Members line={line} room={line.room} />
+          )}
           <button className="quiet" onClick={() => game.current?.leave()}>
             {online ? t('Leave the battle') : t('Leave the flight')}
           </button>

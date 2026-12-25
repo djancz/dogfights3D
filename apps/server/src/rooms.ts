@@ -1,24 +1,57 @@
+import { randomBytes, randomInt } from 'node:crypto';
 import {
   CODE_LENGTH,
   CODE_LETTERS,
   readClientMessage,
   readName,
   VERSION,
+  type ClientMessage,
   type Refusal,
+  type RoomList,
 } from '@df3d/net';
-import type { Ground } from '@df3d/world';
-import { Room, type Person } from './room.ts';
+import { TICK_RATE } from '@df3d/sim';
+import { DOVER, type Ground } from '@df3d/world';
+import { rude } from './names.ts';
+import { Person, Room, type Wire } from './room.ts';
 
-/** All rooms of a server and everybody who is connected. */
+export interface Limits {
+  /** Most rooms at the same time. */
+  rooms: number;
+  /** Most rooms opened from one address, and most connections it may have. */
+  roomsEach: number;
+  playersEach: number;
+  /** Rooms may stand in a list for everybody. */
+  lists: boolean;
+}
+
+/** A lost player finds his place again for so many steps. */
+const KEPT = 60 * TICK_RATE;
+/** A connection without a room is of no use to anybody after this time. */
+const USELESS = 20 * TICK_RATE;
+/** A room in which nobody does anything between two battles is closed. */
+const FORGOTTEN = 20 * 60 * TICK_RATE;
+
+/** Rooms are named after places of the map. */
+const PLACES = [...DOVER.fields, ...DOVER.places].map((p) => p.name);
+
+const pick = <T>(list: ArrayLike<T>): T => list[randomInt(list.length)]!;
+
+/** All rooms of a server and everybody who is connected. Its clock are the steps. */
 export class Rooms {
   private readonly ground: Ground;
-  private readonly most: number;
+  private readonly limits: Limits;
   private readonly rooms = new Map<string, Room>();
+  /** Who speaks through a connection. */
   private readonly people = new Map<number, Person>();
+  /** Players without a connection, whose places are kept. */
+  private readonly lost = new Set<Person>();
+  /** Since when nothing has happened in a room. */
+  private readonly still = new Map<Room, number>();
+  private now = 0;
 
-  constructor(ground: Ground, most: number) {
+  constructor(ground: Ground, limits: Limits) {
     this.ground = ground;
-    this.most = most;
+    this.limits = limits;
   }
 
   get counts(): { rooms: number; players: number; battles: number } {
@@ -30,14 +63,36 @@ export class Rooms {
     };
   }
 
-  connect(person: Person): void {
-    this.people.set(person.id, person);
+  /** Rooms everybody may enter, those before a battle first. */
+  get list(): RoomList {
+    if (!this.limits.lists) return { rooms: null };
+    const rooms = [...this.rooms.values()].filter((r) => r.open).map((r) => r.entry());
+    return {
+      rooms: rooms.sort((a, b) => Number(a.stage === 'battle') - Number(b.stage === 'battle')),
+    };
   }
 
+  /** Takes a new connection; false = there are too many from its address. */
+  connect(id: number, wire: Wire): boolean {
+    const same = [...this.people.values()].filter((p) => p.address === wire.address);
+    if (same.length >= this.limits.playersEach) {
+      wire.tell({ t: 'refused', why: 'crowd' });
+      return false;
+    }
+    const key = randomBytes(16).toString('base64url');
+    this.people.set(id, new Person(id, key, wire, this.now));
+    return true;
+  }
+
+  /** A connection is gone. Whoever has a place in a room may come back to it. */
   disconnect(id: number): void {
     const person = this.people.get(id);
-    if (person) this.quit(person);
     this.people.delete(id);
+    if (!person?.room) return;
+    person.wire = null;
+    person.since = this.now;
+    this.lost.add(person);
+    person.room.lose(person);
   }
 
   /** Takes a message; false = it makes no sense, and the connection should be closed. */
@@ -55,42 +110,29 @@ export class Rooms {
     }
     const m = readClientMessage(data);
     if (!m) return false;
-    const refuse = (why: Refusal): void => person.tell({ t: 'refused', why });
     if (m.t === 'ping') person.tell({ t: 'pong', n: m.n });
-    else if (m.t === 'hello') {
-      if (m.version !== VERSION) refuse('outdated');
-      else {
-        const name = readName(m.name);
-        if (!name) refuse('name');
-        else {
-          person.name = name;
-          person.tell({ t: 'welcome', id, version: VERSION });
-        }
-      }
-    } else if (person.name === '') refuse('name');
-    else if (m.t === 'create') {
-      if (this.rooms.size >= this.most) return (refuse('busy'), true);
-      this.quit(person);
-      const room = new Room(this.freeCode(), m.open, m.setup, this.ground);
-      this.rooms.set(room.code, room);
-      room.enter(person);
-    } else if (m.t === 'join') {
+    else if (m.t === 'hello') this.greet(id, person, m);
+    else if (person.name === '') person.tell({ t: 'refused', why: 'name' });
+    else if (m.t === 'create') this.open(person, m);
+    else if (m.t === 'join') {
       const room = this.rooms.get(m.code);
-      if (!room) refuse('unknown');
+      if (!room) person.tell({ t: 'refused', why: 'unknown' });
       else if (room !== person.room) {
         this.quit(person);
         const why = room.enter(person);
-        if (why) refuse(why);
+        if (why) person.tell({ t: 'refused', why });
       }
     } else if (m.t === 'quit') {
       this.quit(person);
       person.tell({ t: 'left' });
-    } else person.room?.receive(person, m);
+    } else if (m.t === 'setup') person.room?.receive(person, { ...m, open: this.listed(m.open) });
+    else person.room?.receive(person, m);
     return true;
   }
 
   /** One step of all battles. A battle that fails ends, the others go on. */
   step(): void {
+    if (++this.now % TICK_RATE === 0) this.tidy();
     for (const room of this.rooms.values()) {
       if (!room.fighting) continue;
       try {
@@ -102,20 +144,119 @@ export class Rooms {
     }
   }
 
+  private listed(open: boolean): boolean {
+    return open && this.limits.lists;
+  }
+
+  /** Somebody says who he is, or shows the key of the place he had. */
+  private greet(id: number, person: Person, m: Extract<ClientMessage, { t: 'hello' }>): void {
+    const refuse = (why: Refusal): void => person.tell({ t: 'refused', why });
+    if (m.version !== VERSION) return refuse('outdated');
+    const name = readName(m.name);
+    if (!name) return refuse('name');
+    if (rude(name)) return refuse('rude');
+    const { lists } = this.limits;
+    const old = m.back === '' ? null : this.holder(m.back);
+    if (!old || old === person) {
+      person.name = name;
+      return person.tell({
+        t: 'welcome',
+        id: person.id,
+        version: VERSION,
+        key: person.key,
+        back: false,
+        lists,
+      });
+    }
+    // Nobody has two places at once.
+    this.quit(person);
+    // The server may not have noticed yet that the old connection is dead.
+    for (const [other, p] of this.people) if (p === old) this.people.delete(other);
+    old.wire?.close('moved');
+    old.wire = person.wire;
+    old.address = person.address;
+    this.lost.delete(old);
+    this.people.set(id, old);
+    old.tell({ t: 'welcome', id: old.id, version: VERSION, key: old.key, back: true, lists });
+    old.room!.regain(old);
+  }
+
+  /** Who has a place that this key opens. */
+  private holder(key: string): Person | null {
+    for (const room of this.rooms.values())
+      for (const p of room.persons) if (p.key === key) return p;
+    return null;
+  }
+
+  private open(person: Person, m: Extract<ClientMessage, { t: 'create' }>): void {
+    const { address } = person;
+    this.quit(person);
+    const same = [...this.rooms.values()].filter((r) => r.by === address).length;
+    const why: Refusal | null =
+      same >= this.limits.roomsEach
+        ? 'crowd'
+        : this.rooms.size >= this.limits.rooms
+          ? 'busy'
+          : null;
+    if (why) return person.tell({ t: 'refused', why });
+    const room = new Room({
+      code: this.freeCode(),
+      name: this.freeName(),
+      open: this.listed(m.open),
+      setup: m.setup,
+      ground: this.ground,
+      by: address,
+    });
+    this.rooms.set(room.code, room);
+    room.enter(person);
+  }
+
   private quit(person: Person): void {
     const { room } = person;
     if (!room) return;
     room.leave(person);
-    if (room.size === 0) this.rooms.delete(room.code);
+    person.since = this.now;
+    if (room.size === 0) this.close(room);
+  }
+
+  private close(room: Room): void {
+    this.rooms.delete(room.code);
+    this.still.delete(room);
+  }
+
+  /** Ends what nobody needs any more: kept places, useless connections, forgotten rooms. */
+  private tidy(): void {
+    for (const p of this.lost) {
+      if (p.room && this.now - p.since < KEPT) continue;
+      this.lost.delete(p);
+      this.quit(p);
+    }
+    for (const p of this.people.values()) {
+      if (p.room) p.since = this.now;
+      else if (this.now - p.since > USELESS) p.wire?.close('useless');
+    }
+    for (const room of this.rooms.values()) {
+      const since = room.stirred || room.fighting ? this.now : (this.still.get(room) ?? this.now);
+      room.stirred = false;
+      this.still.set(room, since);
+      if (this.now - since < FORGOTTEN) continue;
+      for (const p of room.persons) room.dismiss(p, 'idle');
+      this.close(room);
+    }
   }
 
   private freeCode(): string {
     for (;;) {
-      const code = Array.from(
-        { length: CODE_LENGTH },
-        () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)],
-      ).join('');
+      const code = Array.from({ length: CODE_LENGTH }, () => pick(CODE_LETTERS)).join('');
       if (!this.rooms.has(code)) return code;
+    }
+  }
+
+  private freeName(): string {
+    const taken = new Set([...this.rooms.values()].map((r) => r.name));
+    for (;;) {
+      const name = `${pick(PLACES)} ${randomInt(1, 100)}`;
+      if (!taken.has(name)) return name;
     }
   }
 }

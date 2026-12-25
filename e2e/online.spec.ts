@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { open } from './game.ts';
+import { open, ready } from './game.ts';
 import type { TestGame, TestOnline } from './game.ts';
 
 /** A player of his own, whose battle runs in real time but is not drawn. */
@@ -7,7 +7,18 @@ async function player(browser: Browser, address: string, locale: string): Promis
   const context = await browser.newContext({ locale });
   const page = await context.newPage();
   await open(page, address);
-  await page.evaluate(() => {
+  await letRun(page);
+  return page;
+}
+
+async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await ready(page, ['menu', 'flying', 'paused']);
+  await letRun(page);
+}
+
+const letRun = (page: Page): Promise<void> =>
+  page.evaluate(() => {
     const g = (window as unknown as { __df3d: TestOnline }).__df3d;
     let last = performance.now();
     setInterval(() => {
@@ -17,8 +28,6 @@ async function player(browser: Browser, address: string, locale: string): Promis
       if (g.session?.online) g.run(dt);
     }, 25);
   });
-  return page;
-}
 
 const ask = <T>(page: Page, script: (game: TestOnline) => T): Promise<T> =>
   page.evaluate(`(${script.toString()})(window.__df3d)`) as Promise<T>;
@@ -47,7 +56,7 @@ test('two players meet through a link, one shoots the other down, and he flies a
     .getByRole('group', { name: 'Boti na volných místech' })
     .getByText('Žádní', { exact: true })
     .click();
-  const link = await ada.getByLabel('Pošli tuhle adresu přátelům').inputValue();
+  const link = await ada.getByLabel(/Pošli přátelům tuhle adresu/).inputValue();
 
   const bo = await player(browser, `/?test&room=${new URL(link).searchParams.get('room')}`, 'en');
   await bo.getByLabel('Your name').fill('Bo');
@@ -180,6 +189,77 @@ test('attack and defence shows each side what it has to do', async ({ browser })
       [2, true, 0],
     ],
   });
+});
+
+test('a public room is found in the list, and its founder may send somebody away', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const ada = await player(browser, '/?test', 'en');
+  await ada.getByRole('button', { name: 'Online battle' }).click();
+  await expect(ada.getByRole('heading', { name: 'Public rooms' })).toBeVisible();
+  await ada.getByLabel('Your name').fill('Ada');
+  await ada.getByRole('button', { name: 'Open a room for friends' }).click();
+  await expect(ada.getByRole('heading', { name: /^Room .+ \d+$/ })).toBeVisible();
+  const name = await ask(ada, (g) => g.line.room!.name);
+
+  // Nobody sees the room before it is meant for everybody.
+  const bo = await player(browser, '/?test', 'cs-CZ');
+  await bo.getByRole('button', { name: 'Online bitva' }).click();
+  await bo.getByLabel('Tvoje jméno').fill('Bo');
+  const entry = bo.getByRole('button', { name: new RegExp(`^${name} `) });
+  await expect(entry).toHaveCount(0);
+  await ada.getByText('Anybody, from the public list', { exact: true }).click();
+  await expect(entry).toContainText('1 z 8');
+  await expect(entry).toContainText('Připravuje se');
+  await entry.click();
+  await expect(bo.getByText('Bitvu začne Ada')).toBeVisible();
+
+  await ada.getByRole('button', { name: 'Send away Bo' }).click();
+  await ada.getByRole('button', { name: 'Really send away? Bo' }).click();
+  await expect(bo.getByRole('alert')).toContainText('Z téhle místnosti tě vyhodili');
+  await expect(ada.getByRole('listitem').filter({ hasText: 'Bo' })).toHaveCount(0);
+});
+
+test('whoever loses the connection comes back to the same aircraft', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const page = await player(browser, '/?test', 'en');
+  await page.getByRole('button', { name: 'Online battle' }).click();
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByRole('button', { name: 'Open a room for friends' }).click();
+  await page.getByRole('button', { name: 'Begin the battle' }).click();
+  await expect.poll(() => ask(page, (g) => g.session.online?.flying)).toBe(true);
+  await take(page);
+  const before = await ask(page, (g) => [g.line.id, g.session.online!.seatId, g.session.playerId]);
+  const place = (): Promise<unknown> =>
+    ask(page, (g) =>
+      g.session.online?.flying && !g.line.returning
+        ? [g.line.id, g.session.online.seatId, g.session.playerId]
+        : null,
+    );
+
+  // The line breaks. The battle stays on the screen, and goes on as soon as the way back is found.
+  const phase = await ask(page, (g) => {
+    g.line.socket.close();
+    return new Promise((resolve) => setTimeout(() => resolve([g.phase, g.line.returning]), 100));
+  });
+  expect(phase).toEqual(['flying', true]);
+  await expect.poll(place).toEqual(before);
+
+  // The page is loaded again.
+  await reload(page);
+  await expect.poll(place).toEqual(before);
+  expect(await ask(page, (g) => g.line.room!.members.map((m) => [m.name, m.away]))).toEqual([
+    ['Ada', false],
+  ]);
+
+  // Whoever leaves on purpose is not brought back.
+  if ((await ask(page, (g) => g.phase)) === 'flying') await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Leave the battle' }).click();
+  await expect(page.getByRole('heading', { name: 'Online battle' })).toBeVisible();
+  await reload(page);
+  await page.waitForTimeout(1500);
+  expect(await ask(page, (g) => g.line.room)).toBeNull();
 });
 
 test('a wrong code and a bad name are explained', async ({ page }) => {

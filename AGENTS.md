@@ -22,14 +22,14 @@ pnpm match mode=team year=1944 battles=4       # battles with the rules of onlin
 pnpm match mode=assault scenario=ramp battles=8   # attack and defence: convoy, radar, ramp, marck
 pnpm net          # eight players on slow and uneven lines, in a time of its own
 pnpm server       # server for online play on :5188, with the built client
+docker compose up -d --build   # the same in a container, see docs/server.md
 node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"   # screenshots
 ```
 
 ## Rules that must hold
 
 1. **The simulation is deterministic.** `shared`, `aircraft`, `world`, `sim`, `campaign`, `match` and `net`
-   never use
-   `Math.random()`, clocks, the DOM or Node. Randomness comes from the seeded generator, time only
+   never use `Math.random()`, clocks, the DOM or Node. Randomness comes from the seeded generator, time only
    from fixed steps of 1/120 s. ESLint enforces this.
 2. **Imports go one way:** `shared` → `aircraft`, `world` → `sim` → `campaign` → `match` → `net` →
    `headless`, `web`, `server`.
@@ -41,7 +41,9 @@ node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"  
 5. **Aircraft and battlefields are data.** No rule in the simulation names an aircraft type. Every
    group of numbers says where it comes from: `verified`, `derived` or `estimated`. An estimate is
    never presented as a fact.
-6. **Flight tests are gates.** A change of the flight model or of an aircraft keeps
+6. **The server keeps no records.** Names and addresses of players stay in memory and never reach a log or
+   a file. Everything that comes from a client is read item by item.
+7. **Flight tests are gates.** A change of the flight model or of an aircraft keeps
    `references.test.ts` green. Fix the model, do not widen the tolerance.
 
 ## Style

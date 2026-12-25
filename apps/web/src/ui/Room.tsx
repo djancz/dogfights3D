@@ -10,7 +10,7 @@ import { t } from '../i18n.ts';
 import type { Line } from '../net/line.ts';
 import { loads } from './Battle.tsx';
 import { Choice } from './Choice.tsx';
-import { TroubleNote } from './Online.tsx';
+import { TroubleNote, WayBack } from './Online.tsx';
 import { Orders, SetupChoice, setupText, sideName } from './RoomSetup.tsx';
 
 export function Scores(p: { rows: readonly TableRow[] }) {
@@ -60,7 +60,7 @@ function Invitation(p: { code: string }) {
   return (
     <div className="invitation">
       <label className="field">
-        {t('Send this address to your friends')}
+        {t('Send this address to your friends, or the code {code}', { code: p.code })}
         <input ref={field} readOnly value={link} onFocus={(e) => e.target.select()} />
       </label>
       <button onClick={copy}>{copied ? t('Copied') : t('Copy')}</button>
@@ -110,20 +110,38 @@ export function WishChoice(p: {
   );
 }
 
-function Members(p: { room: RoomView; id: number }) {
-  const { room } = p;
+/** Everybody in the room; whoever leads it can send the others away. */
+export function Members(p: { line: Line; room: RoomView }) {
+  const { line, room } = p;
+  // A second click makes sure that the first one was no slip.
+  const [asked, setAsked] = useState(0);
   const teamOf = (m: Member): string =>
     !hasSides(room.setup) ? '' : m.team === null ? t('where fewer are') : teamName(m.team);
   return (
     <ul className="members">
       {room.members.map((m) => (
-        <li key={m.id} className={m.id === p.id ? 'mine' : ''}>
+        <li key={m.id} className={m.id === line.id ? 'mine' : ''}>
           <span>{m.name}</span>
           <small>
-            {[teamOf(m), m.id === room.founder ? t('leads the room') : '']
+            {[
+              teamOf(m),
+              m.id === room.founder ? t('leads the room') : '',
+              m.away ? t('connection lost') : '',
+            ]
               .filter(Boolean)
               .join(', ')}
           </small>
+          {room.founder === line.id && m.id !== line.id && (
+            <button
+              className="quiet"
+              aria-label={`${asked === m.id ? t('Really send away?') : t('Send away')} ${m.name}`}
+              onClick={() =>
+                asked === m.id ? line.say({ t: 'remove', id: m.id }) : setAsked(m.id)
+              }
+            >
+              {asked === m.id ? t('Really send away?') : t('Send away')}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -144,7 +162,8 @@ export function RoomPage(p: { line: Line; room: RoomView; leave(): void }) {
   const shown = { table: last, seatId: mySeat, setup };
   return (
     <>
-      <h2>{t('Room {code}', { code: room.code })}</h2>
+      <h2>{t('Room {name}', { name: room.name })}</h2>
+      <WayBack line={line} />
       <TroubleNote line={line} />
       {last && (
         <section className="last">
@@ -153,7 +172,19 @@ export function RoomPage(p: { line: Line; room: RoomView; leave(): void }) {
         </section>
       )}
       <Invitation code={room.code} />
-      <Members room={room} id={line.id} />
+      {line.lists && leads && (
+        <Choice
+          label={t('Who may come in')}
+          value={room.open ? 'all' : 'friends'}
+          options={[
+            ['friends', t('Friends with the address')],
+            ['all', t('Anybody, from the public list')],
+          ]}
+          change={(who) => line.say({ t: 'setup', open: who === 'all', setup })}
+        />
+      )}
+      {room.open && !leads && <p className="small">{t('This room stands in the public list.')}</p>}
+      <Members line={line} room={room} />
       {me && hasSides(setup) && (
         <Choice
           label={t('Your team')}
@@ -209,6 +240,7 @@ export function NextFlight(p: { game: Game; online: Online }) {
   return (
     <main className="panel">
       <h2>{crew ? t('Your aircraft is lost') : t('Next flight')}</h2>
+      <WayBack line={game.line} />
       {crew ? (
         <p>{t('You can take over an aircraft of the flight as long as a bot flies one.')}</p>
       ) : (

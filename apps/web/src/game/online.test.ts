@@ -49,6 +49,7 @@ const online = (
   flying: true,
   mayGoHome: false,
   delay: 41.7,
+  lost: false,
   silent: false,
 });
 
@@ -78,6 +79,7 @@ describe('the table of an online battle', () => {
     expect(matchHud(down, 101, undefined, true, false).note).toBe('Back in the air in 4 s');
     expect(matchHud(down, 109, undefined, true, false).note).toBe('Waiting for an aircraft');
     expect(matchHud(down, 101, undefined, false, false).note).toBe('Press R to fly again at once');
+    expect(matchHud({ ...down, lost: true }, 101, undefined, false, false).note).toMatch(/lost/);
     expect(matchHud(online(seats), 101, undefined, false, false).note).toBeNull();
     expect(matchHud(online(seats), 101, undefined, false, false)).toMatchObject({
       teams: [

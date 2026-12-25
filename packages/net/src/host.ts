@@ -46,7 +46,7 @@ export class BattleHost {
     this.match = match;
   }
 
-  /** Lets somebody follow the battle; with a seat he also flies. */
+  /** Lets somebody follow the battle, also once more after a pause; with a seat he also flies. */
   connect(id: number, seat: Seat | null): void {
     this.clients.set(id, {
       seat,
@@ -58,7 +58,10 @@ export class BattleHost {
     });
   }
 
+  /** Nothing more comes from a client. A bot flies on if the seat is still his. */
   disconnect(id: number): void {
+    const seat = this.clients.get(id)?.seat;
+    if (seat) this.match.setAway(seat, true);
     this.clients.delete(id);
   }
 

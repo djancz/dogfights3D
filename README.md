@@ -31,6 +31,9 @@ flight model.
   or on the airfield.
 - **A career** leads through all of them: four ranks, medals, a log book and a squadron of twelve
   pilots with names. They learn with every flight; those who fall are gone for good.
+- **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
+  flown together, attack and defence of a convoy, a radar station, a launching site or an airfield. Send
+  a link to your friends or find a room in the public list. No account, and the server stores nothing.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
@@ -39,8 +42,9 @@ flight model.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
-> **Status:** in development. The career, single missions, quick battles and free flight are playable;
-> online battles are next, see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** in development. The career, single missions, quick battles, free flight and online battles
+> are playable; the Pacific is next, see [docs/roadmap.md](docs/roadmap.md). There is no public server
+> yet: whoever wants to play online runs one.
 
 The missions are inspired by what happened. The squadron, its pilots and the enemy aces are
 fictional.
@@ -56,6 +60,20 @@ pnpm dev            # http://localhost:5180
 
 Works in current Chrome, Edge, Firefox and Safari with WebGL 2. Four levels of picture quality run from
 integrated graphics to strong cards; `http://localhost:5180/?bench` measures all of them.
+
+## Online battles
+
+One server hands out the game and runs the battles. Start it on one computer; everybody else in the
+network opens `http://<its address>:5188` in the browser.
+
+```bash
+pnpm build && pnpm server         # with Node.js and pnpm
+docker compose up -d --build      # or with Docker alone
+```
+
+Choose **Online battle**, a name, and open a room. Somebody who loses the connection comes back to the
+same place within a minute, and a bot flies meanwhile. [docs/server.md](docs/server.md) explains the
+settings and how to put the server behind HTTPS.
 
 ## Controls
 
@@ -74,6 +92,7 @@ integrated graphics to strong cards; `http://localhost:5180/?bench` measures all
 | Flaps, parachute            | F, J               | B, –                |
 | Time ×4 far from the enemy  | N (hold)           | –                   |
 | End a mission that is won   | Enter              | –                   |
+| Online: table, radio calls  | Tab, 1–8           | –                   |
 | Pause, sound, instruments   | Esc, M, H          | Start               |
 
 The arrow keys fly without a mouse.
@@ -96,8 +115,11 @@ pnpm match mode=team planes=4 battles=4         # bots fight with the rules of b
 | `packages/world`    | atmosphere, maps, sun and clouds                              |
 | `packages/sim`      | the deterministic simulation: flight, weapons, damage, pilots |
 | `packages/campaign` | what stands on the battlefield, missions and the career       |
+| `packages/match`    | rules of battles for several players                          |
+| `packages/net`      | messages, snapshots and prediction for online play            |
 | `packages/headless` | command line tools: flight tests, duels, missions, terrain    |
 | `apps/web`          | the game client: Three.js, input, sound, menus                |
+| `apps/server`       | the server for online battles: rooms, limits, the clock       |
 
 More in [docs/architecture.md](docs/architecture.md) and [docs/physics.md](docs/physics.md).
 
