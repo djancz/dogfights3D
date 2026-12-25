@@ -19,4 +19,8 @@ export const THING_NAMES: Record<TargetId, string> = {
   heavyGun: msg('Heavy anti-aircraft gun'),
   mediumGun: msg('Anti-aircraft gun'),
   lightGun: msg('Light anti-aircraft gun'),
+  kiteBalloon: msg('Observation balloon'),
+  tentHangar: msg('Tent hangar'),
+  archie: msg('Anti-aircraft gun'),
+  gunPost: msg('Machine gun post'),
 };

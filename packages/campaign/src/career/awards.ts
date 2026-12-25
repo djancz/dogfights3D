@@ -1,5 +1,5 @@
 import { msg } from '@df3d/shared';
-import { MISSIONS } from '../missions/index.ts';
+import { CAREER_MISSIONS } from '../missions/index.ts';
 import type { Sortie } from './career.ts';
 
 type Log = readonly Sortie[];
@@ -14,7 +14,7 @@ export interface Award {
 
 const victories = (log: Log): number => log.reduce((n, s) => n + s.victories, 0);
 /** The campaign stars came after the war, so here they come at the end. */
-const over = (log: Log): boolean => log.length === MISSIONS.length;
+const over = (log: Log): boolean => log.length === CAREER_MISSIONS.length;
 
 /** In the order in which their ribbons are worn. */
 export const AWARDS: readonly Award[] = [

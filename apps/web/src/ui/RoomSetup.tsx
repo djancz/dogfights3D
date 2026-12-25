@@ -1,3 +1,4 @@
+import { altitudeIn, ERAS } from '@df3d/aircraft';
 import { missionById, MISSIONS } from '@df3d/campaign';
 import {
   CHOICES,
@@ -31,10 +32,10 @@ const attacks = (s: MatchSetup, team: number): boolean =>
 /** A team, and what it does when one attacks and the other defends. */
 export const sideName = (s: MatchSetup, team: number): string =>
   s.mode !== 'assault'
-    ? teamName(team)
+    ? teamName(team, s.year)
     : attacks(s, team)
-      ? t('{team} (attacks)', { team: teamName(team) })
-      : t('{team} (defends)', { team: teamName(team) });
+      ? t('{team} (attacks)', { team: teamName(team, s.year) })
+      : t('{team} (defends)', { team: teamName(team, s.year) });
 
 type Change = (next: Partial<MatchSetup>) => void;
 
@@ -80,7 +81,7 @@ function BattleChoice(p: { setup: MatchSetup; change: Change }) {
         label={t('Year')}
         value={s.year}
         options={years()}
-        change={(year) => change({ year })}
+        change={(year) => change({ year, altitude: altitudeIn(year, s.year, s.altitude) })}
       />
       {solo ? (
         <Choice
@@ -106,7 +107,7 @@ function BattleChoice(p: { setup: MatchSetup; change: Change }) {
       <Choice
         label={t('Altitude')}
         value={s.altitude}
-        options={same<number>(CHOICES.altitude, ' m')}
+        options={same<number>(ERAS[s.year].altitudes, ' m')}
         change={(altitude) => change({ altitude })}
       />
       {!solo && (
@@ -208,7 +209,7 @@ export function Orders(p: { setup: MatchSetup }) {
   const o = SCENARIOS[s.scenario];
   const n = o.need[s.planes as keyof typeof o.need];
   const side = (team: number): string =>
-    `${teamName(team)}: ${attacks(s, team) ? `${t(o.attack)} (${n})` : t(o.defend)}`;
+    `${teamName(team, s.year)}: ${attacks(s, team) ? `${t(o.attack)} (${n})` : t(o.defend)}`;
   return (
     <ul className="goals">
       <li>{side(TEAM.allies)}</li>

@@ -6,6 +6,9 @@ import { SHAPES } from '../aircraft/shapes.ts';
 import { surfacePiece } from '../aircraft/surface.ts';
 import { mast } from '../land/mast.ts';
 import { beam, box, paint, type Part } from '../land/parts.ts';
+import { archie, fuel1918, gunPost, lorry1918, tentHangar } from './field-1918.ts';
+import { kiteBalloon } from './kite-balloon.ts';
+import { parked1918 } from './parked-1918.ts';
 import { destroyer, steamer } from './ships.ts';
 
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -64,8 +67,9 @@ function fuelStore(): Part[] {
 }
 
 /** A fighter of the side on its wheels, simple enough to stand there by the dozen. */
-function parked(side: Side, year: Year): Part[] {
-  const id = fighterOf(side, year);
+function parked(side: Side, year: Year, n: number): Part[] {
+  const id = fighterOf(side, year, n);
+  if (year === 1918) return parked1918(id);
   const shape = SHAPES[id];
   const spec = AIRCRAFT[id];
   const { standing, standingPitch } = buildAirframe(spec).gear;
@@ -262,17 +266,21 @@ function gunSite(size: number, barrel: number, calibre: number, barrels: number)
   return parts;
 }
 
-const MODELS: Record<TargetId, (side: Side, year: Year) => Part[]> = {
+const MODELS: Record<TargetId, (side: Side, year: Year, n: number) => Part[]> = {
   steamer,
   destroyer,
   mast: () => mast(110, 13),
   radarHut,
   balloon,
+  kiteBalloon,
   locomotive,
   wagon,
-  truck: lorry,
+  truck: (side, year) => (year === 1918 ? lorry1918(side) : lorry()),
   hangar,
-  fuelStore,
+  tentHangar,
+  fuelStore: (side, year) => (year === 1918 ? fuel1918(side) : fuelStore()),
+  archie,
+  gunPost,
   parkedPlane: parked,
   ramp,
   flyingBomb,
@@ -282,4 +290,5 @@ const MODELS: Record<TargetId, (side: Side, year: Year) => Part[]> = {
 };
 
 /** Parts of a kind around its own origin: x right, y up, z back. */
-export const modelOf = (kind: TargetId, side: Side, year: Year): Part[] => MODELS[kind](side, year);
+export const modelOf = (kind: TargetId, side: Side, year: Year, n = 0): Part[] =>
+  MODELS[kind](side, year, n);

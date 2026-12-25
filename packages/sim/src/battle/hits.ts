@@ -1,6 +1,6 @@
 import type { AircraftSpec, HullPart, Module, TailSpec } from '@df3d/aircraft';
 import { clamp, degToRad, type Vec3 } from '@df3d/shared';
-import { chordAt, WING_BREAK, type Health } from '../flight/index.ts';
+import { chordAt, decksOf, WING_BREAK, type Health } from '../flight/index.ts';
 
 /** Where a bullet struck an aircraft. */
 export interface Hit {
@@ -104,29 +104,30 @@ export function strike(
     }
   };
 
-  const w = spec.wing;
-  const slope = Math.tan(degToRad(w.dihedralDeg));
-  const span = w.span / 2;
-  const thick = (0.8 * w.thickness.root * w.area) / w.span / 2 + 0.02;
-  for (const side of [1, -1] as const) {
-    const name = side > 0 ? 'rightWing' : 'leftWing';
-    const outer = health[name] > 0 ? span : span * WING_BREAK;
-    consider(
-      sheet(
-        a,
-        b,
-        (p) => p.y - w.rootY - Math.abs(p.x) * slope,
-        thick,
-        (p) => {
-          const x = p.x * side;
-          if (x < 0.3 || x > outer) return false;
-          const chord = chordAt(spec, x / span);
-          const back = p.z - w.quarterZ;
-          return back > -0.25 * chord && back < 0.75 * chord;
-        },
-      ),
-      name,
-    );
+  for (const w of decksOf(spec)) {
+    const slope = Math.tan(degToRad(w.dihedralDeg));
+    const span = w.span / 2;
+    const thick = (0.8 * spec.wing.thickness.root * w.area) / w.span / 2 + 0.02;
+    for (const side of [1, -1] as const) {
+      const name = side > 0 ? 'rightWing' : 'leftWing';
+      const outer = health[name] > 0 ? span : (spec.wing.span / 2) * WING_BREAK;
+      consider(
+        sheet(
+          a,
+          b,
+          (p) => p.y - w.rootY - Math.abs(p.x) * slope,
+          thick,
+          (p) => {
+            const x = p.x * side;
+            if (x < 0.3 || x > outer) return false;
+            const chord = chordAt(spec, x / span, w);
+            const back = p.z - w.quarterZ;
+            return back > -0.25 * chord && back < 0.75 * chord;
+          },
+        ),
+        name,
+      );
+    }
   }
   const h = spec.tailplane;
   if (health.tailplane > 0)

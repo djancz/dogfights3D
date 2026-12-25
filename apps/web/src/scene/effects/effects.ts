@@ -1,4 +1,4 @@
-import { AIRCRAFT, TARGETS, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { distance, rotate, vec, type Vec3 } from '@df3d/shared';
 import type { BattleEvent, Plane, Thing } from '@df3d/sim';
 import * as THREE from 'three';
@@ -19,7 +19,12 @@ const FLASH = colour(0xffc873, 16);
 const SPARK = colour(0xffb050, 12);
 const STILL = vec();
 
-const TRACER = {
+const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
+  // The burning phosphorus of 1918 left thin, pale threads.
+  vickers: colour(0xffe2b8, 8),
+  lewis: colour(0xffe2b8, 8),
+  lmg08: colour(0xfff0c0, 8),
+  parabellum: colour(0xfff0c0, 8),
   browning303: colour(0xffcf8a, 11),
   browning50: colour(0xffb27a, 14),
   mg17: colour(0xffe9a0, 11),

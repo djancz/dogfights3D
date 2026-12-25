@@ -1,7 +1,7 @@
 import type { Source, WeaponId } from './types.ts';
 
 /** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
-export type BombId = 'gp500' | 'sc250' | 'sc50';
+export type BombId = 'gp500' | 'sc250' | 'sc50' | 'cooper';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -27,6 +27,16 @@ export interface BombSpec {
 const GAME = 'published weights and sizes; drag and effect are game values';
 
 export const BOMBS: Record<BombId, BombSpec> = {
+  cooper: {
+    id: 'cooper',
+    name: '20 lb Cooper',
+    mass: 11,
+    length: 0.62,
+    diameter: 0.13,
+    drag: 0.00016,
+    blast: { damage: 120, radius: 15 },
+    source: { provenance: 'estimated', note: GAME },
+  },
   gp500: {
     id: 'gp500',
     name: '500 lb GP',
@@ -59,7 +69,7 @@ export const BOMBS: Record<BombId, BombSpec> = {
   },
 };
 
-export type FlakId = 'heavy' | 'medium' | 'light';
+export type FlakId = 'heavy' | 'medium' | 'light' | 'archie' | 'machineGun';
 
 /** A gun with a crew on the ground or on a ship. */
 export interface FlakSpec {
@@ -119,6 +129,31 @@ export const FLAK: Record<FlakId, FlakSpec> = {
     error: { base: 1, share: 0.017 },
     source: { provenance: 'derived', note: CREW },
   },
+  // Fuses burned unevenly high up and nobody measured the height well: a nuisance more than a danger.
+  archie: {
+    name: '13 pounder / 7.7 cm',
+    range: 5200,
+    lowest: 350,
+    burst: { damage: 90, radius: 13 },
+    weapon: null,
+    speed: 430,
+    every: 4.8,
+    salvo: 0,
+    error: { base: 22, share: 0.024 },
+    source: { provenance: 'estimated', note: CREW },
+  },
+  machineGun: {
+    name: 'Vickers / MG 08',
+    range: 900,
+    lowest: 0,
+    burst: null,
+    weapon: 'lewis',
+    speed: 600,
+    every: 3.2,
+    salvo: 1.4,
+    error: { base: 1, share: 0.02 },
+    source: { provenance: 'estimated', note: CREW },
+  },
 };
 
 export type TargetId =
@@ -137,7 +172,11 @@ export type TargetId =
   | 'flyingBomb'
   | 'heavyGun'
   | 'mediumGun'
-  | 'lightGun';
+  | 'lightGun'
+  | 'kiteBalloon'
+  | 'tentHangar'
+  | 'archie'
+  | 'gunPost';
 
 /** Box in local axes (x right, y up, z back): middle and half sizes. */
 export interface TargetBox {
@@ -169,7 +208,7 @@ const box = (
 ): TargetBox => ({ at, half });
 
 const gunSite = (
-  id: 'heavyGun' | 'mediumGun' | 'lightGun',
+  id: 'heavyGun' | 'mediumGun' | 'lightGun' | 'archie' | 'gunPost',
   name: string,
   flak: FlakId,
   size: number,
@@ -334,4 +373,28 @@ export const TARGETS: Record<TargetId, TargetSpec> = {
   heavyGun: gunSite('heavyGun', 'Heavy anti-aircraft gun', 'heavy', 3.2, 60, 0.5),
   mediumGun: gunSite('mediumGun', 'Anti-aircraft gun', 'medium', 2.2, 34, 0.7),
   lightGun: gunSite('lightGun', 'Light anti-aircraft gun', 'light', 1.8, 24, 0.8),
+  archie: gunSite('archie', 'Anti-aircraft gun', 'archie', 2.2, 40, 0.6),
+  gunPost: gunSite('gunPost', 'Machine gun post', 'machineGun', 1.6, 26, 0.5),
+  // Filled with hydrogen: tracers and incendiary bullets set it on fire, though seldom at once.
+  kiteBalloon: {
+    id: 'kiteBalloon',
+    name: 'Observation balloon',
+    on: 'air',
+    boxes: [box([0, 0, 0], [4, 4.2, 12.5])],
+    toughness: 42,
+    takes: { bullet: 1, shell: 1, blast: 1 },
+    burns: true,
+    tethered: true,
+    guns: [],
+  },
+  tentHangar: {
+    id: 'tentHangar',
+    name: 'Tent hangar',
+    on: 'land',
+    boxes: [box([0, 3.2, 0], [10, 3.4, 12])],
+    toughness: 260,
+    takes: { bullet: 0.1, shell: 0.5, blast: 1 },
+    burns: true,
+    guns: [],
+  },
 };

@@ -9,6 +9,15 @@ import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
 import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
+import {
+  ALBATROS_PAINT,
+  DFW5_PAINT,
+  RE8_PAINT,
+  CAMEL_PAINT,
+  DR1_PAINT,
+  paintDeck,
+  SE5A_PAINT,
+} from './paint/spring-1918.ts';
 
 export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> = {
   spitfire1a: { extent: SPITFIRE_EXTENT, painter: paintSpitfire },
@@ -16,6 +25,12 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   he111h3: { extent: HEINKEL_EXTENT, painter: paintHeinkel },
   mustang3: { extent: MUSTANG_EXTENT, painter: paintMustang },
   bf109g6: { extent: GUSTAV_EXTENT, painter: paintGustav },
+  camel: CAMEL_PAINT,
+  se5a: SE5A_PAINT,
+  dr1: DR1_PAINT,
+  albatros5a: ALBATROS_PAINT,
+  re8: RE8_PAINT,
+  dfw5: DFW5_PAINT,
 };
 
 const painted = new Map<string, THREE.DataArrayTexture>();
@@ -28,12 +43,17 @@ export function createSkin(
   veil: Veil,
   /** 1 while the hull is cut open around the pilot, for the view from his seat. */
   opened: { value: number },
+  deck?: number,
 ): THREE.MeshStandardMaterial {
-  const { extent, painter } = LIVERIES[id];
-  const key = `${id} ${columns}`;
+  const { extent, painter } = deck === undefined ? LIVERIES[id] : paintDeck(id, deck);
+  const open = !!SHAPES[id].openCockpit;
+  const key = deck === undefined ? `${id} ${columns}` : `${id} ${columns} deck ${deck}`;
   let sheet = painted.get(key);
   if (!sheet) painted.set(key, (sheet = paintSheet(extent, columns, painter)));
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.58, metalness: 0 });
+  const material = new THREE.MeshStandardMaterial({
+    roughness: open ? (id === 'albatros5a' && deck === undefined ? 0.57 : 0.79) : 0.58,
+    metalness: 0,
+  });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['uSkin'] = { value: sheet };
     shader.uniforms['uOpened'] = opened;
@@ -73,9 +93,13 @@ export function createSkin(
       )
       .replace(
         '#include <map_fragment>',
-        `if (uOpened > 0.5) {
+        `${
+          open
+            ? ''
+            : `if (uOpened > 0.5) {
           vec3 q = vRest - uEyeRest;
           if (abs(q.x) < 0.345 && q.z > -0.66 && q.z < 0.62 && q.y > -0.55) discard;
+        }`
         }
         vec3 restNormal = normalize(vRestNormal);
         vec4 paint_ = skin(vRest, restNormal);
@@ -86,9 +110,12 @@ export function createSkin(
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        `float roughnessFactor = roughness * (0.85 + 0.35 * worn) - 0.2 * bare;`,
+        `float roughnessFactor = roughness * (0.85 + 0.35 * worn) - ${open ? '0.0' : '0.2'} * bare;`,
       )
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.75 * bare;')
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `float metalnessFactor = ${open ? '0.0' : '0.75'} * bare;`,
+      )
       .replace(
         '#include <normal_fragment_maps>',
         `{

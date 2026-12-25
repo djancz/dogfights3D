@@ -1,4 +1,4 @@
-import type { AircraftSpec, TailSpec } from '@df3d/aircraft';
+import type { AircraftSpec, DeckSpec, TailSpec } from '@df3d/aircraft';
 import { clamp, degToRad, normalize, vec, type Vec3 } from '@df3d/shared';
 import { buildGear, type Undercarriage } from './gear.ts';
 
@@ -67,9 +67,26 @@ const finite = (aspect: number, e: number): number =>
 const overlap = (a0: number, a1: number, b0: number, b1: number): number =>
   Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)) / (a1 - a0);
 
+/** The wings of an aircraft one by one; a monoplane has a single one. */
+export const decksOf = ({ wing: w }: AircraftSpec): readonly DeckSpec[] =>
+  w.decks ?? [
+    {
+      span: w.span,
+      area: w.area,
+      dihedralDeg: w.dihedralDeg,
+      rootY: w.rootY,
+      quarterZ: w.quarterZ,
+      ailerons: true,
+    },
+  ];
+
 /** Chord at a fraction of the half span, scaled so the wing has its real area. */
-export function chordAt(spec: AircraftSpec, t: number): number {
-  const { span, area, plan } = spec.wing;
+export function chordAt(
+  spec: AircraftSpec,
+  t: number,
+  { span, area }: Pick<DeckSpec, 'span' | 'area'> = spec.wing,
+): number {
+  const { plan } = spec.wing;
   if (plan.kind === 'elliptic')
     return ((4 * area) / (Math.PI * span)) * Math.sqrt(Math.max(0, 1 - t * t));
   const root = (2 * area) / (span * (1 + plan.tipOverRoot));
@@ -78,20 +95,26 @@ export function chordAt(spec: AircraftSpec, t: number): number {
 
 function wingStrips(spec: AircraftSpec, slope: number, induced: number): Surface[] {
   const w = spec.wing;
-  const half = w.span / 2;
-  const dihedral = degToRad(w.dihedralDeg);
-  const prop = spec.engine.propeller.diameter / 2;
+  const decks = decksOf(spec);
+  const middle = decks.reduce((sum, d) => sum + d.area * d.quarterZ, 0) / w.area;
   const strips: Surface[] = [];
   let aileronArm = 0;
   let damping = 0;
-  for (let i = 0; i < STRIPS; i++) {
+  for (let n = 0; n < decks.length * STRIPS; n++) {
+    const deck = decks[Math.floor(n / STRIPS)]!;
+    const i = n % STRIPS;
+    const half = deck.span / 2;
+    const dihedral = degToRad(deck.dihedralDeg);
+    // A wing above or below the middle of the propeller meets less of the slipstream.
+    const aside = w.decks ? deck.rootY - spec.engine.mounts[0]!.y : 0;
+    const prop = Math.sqrt(Math.max(0, (spec.engine.propeller.diameter / 2) ** 2 - aside * aside));
     const t0 = i / STRIPS;
     const t1 = (i + 1) / STRIPS;
     let area = 0;
     let moment = 0;
     for (let k = 0; k < 8; k++) {
       const t = t0 + ((k + 0.5) / 8) * (t1 - t0);
-      const dA = (chordAt(spec, t) * half * (t1 - t0)) / 8;
+      const dA = (chordAt(spec, t, deck) * half * (t1 - t0)) / 8;
       area += dA;
       moment += dA * t * half;
     }
@@ -103,12 +126,12 @@ function wingStrips(spec: AircraftSpec, slope: number, induced: number): Surface
         sum + overlap(t0 * half, t1 * half, Math.max(0, m.x - prop * 0.92), m.x + prop * 0.92),
       0,
     );
-    const aileron = overlap(t0, t1, w.aileron.from, w.aileron.to);
+    const aileron = deck.ailerons ? overlap(t0, t1, w.aileron.from, w.aileron.to) : 0;
     aileronArm += area * x * aileron;
     damping += area * x * x;
     strips.push({
       part: 'rightWing',
-      at: vec(x, w.rootY + x * Math.tan(dihedral), 0),
+      at: vec(x, deck.rootY + x * Math.tan(dihedral), w.decks ? deck.quarterZ - middle : 0),
       normal: vec(-Math.sin(dihedral), Math.cos(dihedral), 0),
       area,
       slope,
@@ -203,7 +226,7 @@ export function buildAirframe(spec: AircraftSpec): Airframe {
   const wingBack =
     (spec.staticMargin * meanChord * (wingLift + tailLift) - tailLift * spec.tailplane.back) /
     wingLift;
-  for (const s of wing) s.at.z = wingBack;
+  for (const s of wing) s.at.z += wingBack;
 
   // Rig the tailplane so that a free stick holds a fast cruise.
   const wingRigging = mean((s) => s.rigging);

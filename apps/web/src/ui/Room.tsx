@@ -116,7 +116,11 @@ export function Members(p: { line: Line; room: RoomView }) {
   // A second click makes sure that the first one was no slip.
   const [asked, setAsked] = useState(0);
   const teamOf = (m: Member): string =>
-    !hasSides(room.setup) ? '' : m.team === null ? t('where fewer are') : teamName(m.team);
+    !hasSides(room.setup)
+      ? ''
+      : m.team === null
+        ? t('where fewer are')
+        : teamName(m.team, room.setup.year);
   return (
     <ul className="members">
       {room.members.map((m) => (

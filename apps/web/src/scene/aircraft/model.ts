@@ -7,6 +7,8 @@ import { bombPaint, bombShape } from '../effects/bombs.ts';
 import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
 import { Cockpit } from './cockpit.ts';
+import { woodenBlades, woodColour } from './details/airscrew.ts';
+import { fixedLeg, fixedTravel, skidLeg } from './details/gear-1918.ts';
 import { mainLeg, tailLeg, type Leg } from './details/gear.ts';
 import { details } from './details/index.ts';
 import type { Shape } from './plans.ts';
@@ -93,11 +95,23 @@ export class AircraftModel {
     const skin = createSkin(id, sheetColumns, air, this.veil, this.opened);
     const extra = details(id, shape);
     const skinned = [
-      dress(loftBody(shape.fuselage, 64, 40)),
-      ...this.wings(shape, skin),
+      dress(loftBody(shape.fuselage, 64, 40, shape.openCockpit)),
+      ...(shape.wings ? [] : this.wings(shape, skin)),
       ...extra.skinned.map((g) => dress(g)),
     ];
+    shape.wings?.forEach((deck, i) =>
+      this.deck(shape, deck, createSkin(id, sheetColumns, air, this.veil, this.opened, i)),
+    );
     const trim = extra.plain.map((p) => paint(p.geometry, p.colour));
+    for (const side of ['leftWing', 'rightWing'] as const) {
+      const parts = extra.wingTrim[side];
+      if (parts.length)
+        this.solid(
+          this.loose[side],
+          plain,
+          parts.map((p) => paint(p.geometry, p.colour)),
+        );
+    }
     this.tail(shape, skin);
     this.group.add(...Object.values(this.loose));
     if (shape.nacelle)
@@ -115,8 +129,10 @@ export class AircraftModel {
       this.group.add(mesh);
     }
 
-    const legs = [mainLeg(id, shape, -1), mainLeg(id, shape, 1)];
-    if (spec.gear.tailRetracts) legs.push(tailLeg(id));
+    const buildLeg = spec.gear.fixed ? fixedLeg : mainLeg;
+    const legs = [buildLeg(id, shape, -1), buildLeg(id, shape, 1)];
+    if (spec.gear.skid) legs.push(skidLeg(id, shape));
+    else if (spec.gear.tailRetracts) legs.push(tailLeg(id));
     for (const leg of legs) {
       const mesh = new THREE.Mesh(
         mergeGeometries(leg.parts.map((p) => paint(p.geometry, p.colour))),
@@ -149,7 +165,7 @@ export class AircraftModel {
     this.group.add(this.crew);
 
     this.canopy = new THREE.Mesh(
-      loftBody(shape.canopy, 24, 24),
+      extra.screen ?? loftBody(shape.canopy, 24, 24),
       inAir(
         new THREE.MeshStandardMaterial({
           color: 0xb4c4c8,
@@ -158,6 +174,7 @@ export class AircraftModel {
           transparent: true,
           opacity: 0.26,
           depthWrite: false,
+          side: extra.screen ? THREE.DoubleSide : THREE.FrontSide,
         }),
         air,
         this.veil,
@@ -173,13 +190,21 @@ export class AircraftModel {
       const turning = new THREE.Group();
       const blades = new THREE.Mesh(parts.blades, plain);
       const disc = new THREE.Mesh(parts.disc, this.blur);
-      blades.position.z = disc.position.z = -0.22;
-      turning.add(new THREE.Mesh(parts.spinner, plain), blades, disc);
+      blades.position.z = disc.position.z = shape.spinner.hubOnly ? -0.026 : -0.22;
+      const hub = new THREE.Mesh(parts.spinner, plain);
+      turning.add(hub, blades, disc);
       turning.position.set(
         mount.x,
-        spec.engine.mounts.length > 1 ? mount.y : 0,
+        shape.openCockpit || spec.engine.mounts.length > 1 ? mount.y : 0,
         shape.spinner.base,
       );
+      if (extra.rotor)
+        this.solid(
+          turning,
+          plain,
+          extra.rotor.map((p) => paint(p.geometry, p.colour)),
+        );
+      if (shape.openCockpit) hub.castShadow = blades.castShadow = true;
       this.group.add(turning);
       this.propellers.push({ turning, blades, disc });
     }
@@ -190,7 +215,8 @@ export class AircraftModel {
    * away nobody can make out glass, crew and propellers, so they are not drawn.
    */
   setView(inside: boolean, far: boolean, s: FlightState): void {
-    this.canopy.visible = this.crew.visible = !inside && !far;
+    this.crew.visible = !inside && !far;
+    this.canopy.visible = !far && (!inside || !!this.shape.openCockpit);
     for (const p of this.propellers) p.turning.visible = !far;
     this.opened.value = inside ? 1 : 0;
     if (inside && !this.cockpit) {
@@ -209,14 +235,17 @@ export class AircraftModel {
   update(s: FlightState, dt: number): void {
     if (this.cockpit?.group.visible) this.cockpit.update(s, dt);
     for (const h of this.hinged) h.mesh.setRotationFromAxisAngle(h.axis, h.angle(s));
+    const spec = AIRCRAFT[s.type];
     this.legs.forEach(({ mesh, leg }, i) => {
-      mesh.visible = s.gear > 0.02 && (s.health.legs[i] ?? 1) > 0;
+      mesh.visible = (spec.gear.fixed || s.gear > 0.02) && (s.health.legs[i] ?? 1) > 0;
       if (!mesh.visible) return;
       mesh.setRotationFromAxisAngle(leg.axis, (1 - s.gear) * leg.fold);
       mesh.position.copy(leg.pivot);
-      mesh.position.y += s.touch.wheels[i]!;
+      mesh.position.y += spec.gear.fixed
+        ? fixedTravel(s, i, i < 2 ? spec.gear.main.radius : 0)
+        : s.touch.wheels[i]!;
     });
-    const gear = AIRCRAFT[s.type].engine.propeller.gear;
+    const gear = spec.engine.propeller.gear;
     const turn = ((s.rpm * gear * Math.PI) / 30) * dt;
     // Faster than the eye: slow the blades down to a shimmer and let the disc take over.
     const blur = THREE.MathUtils.clamp((s.rpm * gear - 200) / 400, 0, 1);
@@ -255,11 +284,10 @@ export class AircraftModel {
         piece(aileron.to, 1, 0, 1),
       ]);
       const flap = (s: FlightState): number => s.flaps * 0.9;
-      this.hang(this.group, shape, skin, wing, side, 0.12, cut, hinge.flap, flap);
-      this.hang(holder, shape, skin, wing, side, cut, flapTo, hinge.flap, flap);
+      this.hang(this.group, skin, wing, side, 0.12, cut, hinge.flap, flap);
+      this.hang(holder, skin, wing, side, cut, flapTo, hinge.flap, flap);
       this.hang(
         holder,
-        shape,
         skin,
         wing,
         side,
@@ -270,6 +298,47 @@ export class AircraftModel {
       );
     }
     return inner;
+  }
+
+  private deck(
+    shape: Shape,
+    { plan, ailerons, root }: NonNullable<Shape['wings']>[number],
+    skin: THREE.Material,
+  ): void {
+    const cut = (shape.wing.halfSpan * WING_BREAK) / plan.halfSpan;
+    const { from, to } = shape.aileron;
+    const hinge = shape.hinge.aileron;
+    for (const side of [1, -1] as const) {
+      const holder = this.loose[side > 0 ? 'rightWing' : 'leftWing'];
+      const piece = (t0: number, t1: number, c1 = 1): THREE.BufferGeometry =>
+        dress(
+          surfacePiece(plan, {
+            side,
+            t0,
+            t1,
+            c0: 0,
+            c1,
+            spanSteps: Math.max(4, Math.ceil(70 * (t1 - t0))),
+            chordSteps: 14,
+          }),
+        );
+      this.solid(this.group, skin, [piece(root, cut)]);
+      if (ailerons) {
+        const fixed = [piece(cut, from), piece(from, to, hinge)];
+        if (to < 1) fixed.push(piece(to, 1));
+        this.solid(holder, skin, fixed);
+        this.hang(
+          holder,
+          skin,
+          plan,
+          side,
+          from,
+          to,
+          hinge,
+          (s) => -side * s.controls.roll * 0.38 * s.health.ailerons,
+        );
+      } else this.solid(holder, skin, [piece(cut, 1)]);
+    }
   }
 
   private tail(shape: Shape, skin: THREE.Material): void {
@@ -289,7 +358,6 @@ export class AircraftModel {
       ]);
       this.hang(
         this.loose.tailplane,
-        shape,
         skin,
         tailplane,
         side,
@@ -302,21 +370,29 @@ export class AircraftModel {
     // The fin is a wing turned on edge.
     const upright = (g: THREE.BufferGeometry): THREE.BufferGeometry =>
       g.rotateZ(Math.PI / 2).translate(0, shape.finBase, 0);
-    this.solid(this.loose.fin, skin, [
-      dress(
-        upright(
-          surfacePiece(fin, { side: 1, t0: 0, t1: 1, c0: 0, c1: hinge.rudder, ...steps(0.6, 0) }),
+    if (hinge.rudder > 0)
+      this.solid(this.loose.fin, skin, [
+        dress(
+          upright(
+            surfacePiece(fin, { side: 1, t0: 0, t1: 1, c0: 0, c1: hinge.rudder, ...steps(0.6, 0) }),
+          ),
         ),
-      ),
-    ]);
+      ]);
     const g = upright(
-      surfacePiece(fin, { side: 1, t0: 0, t1: 0.98, c0: hinge.rudder, c1: 1, ...steps(0.6, 0.5) }),
+      surfacePiece(fin, {
+        side: 1,
+        t0: 0,
+        t1: shape.rudderPost ? 1 : 0.98,
+        c0: hinge.rudder,
+        c1: 1,
+        ...steps(0.6, shape.rudderPost ? 0 : 0.5),
+      }),
     );
     const at = (t: number): THREE.Vector3 =>
       new THREE.Vector3(
         0,
         shape.finBase + t * fin.halfSpan,
-        fin.lead(t) + hinge.rudder * fin.chord(t),
+        shape.rudderPost ?? fin.lead(t) + hinge.rudder * fin.chord(t),
       );
     this.pivot(this.loose.fin, dress(g), skin, at(0), at(0.7), (s) => s.controls.yaw * 0.45);
   }
@@ -342,7 +418,6 @@ export class AircraftModel {
   /** A control surface that turns about its hinge line. */
   private hang(
     holder: THREE.Group,
-    shape: Shape,
     skin: THREE.Material,
     plan: Plan,
     side: 1 | -1,
@@ -389,6 +464,7 @@ function propellerParts(
   count: number,
 ): Record<'spinner' | 'blades' | 'disc', THREE.BufferGeometry> {
   const { tip, base, radius: hub } = shape.spinner;
+  const disc = new THREE.CircleGeometry(radius, 48);
   const cone = new THREE.LatheGeometry(
     Array.from({ length: 16 }, (_, i) => {
       // Points crowd at the tip, where the profile is round.
@@ -397,6 +473,22 @@ function propellerParts(
     }),
     28,
   ).rotateX(-Math.PI / 2);
+  if (shape.openCockpit) {
+    const blades = paint(woodenBlades(radius), 0x996039);
+    const at = blades.getAttribute('position');
+    const colours = blades.getAttribute('color');
+    const colour = new THREE.Color();
+    for (let i = 0; i < at.count; i++) {
+      colour.setHex(woodColour(at.getZ(i)));
+      colours.setXYZ(i, colour.r, colour.g, colour.b);
+    }
+    const spinner = shape.spinner.hubOnly
+      ? new THREE.CylinderGeometry(hub * 0.77, hub, 0.13, 16)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0, -0.033)
+      : cone;
+    return { spinner: paint(spinner, shape.spinner.colour), blades, disc };
+  }
   const blade = new THREE.BoxGeometry(0.2, radius - 0.2, 0.035, 1, 6, 1);
   blade.translate(0, radius / 2 + 0.1, 0);
   const at = blade.getAttribute('position');
@@ -418,7 +510,7 @@ function propellerParts(
   return {
     spinner: mergeGeometries(painted),
     blades: tipped(paint(mergeGeometries(set), 0x1c1c1a), radius),
-    disc: new THREE.CircleGeometry(radius, 48),
+    disc,
   };
 }
 

@@ -1,4 +1,4 @@
-import { AIRCRAFT, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type Side } from '@df3d/aircraft';
 import { clamp, createRng, msg, vec, type Rng } from '@df3d/shared';
 import {
   besideLeader,
@@ -148,7 +148,7 @@ export class MissionRun {
     const { own } = this.mission;
     const { bot, wing = [] } = this.options;
     const count = this.size;
-    const speed = indicatedToTrue(105, own.at.y);
+    const speed = indicatedToTrue(105 * eraOf(own.type).pace, own.at.y);
     this.first.set('player', 0).set('wing', 1);
     if (this.onField) this.parked.set(own.field, count);
     return Array.from({ length: count }, (_, i) => {
@@ -160,7 +160,7 @@ export class MissionRun {
         pilot: i === 0 && bot === undefined ? 'player' : 'bot',
         group: i === 0 ? 'player' : 'wing',
         ...(mate ? { name: mate.name } : {}),
-        skill: i === 0 ? (bot ?? 0.5) : (mate?.skill ?? 0.45),
+        skill: i === 0 ? (bot ?? 0.5) : (mate?.skill ?? own.wing?.skill ?? 0.45),
         position: besideLeader(own.at, own.heading, i, false),
         heading: own.heading,
         speed,
@@ -200,7 +200,7 @@ export class MissionRun {
         skill: clamp(ace ? ace.skill + ENEMY_SKILL[level] * 0.6 : usual, 0.06, 1),
         position: besideLeader(vec(f.at.x, f.at.y, f.at.z), heading, i, bomber),
         heading,
-        speed: f.speed ?? indicatedToTrue(bomber ? 82 : 100, f.at.y),
+        speed: f.speed ?? indicatedToTrue((bomber ? 82 : 100) * eraOf(f.type).pace, f.at.y),
         route: f.route.map((p) => vec(p.x, p.y, p.z)),
         ...(f.leaves ? { leaves: true } : {}),
         ...(leader === undefined ? {} : { leader }),
@@ -254,9 +254,11 @@ export class MissionRun {
     const leading = this.leading(world);
     if (this.airborne === Infinity && leading.some((p) => !p.grounded)) this.airborne = world.time;
     const near = ({ flight: { position: q } }: Plane): boolean =>
-      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING;
+      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING * eraOf(own.type).reach;
     const there =
-      !this.waitsForPlayer() || leading.some(near) || world.time - this.airborne > LONGEST_CLIMB;
+      !this.waitsForPlayer() ||
+      leading.some(near) ||
+      world.time - this.airborne > LONGEST_CLIMB / eraOf(own.type).pace;
     if (!there) return;
     this.stage = 'action';
     this.began = world.time;

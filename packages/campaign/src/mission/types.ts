@@ -57,7 +57,7 @@ export interface OwnFlight {
   scramble?: boolean;
   bombs?: boolean;
   /** What the others do, and what a bot in the seat of the player would do. */
-  wing?: { orders?: Orders; prefer?: Role; only?: Role; bombs?: boolean };
+  wing?: { orders?: Orders; prefer?: Role; only?: Role; bombs?: boolean; skill?: number };
   duty?: { orders?: Orders; prefer?: Role; only?: Role };
 }
 

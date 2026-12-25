@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, eraOf, FIGHTER_IDS } from '@df3d/aircraft';
 import { set, vec } from '@df3d/shared';
 import { idleCommand, World, type BattleEvent, type Entry } from '@df3d/sim';
 import { LEVEL_GROUND } from '@df3d/world';
@@ -13,8 +13,8 @@ describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   it('takes off straight and climbs away', () => {
     const t = takeOff(id, LEVEL_GROUND);
     expect(t.whole).toBe(true);
-    expect(t.run).toBeGreaterThan(150);
-    expect(t.run).toBeLessThan(700);
+    expect(t.run).toBeGreaterThan(150 * eraOf(id).reach - 10);
+    expect(t.run).toBeLessThan(700 * eraOf(id).reach);
     expect(t.aside).toBeLessThan(8);
     expect(t.height).toBeGreaterThan(20);
   });
@@ -53,7 +53,7 @@ function until(world: World, seconds: number, done: () => boolean): BattleEvent[
 it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (type) => {
   const field = land.fields[0]!;
   const [sin, cos] = [Math.sin(field.heading), Math.cos(field.heading)];
-  const speed = AIRCRAFT[type].year === 1940 ? 48 : 56;
+  const speed = { 1918: 30, 1940: 48, 1944: 56 }[AIRCRAFT[type].year];
   for (const rise of [0.03, -0.08, -0.3]) {
     const world = new World({
       seed: 1,

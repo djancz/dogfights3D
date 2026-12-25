@@ -2,7 +2,7 @@ import { createRng } from '@df3d/shared';
 import type { MissionResult } from '../mission/result.ts';
 import type { Wingman } from '../mission/run.ts';
 import { scaled, type Level, type Mission } from '../mission/types.ts';
-import { MISSIONS } from '../missions/index.ts';
+import { CAREER_MISSIONS } from '../missions/index.ts';
 import { awardsOf, type Award } from './awards.ts';
 import { NAMES } from './names.ts';
 import { rankOf, type Rank } from './ranks.ts';
@@ -98,7 +98,7 @@ export function beginCareer(pilot: string, seed: number): Career {
 }
 
 /** The mission that comes next; undefined when all are flown. */
-export const nextMission = (c: Career): Mission | undefined => MISSIONS[c.log.length];
+export const nextMission = (c: Career): Mission | undefined => CAREER_MISSIONS[c.log.length];
 
 export interface Totals {
   points: number;

@@ -1,6 +1,6 @@
 import { clamp } from '@df3d/shared';
 import { LEVELS } from '../mission/types.ts';
-import { MISSIONS } from '../missions/index.ts';
+import { CAREER_MISSIONS } from '../missions/index.ts';
 import {
   beginCareer,
   fillUp,
@@ -75,7 +75,8 @@ export function decodeCareer(json: string | null): Career | null {
   );
   const log: Sortie[] = [];
   for (const v of list(raw['log'])) {
-    const line = MISSIONS[log.length] && sortie(v, MISSIONS[log.length]!.id);
+    const next = CAREER_MISSIONS[log.length];
+    const line = next && sortie(v, next.id);
     if (!line) break;
     log.push(line);
   }

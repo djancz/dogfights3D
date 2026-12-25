@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, type Year } from '@df3d/aircraft';
 import { hasSides, type MatchSetup } from '@df3d/match';
 import type { SeatView } from '@df3d/net';
 import { condition, TEAM, type Plane } from '@df3d/sim';
@@ -36,8 +36,9 @@ export interface MatchHud {
   delay: number;
 }
 
-export const teamName = (team: number): string =>
-  team === TEAM.allies ? t('RAF') : t('Luftwaffe');
+/** The Royal Air Force was three weeks old when the battles of 1918 were fought. */
+export const teamName = (team: number, year: Year): string =>
+  team === TEAM.allies ? t('RAF') : year === 1918 ? t('German Air Service') : t('Luftwaffe');
 
 export const clockOf = (seconds: number): string => {
   const s = Math.max(0, Math.ceil(seconds));
@@ -85,7 +86,8 @@ export function resultOfMatch(o: Pick<Online, 'table' | 'setup'>): string | null
   if (o.setup.mode === 'mission')
     return end.team === 0 ? t('The mission has failed') : t('Mission accomplished');
   if (end.team === 0) return t('Nobody has won');
-  if (o.setup.mode !== 'free') return t('{team} has won', { team: teamName(end.team) });
+  if (o.setup.mode !== 'free')
+    return t('{team} has won', { team: teamName(end.team, o.setup.year) });
   const best = o.table!.seats.find((s) => s.team === end.team)!;
   return t('{name} has won', { name: nameOf(best) });
 }
@@ -122,7 +124,11 @@ export function matchHud(
   const teams =
     hasSides(setup) && table
       ? table.stock
-          .map(([team, left]) => ({ name: teamName(team), left, friend: team === seat?.team }))
+          .map(([team, left]) => ({
+            name: teamName(team, setup.year),
+            left,
+            friend: team === seat?.team,
+          }))
           .sort((a, b) => Number(b.friend) - Number(a.friend))
       : [];
   return {

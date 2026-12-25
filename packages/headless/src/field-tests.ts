@@ -1,8 +1,9 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftId } from '@df3d/aircraft';
 import { clamp, fromHeading, length, normalize, quat, rotate, sub, vec } from '@df3d/shared';
 import {
   buildAirframe,
   createFlight,
+  IDLE,
   idleCommand,
   stepControls,
   stepFlight,
@@ -47,7 +48,7 @@ export function parked(
   const s = createFlight(id, at, vec(), attitude, spec.mass.fuel);
   s.gear = 1;
   s.throttle = 0;
-  s.rpm = 900;
+  s.rpm = spec.engine.idle ?? IDLE;
   return { frame, s, cmd: { ...idleCommand(), gear: true, throttle: 0 } };
 }
 
@@ -105,7 +106,8 @@ export interface Landing {
 export function landing(id: AircraftId, ground: Ground, f = TEST_FIELD, offset = 25): Landing {
   const spec = AIRCRAFT[id];
   const { frame, s, cmd } = parked(id, f);
-  const glide = 0.075;
+  // Slower aircraft with more drag come down more steeply.
+  const glide = 0.075 / Math.sqrt(eraOf(id).pace);
   const away = 1500;
   const aimAt = -f.length / 2 + 60;
   const start = fromField(f, aimAt - away, offset);

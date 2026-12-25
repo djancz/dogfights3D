@@ -1,4 +1,4 @@
-import { AIRCRAFT, WEAPONS, type WeaponId } from '@df3d/aircraft';
+import { AIRCRAFT, hasCoolant, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { clamp, moveTowards, rotate, vec, type Rng, type Vec3 } from '@df3d/shared';
 import type { Hit } from './hits.ts';
 import type { BattleEvent, Plane } from './types.ts';
@@ -43,6 +43,8 @@ export const noDamage = (engines: number): Damage => ({
 
 type Report = (e: BattleEvent) => void;
 
+const liquid = (p: Plane): boolean => hasCoolant(AIRCRAFT[p.type]);
+
 /** One bullet strikes: `energy` is the share of its muzzle energy left, `behind` 0…1. */
 export function applyHit(
   p: Plane,
@@ -71,7 +73,7 @@ export function applyHit(
     }
     case 'engine': {
       d.engines[hit.index] = (d.engines[hit.index] ?? 0) + power;
-      if (luck < 0.1) d.coolantLeak += 0.012;
+      if (luck < 0.1 && liquid(p)) d.coolantLeak += 0.012;
       if (luck > (w.explosive ? 0.88 : 0.975)) ignite(d, report, p);
       break;
     }
@@ -88,7 +90,7 @@ export function applyHit(
     case 'body':
       d.body += power;
       // Pipes and lines run through the whole fuselage.
-      if (luck > 1 - 0.012 * power) d.coolantLeak += 0.01;
+      if (luck > 1 - 0.012 * power) d.coolantLeak += liquid(p) ? 0.01 : 0;
       else if (luck > 1 - 0.02 * power) d.fuelLeak += 0.08;
       if (luck < 0.006 * power) p.flight.health.elevator *= 0.35;
       else if (luck < 0.012 * power) p.flight.health.rudder *= 0.35;
@@ -128,7 +130,7 @@ export function applyBlast(
   d[rng.next() < 0.5 ? 'tailplane' : 'fin'] += amount * 0.15;
   const engine = Math.floor(rng.next() * d.engines.length);
   d.engines[engine] = d.engines[engine]! + amount * 0.12;
-  if (rng.next() < amount * 0.03) d.coolantLeak += 0.01;
+  if (rng.next() < amount * 0.03 && liquid(p)) d.coolantLeak += 0.01;
   if (rng.next() < amount * 0.02) d.fuelLeak += 0.1;
   if (rng.next() < amount * 0.006) d.pilot += 1;
   if (rng.next() < amount * 0.004) ignite(d, report, p);

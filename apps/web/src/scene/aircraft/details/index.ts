@@ -2,13 +2,18 @@ import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import type { Shape } from '../plans.ts';
 import { buildMesserschmitt } from './bf109.ts';
 import { buildGustav } from './bf109g.ts';
+import { flyer, openCockpit, sight } from './cockpit-1918.ts';
+import { mercedes, rotary, viper } from './engines-1918.ts';
 import { tailWheel } from './gear.ts';
+import { armament } from './guns-1918.ts';
 import { buildHeinkel } from './he111.ts';
 import { buildMustang } from './mustang.ts';
 import { Bench, FRAME, pilot, type Trim } from './parts.ts';
+import { rigging } from './rigging.ts';
 import { buildSpitfire } from './spitfire.ts';
+import { benz, observer, raf } from './two-seat.ts';
 
-const BUILDERS: Record<AircraftId, (b: Bench, shape: Shape) => void> = {
+const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = {
   spitfire1a: buildSpitfire,
   bf109e4: buildMesserschmitt,
   he111h3: buildHeinkel,
@@ -16,10 +21,32 @@ const BUILDERS: Record<AircraftId, (b: Bench, shape: Shape) => void> = {
   bf109g6: buildGustav,
 };
 
+/** Engines that show outside of the hull, except the rotaries under their cowlings. */
+const ENGINES: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = {
+  se5a: viper,
+  albatros5a: mercedes,
+  re8: raf,
+  dfw5: benz,
+};
+
 /** Parts that wear the livery, parts in plain colours, and the man at the stick. */
-export function details(id: AircraftId, shape: Shape): Bench & { crew: Trim[] } {
+export function details(
+  id: AircraftId,
+  shape: Shape,
+): Bench & { crew: Trim[]; screen?: ReturnType<typeof openCockpit>; rotor?: Trim[] } {
   const b = new Bench();
-  BUILDERS[id](b, shape);
-  if (!AIRCRAFT[id].gear.tailRetracts) b.plain.push(...tailWheel(id));
+  const { engine, gear } = AIRCRAFT[id];
+  if (shape.openCockpit) {
+    rigging(id, shape, b);
+    armament(id, b, shape);
+    sight(id, b, shape);
+    const screen = openCockpit(b, shape);
+    const rotor = engine.layout === 'rotary' ? rotary(id, shape, b) : undefined;
+    ENGINES[id]?.(b, shape);
+    const crew = [...flyer(shape), ...(shape.observer ? observer(b, shape) : [])];
+    return Object.assign(b, { crew, screen, rotor });
+  }
+  BUILDERS[id]!(b, shape);
+  if (!gear.tailRetracts) b.plain.push(...tailWheel(id));
   return Object.assign(b, { crew: pilot(shape.eye, FRAME) });
 }

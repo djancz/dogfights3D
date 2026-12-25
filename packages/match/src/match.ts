@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftId } from '@df3d/aircraft';
 import type { Story } from '@df3d/campaign';
 import { clamp, createRng, type Rng, type Vec3 } from '@df3d/shared';
 import {
@@ -355,7 +355,7 @@ export class Match {
       type: s.type,
       position: place.position,
       heading: place.heading,
-      speed: indicatedToTrue(105, place.position.y),
+      speed: indicatedToTrue(105 * eraOf(s.type).pace, place.position.y),
       skill: this.skill(s),
       route: this.route(s),
       ...(s.bombs ? { bombs: true } : {}),

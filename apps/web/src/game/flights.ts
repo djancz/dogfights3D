@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftId } from '@df3d/aircraft';
 import {
   landOfMission,
   mapOf,
@@ -84,7 +84,7 @@ export function prepare(
                 pilot: 'player',
                 position: vec(tour.x, tour.y, tour.z),
                 heading: tour.heading,
-                speed: 118,
+                speed: 118 * eraOf(f.aircraft).pace,
                 bombs: f.bombs,
                 ...(field ? { parked: { field, slot: 0 } } : {}),
               },

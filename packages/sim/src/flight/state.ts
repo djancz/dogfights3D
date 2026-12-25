@@ -159,7 +159,7 @@ export function createFlight(
     throttle: 1,
     boost: false,
     inflow: 5,
-    rpm: 2400,
+    rpm: Math.min(2400, AIRCRAFT[type].engine.emergency.rpm),
     power: 0,
     thrust: 0,
     coolant: 1,

@@ -33,6 +33,8 @@ const TRAVEL = 0.16;
 const POINT_RATE = 2.6;
 const BANK_RATE = 5;
 const ANGLE_RATE = 5;
+/** How fast (1/s) the path turns towards the aim, for aircraft that bank quickly. */
+const EAGER = 1.5;
 const RATE_GAIN = { pitch: 9, roll: 9, yaw: 5 };
 
 const aim = vec();
@@ -238,7 +240,8 @@ function assist(
     const missAbove = above - drift * sin;
 
     // Bank so that lift points where the path has to go, gravity included.
-    const urge = Math.min(1.5, 3 * rollMost);
+    const eager = spec.controls.eager ?? EAGER;
+    const urge = Math.min(eager, 2 * eager * rollMost);
     const miss = Math.sqrt(missRight * missRight + missAbove * missAbove);
     const turn = Math.min(speed * urge * miss, LOAD_LIMIT * GRAVITY * 1.5);
     let liftRight = up.x * GRAVITY + speed * aimRight;
@@ -309,8 +312,10 @@ function nearGround(
 ): Phase {
   const { clearance, wheels } = s.touch;
   const high = clearance - frame.gear.standing;
-  if (s.gear === 0) return 'flight';
+  if (s.gear === 0 && !frame.gear.fixed) return 'flight';
   if (wheels[0] + wheels[1] > 0 && high < 0.5) return 'roll';
+  // Legs that never fold say nothing about landing; the lever does.
+  if (s.gear === 0) return 'flight';
   const up = cmd.aim ? cmd.aim.y : 0;
   if (cmd.throttle > LEAVING && high < 45)
     return speed < 1.7 * stallSpeed(frame, rho, s.burden.mass) && up > -0.12 && cmd.pitch === 0

@@ -70,7 +70,7 @@ export class Land implements Ground {
   isBlocked(x: number, z: number): boolean {
     const c = this.coverAt(x, z);
     const palms = c === COVER.crops && this.spec.climate === 'tropical';
-    return c === COVER.trees || c === COVER.town || palms;
+    return c === COVER.trees || c === COVER.town || c === COVER.waste || palms;
   }
 }
 

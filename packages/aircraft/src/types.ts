@@ -5,11 +5,22 @@ import type { BombId } from './targets.ts';
  * flight model is built. Body axes as in `@df3d/shared`: x right, y up, z back,
  * origin in the centre of gravity.
  */
-export type AircraftId = 'spitfire1a' | 'bf109e4' | 'he111h3' | 'mustang3' | 'bf109g6';
+export type AircraftId =
+  | 'spitfire1a'
+  | 'bf109e4'
+  | 'he111h3'
+  | 'mustang3'
+  | 'bf109g6'
+  | 'camel'
+  | 'se5a'
+  | 'dr1'
+  | 'albatros5a'
+  | 're8'
+  | 'dfw5';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE';
-/** The two summers over the Channel. */
-export type Year = 1940 | 1944;
+/** The spring over the Somme, and the two summers over the Channel. */
+export type Year = 1918 | 1940 | 1944;
 
 /** How far a group of numbers can be trusted. */
 export type Provenance = 'verified' | 'derived' | 'estimated';
@@ -20,7 +31,19 @@ export interface Source {
   note: string;
 }
 
+/** One of several wings above each other. */
+export interface DeckSpec {
+  span: number;
+  area: number;
+  dihedralDeg: number;
+  /** Height of its root, and station of its quarter-chord line. */
+  rootY: number;
+  quarterZ: number;
+  ailerons: boolean;
+}
+
 export interface WingSpec {
+  /** Of a biplane or triplane: the widest span and the area of all wings. */
   span: number;
   area: number;
   /** Elliptic plan form, or straight taper with this tip/root chord ratio. */
@@ -35,7 +58,10 @@ export interface WingSpec {
   clMaxTip: number;
   /** Automatic slats over the outer part of the wing, as a fraction of the span. */
   slats?: { spanFraction: number; clMaxGain: number };
-  /** Span efficiency for induced drag. */
+  /**
+   * Span efficiency for induced drag. Several wings share the lift between them, so theirs may be
+   * greater than 1 (Prandtl's theory of multiplanes).
+   */
   efficiency: number;
   /** Ailerons between these fractions of the half span. */
   aileron: { from: number; to: number };
@@ -47,6 +73,8 @@ export interface WingSpec {
   quarterZ: number;
   /** Thickness over chord at the root and at the tip. */
   thickness: { root: number; tip: number };
+  /** The wings of a biplane or triplane, the lowest one first; absent for a monoplane. */
+  decks?: readonly DeckSpec[];
 }
 
 export interface TailSpec {
@@ -69,7 +97,12 @@ export interface EngineRating {
 export interface EngineSpec {
   name: string;
   cylinders: number;
-  layout: 'vee' | 'inverted-vee' | 'radial';
+  /** The cylinders of a rotary turn with the propeller, and count in its moment of inertia. */
+  layout: 'vee' | 'inverted-vee' | 'radial' | 'inline' | 'rotary';
+  /** Air is usual for radial and rotary engines, a liquid for all others. */
+  cooling?: 'air';
+  /** Slowest running (rpm); 900 when nothing is given. */
+  idle?: number;
   /** Body positions of the engines. */
   mounts: readonly { x: number; y: number; z: number }[];
   /** Longest climb rating, full throttle, and the short emergency rating. */
@@ -85,6 +118,11 @@ export interface EngineSpec {
     gear: number;
     /** Share of the shaft power that the blades turn into useful work, apart from induced losses. */
     efficiency: number;
+    /**
+     * Blades that cannot be turned suit one speed (m/s) only: there the engine reaches its rated rpm.
+     * Slower, in a climb, they hold it back. Absent for propellers that keep the rpm constant.
+     */
+    fixedFor?: number;
     /** 1 = clockwise seen from the cockpit. */
     direction: 1 | -1;
     inertia: number;
@@ -96,16 +134,22 @@ export interface ControlSpec {
   rollHelix: number;
   /** Indicated speed (m/s) at which the wing twists so much that ailerons stop working. */
   aileronReversal: number;
+  /** Angles of a control surface that takes a third of the chord; more for those that take more. */
   elevatorDeg: number;
   rudderDeg: number;
   /** Indicated speed (m/s) up to which the pilot can still reach full deflection. */
   fullAileronTo: number;
   fullElevatorTo: number;
   fullRudderTo: number;
+  /**
+   * How fast (1/s) the instructor turns the path towards the aim; 1.5 when nothing is given. An
+   * aircraft that takes long to bank swings from side to side when it is asked for too much.
+   */
+  eager?: number;
 }
 
 /**
- * Undercarriage with a tail wheel. Places are where the tyres touch the ground, in body axes,
+ * Undercarriage with a tail wheel or skid. Places are where the tyres touch the ground, in body axes,
  * with the legs hanging free.
  */
 export interface GearSpec {
@@ -113,6 +157,13 @@ export interface GearSpec {
   main: { x: number; y: number; z: number; radius: number };
   tail: { y: number; z: number; radius: number };
   tailRetracts: boolean;
+  /**
+   * The legs do not fold; their drag counts in `cd0`. The lever then only tells the instructor that
+   * the pilot wants to land.
+   */
+  fixed?: true;
+  /** A skid under the tail, and no brakes on the wheels. */
+  skid?: true;
   /** Travel of the main legs. */
   stroke: number;
   /** Sinking speed (m/s) at touchdown that does no harm. */
@@ -182,6 +233,10 @@ export interface Toughness {
 }
 
 export type WeaponId =
+  | 'vickers'
+  | 'lewis'
+  | 'lmg08'
+  | 'parabellum'
   | 'browning303'
   | 'browning50'
   | 'mg17'
@@ -262,6 +317,8 @@ export interface AircraftSpec {
   bombs: BombLoad | null;
   hull: readonly HullPart[];
   toughness: Toughness;
+  /** Its pilots had to fly without one. */
+  parachute?: false;
   references: readonly Reference[];
   sources: Record<
     'dimensions' | 'mass' | 'inertia' | 'aerodynamics' | 'gear' | 'engine' | 'controls' | 'guns',

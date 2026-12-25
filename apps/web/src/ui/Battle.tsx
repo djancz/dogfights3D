@@ -1,4 +1,12 @@
-import { AIRCRAFT, fighterOf, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
+import {
+  AIRCRAFT,
+  altitudeIn,
+  ERAS,
+  fighterOf,
+  FIGHTER_IDS,
+  type AircraftId,
+  type Year,
+} from '@df3d/aircraft';
 import { useState } from 'react';
 import { MAP_IDS, MAPS, type Conditions, type MapId } from '@df3d/world';
 import type { QuickBattle } from '../game/quick-battle.ts';
@@ -13,6 +21,7 @@ const facesBombers = (id: AircraftId): boolean =>
   AIRCRAFT[id].side === 'allies' && AIRCRAFT[id].year === 1940;
 
 export const years = (): [Year, string][] => [
+  [1918, t('Spring 1918')],
   [1940, t('Summer 1940')],
   [1944, t('Summer 1944')],
 ];
@@ -20,6 +29,7 @@ export const years = (): [Year, string][] => [
 const MAP_NAMES: Readonly<Record<MapId, string>> = {
   dover: msg('Strait of Dover'),
   guadalcanal: msg('Guadalcanal'),
+  somme: msg('The Somme'),
 };
 
 export type Load = 'none' | 'bombs';
@@ -70,6 +80,7 @@ export function BattlePage(p: {
   const fly = (aircraft: AircraftId): void =>
     change({
       aircraft,
+      altitude: altitudeIn(AIRCRAFT[aircraft].year, year, b.altitude),
       bombers: facesBombers(aircraft) ? b.bombers : 0,
       bombs: b.bombs && AIRCRAFT[aircraft].bombs !== null,
     });
@@ -132,11 +143,7 @@ export function BattlePage(p: {
       <Choice
         label={t('Altitude')}
         value={b.altitude}
-        options={[
-          [1000, '1000 m'],
-          [3000, '3000 m'],
-          [6000, '6000 m'],
-        ]}
+        options={ERAS[year].altitudes.map((m) => [m, `${m} m`] as const)}
         change={(altitude) => change({ altitude })}
       />
       <Choice

@@ -7,6 +7,7 @@ import {
   mapHeader,
   packMap,
   readMap,
+  SOMME,
   toPlace,
   toWorld,
 } from '@df3d/world';
@@ -15,6 +16,7 @@ import { loadLand } from './land.ts';
 
 const land = await loadLand('dover');
 const island = await loadLand('guadalcanal');
+const somme = await loadLand('somme');
 const at = (name: string): { x: number; z: number } => {
   const p = DOVER.places.find((q) => q.name === name)!;
   return toWorld(DOVER, p.latitude, p.longitude);
@@ -53,6 +55,22 @@ it('has the mountains, the sound and the islands of Guadalcanal', () => {
   expect(field.y).toBeLessThan(20);
   expect(highest(field.x, field.z, 1500)).toBeLessThan(60);
   expect(island.heights.reduce((m, h) => Math.max(m, h), 0)).toBeGreaterThan(1300);
+});
+
+it('has the front of 1918 between the airfields of both sides', () => {
+  const line = SOMME.front!.line.map(([latitude, longitude]) =>
+    toWorld(SOMME, latitude, longitude),
+  );
+  const torn = line.filter(({ x, z }) => somme.coverAt(x, z) === COVER.waste);
+  expect(torn.length).toBeGreaterThan(line.length * 0.7);
+  for (const f of somme.fields) {
+    const near = line.reduce((a, b) => (Math.abs(b.z - f.z) < Math.abs(a.z - f.z) ? b : a));
+    expect(Math.sign(f.x - near.x), f.name).toBe(f.side === 'axis' ? 1 : -1);
+    expect(Math.abs(f.x - near.x), f.name).toBeGreaterThan(8000);
+  }
+  // Nobody lands among the craters.
+  const { x, z } = torn[0]!;
+  expect(somme.isBlocked(x, z)).toBe(true);
 });
 
 it('knows nothing of the towns that were built on Guadalcanal later', () => {

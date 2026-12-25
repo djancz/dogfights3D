@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MissionResult } from '../mission/result.ts';
-import { MISSIONS } from '../missions/index.ts';
+import { CAREER_MISSIONS } from '../missions/index.ts';
 import {
   beginCareer,
   chooseWingman,
@@ -54,12 +54,12 @@ describe('the squadron', () => {
     expect(names(beginCareer('Novák', 7))).toEqual(names(c));
     expect(names(beginCareer('Novák', 8))).not.toEqual(names(c));
     // Enough names even if nobody ever comes back.
-    expect(new Set(NAMES).size).toBeGreaterThanOrEqual(SQUADRON + 3 * MISSIONS.length);
+    expect(new Set(NAMES).size).toBeGreaterThanOrEqual(SQUADRON + 3 * CAREER_MISSIONS.length);
   });
 
   it('sends the most experienced unless the player chooses, and lets two change places', () => {
     let c = beginCareer('Novák', 7);
-    const convoy = MISSIONS[1]!;
+    const convoy = CAREER_MISSIONS[1]!;
     const [a, b, third] = names(c);
     expect(wingFor(c, convoy).map((p) => p.name)).toEqual([a, b, third]);
     c = chooseWingman(c, convoy, 0, third!);
@@ -68,8 +68,8 @@ describe('the squadron', () => {
     c = chooseWingman(c, convoy, 1, last);
     expect(wingFor(c, convoy).map((p) => p.name)).toEqual([third, last, a]);
     // A mission for two takes the first of them and does not forget the others.
-    c = chooseWingman(c, MISSIONS[0]!, 0, last);
-    expect(wingFor(c, MISSIONS[0]!).map((p) => p.name)).toEqual([last]);
+    c = chooseWingman(c, CAREER_MISSIONS[0]!, 0, last);
+    expect(wingFor(c, CAREER_MISSIONS[0]!).map((p) => p.name)).toEqual([last]);
     expect(wingFor(c, convoy).map((p) => p.name)).toEqual([last, third, a]);
   });
 });

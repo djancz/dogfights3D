@@ -1,4 +1,4 @@
-import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, WEAPONS } from '@df3d/aircraft';
 import {
   addScaled,
   clamp,
@@ -52,7 +52,7 @@ export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
     if (goal) {
       const to = sub(vec(), goal, f.position);
       const flat = Math.hypot(to.x, to.z);
-      if (flat < 1200 && !course) mind.leg++;
+      if (flat < 1200 * eraOf(p.type).reach && !course) mind.leg++;
       to.y = clamp(to.y, -0.08 * flat, 0.05 * flat);
       aim = normalize(to, to);
     }
@@ -85,7 +85,7 @@ export function stepTurrets(
     addScaled(mount, p.flight.position, rotate(mount, p.flight.attitude, vec(t.x, t.y, t.z)), 1);
     normalize(facing, vec(t.facing[0], t.facing[1], t.facing[2]));
     const limit = Math.cos(degToRad(t.halfAngleDeg));
-    let nearest = 520 + 160 * mind.skill;
+    let nearest = (520 + 160 * mind.skill) * eraOf(p.type).reach;
     let along: Vec3 | null = null;
     for (const c of mind.contacts) {
       const at = believed(c, s.now);

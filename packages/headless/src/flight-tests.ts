@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId, type Reference } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftId, type Reference } from '@df3d/aircraft';
 import { clamp, fromHeading, length, moveTowards, quat, rotate, vec } from '@df3d/shared';
 import {
   buildAirframe,
@@ -60,7 +60,7 @@ function holder(t: TestAircraft, altitude: number): () => void {
 }
 
 export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'): number {
-  const t = airborne(id, altitude, 150);
+  const t = airborne(id, altitude, 150 * eraOf(id).pace);
   t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
   t.cmd.boost = rating === 'emergency';
   // Clean aircraft need minutes to gain the last few metres per second.
@@ -77,9 +77,10 @@ export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'):
 /** Rate of climb at one altitude for the best of a few climbing speeds. */
 export function climbRate(id: AircraftId, altitude: number, rating = 'climb'): number {
   let best = -Infinity;
+  const { pace } = eraOf(id);
   for (const indicated of [62, 68, 74, 80]) {
-    const speed = indicated * Math.sqrt(1.225 / density(altitude));
-    const t = airborne(id, altitude - 350, speed, 0.2);
+    const speed = indicated * pace * Math.sqrt(1.225 / density(altitude));
+    const t = airborne(id, altitude - 350 * pace, speed, 0.2);
     t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
     t.cmd.boost = rating === 'emergency';
     let pitch = 0.2;
@@ -106,7 +107,7 @@ export interface Turn {
 
 /** Steady level turn that spends the given share of the usable lift. */
 export function sustainedTurn(id: AircraftId, altitude: number, effort: number): Turn {
-  const t = airborne(id, altitude, 105);
+  const t = airborne(id, altitude, 105 * eraOf(id).pace);
   const s = t.state;
   t.cmd.effort = effort;
   t.cmd.aim = null;
@@ -148,7 +149,7 @@ export function bestTurn(id: AircraftId, altitude: number, by: 'time' | 'radius'
 
 /** Slowest straight flight with the engine idling: the speed is bled off until the nose drops. */
 export function stallSpeed(id: AircraftId, altitude: number): number {
-  const t = airborne(id, altitude, 62);
+  const t = airborne(id, altitude, 62 * eraOf(id).pace);
   const s = t.state;
   t.cmd.throttle = 0;
   t.cmd.mode = 'direct';

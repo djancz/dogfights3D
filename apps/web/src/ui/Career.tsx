@@ -3,7 +3,7 @@ import {
   chooseWingman,
   LONGEST_NAME,
   missionById,
-  MISSIONS,
+  CAREER_MISSIONS,
   nextMission,
   rankAfter,
   rankOf,
@@ -171,7 +171,7 @@ function Anew(p: { drop(): void }) {
 
 /** The first mission of a new summer. */
 const newSummer = (m: Mission): boolean =>
-  MISSIONS[MISSIONS.indexOf(m) - 1]?.date.slice(0, 4) !== m.date.slice(0, 4);
+  CAREER_MISSIONS[CAREER_MISSIONS.indexOf(m) - 1]?.date.slice(0, 4) !== m.date.slice(0, 4);
 
 function Overview(p: { career: Career; fly(): void; drop(): void; back(): void }) {
   const { career: c } = p;
@@ -215,7 +215,8 @@ function Overview(p: { career: Career; fly(): void; drop(): void; back(): void }
           <button className="next" onClick={p.fly}>
             {t(next.title)}
             <small>
-              {t('Mission {k} of {m}', { k: c.log.length + 1, m: MISSIONS.length })} · {dayOf(next)}
+              {t('Mission {k} of {m}', { k: c.log.length + 1, m: CAREER_MISSIONS.length })} ·{' '}
+              {dayOf(next)}
             </small>
           </button>
         </>

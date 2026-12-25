@@ -18,6 +18,7 @@ import { fromField, type Ground } from '@df3d/world';
 import {
   buildAirframe,
   createFlight,
+  IDLE,
   idleCommand,
   stepControls,
   stepFlight,
@@ -278,7 +279,7 @@ export class World {
     fromHeading(s.attitude, f.heading, standingPitch + Math.atan(f.along));
     s.gear = 1;
     s.throttle = 0;
-    s.rpm = 900;
+    s.rpm = AIRCRAFT[p.type].engine.idle ?? IDLE;
     p.grounded = true;
     p.command.gear = true;
     p.command.throttle = 0;
@@ -364,15 +365,17 @@ export class World {
     const height = at.y - this.ground.height(at.x, at.z);
     const dead = p.flight.pilot <= 0;
     const engines = p.flight.health.engines.some((h) => h > 0.08) && p.flight.fuel > 0;
+    const chute = AIRCRAFT[p.type].parachute ?? true;
     if (p.status === 'flying') {
-      const hopeless =
-        p.mind && !p.grounded && ((!engines && height < 1100) || p.damage.fire > 0.55);
-      if (isLost(p) || hopeless || (p.command.bailOut && p.pilot === 'player')) {
+      // Whoever cannot jump glides on and hopes for a meadow.
+      const low = height < (chute ? 1100 : 120);
+      const hopeless = p.mind && !p.grounded && ((!engines && low) || p.damage.fire > 0.55);
+      if (isLost(p) || hopeless || (chute && p.command.bailOut && p.pilot === 'player')) {
         this.lose(p);
         if (p.mind) p.mind.jumpAt = this.time + this.rng.range(0.8, 3.2);
       }
     }
-    if (p.status !== 'falling' || dead) return;
+    if (p.status !== 'falling' || dead || !chute) return;
     const jump = p.mind ? p.mind.jumpAt > 0 && this.time >= p.mind.jumpAt : p.command.bailOut;
     if (!jump || height < 90) return;
     if (p.mind) p.mind.jumpAt = 0;

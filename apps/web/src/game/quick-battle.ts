@@ -1,4 +1,4 @@
-import { AIRCRAFT, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, vec } from '@df3d/shared';
 import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
 import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
@@ -12,7 +12,8 @@ export interface QuickBattle {
   bombers: number;
   /** 0…3: beginners, regulars, veterans, aces. */
   level: 0 | 1 | 2 | 3;
-  altitude: 1000 | 3000 | 6000;
+  /** One of the heights of its era. */
+  altitude: number;
   start: 'even' | 'advantage' | 'bounced';
   weather: WeatherId;
   time: DayTime;
@@ -48,10 +49,11 @@ export function battleEntries(
   const other: Side = own === 'allies' ? 'axis' : 'allies';
   const skill = SKILLS[b.level];
   const floor = ground.height(centre.x, centre.z) + b.altitude;
-  const cruise = (altitude: number): number => indicatedToTrue(100, altitude);
+  const { pace, reach } = eraOf(b.aircraft);
+  const cruise = (altitude: number): number => indicatedToTrue(100 * pace, altitude);
   const entries: Entry[] = [];
 
-  const above = b.start === 'advantage' ? 700 : b.start === 'bounced' ? -500 : 0;
+  const above = (b.start === 'advantage' ? 700 : b.start === 'bounced' ? -500 : 0) * reach;
   const group = (
     side: Side,
     type: AircraftId,
@@ -93,25 +95,26 @@ export function battleEntries(
     b.friends + 1,
     0,
     here,
-    3400,
+    3400 * reach,
     0,
     0.45,
     cruise(here),
-    [vec(0, floor, -3000), vec(0, floor, 3000)],
+    [vec(0, floor, -3000 * reach), vec(0, floor, 3000 * reach)],
     true,
   );
   if (b.fighters > 0)
     group(
       other,
-      fighterOf(other, year),
+      // Where a side flew several types, every battle meets another one.
+      fighterOf(other, year, seed),
       b.fighters,
-      rng.range(-900, 900),
+      rng.range(-900, 900) * reach,
       floor + (b.bombers > 0 ? 450 : 0),
-      bounced ? 5600 : -3400,
+      (bounced ? 5600 : -3400) * reach,
       bounced ? 0 : Math.PI,
       skill,
       cruise(floor),
-      [vec(0, floor, 3000), vec(0, floor, -3000)],
+      [vec(0, floor, 3000 * reach), vec(0, floor, -3000 * reach)],
     );
   if (b.bombers > 0)
     group(

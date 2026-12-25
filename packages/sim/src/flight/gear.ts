@@ -15,6 +15,7 @@ import {
   type Vec3,
 } from '@df3d/shared';
 import { GRAVITY, type Ground } from '@df3d/world';
+import { decksOf } from './airframe.ts';
 import type { FlightState } from './state.ts';
 
 /**
@@ -38,6 +39,11 @@ export interface Undercarriage {
   reach: number;
   /** Sinking speed at which a leg gives way. */
   strength: number;
+  /** Legs that never fold. */
+  fixed: boolean;
+  /** Share of the load with which the tail holds back, and the wheels when braked. */
+  tailDrag: number;
+  brakes: number;
 }
 
 interface Wheel {
@@ -55,7 +61,7 @@ const LEG_SIDEWAYS = 13;
 const SAG = 0.4;
 
 export function buildGear(spec: AircraftSpec): Undercarriage {
-  const { gear, wing } = spec;
+  const { gear } = spec;
   const weight = spec.mass.loaded * GRAVITY;
   const { main, tail } = gear;
   const tailShare = -main.z / (tail.z - main.z);
@@ -64,13 +70,15 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     return { at, stroke, spring, damping: 1.1 * Math.sqrt((spring * load) / GRAVITY) };
   };
   const each = (weight * (1 - tailShare)) / 2;
-  const half = wing.span / 2;
-  const tip = wing.rootY + half * Math.tan(degToRad(wing.dihedralDeg));
+  // Of several wings the lowest one touches first.
+  const lowest = decksOf(spec)[0]!;
+  const half = lowest.span / 2;
+  const tip = lowest.rootY + half * Math.tan(degToRad(lowest.dihedralDeg));
   const hull = spec.hull
     .filter((p) => p.module === 'body')
     .flatMap((p) => [p.a, p.b].map(([x, y, z]) => vec(x, y - p.r, z)));
   for (const m of spec.engine.mounts) hull.push(vec(m.x, m.y - 0.45, m.z));
-  hull.push(vec(half, tip, wing.quarterZ), vec(-half, tip, wing.quarterZ));
+  hull.push(vec(half, tip, lowest.quarterZ), vec(-half, tip, lowest.quarterZ));
   const pitch = Math.atan2(tail.y - main.y, tail.z - main.z);
   return {
     wheels: [
@@ -88,6 +96,9 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     standingPitch: pitch,
     reach: Math.max(half, spec.length / 2) + 2,
     strength: gear.sink * LEG_RESERVE,
+    fixed: gear.fixed ?? false,
+    tailDrag: gear.skid ? SKID : ROLLING,
+    brakes: gear.skid ? 0 : BRAKED,
   };
 }
 
@@ -96,6 +107,8 @@ export const LOCKED = 0.95;
 /** Grip of tyres on grass: rolling, braked, and sideways. */
 const ROLLING = 0.045;
 const BRAKED = 0.3;
+/** A skid ploughs through the grass. */
+const SKID = 0.45;
 const SIDEWAYS = 0.7;
 const SCRAPING = 0.5;
 /** Full swing of the steered tail wheel (rad). */
@@ -135,7 +148,7 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
   normalize(nose, nose);
   cross(right, nose, normal);
 
-  const down = s.gear >= LOCKED;
+  const down = u.fixed || s.gear >= LOCKED;
   for (let i = 0; i < 3; i++) {
     const w = u.wheels[i]!;
     const sound = i < 2 ? s.health.legs[i]! > 0 : true;
@@ -159,7 +172,7 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
       continue;
     }
     const uneven = i === 0 ? 1 - s.controls.yaw : i === 1 ? 1 + s.controls.yaw : 0;
-    const grip = ROLLING + BRAKED * clamp(s.brakes * uneven, 0, 1);
+    const grip = (i === 2 ? u.tailDrag : ROLLING) + u.brakes * clamp(s.brakes * uneven, 0, 1);
     rub(sum, s, w.at, load, [
       [ahead, grip * clamp(along / 0.4, -1, 1)],
       [side, SIDEWAYS * clamp(across / Math.max(0.4, 0.12 * Math.abs(along)), -1, 1)],
