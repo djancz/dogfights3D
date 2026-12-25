@@ -45,7 +45,7 @@ export const ACTION_NAMES: Record<Action, string> = {
   bomb: msg('Drop a bomb'),
   flaps: msg('Flaps'),
   gear: msg('Undercarriage'),
-  brakes: msg('Wheel brakes (hold)'),
+  brakes: msg('Wheel brakes (hold); in the air, dive brakes on or off'),
   view: msg('Cockpit or outside view'),
   look: msg('Look around (hold)'),
   track: msg('Look at the target (hold)'),

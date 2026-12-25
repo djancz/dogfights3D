@@ -21,7 +21,7 @@ export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
     if (p === own || p.status !== 'flying') continue;
     const away = distance(from, v.position);
     const friend = p.team === own.team;
-    const reach = friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000;
+    const reach = friend ? 2500 : AIRCRAFT[p.type].role === 'fighter' ? 7000 : 12_000;
     // Control tells where those are whom the mission is about.
     if (away > reach && !shown?.has(p.group)) continue;
     out.push({ plane: p, at: v.position, distance: away, friend });

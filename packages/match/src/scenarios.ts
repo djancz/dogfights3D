@@ -1,10 +1,27 @@
-import type { AircraftId, Side, Year } from '@df3d/aircraft';
-import { atRamp, CONVOY, MARCK, RAMP, rampSite, SWINGATE } from '@df3d/campaign';
+import type { AircraftId, Side, TargetId, Year } from '@df3d/aircraft';
+import {
+  atHenderson,
+  atRamp,
+  CONVOY,
+  HENDERSON,
+  MARCK,
+  RAMP,
+  rampSite,
+  SWINGATE,
+  TRANSPORTS,
+} from '@df3d/campaign';
 import { msg } from '@df3d/shared';
 import type { Placement } from '@df3d/sim';
 import { fromField, type Field, type Ground } from '@df3d/world';
 
-export const SCENARIO_IDS = ['convoy', 'radar', 'ramp', 'marck'] as const;
+export const SCENARIO_IDS = [
+  'convoy',
+  'radar',
+  'henderson',
+  'transports',
+  'ramp',
+  'marck',
+] as const;
 export type ScenarioId = (typeof SCENARIO_IDS)[number];
 
 /** Aircraft of each team in a battle for a place on the ground. */
@@ -21,6 +38,8 @@ export interface Raid {
   /** Where they come from: metres from the target towards their own side, and their height. */
   from: number;
   height: number;
+  /** What the defenders hear when a wave comes. */
+  warning: string;
 }
 
 /** One side attacks something on the ground or at sea, the other one defends it. */
@@ -102,8 +121,32 @@ const spreadOut = (f: Field, planes: number): Placement[] =>
     };
   });
 
+/** What makes an airfield work, spread out over the clearing: aircraft, petrol, stores, tents. */
+const CAMP: readonly (readonly [TargetId, number, number, number])[] = [
+  ['parkedPlane', -460, -155, 0.4],
+  ['parkedPlane', -345, -155, 1.1],
+  ['parkedPlane', -60, -150, 0.2],
+  ['parkedPlane', 0, -190, 2],
+  ['parkedPlane', 60, -152, 1.3],
+  ['parkedPlane', 350, -155, 0.3],
+  ['parkedPlane', 410, -190, 0.8],
+  ['parkedPlane', 470, -152, 1.7],
+  ['parkedPlane', 240, 165, 0.1],
+  ['parkedPlane', 420, 160, 2.4],
+  ['fuelStore', -120, -192, 0.2],
+  ['fuelStore', 530, -185, 1.2],
+  ['fuelStore', -190, 180, 0.6],
+  ['supplies', -400, -190, 1.1],
+  ['supplies', 110, -192, 0.3],
+  ['supplies', 290, -188, 1.4],
+  ['supplies', 500, 182, 0.7],
+  ['tent', -300, -192, 0.2],
+  ['tent', -560, 165, 0.5],
+  ['tent', -395, 165, 0.9],
+];
+
 /**
- * Four battles over the Strait. How many targets have to go, the time and the stock make them
+ * Six battles over the Strait and over Guadalcanal. How many targets have to go, the time and the stock make them
  * even for equally skilled bots; measured with `pnpm match mode=assault`.
  */
 export const SCENARIOS: Readonly<Record<ScenarioId, Scenario>> = {
@@ -127,6 +170,7 @@ export const SCENARIOS: Readonly<Record<ScenarioId, Scenario>> = {
       every: 110,
       from: 13_000,
       height: 2900,
+      warning: msg('Bombers are coming in from the south-east. Stop them!'),
     },
   },
   radar: {
@@ -142,6 +186,46 @@ export const SCENARIOS: Readonly<Record<ScenarioId, Scenario>> = {
     stock: { attack: 3, defend: 3 },
     at: SWINGATE,
     things: moreHuts,
+  },
+  henderson: {
+    title: msg('Noon over Henderson'),
+    place: 'Henderson',
+    attack: msg('Destroy the aircraft and stores at Henderson Field'),
+    defend: msg('Protect Henderson Field'),
+    year: 1942,
+    attackers: 'axis',
+    minutes: 12,
+    targets: 'camp',
+    need: { 2: 8, 4: 10, 6: 10 },
+    stock: { attack: 3, defend: 3 },
+    at: HENDERSON,
+    things: (ground) =>
+      CAMP.map(([kind, along, across, turn]) =>
+        atHenderson(ground, kind, 'camp', along, across, turn),
+      ),
+    raid: {
+      type: 'g4m1',
+      count: { 2: 3, 4: 5, 6: 11 },
+      first: 5,
+      every: 130,
+      from: 13_000,
+      height: 4200,
+      warning: msg('Bombers are coming in from the north-west. Stop them!'),
+    },
+  },
+  transports: {
+    title: msg('The transports'),
+    place: msg('Transports'),
+    attack: msg('Sink the transports'),
+    defend: msg('Protect the transports'),
+    year: 1942,
+    attackers: 'allies',
+    minutes: 12,
+    targets: 'convoy',
+    need: { 2: 2, 4: 3, 6: 5 },
+    stock: { attack: 3, defend: 3 },
+    at: { x: TRANSPORTS.x, z: TRANSPORTS.z },
+    convoy: true,
   },
   ramp: {
     title: msg('The site in the woods'),

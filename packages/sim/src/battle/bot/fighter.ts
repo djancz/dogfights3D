@@ -20,7 +20,7 @@ import { condition } from '../damage.ts';
 import { headingVector, type Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
 import { leaderOf } from './lead.ts';
-import type { BotMind, BotMode, Contact } from './mind.ts';
+import { isKind, type BotMind, type BotMode, type Contact } from './mind.ts';
 import { believed } from './perception.ts';
 import {
   avoidCables,
@@ -92,8 +92,8 @@ function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null 
     if (c.id === mind.target) cost *= 0.6;
     const q = s.planes.find((o) => o.id === c.id)!;
     const { role } = AIRCRAFT[q.type];
-    if (mind.only && role !== mind.only) continue;
-    if (role === mind.prefer) cost *= 0.45;
+    if (mind.only && !isKind(role, mind.only)) continue;
+    if (isKind(role, mind.prefer)) cost *= 0.45;
     if (mind.focus.has(q.group)) cost *= 0.45;
     // Whoever runs for home is let go.
     if (q.mind?.mode === 'home' && away > 500) cost *= 3;
@@ -307,7 +307,7 @@ function attack(
     addScaled(aim, aim, UP, -0.18);
     normalize(aim, aim);
   }
-  if (AIRCRAFT[s.planes.find((o) => o.id === target.id)!.type].role === 'bomber') {
+  if (AIRCRAFT[s.planes.find((o) => o.id === target.id)!.type].role !== 'fighter') {
     // A bomber takes time: come up behind it no faster than the distance allows.
     const wanted = clamp((away - 170) / 7, 0, 70);
     if (away < 800 && off < 0.4) c.throttle = clamp(0.6 + (wanted - closing) * 0.06, 0, 1);

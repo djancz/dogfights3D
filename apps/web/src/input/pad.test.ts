@@ -24,7 +24,7 @@ it('reports a button once and pulls the nose up with the stick back', () => {
   expect(first?.pitch).toBe(1);
   expect(p.read([pad([0, 0, 0, 0], [3])])?.pressed).toEqual([]);
   const wheels = p.read([pad([0, 0, 0, 0], [14, 15])]);
-  expect(wheels?.pressed).toEqual(['gear']);
+  expect(wheels?.pressed).toEqual(['gear', 'brakes']);
   expect(wheels?.brakes).toBe(true);
   expect(p.read([null])).toBeNull();
 });

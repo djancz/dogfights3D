@@ -20,9 +20,47 @@ import { avoidOthers, clearGround, respectLimits, stayInside } from './safety.ts
 
 const NOSE = vec(0, 0, -1);
 
-/** Height over the target from which a fighter dives with its bomb, and where it lets go. */
-const DIVE_FROM = 2300;
-const LET_GO = 620;
+/**
+ * How a bomb is brought to its target: height over the target from which the dive begins, how far
+ * away the target is then as a share of that height, and between which heights the bomb goes.
+ */
+interface Dive {
+  from: number;
+  least: number;
+  near: number;
+  far: number;
+  sure: number;
+  letGo: number;
+  /** How much of the miss the aim is moved by, and how fast it creeps on after that. */
+  gain: number;
+  walk: number;
+  /** Share of the error of the bomb aimer that counts. */
+  error: number;
+}
+/** About forty degrees steep: more would be too fast for an aircraft without air brakes. */
+const SLANTING: Dive = {
+  from: 2300,
+  least: 1300,
+  near: 0.5,
+  far: 1.12,
+  sure: 1500,
+  letGo: 620,
+  gain: 0.9,
+  walk: 0.05,
+  error: 0.35,
+};
+/** Up to seventy degrees with the air brakes open; the path answers too slowly to creep. */
+const STEEP: Dive = {
+  from: 3300,
+  least: 2000,
+  near: 0.2,
+  far: 0.6,
+  sure: 950,
+  letGo: 640,
+  gain: 1.6,
+  walk: 0,
+  error: 0.6,
+};
 /** Height and distance of a run with the guns. */
 const RUN_FROM = 520;
 const RUN_LENGTH = 2700;
@@ -38,7 +76,8 @@ export function flyAttack(p: Plane, mind: BotMind, s: Surroundings): boolean {
   if (!target || (p.bombs === 0 && (a.runs <= 0 || !guns))) return finish(mind, a);
 
   // Attacked from behind, the bomb goes and the fight comes first.
-  const threat = findThreat(p, mind, s);
+  const { role } = AIRCRAFT[p.type];
+  const threat = role === 'diveBomber' ? null : findThreat(p, mind, s);
   if (threat && a.stage !== 'dive' && s.rng.next() < 0.05) {
     p.command.dropBomb = p.bombs > 0;
     if (p.bombs === 0) return finish(mind, { ...a, thenHome: false });
@@ -103,6 +142,7 @@ const level = (v: Vec3): Vec3 => normalize(vec(), vec(v.x, 0, v.z));
 function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
   const { position, velocity } = p.flight;
   const c = p.command;
+  const d = AIRCRAFT[p.type].airBrakes ? STEEP : SLANTING;
   const at = heartOf(t);
   const height = position.y - at.y;
   const flat = Math.hypot(at.x - position.x, at.z - position.z);
@@ -111,15 +151,15 @@ function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
     return normalize(vec(), addScaled(vec(), level(velocity), vec(0, 1, 0), 0.35));
   }
   if (a.stage === 'approach') {
-    // A target below the nose, not under it: from there the dive is about forty degrees steep.
-    if (height > 1300 && flat < height * 1.12 && flat > height * 0.5) {
+    // A target below the nose, not under it.
+    if (height > d.least && flat < height * d.far && flat > height * d.near) {
       a.stage = 'dive';
       a.since = s.now;
       a.last = Infinity;
       a.walked = { x: 0, z: 0 };
     } else {
-      const rise = clamp(DIVE_FROM - height, -500, 900);
-      const away = flat < height * 0.5;
+      const rise = clamp(d.from - height, -500, 900);
+      const away = flat < height * d.near;
       const to = away ? level(velocity) : level(sub(vec(), at, position));
       return normalize(vec(), vec(to.x, clamp(rise / 2500, -0.12, 0.16), to.z));
     }
@@ -128,16 +168,18 @@ function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
   const impact = impactPoint(p, s.ground, 1 / 10);
   const time = impact?.time ?? 8;
   const goal = addScaled(vec(), at, t.velocity, time);
-  goal.x += a.bias.x * 0.35;
-  goal.z += a.bias.y * 0.35;
-  c.throttle = 0.25;
+  goal.x += a.bias.x * d.error;
+  goal.z += a.bias.y * d.error;
+  c.throttle = d === STEEP ? 0.1 : 0.25;
+  c.brakes = d === STEEP;
   c.effort = 0.7;
   const off = impact ? Math.hypot(impact.at.x - goal.x, impact.at.z - goal.z) : Infinity;
   // It goes when the impact is on the target, or as close as it will get.
   const best = off < 5 || (off < 45 && off > a.last + 0.3);
   a.last = off;
-  if ((best && height < 1500) || height < LET_GO) {
+  if ((best && height < d.sure) || height < d.letGo) {
     if (off < 130) c.dropBomb = true;
+    c.brakes = false;
     a.stage = 'away';
     a.since = s.now;
   }
@@ -146,11 +188,11 @@ function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
     // Too short: look farther; the drop of the bomb is what the aim is raised by.
     const short = { x: goal.x - impact.at.x, z: goal.z - impact.at.z };
     if (off < 110) {
-      a.walked.x = clamp(a.walked.x + short.x * 0.05, -80, 80);
-      a.walked.z = clamp(a.walked.z + short.z * 0.05, -80, 80);
+      a.walked.x = clamp(a.walked.x + short.x * d.walk, -80, 80);
+      a.walked.z = clamp(a.walked.z + short.z * d.walk, -80, 80);
     }
-    aim.x += short.x * 0.9 + a.walked.x;
-    aim.z += short.z * 0.9 + a.walked.z;
+    aim.x += short.x * d.gain + a.walked.x;
+    aim.z += short.z * d.gain + a.walked.z;
   }
   return normalize(aim, aim);
 }

@@ -1,3 +1,4 @@
+import { AIRCRAFT } from '@df3d/aircraft';
 import type { MissionResult } from '@df3d/campaign';
 import type { Plane } from '@df3d/sim';
 import type { Flight } from './flights.ts';
@@ -21,8 +22,11 @@ export interface Outcome {
 const EPILOGUE = 5;
 const CRASHED = 2.5;
 
+/** No enemy is left in the air, and a dive bomber has brought its bomb to somebody. */
 const beaten = (session: Session, own: Plane): boolean =>
-  session.views().every(({ plane: o }) => o.team === own.team || o.status !== 'flying');
+  session.views().every(({ plane: o }) => o.team === own.team || o.status !== 'flying') &&
+  (AIRCRAFT[own.type].role !== 'diveBomber' ||
+    (own.bombs === 0 && session.bombs.every((b) => b.by !== own.id)));
 
 /** Seconds to wait before the end of the flight is shown; null = it goes on. */
 export function epilogue(flight: Flight, session: Session, own: Plane): number | null {

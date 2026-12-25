@@ -1,5 +1,6 @@
 import type { AircraftId } from '@df3d/aircraft';
 import { drawnPlan, tailPlan, wingPlan, type Shape } from './plans.ts';
+import { betty, dauntless } from './shapes-bombers.ts';
 
 const spitfire: Shape = {
   fuselage: [
@@ -457,4 +458,6 @@ export const SHAPES: Record<AircraftId, Shape> = {
   bf109g6: gustav,
   f4f4: wildcat,
   a6m2: zero,
+  sbd3: dauntless,
+  g4m1: betty,
 };

@@ -1,4 +1,4 @@
-import { AIRCRAFT, fighterOf, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, fighterOf, typeOf, type Side } from '@df3d/aircraft';
 import { guide, theatre, type GoalView, type RadioLine } from '@df3d/campaign';
 import { msg, vec, type Vec3 } from '@df3d/shared';
 import { besideLeader, SKILLS, TEAM, type Entry, type Plane, type Thing } from '@df3d/sim';
@@ -49,9 +49,11 @@ export class Assault implements Mode {
 
   seats: Mode['seats'] = () =>
     (['allies', 'axis'] as const satisfies readonly Side[]).flatMap((side) =>
-      Array.from({ length: this.planes }, () => ({
+      Array.from({ length: this.planes }, (_, i) => ({
         team: TEAM[side],
-        type: fighterOf(side, this.scenario.year),
+        type:
+          (this.isStriker(TEAM[side], i) && typeOf('diveBomber', side, this.scenario.year)) ||
+          fighterOf(side, this.scenario.year),
       })),
     );
 
@@ -87,9 +89,14 @@ export class Assault implements Mode {
 
   /** Whether the bot of a seat attacks the target or keeps the sky clear. */
   private strikes(m: Match, seat: Seat): boolean {
-    if (seat.team !== this.attackers || this.scenario.raid) return false;
+    return this.isStriker(seat.team, mates(m, seat).indexOf(seat));
+  }
+
+  /** The same for the n-th seat of a team. */
+  private isStriker(team: number, n: number): boolean {
+    if (team !== this.attackers || this.scenario.raid) return false;
     // Every other one keeps the sky clear, and there are never more bombs than escorts.
-    return mates(m, seat).indexOf(seat) % 2 === 1;
+    return n % 2 === 1;
   }
 
   entry(m: Match, seat: Seat): Partial<Entry> {
@@ -177,7 +184,7 @@ export class Assault implements Mode {
         ...(i > 0 ? { leader: index } : {}),
       });
     this.say(m, this.attackers, msg('The bombers are on their way. Keep the fighters off them.'));
-    this.say(m, this.defenders, msg('Bombers are coming in from the south-east. Stop them!'));
+    this.say(m, this.defenders, raid.warning);
   }
 
   decide(m: Match): MatchEnd | null {

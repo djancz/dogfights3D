@@ -29,7 +29,7 @@ import { headHome, leaveFrom, parkingPlace, useField } from './bot/airfield.ts';
 import { flyAttack } from './bot/attack.ts';
 import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
-import { createMind, takeOrders, type Orders } from './bot/mind.ts';
+import { createGunner, createMind, takeOrders, type Orders } from './bot/mind.ts';
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
 import { nearEdge } from './bot/safety.ts';
 import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
@@ -76,6 +76,9 @@ export interface WorldSetup {
   sight?: Sight;
 }
 
+/** What a gunner behind a player can do. */
+const GUNNER = 0.6;
+
 /** No railway of a map climbs higher (m). */
 const HILLS = 400;
 
@@ -118,6 +121,7 @@ export function newPlane(
     shots: 0,
     hits: 0,
     mind: null,
+    gunner: null,
   };
 }
 
@@ -186,11 +190,13 @@ export class World {
     plane.load = e.bombs ? (spec.bombs?.places.length ?? 0) : 0;
     if (e.pilot === 'bot')
       plane.mind = createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng);
+    else if (spec.turrets.length > 0) plane.gunner = createGunner(e.skill ?? GUNNER);
     plane.bombs = plane.load;
     if (plane.mind) {
       plane.mind.leaves = e.leaves ?? false;
       plane.mind.prefer = e.prefer ?? null;
-      plane.mind.only = e.only ?? null;
+      // Dive bombers leave fighters to those who are made to fight them.
+      plane.mind.only = e.only ?? (spec.role === 'diveBomber' ? 'bomber' : null);
       if (e.orders) this.order(plane, e.orders);
     }
     plane.flight.burden = burdenOf(plane);
@@ -226,6 +232,9 @@ export class World {
     p.command.bailOut = p.command.dropBomb = false;
     p.command.firePrimary = p.command.fireSecondary = false;
     p.mind = to === 'bot' ? createMind(skill, route, 0, vec(), this.rng) : null;
+    const { role, turrets } = AIRCRAFT[p.type];
+    p.gunner = to === 'player' && turrets.length > 0 ? createGunner(GUNNER) : null;
+    if (p.mind && role === 'diveBomber') p.mind.only = 'bomber';
     if (!p.mind || !p.grounded || p.status !== 'flying') return;
     p.mind.task = leaveFrom(p, this.ground, this.time);
     // Nobody finds a way out of a meadow.
@@ -315,7 +324,11 @@ export class World {
       if (p.status === 'flying') {
         if (p.mind) this.think(p, around);
         stepGuns(p, this.shots, this.rng, this.report, TICK);
-        if (p.mind) stepTurrets(p, p.mind, around, this.shots, this.report, TICK);
+        const { gunner } = p;
+        if (gunner && (this.tick + p.id * 7) % LOOK_EVERY === 0)
+          lookAround(p, gunner, this.planes, this.sight, this.rng, this.time);
+        const watch = p.mind ?? gunner;
+        if (watch) stepTurrets(p, watch, around, this.shots, this.report, TICK);
         this.release(p);
       }
       const frame = this.frame(p);

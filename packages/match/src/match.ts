@@ -30,6 +30,8 @@ export interface Choice {
 export interface Seat extends Choice {
   id: number;
   team: number;
+  /** What a bot flies from here, whatever the player before it has chosen. */
+  usual: AircraftId;
   /** Name of the player; null = a bot, or nobody. */
   player: string | null;
   /** The player is not there just now, and a bot flies for him. */
@@ -144,6 +146,7 @@ export class Match {
       id: i + 1,
       team: t,
       type,
+      usual: type,
       start: 'air',
       bombs: false,
       player: null,
@@ -342,6 +345,7 @@ export class Match {
   }
 
   private start(s: Seat, first: boolean): void {
+    if (!this.byHand(s)) s.type = s.usual;
     const spec = AIRCRAFT[s.type];
     const place = this.mode.place(this, s, first);
     const leader = first ? this.mode.leader?.(this, s) : null;
@@ -355,7 +359,7 @@ export class Match {
       type: s.type,
       position: place.position,
       heading: place.heading,
-      speed: indicatedToTrue(105, place.position.y),
+      speed: indicatedToTrue(spec.role === 'fighter' ? 105 : 85, place.position.y),
       skill: this.skill(s),
       route: this.route(s),
       ...(s.bombs ? { bombs: true } : {}),

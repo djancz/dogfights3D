@@ -152,6 +152,7 @@ export function stepFlight(
     spec.drag.cd0 * (1 + 0.6 * (5 - h.leftWing - h.rightWing - h.tailplane - h.fin - h.fuselage)) +
     6 * over * over +
     spec.drag.gear * s.gear +
+    (spec.airBrakes?.cd ?? 0) * s.airBrakes +
     s.burden.cd;
   addScaled(force, force, airBody, (-q * spec.wing.area * cd) / speed);
 

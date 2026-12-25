@@ -19,7 +19,7 @@ import type { BattleEvent, Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
 import { aimBombs, bombingCourse } from './attack.ts';
 import { leaderOf } from './lead.ts';
-import type { BotMind } from './mind.ts';
+import type { BotMind, Lookout } from './mind.ts';
 import { believed } from './perception.ts';
 import { clearGround, keepFlying } from './safety.ts';
 
@@ -67,7 +67,7 @@ const mount = vec();
 /** Every gunner picks the nearest attacker in his field of fire and fires in bursts. */
 export function stepTurrets(
   p: Plane,
-  mind: BotMind,
+  mind: Lookout,
   s: Surroundings,
   shots: Projectiles,
   report: (e: BattleEvent) => void,
@@ -105,8 +105,12 @@ export function stepTurrets(
     along.y += gauss(s.rng) * error;
     along.z += gauss(s.rng) * error;
     p.cooldown[slot] = p.cooldown[slot]! + 60 / WEAPONS[t.weapon].roundsPerMinute;
-    const left = --p.rounds[slot]!;
-    const tracer = left % WEAPONS[t.weapon].tracerEvery === 0;
-    fire(shots, p, t.weapon, t, along, tracer, s.rng, report, true);
+    const barrels = t.barrels ?? 1;
+    for (let b = 0; b < barrels; b++) {
+      const left = (p.rounds[slot] = Math.max(0, p.rounds[slot]! - 1));
+      const tracer = left % WEAPONS[t.weapon].tracerEvery === 0;
+      const muzzle = vec(t.x + (b - (barrels - 1) / 2) * 0.14, t.y, t.z);
+      fire(shots, p, t.weapon, muzzle, along, tracer, s.rng, report, true);
+    }
   });
 }

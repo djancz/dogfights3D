@@ -24,6 +24,7 @@ export interface TestPlane {
     controls: { roll: number };
     gear: number;
     flaps: number;
+    airBrakes: number;
     throttle: number;
     touch: { clearance: number };
     health: { legs: number[]; leftWing: number };

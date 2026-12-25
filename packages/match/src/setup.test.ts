@@ -34,7 +34,7 @@ it('lets the members of a team fly only its aircraft', () => {
 it('offers a start from an airfield only to a side that has one', () => {
   const island = { ...DEFAULT_MATCH, year: 1942 } as const;
   expect(readSetup(island)).toEqual(island);
-  expect(typesFor(island, 1)).toEqual(['f4f4']);
+  expect(typesFor(island, 1)).toEqual(['f4f4', 'sbd3']);
   expect(typesFor(island, 2)).toEqual(['a6m2']);
   expect(fromFields(island, 'f4f4')).toBe(true);
   expect(fromFields(island, 'a6m2')).toBe(false);

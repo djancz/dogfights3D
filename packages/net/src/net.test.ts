@@ -114,6 +114,7 @@ describe('snapshots', () => {
     const p = plane();
     p.command.firePrimary = true;
     p.flight.health.leftWing = 0;
+    p.flight.airBrakes = 1;
     const s = readSnapshot(
       writeSnapshot(
         { tick: 1, slack: null, own: 0 },
@@ -133,6 +134,7 @@ describe('snapshots', () => {
     expect(seen.position.z).toBeCloseTo(p.flight.position.z, 1);
     expect(seen.velocity.z).toBeCloseTo(p.flight.velocity.z, 1);
     expect(seen.attitude.w).toBeCloseTo(p.flight.attitude.w, 3);
+    expect(seen.airBrakes).toBe(1);
     expect(seen.load).toBeCloseTo(5.4, 2);
     expect(seen).toMatchObject({ firePrimary: true, status: 'flying' });
     expect(seen.whole).toEqual([false, true, true, true, true, true, true]);

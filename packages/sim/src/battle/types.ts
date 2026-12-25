@@ -1,7 +1,7 @@
 import type { AircraftId, Role, Side, WeaponId } from '@df3d/aircraft';
 import type { Vec3 } from '@df3d/shared';
 import type { FlightState, Part, PilotCommand } from '../flight/index.ts';
-import type { BotMind, Orders } from './bot/mind.ts';
+import type { BotMind, Lookout, Orders } from './bot/mind.ts';
 import type { Damage } from './damage.ts';
 
 /** One aircraft taking part in a battle. */
@@ -45,6 +45,8 @@ export interface Plane {
   shots: number;
   hits: number;
   mind: BotMind | null;
+  /** Mans the turrets of a player's aircraft; a bot does it with its own mind. */
+  gunner: Lookout | null;
 }
 
 /** Teams of a battle between the two sides. */
@@ -61,7 +63,7 @@ export interface Entry {
   position: Vec3;
   heading: number;
   speed: number;
-  /** Bots: 0 = first week at the front, 1 = ace. */
+  /** Bots, and the gunner behind a player: 0 = first week at the front, 1 = ace. */
   skill?: number;
   /** Bots fly this route; bombers keep to it. */
   route?: readonly Vec3[];

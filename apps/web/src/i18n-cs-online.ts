@@ -137,6 +137,16 @@ export const CS_ONLINE: Record<string, string | readonly [string, string, string
     'Na útok je {n} minut. Každá ztráta ubere letadlo ze zásoby.',
   ],
   'Coal for London': 'Uhlí pro Londýn',
+  'Noon over Henderson': 'Poledne nad Hendersonem',
+  'Destroy the aircraft and stores at Henderson Field':
+    'Znič letadla a sklady na Hendersonově letišti',
+  'Protect Henderson Field': 'Ochraň Hendersonovo letiště',
+  'Bombers are coming in from the north-west. Stop them!':
+    'Od severozápadu přilétají bombardéry. Zastavte je!',
+  'The transports': 'Transportní lodě',
+  Transports: 'Transportní lodě',
+  'Sink the transports': 'Potop transportní lodě',
+  'Protect the transports': 'Ochraň transportní lodě',
   'Sink the steamers of the convoy': 'Potop parníky konvoje',
   'The eyes of the defence': 'Oči obrany',
   'Destroy the huts of the radar station': 'Znič budovy stanice radaru',

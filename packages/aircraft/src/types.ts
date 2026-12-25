@@ -6,7 +6,7 @@ import type { BombId } from './targets.ts';
  * origin in the centre of gravity.
  */
 export type AircraftId =
-  'spitfire1a' | 'bf109e4' | 'he111h3' | 'mustang3' | 'bf109g6' | 'f4f4' | 'a6m2';
+  'spitfire1a' | 'bf109e4' | 'he111h3' | 'mustang3' | 'bf109g6' | 'f4f4' | 'a6m2' | 'sbd3' | 'g4m1';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE' | 'US' | 'JP';
 /** The two summers over the Channel, and the autumn over Guadalcanal. */
@@ -140,7 +140,18 @@ export interface TurretSpec {
   /** Middle of the field of fire in body axes, and its half angle in degrees. */
   facing: readonly [number, number, number];
   halfAngleDeg: number;
+  /** For all barrels together. */
   rounds: number;
+  /** Barrels side by side that fire together; 1 when left out. */
+  barrels?: number;
+}
+
+/** Flaps that open against the wind to hold the speed in a steep dive. */
+export interface AirBrakeSpec {
+  /** What they add to the drag coefficient of the wing area when they are open. */
+  cd: number;
+  /** Seconds they take to open. */
+  opens: number;
 }
 
 /** Bombs an aircraft may carry. */
@@ -194,6 +205,8 @@ export type WeaponId =
   | 'mg15'
   | 'type97'
   | 'type99'
+  | 'browning30'
+  | 'type92'
   | 'flak38'
   | 'bofors';
 
@@ -217,7 +230,8 @@ export interface WeaponSpec {
 
 /** A flight-test figure the model has to reach. */
 export interface Reference {
-  kind: 'speed' | 'climb' | 'turnTime' | 'turnRadius' | 'stall';
+  /** `dive`: indicated speed that a steep dive settles at with the air brakes open. */
+  kind: 'speed' | 'climb' | 'turnTime' | 'turnRadius' | 'stall' | 'dive';
   altitude: number;
   /** m/s; seconds or metres for the quickest and the tightest level turn. */
   value: number;
@@ -227,7 +241,8 @@ export interface Reference {
   source: string;
 }
 
-export type Role = 'fighter' | 'bomber';
+/** A `diveBomber` attacks ships and airfields from steep dives, with a gunner behind the pilot. */
+export type Role = 'fighter' | 'diveBomber' | 'bomber';
 
 export interface AircraftSpec {
   id: AircraftId;
@@ -253,6 +268,7 @@ export interface AircraftSpec {
   /** Stability: neutral point behind the centre of gravity, in mean chords. */
   staticMargin: number;
   drag: { cd0: number; gear: number; machCritical: number };
+  airBrakes?: AirBrakeSpec;
   gear: GearSpec;
   engine: EngineSpec;
   controls: ControlSpec;
@@ -264,6 +280,8 @@ export interface AircraftSpec {
   };
   guns: readonly GunSpec[];
   turrets: readonly TurretSpec[];
+  /** A gunner sits with his back to the pilot and tells him what comes from behind. */
+  watchesAstern?: true;
   bombs: BombLoad | null;
   hull: readonly HullPart[];
   toughness: Toughness;
