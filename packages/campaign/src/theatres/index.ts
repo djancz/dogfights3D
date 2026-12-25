@@ -10,6 +10,7 @@ import { FRONT } from './somme.ts';
 export * from './common.ts';
 export * from './dover.ts';
 export * from './somme.ts';
+export * from './guadalcanal.ts';
 
 export const THEATRES: Readonly<Record<MapId, Theatre>> = {
   dover: STRAIT,

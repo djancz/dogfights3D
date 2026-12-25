@@ -9,7 +9,17 @@ import type { Pad } from './pad.ts';
 /** Radians per pixel of mouse travel at sensitivity 1. */
 const MOUSE_RATE = 0.0016;
 
-const BUTTONS = ['view', 'flaps', 'gear', 'hud', 'mute', 'pause', 'restart', 'finish'] as const;
+const BUTTONS = [
+  'view',
+  'flaps',
+  'gear',
+  'brakes',
+  'hud',
+  'mute',
+  'pause',
+  'restart',
+  'finish',
+] as const;
 export type PilotButton = (typeof BUTTONS)[number];
 
 /** Reads all input devices and writes the command of the player. */
@@ -20,6 +30,8 @@ export class PilotInput {
   zoom = false;
   /** The player wants time to run faster. */
   fast = false;
+  /** The air brakes stay open until the key is pressed again. */
+  diving = false;
   looking = false;
   tracking = false;
   look = { x: 0, y: 0 };
@@ -39,6 +51,7 @@ export class PilotInput {
   reset(parked: boolean): void {
     Object.assign(this.command, idleCommand(), { gear: parked, throttle: parked ? 0 : 1 });
     this.look = { x: 0, y: 0 };
+    this.diving = false;
     this.keys.clear();
     this.mouse.take();
   }
@@ -93,7 +106,7 @@ export class PilotInput {
     command.throttle = clamp(command.throttle + throttle * dt - m.wheel * 0.05, 0, 1);
     command.boost = keys.isHeld('boost') || (pad?.boost ?? false);
     if (command.boost) command.throttle = 1;
-    command.brakes = keys.isHeld('brakes') || (pad?.brakes ?? false);
+    command.brakes = this.diving || keys.isHeld('brakes') || (pad?.brakes ?? false);
     if (keys.isHeld('bailOut')) command.bailOut = true;
     const fire = mouse.fire || keys.isHeld('fire') || (pad?.fire ?? false);
     command.firePrimary = fire;

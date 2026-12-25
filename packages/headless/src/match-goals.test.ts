@@ -18,8 +18,12 @@ import { loadLand } from './land.ts';
 
 const land = await loadLand('dover');
 
-const battle = (over: Partial<MatchSetup>, seed = 3): Match =>
-  new Match(readSetup({ ...DEFAULT_MATCH, ...over }), land, seed);
+const island = await loadLand('guadalcanal');
+
+const battle = (over: Partial<MatchSetup>, seed = 3): Match => {
+  const setup = readSetup({ ...DEFAULT_MATCH, ...over });
+  return new Match(setup, setup.year === 1942 ? island : land, seed);
+};
 
 const run = (m: Match, seconds: number, each?: () => void): void => {
   for (const until = m.time + seconds; m.time < until;) {
@@ -140,6 +144,8 @@ describe('a mission together', () => {
 
 describe.each(SCENARIO_IDS)('attack and defence: %s', (id) => {
   const s = SCENARIOS[id];
+  const map = s.year === 1942 ? island : land;
+  const atSea = id === 'convoy' || id === 'transports';
   const attackers = TEAM[s.attackers];
   const defenders = 3 - attackers;
 
@@ -148,8 +154,8 @@ describe.each(SCENARIO_IDS)('attack and defence: %s', (id) => {
     const targets = m.world.things.filter((t) => t.group === s.targets);
     for (const n of ASSAULT_PLANES) expect(s.need[n]).toBeLessThan(targets.length);
     for (const { position: p } of targets) {
-      expect(land.isWater(p.x, p.z)).toBe(id === 'convoy');
-      if (id !== 'convoy') expect(land.coverAt(p.x, p.z)).not.toBe(COVER.water);
+      expect(map.isWater(p.x, p.z)).toBe(atSea);
+      if (!atSea) expect(map.coverAt(p.x, p.z)).not.toBe(COVER.water);
       // One bomb does not take two of them.
       const next = targets.map((t) => Math.hypot(t.position.x - p.x, t.position.z - p.z));
       expect(next.sort((a, b) => a - b)[1]).toBeGreaterThan(45);
@@ -228,6 +234,23 @@ describe('bots in attack and defence', () => {
     expect(m.story!.goals.find((g) => g.team === TEAM.axis)!.now).toBeGreaterThan(0);
     expect(m.planeOf(striker!)).toMatchObject({ group: 'strike', bombs: 1 });
     expect(striker!.losses).toBe(0);
+  });
+
+  it('fly dive bombers where their side had them, whatever a player has flown before', () => {
+    const m = battle({ mode: 'assault', scenario: 'transports', planes: 4 });
+    const types = (team: number) => m.seats.filter((s) => s.team === team).map((s) => s.type);
+    expect(types(TEAM.allies)).toEqual(['f4f4', 'sbd3', 'f4f4', 'sbd3']);
+    expect(types(TEAM.axis)).toEqual(['a6m2', 'a6m2', 'a6m2', 'a6m2']);
+    const ada = m.join('Ada', { team: TEAM.allies, type: 'sbd3', bombs: true })!;
+    expect(ada.usual).toBe('f4f4');
+    m.begin();
+    const p = m.planeOf(ada)!;
+    expect(p).toMatchObject({ type: 'sbd3', bombs: 1, group: 'strike' });
+    expect(p.gunner).not.toBeNull();
+    m.leave(ada);
+    shootDown(m, ada);
+    run(m, 12);
+    expect(m.planeOf(ada)).toMatchObject({ type: 'f4f4', group: 'cover' });
   });
 
   it('a wave of bombers comes on time, and does not count as aircraft of the team', () => {

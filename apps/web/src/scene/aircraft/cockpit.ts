@@ -42,6 +42,8 @@ const FITTINGS: Record<
   dfw5: { wall: 0x887953, grip: 'pistol', boost: '', speeds: [40, 80, 120, 160, 200] },
   albatros5a: { wall: 0x97683f, grip: 'pistol', boost: '', speeds: [50, 100, 150, 200, 250] },
   f4f4: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
+  sbd3: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
+  g4m1: { wall: 0x5f7560, grip: 'ring', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
   a6m2: { wall: 0x5f7560, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
 };
 

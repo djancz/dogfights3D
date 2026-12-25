@@ -13,7 +13,7 @@ export interface MatchView {
   end: MatchEnd | null;
 }
 
-export interface SeatView extends Omit<Seat, 'shots' | 'hits'> {
+export interface SeatView extends Omit<Seat, 'shots' | 'hits' | 'usual'> {
   /** The flight may end here without a loss. */
   mayLeave: boolean;
 }

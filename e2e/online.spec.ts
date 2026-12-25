@@ -216,6 +216,41 @@ test('in 1942 the teams meet over Guadalcanal, where only one of them has airfie
   expect(seen).toEqual({ team: 2, map: 'guadalcanal', types: ['a6m2', 'f4f4'] });
 });
 
+test('a Dauntless with its bomb and its gunner joins the attack on the transports', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const page = await player(browser, '/?test', 'en');
+  await page.getByRole('button', { name: 'Online battle' }).click();
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByRole('button', { name: 'Open a room for friends' }).click();
+  await page.getByText('Attack and defence', { exact: true }).click();
+  await page.getByText('The transports (1942)', { exact: true }).click();
+  await page.getByText('Marine Corps (attacks)', { exact: true }).click();
+  await page.getByText('Dauntless', { exact: true }).click();
+  await page.getByRole('button', { name: 'Begin the battle' }).click();
+  await expect
+    .poll(() => ask(page, (g) => g.player()?.plane.type), { timeout: 90_000 })
+    .toBe('sbd3');
+  await expect.poll(() => ask(page, (g) => g.player()?.plane.bombs)).toBe(1);
+  // The server hears the key, and the brakes open here at the same time.
+  await page.keyboard.press('KeyB');
+  await expect.poll(() => ask(page, (g) => g.player()?.plane.flight.airBrakes)).toBe(1);
+  const seen = await ask(page, (g) => ({
+    map: g.session.ground.map,
+    goals: g.session.story?.goals.map((o) => [o.team, o.guards]),
+    types: [...new Set(g.session.views().map((v) => v.plane.type))].sort(),
+  }));
+  expect(seen).toEqual({
+    map: 'guadalcanal',
+    goals: [
+      [1, false],
+      [2, true],
+    ],
+    types: ['a6m2', 'f4f4', 'sbd3'],
+  });
+});
+
 test('a public room is found in the list, and its founder may send somebody away', async ({
   browser,
 }) => {

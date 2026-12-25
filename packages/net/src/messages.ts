@@ -1,9 +1,9 @@
-import { FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
+import { PLAYER_IDS, type AircraftId } from '@df3d/aircraft';
 import { readSetup, type Choice, type MatchSetup } from '@df3d/match';
 import type { MatchView } from './view.ts';
 
 /** Changes whenever client and server would no longer understand each other. */
-export const VERSION = 5;
+export const VERSION = 6;
 /** Players in one room, whatever the number of aircraft. */
 export const MOST_PLAYERS = 8;
 /** Longest message about anything but flying. */
@@ -129,7 +129,7 @@ function readWish(raw: unknown): Partial<Wish> {
   const o = record(raw) ?? {};
   const wish: Partial<Wish> = {};
   if (o['team'] === null || o['team'] === 1 || o['team'] === 2) wish.team = o['team'];
-  if (FIGHTER_IDS.includes(o['type'] as AircraftId)) wish.type = o['type'] as AircraftId;
+  if (PLAYER_IDS.includes(o['type'] as AircraftId)) wish.type = o['type'] as AircraftId;
   if (o['start'] === 'air' || o['start'] === 'field') wish.start = o['start'];
   if (typeof o['bombs'] === 'boolean') wish.bombs = o['bombs'];
   return wish;

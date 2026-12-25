@@ -121,6 +121,12 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
     speed < (cmd.mode === 'assisted' ? 0.7 * stallSpeed(frame, rho, s.burden.mass) : 5.5);
   const parked = cmd.throttle < 0.05 && rolling && slow;
   s.brakes = moveTowards(s.brakes, cmd.brakes || parked ? 1 : 0, dt * 3);
+  if (spec.airBrakes)
+    s.airBrakes = moveTowards(
+      s.airBrakes,
+      cmd.brakes && !rolling && s.gear === 0 ? 1 : 0,
+      dt / spec.airBrakes.opens,
+    );
 }
 
 /** Longest jump of the aim (rad) between two commands that still counts as steady motion. */

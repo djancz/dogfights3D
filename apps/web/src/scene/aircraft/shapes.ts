@@ -2,6 +2,7 @@ import type { AircraftId } from '@df3d/aircraft';
 import { drawnPlan, tailPlan, wingPlan, type Shape } from './plans.ts';
 import { albatros, camel, dr1, se5a } from './shapes-1918.ts';
 import { dfw5, re8 } from './shapes-two-seat.ts';
+import { betty, dauntless } from './shapes-bombers.ts';
 
 const spitfire: Shape = {
   fuselage: [
@@ -465,4 +466,6 @@ export const SHAPES: Record<AircraftId, Shape> = {
   albatros5a: albatros,
   re8,
   dfw5,
+  sbd3: dauntless,
+  g4m1: betty,
 };

@@ -43,14 +43,27 @@ export interface Attack extends Orders {
   bias: { x: number; y: number };
 }
 
-/** Memory and character of a bot; plain data like the rest of a plane. */
-export interface BotMind {
+/** Somebody on board who keeps his eyes open. */
+export interface Lookout {
   skill: number;
   mode: BotMode;
-  since: number;
   target: number;
   threat: number;
   contacts: Contact[];
+}
+
+/** The gunner behind a player. */
+export const createGunner = (skill: number): Lookout => ({
+  skill,
+  mode: 'cruise',
+  target: 0,
+  threat: 0,
+  contacts: [],
+});
+
+/** Memory and character of a bot; plain data like the rest of a plane. */
+export interface BotMind extends Lookout {
+  since: number;
   /** Slowly wandering error of the aim (rad), sideways and upwards. */
   aimError: { x: number; y: number };
   /** Time until which the trigger is held, and from which it may be pressed again. */
@@ -62,6 +75,7 @@ export interface BotMind {
   route: readonly Vec3[];
   leg: number;
   leaves: boolean;
+  /** `bomber` means whatever carries bombs for a living, dive bombers too. */
   prefer: Role | null;
   only: Role | null;
   /** Groups that matter most just now; whoever leads the mission changes them. */
@@ -76,6 +90,10 @@ export interface BotMind {
   meadow: number | null;
   attack: Attack | null;
 }
+
+/** Whether an aircraft is of the kind somebody is after. */
+export const isKind = (role: Role, wanted: Role | null): boolean =>
+  wanted !== null && (role === 'fighter') === (wanted === 'fighter');
 
 /** Turns orders into an attack about to begin. */
 export function takeOrders(o: Orders, skill: number, rng: Rng): Attack {

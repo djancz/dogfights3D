@@ -1,7 +1,7 @@
 import type { Source, WeaponId } from './types.ts';
 
 /** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
-export type BombId = 'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper';
+export type BombId = 'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper' | 'gp1000';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -85,6 +85,16 @@ export const BOMBS: Record<BombId, BombSpec> = {
     diameter: 0.24,
     drag: 0.0001,
     blast: { damage: 360, radius: 27 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  gp1000: {
+    id: 'gp1000',
+    name: '1000 lb GP',
+    mass: 454,
+    length: 1.75,
+    diameter: 0.47,
+    drag: 0.00005,
+    blast: { damage: 3000, radius: 60 },
     source: { provenance: 'derived', note: GAME },
   },
 };
@@ -196,7 +206,12 @@ export type TargetId =
   | 'kiteBalloon'
   | 'tentHangar'
   | 'archie'
-  | 'gunPost';
+  | 'gunPost'
+  | 'transport'
+  | 'fleetDestroyer'
+  | 'battleship'
+  | 'tent'
+  | 'supplies';
 
 /** Box in local axes (x right, y up, z back): middle and half sizes. */
 export interface TargetBox {
@@ -414,6 +429,86 @@ export const TARGETS: Record<TargetId, TargetSpec> = {
     boxes: [box([0, 3.2, 0], [10, 3.4, 12])],
     toughness: 260,
     takes: { bullet: 0.1, shell: 0.5, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  // A fast cargo liner of about 7000 tons, called up to carry troops: 133 to 155 m long.
+  transport: {
+    id: 'transport',
+    name: 'Transport',
+    on: 'sea',
+    boxes: [box([0, 4, 0], [9.2, 5, 68]), box([0, 14, 4], [7.5, 5, 13])],
+    toughness: 2500,
+    takes: { bullet: 0.01, shell: 0.08, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'medium', at: [0, 13, -60] },
+      { flak: 'light', at: [6, 20, 10] },
+      { flak: 'light', at: [-6, 20, 10] },
+    ],
+  },
+  // Kagero class: 118.5 m long, 10.8 m wide, three twin turrets.
+  fleetDestroyer: {
+    id: 'fleetDestroyer',
+    name: 'Destroyer',
+    on: 'sea',
+    boxes: [box([0, 2.4, 0], [5.2, 3.4, 58]), box([0, 10, -24], [3.6, 5, 6])],
+    toughness: 2600,
+    takes: { bullet: 0.01, shell: 0.08, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [0, 9.5, -42] },
+      { flak: 'heavy', at: [0, 9, 32] },
+      { flak: 'heavy', at: [0, 6.5, 44] },
+      { flak: 'medium', at: [0, 9, 8] },
+      { flak: 'light', at: [3, 11, -18] },
+      { flak: 'light', at: [-3, 11, -18] },
+    ],
+  },
+  // Kongo class: 222 m long, 31 m wide; an armoured deck that small bombs do not break.
+  battleship: {
+    id: 'battleship',
+    name: 'Battleship',
+    on: 'sea',
+    boxes: [
+      box([0, 4, 0], [14.5, 6, 109]),
+      box([0, 22, -24], [8, 16, 9]),
+      box([0, 12, 14], [8, 6, 22]),
+    ],
+    toughness: 14_000,
+    takes: { bullet: 0.001, shell: 0.01, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [13, 13, -14] },
+      { flak: 'heavy', at: [-13, 13, -14] },
+      { flak: 'heavy', at: [13, 13, 26] },
+      { flak: 'heavy', at: [-13, 13, 26] },
+      { flak: 'medium', at: [10, 17, 4] },
+      { flak: 'medium', at: [-10, 17, 4] },
+      { flak: 'medium', at: [0, 20, 40] },
+      { flak: 'light', at: [8, 26, -20] },
+      { flak: 'light', at: [-8, 26, -20] },
+      { flak: 'light', at: [0, 12, 70] },
+    ],
+  },
+  tent: {
+    id: 'tent',
+    name: 'Tent',
+    on: 'land',
+    boxes: [box([0, 1.4, 0], [2.6, 1.5, 4.2])],
+    toughness: 16,
+    takes: { bullet: 0.4, shell: 1, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  // Crates and sacks under tarpaulins between the palms.
+  supplies: {
+    id: 'supplies',
+    name: 'Supplies',
+    on: 'land',
+    boxes: [box([0, 1.3, 0], [4.4, 1.5, 6.4])],
+    toughness: 60,
+    takes: { bullet: 0.3, shell: 0.9, blast: 1 },
     burns: true,
     guns: [],
   },

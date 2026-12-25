@@ -29,6 +29,8 @@ export interface Shape {
   wing: Plan;
   /** Lowest deck first. The main wing is still available as `wing`. */
   wings?: readonly { plan: Plan; ailerons: boolean; root: number }[];
+  /** Flaps in two halves: the lower one lands, both together are the air brakes. */
+  splitFlaps?: true;
   /** Share of the half span where the wing begins, for one that passes beside the cockpit. */
   wingFrom?: number;
   tailplane: Plan;
@@ -90,6 +92,14 @@ export function wingPlan(
     twist: (t) => degToRad(w.incidenceDeg - w.washoutDeg * t),
   };
 }
+
+/** The upper or lower half of the trailing edge, for flaps that open both ways. */
+export const halfOf = (p: Plan, upper: boolean): Plan => ({
+  ...p,
+  camber: 0,
+  y: (t) => p.y(t) + (upper ? 0.0035 : -0.0035) * p.chord(t),
+  thickness: (t) => p.thickness(t) * 0.42,
+});
 
 /** Rounded plan form used for tail surfaces. */
 export function tailPlan(o: {

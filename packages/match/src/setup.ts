@@ -1,4 +1,4 @@
-import { AIRCRAFT, ERAS, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
+import { AIRCRAFT, ERAS, PLAYER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { LEVELS, mapOf, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
 import { DAY_TIME_IDS, MAPS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
@@ -146,7 +146,7 @@ export const fromFields = (s: MatchSetup, type: AircraftId): boolean =>
 export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
   setup.mode === 'mission'
     ? [missionById(setup.mission)!.own.type]
-    : FIGHTER_IDS.filter(
+    : PLAYER_IDS.filter(
         (id) =>
           AIRCRAFT[id].year === setup.year &&
           (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),

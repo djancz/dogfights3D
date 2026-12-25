@@ -28,15 +28,24 @@ export function cowlRing({ front, back, lip, radius }: NonNullable<Shape['cowl']
   ).rotateX(-Math.PI / 2);
 }
 
-/** Two rows of seven cylinders around the crankcase, seen through the opening of the cowling. */
-export function radialEngine(b: Bench, cowl: NonNullable<Shape['cowl']>, hull: number): void {
+/**
+ * Rows of cylinders around the crankcase, seen through the opening of the cowling: two of seven,
+ * or a single one of nine.
+ */
+export function radialEngine(
+  b: Bench,
+  cowl: NonNullable<Shape['cowl']>,
+  hull: number,
+  cylinders = 14,
+): void {
   const reach = cowl.lip + 0.08;
   // Darkness behind the cylinders.
   b.add(HOLE, new THREE.CircleGeometry(reach, 30).rotateY(Math.PI).translate(0, 0, hull - 0.015));
-  const rows = [cowl.front + 0.21, cowl.front + 0.36];
+  const each = cylinders === 9 ? 9 : 7;
+  const rows = [cowl.front + 0.21, cowl.front + 0.36].slice(0, cylinders / each);
   rows.forEach((z, row) => {
-    for (let i = 0; i < 7; i++) {
-      const a = ((i + row / 2) / 7) * Math.PI * 2 + Math.PI / 2;
+    for (let i = 0; i < each; i++) {
+      const a = ((i + row / 2) / each) * Math.PI * 2 + Math.PI / 2;
       const at = (r: number, dz = 0): THREE.Vector3Like => ({
         x: Math.cos(a) * r,
         y: Math.sin(a) * r,

@@ -1,4 +1,4 @@
-import { AIRCRAFT, eraOf, type AircraftId, type Reference } from '@df3d/aircraft';
+import { AIRCRAFT, BOMBS, eraOf, type AircraftId, type Reference } from '@df3d/aircraft';
 import { clamp, fromHeading, length, moveTowards, quat, rotate, vec } from '@df3d/shared';
 import {
   buildAirframe,
@@ -169,6 +169,25 @@ export function stallSpeed(id: AircraftId, altitude: number): number {
   return slowest;
 }
 
+const DIVE = (70 * Math.PI) / 180;
+
+/** Indicated speed in a dive of seventy degrees with bombs, idling engine and open air brakes. */
+export function diveSpeed(id: AircraftId, altitude: number): number {
+  const t = airborne(id, altitude + 3400, 85);
+  const load = t.frame.spec.bombs;
+  if (load && !load.counted)
+    t.state.burden = { mass: BOMBS[load.bomb].mass * load.places.length, cd: load.cd };
+  t.cmd.throttle = 0;
+  t.cmd.brakes = true;
+  t.cmd.aim = vec(0, -Math.sin(DIVE), -Math.cos(DIVE));
+  let reached = 0;
+  fly(t, 60, () => {
+    if (reached === 0 && t.state.position.y <= altitude)
+      reached = trueToIndicated(length(t.state.velocity), altitude);
+  });
+  return reached;
+}
+
 /** Steady roll rate (rad/s) with the stick held over at an indicated airspeed. */
 export function rollRate(id: AircraftId, indicated: number, altitude = 1500): number {
   const speed = indicated * Math.sqrt(1.225 / density(altitude));
@@ -200,7 +219,9 @@ export function checkReference(id: AircraftId, reference: Reference): Check {
           ? bestTurn(id, altitude).time
           : kind === 'turnRadius'
             ? bestTurn(id, altitude, 'radius').radius
-            : trueToIndicated(stallSpeed(id, altitude), altitude);
+            : kind === 'dive'
+              ? diveSpeed(id, altitude)
+              : trueToIndicated(stallSpeed(id, altitude), altitude);
   const error = measured / reference.value - 1;
   return { id, reference, measured, error, ok: Math.abs(error) <= reference.within };
 }
