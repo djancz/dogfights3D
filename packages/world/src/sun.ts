@@ -17,13 +17,4 @@ export function sunDirection(day: number, hour: number, latitude: number): Vec3 
 
 export type DayTime = 'dawn' | 'morning' | 'noon' | 'evening';
 
-/** Local solar hours of the battles in August. */
-export const DAY_TIMES: Record<DayTime, number> = {
-  dawn: 5.4,
-  morning: 8.5,
-  noon: 12.5,
-  evening: 18.3,
-};
-
-/** 15 August, the height of the battle over Kent. */
-export const AUGUST_15 = 227;
+export const DAY_TIME_IDS: readonly DayTime[] = ['dawn', 'morning', 'noon', 'evening'];

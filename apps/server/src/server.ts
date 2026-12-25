@@ -2,14 +2,14 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { VERSION, type ServerMessage } from '@df3d/net';
 import { TICK_RATE } from '@df3d/sim';
-import type { Ground } from '@df3d/world';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { addressOf } from './address.ts';
 import { filesOf } from './files.ts';
+import type { Lands } from './land.ts';
 import { Rooms, type Limits } from './rooms.ts';
 
 export interface ServerOptions {
-  ground: Ground;
+  lands: Lands;
   port: number;
   bind: string;
   /** Folder of the built client. */
@@ -43,7 +43,7 @@ const SLOW = 1013;
 const DONE = 1000;
 
 export async function startServer(o: ServerOptions): Promise<{ port: number; close(): void }> {
-  const rooms = new Rooms(o.ground, o.limits);
+  const rooms = new Rooms(o.lands, o.limits);
   const files = filesOf(o.web);
   const http = createServer((request, response) => {
     const answer = (what: object): void => {

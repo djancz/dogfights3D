@@ -9,4 +9,4 @@ export * from './mission/story.ts';
 export * from './mission/types.ts';
 export * from './missions/index.ts';
 export { MARCK, SWINGATE } from './missions/places.ts';
-export * from './theatre.ts';
+export * from './theatres/index.ts';

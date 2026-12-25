@@ -1,23 +1,25 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import {
-  DOVER_ROADS,
+  landOfMission,
+  mapOf,
   missionById,
   MissionRun,
   theatre,
+  THEATRES,
   type Level,
   type Wingman,
 } from '@df3d/campaign';
 import type { MatchSetup } from '@df3d/match';
 import { vec } from '@df3d/shared';
 import type { WorldSetup } from '@df3d/sim';
-import type { Conditions, Land } from '@df3d/world';
+import type { Conditions, Land, MapId } from '@df3d/world';
 import type { Scenery } from '../scene/stage.ts';
 import { sightIn } from './battlefield.ts';
 import { battleEntries, type QuickBattle } from './quick-battle.ts';
 
 /** What the player chose to fly. */
 export type Flight =
-  | { kind: 'free'; aircraft: AircraftId; parked: boolean; bombs: boolean }
+  | { kind: 'free'; aircraft: AircraftId; map: MapId; parked: boolean; bombs: boolean }
   | { kind: 'battle'; battle: QuickBattle }
   | {
       kind: 'mission';
@@ -39,9 +41,17 @@ export function conditionsOf(f: Flight): Conditions {
   return m ? { weather: m.weather, time: m.time } : FINE;
 }
 
+/** The map a flight takes place on. */
+export function mapFor(f: Flight): MapId {
+  if (f.kind === 'free') return f.map;
+  if (f.kind === 'online') return mapOf(f.setup.year);
+  if (f.kind === 'battle') return mapOf(AIRCRAFT[f.battle.aircraft].year);
+  return landOfMission(missionById(f.id)!);
+}
+
 /** The first airfield of the side an aircraft belongs to. */
-const homeOf = (land: Land, id: AircraftId): string =>
-  land.fields.find((f) => f.side === AIRCRAFT[id].side)!.name;
+const homeOf = (land: Land, id: AircraftId): string | undefined =>
+  land.fields.find((f) => f.side === AIRCRAFT[id].side)?.name;
 
 /** Puts everybody in place; a mission also brings the run that watches over it. */
 export function prepare(
@@ -57,6 +67,8 @@ export function prepare(
     return { setup: { ...base, ...run.setup(ground) }, run };
   }
   const guns = f.kind === 'free' || f.battle.guns;
+  const { centre, tour } = THEATRES[ground.map];
+  const field = f.kind === 'free' && f.parked ? homeOf(ground, f.aircraft) : undefined;
   return {
     run: null,
     setup: {
@@ -64,18 +76,17 @@ export function prepare(
       things: theatre(ground, { convoy: true, guns }),
       entries:
         f.kind === 'battle'
-          ? battleEntries(f.battle, ground, seed, DOVER_ROADS)
+          ? battleEntries(f.battle, ground, seed, centre)
           : [
               {
                 side: AIRCRAFT[f.aircraft].side,
                 type: f.aircraft,
                 pilot: 'player',
-                // Out at sea, flying towards the cliffs.
-                position: vec(-4200, 900, -5200),
-                heading: -0.75,
+                position: vec(tour.x, tour.y, tour.z),
+                heading: tour.heading,
                 speed: 118,
                 bombs: f.bombs,
-                ...(f.parked ? { parked: { field: homeOf(ground, f.aircraft), slot: 0 } } : {}),
+                ...(field ? { parked: { field, slot: 0 } } : {}),
               },
             ],
     },

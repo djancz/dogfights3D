@@ -1,10 +1,10 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { missionById, MISSIONS, type Level, type Mission } from '@df3d/campaign';
-import type { Land } from '@df3d/world';
+import { landOfMission, missionById, MISSIONS, type Level, type Mission } from '@df3d/campaign';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { getLang, msg, t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
 import { drawMap } from './map-picture.ts';
+import { useLand } from './use-land.ts';
 
 /** `10 July 1940` in the language of the game. */
 export const dayOf = (m: Mission): string =>
@@ -44,12 +44,13 @@ export function MissionsPage(p: { choose(id: string): void; back(): void }) {
   );
 }
 
-function MissionMap(p: { mission: Mission; land: Land; level: Level }) {
+function MissionMap(p: { mission: Mission; level: Level }) {
+  const land = useLand(landOfMission(p.mission));
   const canvas = useRef<HTMLCanvasElement>(null);
   const lang = getLang();
   useEffect(() => {
-    drawMap(canvas.current!, p.land, p.mission, p.level);
-  }, [p.mission, p.land, p.level, lang]);
+    if (land) drawMap(canvas.current!, land, p.mission, p.level);
+  }, [p.mission, land, p.level, lang]);
   return (
     <canvas
       ref={canvas}
@@ -116,7 +117,6 @@ export function MissionChoices(p: {
 
 export function BriefingPage(p: {
   id: string;
-  land: Land;
   choice: MissionChoice;
   change(next: Partial<MissionChoice>): void;
   start(): void;
@@ -129,7 +129,7 @@ export function BriefingPage(p: {
     <>
       <h2>{t(m.title)}</h2>
       <p className="small">{`${dayOf(m)} · ${AIRCRAFT[m.own.type].name}`}</p>
-      <MissionMap mission={m} land={p.land} level={p.choice.level} />
+      <MissionMap mission={m} level={p.choice.level} />
       <Briefing mission={m} />
       <MissionChoices mission={m} choice={p.choice} change={p.change} />
       {p.children}

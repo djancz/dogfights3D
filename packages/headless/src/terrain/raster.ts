@@ -8,7 +8,7 @@ import { inflateSync } from 'node:zlib';
  * heights with the floating point predictor and plain uint8 classes, both tiled and
  * deflated. Only the blocks needed are fetched, over HTTP ranges, and kept in `.cache/`.
  */
-const CACHE = join(import.meta.dirname, '../../../../.cache/terrain');
+export const CACHE = join(import.meta.dirname, '../../../../.cache/terrain');
 
 /** Bytes per value of the TIFF field types used here. */
 const TYPE_BYTES: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 12: 8 };

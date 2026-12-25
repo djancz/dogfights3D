@@ -1,6 +1,9 @@
 import { clamp, smoothstep, type Vec3 } from '@df3d/shared';
 
 export type WeatherId = 'clear' | 'scattered' | 'broken' | 'overcast';
+export const WEATHER_IDS: readonly WeatherId[] = ['clear', 'scattered', 'broken', 'overcast'];
+
+export type Climate = 'temperate' | 'tropical';
 
 /** The sky of a battle. Heights in metres above the sea. */
 export interface Weather {
@@ -13,11 +16,20 @@ export interface Weather {
   haze: number;
 }
 
-export const WEATHERS: Record<WeatherId, Weather> = {
-  clear: { id: 'clear', cover: 0.14, base: 1500, top: 2300, haze: 0.8 },
-  scattered: { id: 'scattered', cover: 0.36, base: 1200, top: 2700, haze: 1 },
-  broken: { id: 'broken', cover: 0.6, base: 1000, top: 3000, haze: 1.5 },
-  overcast: { id: 'overcast', cover: 0.9, base: 900, top: 2300, haze: 2.4 },
+export const WEATHERS: Record<Climate, Record<WeatherId, Weather>> = {
+  temperate: {
+    clear: { id: 'clear', cover: 0.14, base: 1500, top: 2300, haze: 0.8 },
+    scattered: { id: 'scattered', cover: 0.36, base: 1200, top: 2700, haze: 1 },
+    broken: { id: 'broken', cover: 0.6, base: 1000, top: 3000, haze: 1.5 },
+    overcast: { id: 'overcast', cover: 0.9, base: 900, top: 2300, haze: 2.4 },
+  },
+  // Trade winds and warm water: low bases, tall heaps, clean air between them.
+  tropical: {
+    clear: { id: 'clear', cover: 0.13, base: 750, top: 2200, haze: 0.7 },
+    scattered: { id: 'scattered', cover: 0.3, base: 700, top: 3100, haze: 0.85 },
+    broken: { id: 'broken', cover: 0.52, base: 650, top: 3900, haze: 1.3 },
+    overcast: { id: 'overcast', cover: 0.88, base: 600, top: 2900, haze: 2.1 },
+  },
 };
 
 /** The cloud map covers a square of this side and then repeats. */

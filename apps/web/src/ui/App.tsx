@@ -83,12 +83,17 @@ export function App() {
     <div ref={host} className="game">
       <canvas ref={picture} className="layer" />
       <canvas ref={overlay} className="layer" />
-      {phase === 'loading' && <p className="notice">{t('Loading the Strait of Dover…')}</p>}
+      {phase === 'loading' && <p className="notice">{t('Loading the map…')}</p>}
       {phase === 'failed' && (
         <main className="panel">
           <h2>{t('The map could not be loaded')}</h2>
           <p>{t('Check the connection and try again.')}</p>
-          <button onClick={() => void game.current?.load()}>{t('Try again')}</button>
+          <button onClick={() => game.current?.load()}>{t('Try again')}</button>
+          {game.current?.ready && (
+            <button className="quiet" onClick={() => game.current?.leave()}>
+              {t('Back')}
+            </button>
+          )}
         </main>
       )}
       {phase === 'menu' && (
@@ -149,7 +154,6 @@ export function App() {
           {page === 'orders' && book.career && orders && (
             <BriefingPage
               id={orders.id}
-              land={game.current!.land!}
               choice={book.career}
               change={(next) => changeCareer({ ...book.career!, ...next })}
               start={() => {
@@ -174,7 +178,6 @@ export function App() {
           {page === 'briefing' && (
             <BriefingPage
               id={mission}
-              land={game.current!.land!}
               choice={choice}
               change={(next) => setChoice({ ...choice, ...next })}
               start={() => go((g) => g.mission(mission, choice.level, choice.start))}
@@ -191,7 +194,7 @@ export function App() {
           )}
           {page === 'free' && (
             <FreeFlightPage
-              start={(id, parked, bombs) => go((g) => g.freeFlight(id, parked, bombs))}
+              start={(id, parked, bombs, map) => go((g) => g.freeFlight(id, parked, bombs, map))}
               back={() => setPage('start')}
             />
           )}

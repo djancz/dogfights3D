@@ -1,12 +1,10 @@
 import { msg } from '@df3d/shared';
-import { DOVER, toWorld } from '@df3d/world';
+import { DOVER } from '@df3d/world';
 import type { Spot } from '../mission/types.ts';
+import { placeOn } from '../theatres/common.ts';
 
 /** Places of the map, in metres from its middle: x to the east, z to the south. */
-const town = (name: string): { x: number; z: number } => {
-  const p = DOVER.places.find((q) => q.name === name) ?? DOVER.fields.find((q) => q.name === name)!;
-  return toWorld(DOVER, p.latitude, p.longitude);
-};
+const town = (name: string): { x: number; z: number } => placeOn(DOVER, name);
 
 export const DOVER_TOWN = town('Dover');
 export const FOLKESTONE = town('Folkestone');

@@ -3,9 +3,9 @@ import { DEFAULT_MATCH, Match, type MatchSetup, type Seat } from '@df3d/match';
 import { idleCommand, type Plane } from '@df3d/sim';
 import { fromField } from '@df3d/world';
 import { expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
 const QUIET = { ...DEFAULT_MATCH, guns: false };
 
 const battle = (over: Partial<MatchSetup> = {}, seed = 3): Match =>
@@ -155,7 +155,7 @@ it('nobody is left on a meadow', () => {
   const s = m.join('Ada', { team: 1 })!;
   m.begin();
   const p = m.planeOf(s)!;
-  const f = m.arena.home.allies;
+  const f = m.arena.home.allies!;
   const at = fromField(f, f.length, 900);
   Object.assign(p.flight.position, { x: at.x, y: land.height(at.x, at.z) + 2, z: at.z });
   p.grounded = true;

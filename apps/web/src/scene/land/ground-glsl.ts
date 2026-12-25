@@ -1,8 +1,10 @@
+import type { Climate } from '@df3d/world';
+import { TROPIC_GLSL } from './tropic-glsl.ts';
+
 /** Most airfields a map may have. */
 export const STRIPS = 4;
 
-/** Colours of the land: fields with hedges, woods, towns, chalk cliffs and beaches. */
-export const GROUND_GLSL = /* glsl */ `
+const NOISE_GLSL = /* glsl */ `
 float hash1(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -19,6 +21,77 @@ float vnoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash1(i), hash1(i + vec2(1, 0)), f.x), mix(hash1(i + vec2(0, 1)), hash1(i + vec2(1, 1)), f.x), f.y);
 }
+`;
+
+const STRIP_GLSL = /* glsl */ `
+/* Strips: middle and direction of each; half width, half length, and 1 for a runway of gravel. */
+uniform vec4 uStrips[${STRIPS}];
+uniform vec3 uStripSize[${STRIPS}];
+/* A runway of rolled gravel, its first third laid with steel mats, and the earth beside it. */
+vec3 runway(vec3 turf, vec2 q, vec2 size, float px) {
+  float ragged = 5.0 * (vnoise(q / 13.0) - 0.5);
+  float beside = abs(q.x) + ragged;
+  vec3 earth = mix(vec3(0.21, 0.165, 0.10), vec3(0.29, 0.235, 0.155), vnoise(q / 21.0));
+  turf = mix(turf, earth, 0.8 * (1.0 - smoothstep(24.0, 58.0, beside + 22.0 * vnoise(q / vec2(40.0, 90.0)))));
+  vec3 gravel = mix(vec3(0.33, 0.30, 0.235), vec3(0.43, 0.395, 0.32), vnoise(q / vec2(5.0, 60.0)));
+  gravel *= 0.9 + 0.2 * vnoise(q / 2.3);
+  /* wheels have left darker lanes */
+  gravel *= 1.0 - 0.16 * (1.0 - smoothstep(2.0, 11.0, abs(abs(q.x) - 4.0)));
+  float seam = 1.0 - smoothstep(0.03, 0.03 + max(px, 0.05), abs(fract(q.y / 3.05 + 0.5 * step(0.5, fract(q.x / 0.76))) - 0.5) * 3.05);
+  vec3 mats = vec3(0.20, 0.185, 0.16) * (0.85 + 0.3 * vnoise(q / 4.0)) * (1.0 - 0.3 * seam * (1.0 - smoothstep(0.2, 0.8, px)));
+  gravel = mix(gravel, mats, step(size.y * 0.3, q.y + 2.0 * ragged * step(1.0, px)));
+  float on = (1.0 - smoothstep(22.0, 23.5, beside)) * (1.0 - smoothstep(-6.0, 0.0, abs(q.y) - size.y + ragged));
+  return mix(turf, gravel, on);
+}
+vec3 airfield(vec2 p, vec3 c, float px, inout float smooth_) {
+  for (int i = 0; i < ${STRIPS}; i++) {
+    vec4 s = uStrips[i];
+    vec2 d = p - s.xy;
+    if (dot(d, d) > 1.0e6) continue;
+    /* metres to the right of the middle, and along the strip */
+    vec2 q = vec2(d.x * s.w + d.y * s.z, d.x * s.z - d.y * s.w);
+    vec2 size = uStripSize[i].xy;
+    vec2 out_ = abs(q) - size;
+    float ragged = 14.0 * (vnoise(p / 31.0) - 0.5);
+    float green = 1.0 - smoothstep(38.0, 62.0, max(out_.x, out_.y) + ragged);
+    if (green <= 0.0) continue;
+    float mown = 1.0 - smoothstep(-0.5, 1.5, max(out_.x, out_.y));
+    vec3 turf = mix(vec3(0.105, 0.155, 0.045), vec3(0.155, 0.185, 0.07), vnoise(p / 57.0));
+    turf *= 0.9 + 0.2 * vnoise(p / 6.0);
+    float lane = step(0.5, fract(q.x / 24.0));
+    turf *= 1.0 + mown * mix(-0.055, 0.055, lane) * (1.0 - smoothstep(4.0, 14.0, px));
+    /* earth shows where most aircraft touch down and turn */
+    float worn = smoothstep(0.42, 0.85, vnoise(vec2(q.x / 9.0, q.y / 75.0)) * (1.0 - 0.75 * abs(q.x) / size.x))
+      * smoothstep(0.1, 0.9, abs(q.y) / size.y) * mown;
+    turf = mix(turf, vec3(0.24, 0.19, 0.11), 0.75 * worn);
+#ifdef CHALK
+    /* chalk: corners, marks along the edges, and a ring in the middle */
+    vec2 a = abs(q);
+    float soft = max(0.25, px);
+    float edge = 1.0 - smoothstep(1.0, 1.0 + soft, abs(a.x - size.x));
+    float dash = 1.0 - smoothstep(5.0, 5.0 + soft, abs(mod(q.y + 50.0, 100.0) - 50.0));
+    float end = 1.0 - smoothstep(1.0, 1.0 + soft, abs(a.y - size.y));
+    float corner = max(edge * step(size.y - 26.0, a.y), end * step(size.x - 26.0, a.x));
+    corner *= step(a.x, size.x + 1.5) * step(a.y, size.y + 1.5);
+    float ring = 1.0 - smoothstep(0.7, 0.7 + soft, abs(length(q) - 15.0));
+    float chalk = max(max(edge * dash * step(a.y, size.y), corner), ring) * min(1.0, 2.6 / max(px, 0.1));
+    turf = mix(turf, vec3(0.62), 0.85 * chalk);
+#endif
+    if (uStripSize[i].z > 0.5) turf = runway(turf, q, size, px);
+    c = mix(c, turf, green);
+    smooth_ = max(smooth_, green);
+  }
+  return c;
+}
+struct Ground { vec3 albedo; vec2 bump; };
+`;
+
+/** Fields with hedges, woods, towns, chalk cliffs and beaches. */
+const TEMPERATE_GLSL = /* glsl */ `
+const vec3 SEA_DEEP = vec3(0.0045, 0.022, 0.034);
+const vec3 SEA_SHALLOW = vec3(0.055, 0.13, 0.125);
+const vec3 RIVER = SEA_SHALLOW;
+const float RIVERS = 0.0;
 /* Irregular fields: distance to the nearest border (m) and a number of the field. */
 vec4 fields(vec2 p, float size) {
   vec2 q = p / size;
@@ -54,46 +127,6 @@ vec3 crop(float n) {
   if (n < 0.87) return vec3(0.25, 0.18, 0.105);
   return vec3(0.30, 0.31, 0.11);
 }
-/* Grass strips: middle and direction of each, and their half size. */
-uniform vec4 uStrips[${STRIPS}];
-uniform vec2 uStripHalf;
-vec3 airfield(vec2 p, vec3 c, float px, inout float smooth_) {
-  for (int i = 0; i < ${STRIPS}; i++) {
-    vec4 s = uStrips[i];
-    vec2 d = p - s.xy;
-    if (dot(d, d) > 1.0e6) continue;
-    /* metres to the right of the middle, and along the strip */
-    vec2 q = vec2(d.x * s.w + d.y * s.z, d.x * s.z - d.y * s.w);
-    vec2 out_ = abs(q) - uStripHalf;
-    float ragged = 14.0 * (vnoise(p / 31.0) - 0.5);
-    float green = 1.0 - smoothstep(38.0, 62.0, max(out_.x, out_.y) + ragged);
-    if (green <= 0.0) continue;
-    float mown = 1.0 - smoothstep(-0.5, 1.5, max(out_.x, out_.y));
-    vec3 turf = mix(vec3(0.105, 0.155, 0.045), vec3(0.155, 0.185, 0.07), vnoise(p / 57.0));
-    turf *= 0.9 + 0.2 * vnoise(p / 6.0);
-    float lane = step(0.5, fract(q.x / 24.0));
-    turf *= 1.0 + mown * mix(-0.055, 0.055, lane) * (1.0 - smoothstep(4.0, 14.0, px));
-    /* earth shows where most aircraft touch down and turn */
-    float worn = smoothstep(0.42, 0.85, vnoise(vec2(q.x / 9.0, q.y / 75.0)) * (1.0 - 0.75 * abs(q.x) / uStripHalf.x))
-      * smoothstep(0.1, 0.9, abs(q.y) / uStripHalf.y) * mown;
-    turf = mix(turf, vec3(0.24, 0.19, 0.11), 0.75 * worn);
-    /* chalk: corners, marks along the edges, and a ring in the middle */
-    vec2 a = abs(q);
-    float soft = max(0.25, px);
-    float edge = 1.0 - smoothstep(1.0, 1.0 + soft, abs(a.x - uStripHalf.x));
-    float dash = 1.0 - smoothstep(5.0, 5.0 + soft, abs(mod(q.y + 50.0, 100.0) - 50.0));
-    float end = 1.0 - smoothstep(1.0, 1.0 + soft, abs(a.y - uStripHalf.y));
-    float corner = max(edge * step(uStripHalf.y - 26.0, a.y), end * step(uStripHalf.x - 26.0, a.x));
-    corner *= step(a.x, uStripHalf.x + 1.5) * step(a.y, uStripHalf.y + 1.5);
-    float ring = 1.0 - smoothstep(0.7, 0.7 + soft, abs(length(q) - 15.0));
-    float chalk = max(max(edge * dash * step(a.y, uStripHalf.y), corner), ring) * min(1.0, 2.6 / max(px, 0.1));
-    turf = mix(turf, vec3(0.62), 0.85 * chalk);
-    c = mix(c, turf, green);
-    smooth_ = max(smooth_, green);
-  }
-  return c;
-}
-struct Ground { vec3 albedo; vec2 bump; };
 Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px) {
   Ground g;
   g.bump = vec2(0.0);
@@ -165,3 +198,9 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   return g;
 }
 `;
+
+/** Colours of land and sea: `groundAt` and the two colours of the water. */
+export const groundGlsl = (climate: Climate): string =>
+  climate === 'tropical'
+    ? `${NOISE_GLSL}${STRIP_GLSL}${TROPIC_GLSL}`
+    : `#define CHALK\n${NOISE_GLSL}${STRIP_GLSL}${TEMPERATE_GLSL}`;

@@ -1,6 +1,7 @@
+import { degToRad } from '@df3d/shared';
 import { layFields } from './fields.ts';
-import type { Field, Ground } from './ground.ts';
-import { COVER, type MapSpec } from './map-spec.ts';
+import type { Field, Ground, Owner } from './ground.ts';
+import { COVER, type MapId, type MapSpec } from './map-spec.ts';
 
 /** Heights are stored in quarters of a metre. */
 export const HEIGHT_STEP = 0.25;
@@ -17,6 +18,7 @@ export class Land implements Ground {
   readonly heights: Float32Array;
   readonly cover: Uint8Array;
   readonly fields: readonly Field[];
+  readonly homeward: Partial<Record<Owner, number>>;
   readonly halfWidth: number;
   readonly halfDepth: number;
 
@@ -24,10 +26,17 @@ export class Land implements Ground {
   constructor(spec: MapSpec, heights: Float32Array, cover: Uint8Array) {
     this.spec = spec;
     this.fields = layFields(spec, spec.fields, heights, cover);
+    this.homeward = Object.fromEntries(
+      Object.entries(spec.homewardDeg ?? {}).map(([side, heading]) => [side, degToRad(heading)]),
+    );
     this.heights = heights;
     this.cover = cover;
     this.halfWidth = ((spec.columns - 1) * spec.spacing) / 2;
     this.halfDepth = ((spec.rows - 1) * spec.spacing) / 2;
+  }
+
+  get map(): MapId {
+    return this.spec.id;
   }
 
   /** Bilinear height; beyond its edges the map goes on mirrored, as it is drawn. */
@@ -60,7 +69,8 @@ export class Land implements Ground {
 
   isBlocked(x: number, z: number): boolean {
     const c = this.coverAt(x, z);
-    return c === COVER.trees || c === COVER.town;
+    const palms = c === COVER.crops && this.spec.climate === 'tropical';
+    return c === COVER.trees || c === COVER.town || palms;
   }
 }
 

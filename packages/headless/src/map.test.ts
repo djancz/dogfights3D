@@ -3,6 +3,7 @@ import {
   COVER,
   DOVER,
   fromField,
+  GUADALCANAL,
   mapHeader,
   packMap,
   readMap,
@@ -10,9 +11,10 @@ import {
   toWorld,
 } from '@df3d/world';
 import { expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
+const island = await loadLand('guadalcanal');
 const at = (name: string): { x: number; z: number } => {
   const p = DOVER.places.find((q) => q.name === name)!;
   return toWorld(DOVER, p.latitude, p.longitude);
@@ -31,8 +33,54 @@ it('has the relief of the real place', () => {
   expect(land.coverAt(calais.x, calais.z)).toBe(COVER.town);
 });
 
-it('has level grass strips inside its borders', () => {
-  expect(land.fields).toHaveLength(4);
+it('has the mountains, the sound and the islands of Guadalcanal', () => {
+  const spot = (name: string): { x: number; z: number } => {
+    const { latitude, longitude } = GUADALCANAL.places.find((q) => q.name === name)!;
+    return toWorld(GUADALCANAL, latitude, longitude);
+  };
+  const highest = (x: number, z: number, reach: number): number => {
+    let most = 0;
+    for (let dx = -reach; dx <= reach; dx += 100)
+      for (let dz = -reach; dz <= reach; dz += 100)
+        most = Math.max(most, island.height(x + dx, z + dz));
+    return most;
+  };
+  const savo = spot('Savo');
+  expect(highest(savo.x, savo.z, 3000)).toBeGreaterThan(400);
+  expect(island.isWater(spot('Tulagi').x - 6000, spot('Tulagi').z + 6000)).toBe(true);
+  // A plain by the sea, and behind it the land rises to more than a kilometre.
+  const field = island.fields[0]!;
+  expect(field.y).toBeLessThan(20);
+  expect(highest(field.x, field.z, 1500)).toBeLessThan(60);
+  expect(island.heights.reduce((m, h) => Math.max(m, h), 0)).toBeGreaterThan(1300);
+});
+
+it('knows nothing of the towns that were built on Guadalcanal later', () => {
+  const share = (c: number): number =>
+    island.cover.reduce((n, v) => n + (v === c ? 1 : 0), 0) / island.cover.length;
+  expect(share(COVER.town)).toBe(0);
+  expect(share(COVER.trees)).toBeGreaterThan(0.3);
+  expect(share(COVER.crops)).toBeGreaterThan(0.005);
+});
+
+it('lets nobody roll through the palms of a plantation, but through a field of wheat', () => {
+  for (const [map, blocked] of [
+    [land, false],
+    [island, true],
+  ] as const) {
+    const k = map.cover.indexOf(COVER.crops);
+    const { columns, spacing } = map.spec;
+    const x = (k % columns) * spacing - map.halfWidth;
+    const z = Math.floor(k / columns) * spacing - map.halfDepth;
+    expect(map.isBlocked(x, z)).toBe(blocked);
+  }
+});
+
+it.each([
+  [land, 4],
+  [island, 2],
+] as const)('has level strips inside its borders', (land, count) => {
+  expect(land.fields).toHaveLength(count);
   for (const f of land.fields) {
     expect(Math.abs(f.x)).toBeLessThan(land.halfWidth * 0.93);
     expect(Math.abs(f.z)).toBeLessThan(land.halfDepth * 0.93);

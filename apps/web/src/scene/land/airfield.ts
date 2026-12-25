@@ -49,6 +49,13 @@ export function airfieldParts(land: Land, f: Field): Part[] {
     }
   };
   const edge = f.width / 2;
+  if (land.spec.climate === 'tropical') {
+    // Tents under the palms, and nothing that would keep the rain off an aircraft.
+    for (let i = 0; i < 14; i++)
+      put(tent(), -240 + i * 24 + (i % 3) * 7, edge + 58 + (i % 4) * 13, 0.3 + i);
+    put(windsock(), 0, edge + 20);
+    return out;
+  }
   if (f.side === 'allies') {
     for (const along of [-60, -30, 60]) put(hut(), along, edge + 34);
   } else {

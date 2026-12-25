@@ -4,10 +4,10 @@ import { BattleHost, Mirror, viewOf, writeCommands } from '@df3d/net';
 import { distance, vec } from '@df3d/shared';
 import { idleCommand } from '@df3d/sim';
 import { describe, expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 import { compareLines, type NetReport } from './net.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
 const [near, far] = await compareLines(
   [{}, { round: 0.15, jitter: 0.02, stops: 6, stop: 0.25 }],
   42,

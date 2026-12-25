@@ -11,7 +11,7 @@ import {
   vec,
   type Vec3,
 } from '@df3d/shared';
-import { density, GRAVITY, trueToIndicated } from '@df3d/world';
+import { density, GRAVITY, trueToIndicated, type Ground } from '@df3d/world';
 import { authority, twistLoss } from '../../flight/index.ts';
 import type { Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
@@ -92,11 +92,13 @@ export function avoidCables(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
   return aim;
 }
 
+export const nearEdge = ({ halfWidth, halfDepth }: Ground, at: Vec3): boolean =>
+  !(Math.abs(at.x) < halfWidth * 0.93 && Math.abs(at.z) < halfDepth * 0.93);
+
 /** Turns back at the edge of the map. */
 export function stayInside(p: Plane, s: Surroundings, aim: Vec3): Vec3 {
   const at = p.flight.position;
-  const { halfWidth, halfDepth } = s.ground;
-  if (Math.abs(at.x) < halfWidth * 0.93 && Math.abs(at.z) < halfDepth * 0.93) return aim;
+  if (!nearEdge(s.ground, at)) return aim;
   return normalize(vec(), vec(-at.x, 0, -at.z));
 }
 

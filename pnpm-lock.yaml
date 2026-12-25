@@ -218,6 +218,9 @@ importers:
       '@df3d/aircraft':
         specifier: workspace:*
         version: link:../../packages/aircraft
+      '@df3d/campaign':
+        specifier: workspace:*
+        version: link:../../packages/campaign
       '@df3d/match':
         specifier: workspace:*
         version: link:../../packages/match

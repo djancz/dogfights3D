@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@df3d/aircraft": "workspace:*",
+    "@df3d/campaign": "workspace:*",
     "@df3d/match": "workspace:*",
     "@df3d/net": "workspace:*",
     "@df3d/shared": "workspace:*",

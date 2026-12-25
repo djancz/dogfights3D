@@ -3,10 +3,11 @@ import { set, vec } from '@df3d/shared';
 import { idleCommand, World, type BattleEvent, type Entry } from '@df3d/sim';
 import { LEVEL_GROUND } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 import { landing, takeOff } from './field-tests.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
+const lands = [land, await loadLand('guadalcanal')];
 
 describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   it('takes off straight and climbs away', () => {
@@ -27,12 +28,13 @@ describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   });
 });
 
-describe.each(land.fields)('from $name', (field) => {
+const strips = lands.flatMap((on) => on.fields.map((field) => ({ name: field.name, field, on })));
+describe.each(strips)('from $name', ({ field, on }) => {
   const end = { ...field, heading: field.heading + Math.PI, along: -field.along };
   it.each(FIGHTER_IDS)('the %s flies in both directions', (id) => {
     for (const f of [field, { ...end, across: -field.across }]) {
-      expect(takeOff(id, land, f).whole).toBe(true);
-      const l = landing(id, land, f);
+      expect(takeOff(id, on, f).whole).toBe(true);
+      const l = landing(id, on, f);
       expect(l.whole).toBe(true);
       expect(Math.abs(l.stopped)).toBeLessThan(500);
     }

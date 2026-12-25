@@ -1,7 +1,7 @@
 import { AIRCRAFT, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { LEVELS, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
-import { DAY_TIMES, WEATHERS, type DayTime, type WeatherId } from '@df3d/world';
+import { DAY_TIME_IDS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
 import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scenarios.ts';
 
 /**
@@ -90,8 +90,8 @@ export function readSetup(raw: unknown): MatchSetup {
     target: one<number>('target', CHOICES.target),
     minutes: one<number>('minutes', CHOICES.minutes),
     altitude: one<number>('altitude', CHOICES.altitude),
-    weather: one('weather', Object.keys(WEATHERS) as WeatherId[]),
-    time: one('time', Object.keys(DAY_TIMES) as DayTime[]),
+    weather: one('weather', WEATHER_IDS),
+    time: one('time', DAY_TIME_IDS),
     guns: one('guns', [true, false]),
     scenario: one('scenario', SCENARIO_IDS),
     mission: one(

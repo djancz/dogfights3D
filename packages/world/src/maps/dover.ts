@@ -14,6 +14,9 @@ const strip = (
 export const DOVER: MapSpec = {
   id: 'dover',
   name: 'Strait of Dover',
+  climate: 'temperate',
+  // 15 August, the height of the battle over Kent.
+  season: { day: 227, hours: { dawn: 5.4, morning: 8.5, noon: 12.5, evening: 18.3 } },
   latitude: 51.03,
   longitude: 1.45,
   spacing: 42,

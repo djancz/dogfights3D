@@ -11,7 +11,7 @@ import {
 } from '@df3d/sim';
 import { indicatedToTrue, type Ground } from '@df3d/world';
 import { WING_CALLS } from '../missions/places.ts';
-import { theatre } from '../theatre.ts';
+import { theatre } from '../theatres/index.ts';
 import { guide } from './guide.ts';
 import type { Failure, RadioLine, Stage, Story } from './story.ts';
 import {

@@ -33,6 +33,9 @@ export class CloudVolume {
 
   constructor(layer: CloudLayer, air: Air, q: CloudQuality, depthGlsl: string) {
     this.scale = q.scale;
+    // The noise is made for heaps of a kilometre or two; in taller ones it would lie in layers.
+    const { base, top } = layer.field.weather;
+    const stretch = Math.min(1, 2000 / (top - base));
     this.target = new THREE.WebGLRenderTarget(4, 4, {
       type: THREE.HalfFloatType,
       depthBuffer: false,
@@ -70,6 +73,8 @@ export class CloudVolume {
         ${HAZE_GLSL}
         ${depthGlsl}
         const float ROUND = 12.74e6;
+        const float STRETCH = ${stretch.toFixed(3)};
+        const float LEAN = ${(1 - stretch).toFixed(3)};
 
         /* Distances where the ray meets the shell at a height, over the curved Earth. */
         vec2 shell(float mu, float gap) {
@@ -91,6 +96,7 @@ export class CloudVolume {
           float d = coarse(p, level, h, tall);
           if (d <= 0.0) return 0.0;
           /* Heaps on heaps: noise eats into the outside and leaves the core alone. */
+          p = vec3(p.x + p.y * LEAN, p.y * STRETCH, p.z + p.y * LEAN * 0.6);
           float n = 1.0 - texture(uNoise, p / 1270.0).r;
           float m = 1.0 - texture(uNoise, p / 420.0 + 0.37).r;
           n = mix(n, m, 0.38);

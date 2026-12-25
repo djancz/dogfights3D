@@ -6,7 +6,7 @@ import {
   type MatchEnd,
   type MatchSetup,
 } from '@df3d/match';
-import { DOVER, skyOver, type Land } from '@df3d/world';
+import { skyOver, type Land } from '@df3d/world';
 import { inThreads } from './threads.ts';
 
 /** Battles with the rules of online play, flown by bots alone. */
@@ -34,7 +34,7 @@ export interface MatchOutcome {
 const CREW = ['Ada', 'Bo'];
 
 export function playMatch(setup: MatchSetup, seed: number, land: Land): MatchOutcome {
-  const { clouds, sun } = skyOver(DOVER, setup);
+  const { clouds, sun } = skyOver(land.spec, setup);
   const m = new Match(setup, land, seed, { sun, clear: (a, b) => clouds.clear(a, b) });
   if (setup.mode === 'mission') for (const name of CREW) m.setAway(m.join(name)!, true);
   m.begin();

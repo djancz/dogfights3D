@@ -348,7 +348,8 @@ export class Match {
     const index = leader ? this.world.planes.findIndex((p) => p.id === leader.plane) : -1;
     const field = this.arena.home[spec.side];
     // Bots start in the air: nobody waits for them to climb.
-    const slot = s.start === 'field' && this.byHand(s) ? freeSlot(field, this.world) : null;
+    const slot =
+      field && s.start === 'field' && this.byHand(s) ? freeSlot(field, this.world) : null;
     const entry: Entry = {
       side: spec.side,
       type: s.type,
@@ -359,7 +360,7 @@ export class Match {
       route: this.route(s),
       ...(s.bombs ? { bombs: true } : {}),
       ...(index < 0 ? {} : { leader: index }),
-      ...(slot === null ? {} : { parked: { field: field.name, slot } }),
+      ...(field && slot !== null ? { parked: { field: field.name, slot } } : {}),
       ...this.mode.entry?.(this, s, first),
       team: s.team,
       pilot: this.byHand(s) ? 'player' : 'bot',

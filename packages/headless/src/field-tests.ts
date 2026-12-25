@@ -18,6 +18,7 @@ const DT = 1 / 120;
 export const TEST_FIELD: Field = {
   name: 'Test',
   side: 'allies',
+  surface: 'grass',
   x: 0,
   y: 0,
   z: 0,

@@ -1,0 +1,21 @@
+import { AIRCRAFT, type Year } from '@df3d/aircraft';
+import type { Placement } from '@df3d/sim';
+import type { Ground, MapId } from '@df3d/world';
+import type { Mission } from '../mission/types.ts';
+import type { Theatre, TheatreOptions } from './common.ts';
+import { STRAIT } from './dover.ts';
+import { LUNGA } from './guadalcanal.ts';
+
+export * from './common.ts';
+export * from './dover.ts';
+
+export const THEATRES: Readonly<Record<MapId, Theatre>> = { dover: STRAIT, guadalcanal: LUNGA };
+
+/** Where the battles of a year were fought. */
+const MAP_OF: Readonly<Record<Year, MapId>> = { 1940: 'dover', 1944: 'dover' };
+export const mapOf = (year: Year): MapId => MAP_OF[year];
+export const landOfMission = (m: Mission): MapId => mapOf(AIRCRAFT[m.own.type].year);
+
+/** Everything that is always there on the map of a battle. */
+export const theatre = (ground: Ground, o: TheatreOptions): Placement[] =>
+  THEATRES[ground.map ?? 'dover'].things(ground, o);

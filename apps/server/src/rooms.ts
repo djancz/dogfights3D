@@ -10,7 +10,10 @@ import {
   type RoomList,
 } from '@df3d/net';
 import { TICK_RATE } from '@df3d/sim';
-import { DOVER, type Ground } from '@df3d/world';
+import { mapOf } from '@df3d/campaign';
+import type { MatchSetup } from '@df3d/match';
+import { MAPS } from '@df3d/world';
+import type { Lands } from './land.ts';
 import { rude } from './names.ts';
 import { Person, Room, type Wire } from './room.ts';
 
@@ -31,14 +34,17 @@ const USELESS = 20 * TICK_RATE;
 /** A room in which nobody does anything between two battles is closed. */
 const FORGOTTEN = 20 * 60 * TICK_RATE;
 
-/** Rooms are named after places of the map. */
-const PLACES = [...DOVER.fields, ...DOVER.places].map((p) => p.name);
+/** Rooms are named after places of the map they were opened for. */
+function placesOf({ year }: MatchSetup): string[] {
+  const map = MAPS[mapOf(year)];
+  return [...map.fields, ...map.places].map((p) => p.name);
+}
 
 const pick = <T>(list: ArrayLike<T>): T => list[randomInt(list.length)]!;
 
 /** All rooms of a server and everybody who is connected. Its clock are the steps. */
 export class Rooms {
-  private readonly ground: Ground;
+  private readonly lands: Lands;
   private readonly limits: Limits;
   private readonly rooms = new Map<string, Room>();
   /** Who speaks through a connection. */
@@ -49,8 +55,8 @@ export class Rooms {
   private readonly still = new Map<Room, number>();
   private now = 0;
 
-  constructor(ground: Ground, limits: Limits) {
-    this.ground = ground;
+  constructor(lands: Lands, limits: Limits) {
+    this.lands = lands;
     this.limits = limits;
   }
 
@@ -201,10 +207,10 @@ export class Rooms {
     if (why) return person.tell({ t: 'refused', why });
     const room = new Room({
       code: this.freeCode(),
-      name: this.freeName(),
+      name: this.freeName(m.setup),
       open: this.listed(m.open),
       setup: m.setup,
-      ground: this.ground,
+      lands: this.lands,
       by: address,
     });
     this.rooms.set(room.code, room);
@@ -252,10 +258,11 @@ export class Rooms {
     }
   }
 
-  private freeName(): string {
+  private freeName(setup: MatchSetup): string {
+    const places = placesOf(setup);
     const taken = new Set([...this.rooms.values()].map((r) => r.name));
     for (;;) {
-      const name = `${pick(PLACES)} ${randomInt(1, 100)}`;
+      const name = `${pick(places)} ${randomInt(1, 100)}`;
       if (!taken.has(name)) return name;
     }
   }
