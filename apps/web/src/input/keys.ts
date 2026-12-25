@@ -13,8 +13,9 @@ export const BINDINGS = {
   boost: ['ShiftLeft', 'ShiftRight'],
   fire: ['Space'],
   bomb: ['KeyT'],
-  cycle: ['KeyY'],
-  decoy: ['KeyZ'],
+  cycle: ['KeyU'],
+  // Y and Z change places between layouts, and in this hurry nobody looks for the right one.
+  decoy: ['KeyZ', 'KeyY'],
   flaps: ['KeyF'],
   gear: ['KeyG'],
   brakes: ['KeyB'],

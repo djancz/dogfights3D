@@ -236,7 +236,9 @@ export class Sound {
       this.headphones.silence(c);
       return;
     }
-    this.headphones.play(c, cuesFor(own.plane), session.time);
+    // Without a connection the clock stands still, and a beep would never end.
+    if (session.online?.lost) this.headphones.silence(c);
+    else this.headphones.play(c, cuesFor(own.plane), session.time);
     const s = own.plane.flight;
     const alive = own.plane.status !== 'gone' ? 1 : 0;
     const speed = Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z);

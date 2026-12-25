@@ -58,7 +58,8 @@ export function weaponRows(p: Plane, spec: AircraftSpec): [string, string, strin
 }
 
 /** What the receiver and the seeker have to say, for the warnings in the middle. */
-export function jetWarnings({ sensors: s }: Plane): string[] {
+export function jetWarnings({ sensors: s, status }: Plane): string[] {
+  if (status !== 'flying') return [];
   if (s?.chased) return [t('Missile! Turn across its path and throw decoys')];
   return s?.painted ? [t('A radar follows you')] : [];
 }

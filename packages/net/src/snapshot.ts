@@ -395,7 +395,9 @@ export function dress(p: Plane, o: Seen): void {
   s.health.legs = [o.whole[5] ? 1 : 0, o.whole[6] ? 1 : 0];
   const { engine, gear } = AIRCRAFT[p.type];
   if (engine.kind === 'jet') s.inflow = o.lit ? 1 : 0;
-  if (p.sensors) p.sensors.left = o.arms;
+  // What the pilot's instruments say is known only as long as the server sends it.
+  if (p.sensors)
+    Object.assign(p.sensors, { left: o.arms, target: 0, lock: 0, painted: false, chased: false });
   const down = o.gear > 0.5 || gear.fixed === true;
   const wheel = o.grounded && down ? 0.1 : 0;
   s.touch.wheels = [wheel, wheel, wheel];

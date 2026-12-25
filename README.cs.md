@@ -96,7 +96,7 @@ stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
 | Směr přídě                    | myš                     | levá páčka          |
 | Střelba                       | levé tlačítko, mezerník | RT                  |
 | Shození pumy, odpálení rakety | T, stisk kolečka        | A                   |
-| Další raketa, klamné cíle     | Y, Z                    | B, stisk levé páčky |
+| Další raketa, klamné cíle     | U, Z nebo Y             | B, stisk levé páčky |
 | Přiblížení                    | pravé tlačítko          | LT                  |
 | Plyn                          | W / S, kolečko          | kříž nahoru / dolů  |
 | Nouzový výkon, forsáž         | Shift                   | X                   |

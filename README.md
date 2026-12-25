@@ -98,7 +98,7 @@ settings and how to put the server behind HTTPS.
 | Point the nose               | mouse              | left stick          |
 | Fire                         | left button, Space | RT                  |
 | Drop a bomb, launch missile  | T, wheel button    | A                   |
-| Next missile, decoys         | Y, Z               | B, press left stick |
+| Next missile, decoys         | U, Z or Y          | B, press left stick |
 | Look closer                  | right button       | LT                  |
 | Throttle                     | W / S, wheel       | d-pad up / down     |
 | Emergency power, afterburner | Shift              | X                   |
