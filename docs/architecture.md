@@ -78,7 +78,7 @@ them on the map: convoy, radar station, balloons with their cables, airfields an
 - `battle/flak.ts` lets crews pick targets they can see. Heavy guns set a time fuse for the place
   where the target will be, light ones fire tracers and correct what they see.
 - An explosion hurts everything around it, and what goes up with it can set off more.
-- `battle/bot/attack.ts` dives with bombs, strafes, chases flying bombs, and aims the sticks of level
+- `battle/bot/attack.ts` dives with bombs, steeply where the type has air brakes, strafes, chases flying bombs, and aims the sticks of level
   bombers.
 - `battle/bot/lead.ts` hands the lead of a formation on when its leader is lost.
 

@@ -2,32 +2,29 @@ import type { Side, TargetId } from '@df3d/aircraft';
 import { vec } from '@df3d/shared';
 import type { Placement } from '@df3d/sim';
 import { DOVER, type Ground } from '@df3d/world';
-import { airfield, battery, fieldGuns, placeOn, type Theatre } from './common.ts';
+import {
+  airfield,
+  battery,
+  fieldGuns,
+  placeOn,
+  sailing,
+  type Course,
+  type Theatre,
+} from './common.ts';
 
-export const CONVOY = { x: -3600, z: -4200, heading: 0.95, speed: 4.6 };
+export const CONVOY: Course = { x: -3600, z: -4200, heading: 0.95, speed: 4.6 };
 
 const place = (name: string): { x: number; z: number } => placeOn(DOVER, name);
 
 /** Two columns of steamers, a destroyer ahead and one behind. */
 export function convoy(side: Side = 'allies', ships = 8): Placement[] {
-  const { heading, speed } = CONVOY;
-  const sin = Math.sin(heading);
-  const cos = Math.cos(heading);
   const rows = Math.ceil(ships / 2);
-  const ship = (kind: TargetId, across: number, back: number): Placement => ({
-    kind,
-    side,
-    group: 'convoy',
-    position: vec(CONVOY.x + across * cos - back * sin, 0, CONVOY.z + across * sin + back * cos),
-    heading,
-    speed,
-  });
   return [
-    { ...ship('destroyer', 0, -900), group: 'escort' },
+    sailing(CONVOY, side, 'escort', 'destroyer', 0, -900),
     ...Array.from({ length: ships }, (_, i) =>
-      ship('steamer', i % 2 ? 260 : -260, Math.floor(i / 2) * 560),
+      sailing(CONVOY, side, 'convoy', 'steamer', i % 2 ? 260 : -260, Math.floor(i / 2) * 560),
     ),
-    { ...ship('destroyer', 0, rows * 560 + 160), group: 'escort' },
+    sailing(CONVOY, side, 'escort', 'destroyer', 0, rows * 560 + 160),
   ];
 }
 
@@ -129,6 +126,8 @@ export const STRAIT: Theatre = {
   centre: { x: -7500, z: -7500 },
   // Out at sea, flying towards the cliffs.
   tour: { x: -4200, y: 900, z: -5200, heading: -0.75 },
+  // Bombers come for the convoy off Dover.
+  prey: { axis: 'convoy', allies: 'field Marck' },
   things: (ground, o) => [
     ...(o.convoy ? convoy() : []),
     ...radarStation(),

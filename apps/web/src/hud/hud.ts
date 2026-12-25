@@ -421,6 +421,10 @@ export class Hud {
       );
       rows.push([WEAPONS[gun.weapon].name, String(left), left < 60 ? WARN : INK]);
     });
+    if (spec.turrets.length > 0) {
+      const left = f.plane.rounds.slice(spec.guns.length).reduce((a, b) => a + b, 0);
+      rows.push([t('Gunner'), String(left), left < 100 ? WARN : INK]);
+    }
     if (f.plane.bombs > 0) rows.push([t('Bombs'), String(f.plane.bombs), INK]);
     const x = 26;
     let y = this.height - 26 - (rows.length - 1) * 24;
@@ -445,6 +449,7 @@ export class Hud {
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
     warnings.push(...groundNotes(f));
     if (s.flaps > 0.02) warnings.push(t('Flaps'));
+    if (s.airBrakes > 0.02) warnings.push(t('Dive brakes'));
     if (f.hurry) warnings.push(t('Time runs four times faster'));
     if (f.edge) warnings.push(t('You are leaving the battlefield: turn back'));
     g.font = '600 16px system-ui, sans-serif';

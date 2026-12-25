@@ -6,6 +6,7 @@ import { SHAPES } from '../aircraft/shapes.ts';
 import { surfacePiece } from '../aircraft/surface.ts';
 import { mast } from '../land/mast.ts';
 import { beam, box, paint, type Part } from '../land/parts.ts';
+import { battleship, fleetDestroyer, transport } from './fleet.ts';
 import { destroyer, steamer } from './ships.ts';
 
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -279,6 +280,40 @@ function gunSite(size: number, barrel: number, calibre: number, barrels: number)
   return parts;
 }
 
+/** Canvas over a ridge pole, bleached by sun and rain. */
+function tent(): Part[] {
+  const canvas = 0x77775a;
+  const roof = new THREE.CylinderGeometry(1.75, 1.75, 8, 3, 1).rotateX(Math.PI / 2);
+  return [
+    paint(roof.rotateZ(Math.PI).scale(1.5, 0.95, 1).translate(0, 1.55, 0), canvas),
+    box(4.4, 0.9, 7.8, 0, 0.45, 0, 0x6d6e52),
+    box(1.1, 1.5, 0.1, 0, 0.85, -4, 0x2c2d24),
+    ...[-3.9, 3.9].map((z) => beam(v(0, 0, z), v(0, 3.4, z), 0.05, 0x4d4030)),
+  ];
+}
+
+/** Crates, sacks and drums in heaps, half under a tarpaulin. */
+function supplies(): Part[] {
+  const wood = [0x80693f, 0x8c7549, 0x6f5b37];
+  const parts: Part[] = [];
+  for (let i = 0; i < 22; i++) {
+    const row = i % 11;
+    const x = -2.9 + (row % 4) * 1.55;
+    const z = -4.6 + Math.floor(row / 4) * 1.9 + (i > 10 ? 0.4 : 0);
+    const y = i > 10 ? 1.55 : 0.5;
+    parts.push(box(1.4, 1, 1.6, x + ((i * 7) % 5) * 0.05, y, z, wood[i % 3]!));
+  }
+  parts.push(box(6.4, 1.7, 4.6, 0, 0.85, 3.6, 0x5d6143), box(5.2, 0.5, 3.6, 0, 1.9, 3.6, 0x5d6143));
+  for (let i = 0; i < 8; i++)
+    parts.push(
+      paint(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.9, 8).translate(3.9, 0.45, -4.6 + i * 0.72),
+        0x4b5038,
+      ),
+    );
+  return parts;
+}
+
 const MODELS: Record<TargetId, (side: Side, year: Year) => Part[]> = {
   steamer,
   destroyer,
@@ -296,6 +331,11 @@ const MODELS: Record<TargetId, (side: Side, year: Year) => Part[]> = {
   heavyGun: () => gunSite(3, 4.6, 0.12, 1),
   mediumGun: () => gunSite(2.1, 2.6, 0.06, 1),
   lightGun: () => gunSite(1.7, 1.7, 0.04, 2),
+  transport,
+  fleetDestroyer,
+  battleship,
+  tent,
+  supplies,
 };
 
 /** Parts of a kind around its own origin: x right, y up, z back. */

@@ -33,6 +33,8 @@ const FITTINGS: Record<
   },
   he111h3: { wall: 0x4a5054, grip: 'pistol', boost: '1.4', speeds: [100, 200, 300, 400, 500, 600] },
   f4f4: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
+  sbd3: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
+  g4m1: { wall: 0x5f7560, grip: 'ring', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
   a6m2: { wall: 0x5f7560, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
 };
 

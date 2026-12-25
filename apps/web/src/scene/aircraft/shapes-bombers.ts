@@ -1,0 +1,143 @@
+import { drawnPlan, tailPlan, wingPlan, type Shape } from './plans.ts';
+
+const dauntlessWing = wingPlan('sbd3', { rounds: 0.9 });
+/** The middle of the wing is level, only the outer panels rise. */
+const KINK = 0.21;
+const RISE = (6.33 * Math.tan((5.2 * Math.PI) / 180)) / (1 - KINK);
+
+export const dauntless: Shape = {
+  fuselage: [
+    { z: -2.02, top: 0.69, bottom: -0.7, half: 0.69 },
+    { z: -1.62, top: 0.71, bottom: -0.74, half: 0.7 },
+    { z: -1.2, top: 0.72, bottom: -0.8, half: 0.67 },
+    { z: -0.6, top: 0.74, bottom: -0.85, half: 0.62 },
+    { z: 0.1, top: 0.76, bottom: -0.86, half: 0.6 },
+    { z: 0.9, top: 0.77, bottom: -0.82, half: 0.585 },
+    { z: 1.7, top: 0.77, bottom: -0.72, half: 0.555 },
+    { z: 2.4, top: 0.75, bottom: -0.6, half: 0.49 },
+    { z: 3.2, top: 0.69, bottom: -0.45, half: 0.4 },
+    { z: 4.2, top: 0.62, bottom: -0.26, half: 0.29 },
+    { z: 5.2, top: 0.55, bottom: -0.07, half: 0.18 },
+    { z: 6, top: 0.49, bottom: 0.08, half: 0.1 },
+    { z: 6.55, top: 0.44, bottom: 0.2, half: 0.035 },
+  ],
+  // One long glasshouse over the pilot and the gunner.
+  canopy: [
+    { z: -0.98, top: 0.78, bottom: 0.56, half: 0.27, waist: 0.66 },
+    { z: -0.66, top: 1.06, bottom: 0.56, half: 0.37, waist: 0.76 },
+    { z: -0.36, top: 1.22, bottom: 0.56, half: 0.4, waist: 0.8, roundTop: 2.3 },
+    { z: 0.2, top: 1.25, bottom: 0.56, half: 0.41, waist: 0.8, roundTop: 2.4 },
+    { z: 1.1, top: 1.23, bottom: 0.56, half: 0.405, waist: 0.8, roundTop: 2.4 },
+    { z: 1.7, top: 1.15, bottom: 0.56, half: 0.38, waist: 0.78, roundTop: 2.2 },
+    { z: 2.1, top: 0.98, bottom: 0.56, half: 0.31, waist: 0.72 },
+    { z: 2.3, top: 0.82, bottom: 0.56, half: 0.2, waist: 0.68 },
+  ],
+  cowl: { front: -2.66, back: -1.6, lip: 0.5, radius: 0.72 },
+  spinner: { tip: -2.95, base: -2.6, radius: 0.15, colour: 0x5d6061 },
+  wing: { ...dauntlessWing, y: (t) => -0.55 + Math.max(0, t - KINK) * RISE },
+  splitFlaps: true,
+  tailplane: tailPlan({
+    halfSpan: 2.47,
+    root: 1.5,
+    tip: 1,
+    lead: 5.02,
+    sweep: 0.34,
+    y: 0.44,
+    thickness: 0.1,
+    roundness: 0.6,
+  }),
+  fin: drawnPlan({
+    span: 1.72,
+    thickness: 0.09,
+    edges: [
+      [0, 4.9, 6.62],
+      [0.13, 4.25, 6.82],
+      [0.25, 4.95, 6.93],
+      [0.42, 5.28, 7],
+      [0.66, 5.56, 6.97],
+      [0.86, 5.8, 6.83],
+      [0.96, 5.99, 6.6],
+      [1, 6.14, 6.42],
+    ],
+  }),
+  finBase: 0.32,
+  hinge: { aileron: 0.77, elevator: 0.62, rudder: 0.55, flap: 0.78 },
+  aileron: { from: 0.6, to: 0.94 },
+  flapTo: 0.57,
+  eye: { x: 0, y: 0.98, z: 0.02 },
+  leg: {
+    pivot: { x: 1.62, y: -0.72, z: -0.62 },
+    folds: 'inward',
+    door: 0x9aa0a0,
+    wheelWidth: 0.2,
+  },
+};
+
+export const betty: Shape = {
+  // Round like a cigar, with room for the bombs under the wing and a man in the very tail.
+  fuselage: [
+    { z: -6.55, top: 0.86, bottom: -0.92, half: 0.84 },
+    { z: -5.7, top: 1.08, bottom: -1.1, half: 1 },
+    { z: -4.4, top: 1.22, bottom: -1.22, half: 1.12 },
+    { z: -2.4, top: 1.27, bottom: -1.27, half: 1.18 },
+    { z: 0.4, top: 1.28, bottom: -1.27, half: 1.2 },
+    { z: 3.2, top: 1.25, bottom: -1.2, half: 1.16 },
+    { z: 5.8, top: 1.16, bottom: -0.98, half: 1.02 },
+    { z: 8.2, top: 1.02, bottom: -0.62, half: 0.78 },
+    { z: 10.2, top: 0.86, bottom: -0.24, half: 0.54 },
+    { z: 11.2, top: 0.78, bottom: -0.02, half: 0.42 },
+    { z: 11.75, top: 0.64, bottom: 0.1, half: 0.29 },
+    { z: 11.98, top: 0.5, bottom: 0.22, half: 0.14 },
+  ],
+  canopy: [
+    { z: -8, top: 0.16, bottom: -0.24, half: 0.16 },
+    { z: -7.75, top: 0.42, bottom: -0.52, half: 0.44 },
+    { z: -7.25, top: 0.66, bottom: -0.75, half: 0.67 },
+    { z: -6.8, top: 0.8, bottom: -0.87, half: 0.79 },
+    { z: -6.5, top: 0.88, bottom: -0.94, half: 0.86 },
+  ],
+  nacelle: {
+    stations: [
+      { z: -3.32, top: 0.68, bottom: -0.68, half: 0.68 },
+      { z: -2.7, top: 0.7, bottom: -0.74, half: 0.7 },
+      { z: -1.8, top: 0.66, bottom: -0.8, half: 0.68 },
+      { z: -0.6, top: 0.54, bottom: -0.78, half: 0.62 },
+      { z: 0.8, top: 0.36, bottom: -0.62, half: 0.48 },
+      { z: 1.9, top: 0.18, bottom: -0.34, half: 0.26 },
+      { z: 2.6, top: 0.04, bottom: -0.1, half: 0.06 },
+    ],
+    at: [-3.05, 3.05],
+  },
+  spinner: { tip: -4.62, base: -4.02, radius: 0.24, colour: 0x4b3a30 },
+  wing: wingPlan('g4m1', { rounds: 0.9 }),
+  tailplane: tailPlan({
+    halfSpan: 4.55,
+    root: 2.6,
+    tip: 1.05,
+    lead: 9,
+    sweep: 0.8,
+    y: 0.62,
+    thickness: 0.1,
+    roundness: 0.62,
+  }),
+  fin: drawnPlan({
+    span: 3.05,
+    thickness: 0.1,
+    edges: [
+      [0, 8.6, 11.5],
+      [0.12, 7.9, 11.66],
+      [0.24, 8.6, 11.78],
+      [0.5, 9.3, 11.84],
+      [0.75, 9.8, 11.72],
+      [0.9, 10.15, 11.5],
+      [0.97, 10.42, 11.28],
+      [1, 10.6, 11.08],
+    ],
+  }),
+  finBase: 0.72,
+  hinge: { aileron: 0.78, elevator: 0.62, rudder: 0.58, flap: 0.78 },
+  aileron: { from: 0.55, to: 0.95 },
+  flapTo: 0.5,
+  eye: { x: -0.42, y: 1.16, z: -5.05 },
+  leg: { pivot: { x: 3.05, y: -0.6, z: -1.6 }, folds: 'back', door: 0x8c8f86, wheelWidth: 0.4 },
+};

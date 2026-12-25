@@ -16,6 +16,8 @@ export interface Theatre {
   centre: { x: number; z: number };
   /** Where a free flight begins in the air. */
   tour: { x: number; y: number; z: number; heading: number };
+  /** The group of things that bombers of each side come for. */
+  prey: Readonly<Record<Side, string>>;
   things(ground: Ground, o: TheatreOptions): Placement[];
 }
 
@@ -28,6 +30,35 @@ export function placeOn(map: MapSpec, name: string): { x: number; z: number } {
 
 /** Places of the pens along a strip. */
 export const PENS = [-250, 150, -205, 195, -160, 240] as const;
+
+/** Where the middle of the first row of a convoy is, where it goes, and how fast (m/s). */
+export interface Course {
+  x: number;
+  z: number;
+  heading: number;
+  speed: number;
+}
+
+/** A ship of a convoy, so many metres to the right of its middle and behind its first row. */
+export function sailing(
+  { x, z, heading, speed }: Course,
+  side: Side,
+  group: string,
+  kind: TargetId,
+  across: number,
+  back: number,
+): Placement {
+  const sin = Math.sin(heading);
+  const cos = Math.cos(heading);
+  return {
+    kind,
+    side,
+    group,
+    position: vec(x + across * cos - back * sin, 0, z + across * sin + back * cos),
+    heading,
+    speed,
+  };
+}
 
 /** Hangars, stores, vehicles and aircraft around a strip. */
 export function airfield(

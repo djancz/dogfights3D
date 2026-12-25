@@ -45,7 +45,11 @@ trials of the Bf 109 G, read from the transcriptions at wwiiaircraftperformance.
 Turn times from Soviet trials of the Bf 109 G are quoted from secondary sources. For 1942: the trials of
 a captured A6M2 in Informational Intelligence Summary No. 85 (December 1942, on Wikisource), and the
 Bureau of Aeronautics sheet of the F4F-4 of July 1943 as quoted at scharch.org; the remaining figures of
-both types and their engines are from Wikipedia and other secondary sources.
+both types and their engines are from Wikipedia and other secondary sources. The SBD-3 follows the figures
+published by the National Naval Aviation Museum, its dive with open brakes those of the US Naval Institute
+and the Pearl Harbor Aviation Museum; the G4M1 follows Wikipedia and airpages.ru (engine, propeller and
+magazines). Sizes and guns of the Japanese ships are from the Wikipedia articles on the Kagero class, the
+battleship Hiei and the transports Kinugawa Maru and Hirokawa Maru.
 
 The notes "What really happened" in the missions follow battleofbritain1940.com (11, 12 and 15 August
 and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar

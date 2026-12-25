@@ -7,12 +7,13 @@ of 1942, in the browser, with a real flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                                                                 |                                                                                 |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Spitfire over Dover](docs/images/dover.jpg)                                   | ![Cockpit with working instruments](docs/images/cockpit.jpg)                    |
-| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg)   | ![A He 111 bomber](docs/images/he111.jpg)                                       |
-| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)               | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg) |
-| ![A Zero turns away from a Wildcat over Ironbottom Sound](docs/images/zero.jpg) | ![A Wildcat of the Marine Corps off Guadalcanal](docs/images/wildcat.jpg)       |
+|                                                                                     |                                                                                 |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                       | ![Cockpit with working instruments](docs/images/cockpit.jpg)                    |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg)       | ![A He 111 bomber](docs/images/he111.jpg)                                       |
+| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)                   | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg) |
+| ![A Zero turns away from a Wildcat over Ironbottom Sound](docs/images/zero.jpg)     | ![A Wildcat of the Marine Corps off Guadalcanal](docs/images/wildcat.jpg)       |
+| ![A Dauntless dives at a transport with its brakes open](docs/images/dauntless.jpg) | ![A Betty bomber under the guard of two Zeros](docs/images/betty.jpg)           |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
   Spitfire Mk Ia and Bf 109 E of 1940, the Wildcat and Zero of 1942 and the Mustang III and Bf 109 G-6
@@ -24,9 +25,12 @@ of 1942, in the browser, with a real flight model.
   instructor off and hold the stick yourself.
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
   round. At home the ground crew repairs, refuels and rearms the aircraft.
+- **Dive on ships in a Dauntless**: perforated brakes hold it at 240 knots in a dive of seventy degrees,
+  a 1000 lb bomb waits under the hull, and a gunner covers your back.
 - **Guns** with real ballistics, damage part by part: leaking coolant, fire, wings that break.
-- **Ships, radar masts, balloons, airfields and guns** stand on both sides of the Strait. Drop bombs
-  with a sight that shows the impact, and mind the flak and the balloon cables.
+- **Ships, radar masts, balloons, airfields and guns** stand on both sides of the Strait; off
+  Guadalcanal, transports and destroyers sail towards the beach. Drop bombs with a sight that shows the
+  impact, and mind the flak and the balloon cables.
 - **Ten missions** follow the two summers over the Strait, from a lone scout in July 1940 to the last
   airfield in August 1944: convoys, balloons, radar, a scramble, flying bombs and the ramp they come
   from. Each has a briefing with a map, goals, radio and three levels of difficulty; begin in the air
@@ -34,8 +38,8 @@ of 1942, in the browser, with a real flight model.
 - **A career** leads through all of them: four ranks, medals, a log book and a squadron of twelve
   pilots with names. They learn with every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
-  flown together, attack and defence of a convoy, a radar station, a launching site or an airfield. Send
-  a link to your friends or find a room in the public list. No account, and the server stores nothing.
+  flown together, attack and defence of a convoy, a radar station, a launching site or an airfield, over
+  the Strait and over Guadalcanal. Send a link to your friends or find a room in the public list. No account, and the server stores nothing.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
@@ -92,7 +96,8 @@ settings and how to put the server behind HTTPS.
 | Roll, rudder                | A / D, Q / E       | left stick, LB / RB |
 | Look around, look at target | C, X               | right stick         |
 | Cockpit or outside          | V                  | Y                   |
-| Undercarriage, wheel brakes | G, B               | d-pad left, right   |
+| Undercarriage               | G                  | d-pad left          |
+| Wheel brakes, dive brakes   | B                  | d-pad right         |
 | Flaps, parachute            | F, J               | B, –                |
 | Time ×4 far from the enemy  | N (hold)           | –                   |
 | End a mission that is won   | Enter              | –                   |

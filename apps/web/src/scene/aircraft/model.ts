@@ -9,7 +9,7 @@ import { loftBody } from './body.ts';
 import { Cockpit } from './cockpit.ts';
 import { mainLeg, tailLeg, type Leg } from './details/gear.ts';
 import { details } from './details/index.ts';
-import type { Shape } from './plans.ts';
+import { halfOf, type Shape } from './plans.ts';
 import { SHAPES } from './shapes.ts';
 import { createSkin } from './skin.ts';
 import { surfacePiece, type Piece, type Plan } from './surface.ts';
@@ -255,9 +255,16 @@ export class AircraftModel {
         piece(aileron.from, aileron.to, 0, hinge.aileron),
         piece(aileron.to, 1, 0, 1),
       ]);
-      const flap = (s: FlightState): number => s.flaps * 0.9;
-      this.hang(this.group, shape, skin, wing, side, 0.12, cut, hinge.flap, flap);
-      this.hang(holder, shape, skin, wing, side, cut, flapTo, hinge.flap, flap);
+      const flaps: [Plan, (s: FlightState) => number][] = shape.splitFlaps
+        ? [
+            [halfOf(wing, true), (s) => -s.airBrakes * 0.75],
+            [halfOf(wing, false), (s) => Math.max(s.flaps, s.airBrakes) * 0.75],
+          ]
+        : [[wing, (s) => s.flaps * 0.9]];
+      for (const [plan, turned] of flaps) {
+        this.hang(this.group, shape, skin, plan, side, 0.12, cut, hinge.flap, turned);
+        this.hang(holder, shape, skin, plan, side, cut, flapTo, hinge.flap, turned);
+      }
       this.hang(
         holder,
         shape,

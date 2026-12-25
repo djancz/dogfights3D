@@ -17,6 +17,7 @@ export interface PilotCommand {
   boost: boolean;
   flaps: boolean;
   gear: boolean;
+  /** On the ground the brakes of the wheels, in the air the flaps that slow a dive. */
   brakes: boolean;
   firePrimary: boolean;
   fireSecondary: boolean;
@@ -99,6 +100,8 @@ export interface FlightState {
   flaps: number;
   gear: number;
   brakes: number;
+  /** Air brakes: 0 = closed, 1 = open. */
+  airBrakes: number;
   touch: Touch;
   throttle: number;
   boost: boolean;
@@ -155,6 +158,7 @@ export function createFlight(
     flaps: 0,
     gear: 0,
     brakes: 0,
+    airBrakes: 0,
     touch: { clearance: Infinity, wheels: [0, 0, 0], sink: 0, blow: 0, belly: false },
     throttle: 1,
     boost: false,

@@ -8,6 +8,7 @@ import { LUNGA } from './guadalcanal.ts';
 
 export * from './common.ts';
 export * from './dover.ts';
+export * from './guadalcanal.ts';
 
 export const THEATRES: Readonly<Record<MapId, Theatre>> = { dover: STRAIT, guadalcanal: LUNGA };
 

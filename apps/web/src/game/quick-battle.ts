@@ -1,4 +1,5 @@
-import { AIRCRAFT, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, fighterOf, typeOf, type AircraftId, type Side } from '@df3d/aircraft';
+import { THEATRES } from '@df3d/campaign';
 import { createRng, vec } from '@df3d/shared';
 import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
 import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
@@ -36,6 +37,10 @@ export const DEFAULT_BATTLE: QuickBattle = {
   guns: true,
 };
 
+/** The bombers an aircraft may meet in its own year; null = none came against its side. */
+export const bombersAgainst = (id: AircraftId): AircraftId | null =>
+  typeOf('bomber', AIRCRAFT[id].side === 'allies' ? 'axis' : 'allies', AIRCRAFT[id].year);
+
 /** Places both sides around a point of the map. */
 export function battleEntries(
   b: QuickBattle,
@@ -50,6 +55,7 @@ export function battleEntries(
   const floor = ground.height(centre.x, centre.z) + b.altitude;
   const cruise = (altitude: number): number => indicatedToTrue(100, altitude);
   const entries: Entry[] = [];
+  const { prey } = THEATRES[ground.map ?? 'dover'];
 
   const above = b.start === 'advantage' ? 700 : b.start === 'bounced' ? -500 : 0;
   const group = (
@@ -79,27 +85,28 @@ export function battleEntries(
         skill: Math.min(1, Math.max(0.05, level + rng.range(-0.08, 0.08))),
         ...(route ? { route: route.map((p) => vec(p.x + centre.x, p.y, p.z + centre.z)) } : {}),
         ...(i > 0 ? { leader: first } : {}),
-        // Bombers come for the convoy off Dover.
-        ...(bomber ? { bombs: true, orders: { group: 'convoy', how: 'level' } } : {}),
+        ...(bomber ? { bombs: true, orders: { group: prey[side], how: 'level' } } : {}),
         ...(playerFirst && i === 0 && b.bombs ? { bombs: true } : {}),
       });
   };
 
   const here = floor + above;
   const bounced = b.start === 'bounced';
-  group(
-    own,
-    b.aircraft,
-    b.friends + 1,
-    0,
-    here,
-    3400,
-    0,
-    0.45,
-    cruise(here),
-    [vec(0, floor, -3000), vec(0, floor, 3000)],
-    true,
-  );
+  const { role } = AIRCRAFT[b.aircraft];
+  const patrol = [vec(0, floor, -3000), vec(0, floor, 3000)];
+  if (role === 'fighter')
+    group(own, b.aircraft, b.friends + 1, 0, here, 3400, 0, 0.45, cruise(here), patrol, true);
+  else {
+    // A dive bomber has an escort of fighters above it.
+    const slow = indicatedToTrue(85, here);
+    group(own, b.aircraft, 1, 0, here, 3400, 0, 0.45, slow, patrol, true);
+    if (b.friends > 0)
+      group(
+        ...([own, fighterOf(own, year), b.friends, 350, here + 350, 3500, 0, 0.45] as const),
+        cruise(here),
+        patrol,
+      );
+  }
   if (b.fighters > 0)
     group(
       other,
@@ -113,10 +120,11 @@ export function battleEntries(
       cruise(floor),
       [vec(0, floor, 3000), vec(0, floor, -3000)],
     );
-  if (b.bombers > 0)
+  const bomber = bombersAgainst(b.aircraft);
+  if (b.bombers > 0 && bomber)
     group(
       other,
-      'he111h3',
+      bomber,
       b.bombers,
       rng.range(-700, 700),
       floor,

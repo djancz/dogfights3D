@@ -1,7 +1,9 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import type { Shape } from '../plans.ts';
+import { buildBetty } from './betty.ts';
 import { buildMesserschmitt } from './bf109.ts';
 import { buildGustav } from './bf109g.ts';
+import { buildDauntless } from './dauntless.ts';
 import { tailWheel } from './gear.ts';
 import { buildHeinkel } from './he111.ts';
 import { buildMustang } from './mustang.ts';
@@ -18,6 +20,8 @@ const BUILDERS: Record<AircraftId, (b: Bench, shape: Shape) => void> = {
   bf109g6: buildGustav,
   f4f4: buildWildcat,
   a6m2: buildZero,
+  sbd3: buildDauntless,
+  g4m1: buildBetty,
 };
 
 /** Parts that wear the livery, parts in plain colours, and the man at the stick. */
