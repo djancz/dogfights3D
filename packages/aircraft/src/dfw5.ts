@@ -92,6 +92,7 @@ export const dfw5: AircraftSpec = {
       z: 1.45,
       facing: [0, 0.35, 1],
       halfAngleDeg: 78,
+      open: true,
       rounds: 600,
     },
   ],

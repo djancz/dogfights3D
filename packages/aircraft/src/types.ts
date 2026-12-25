@@ -192,6 +192,8 @@ export interface TurretSpec {
   /** Middle of the field of fire in body axes, and its half angle in degrees. */
   facing: readonly [number, number, number];
   halfAngleDeg: number;
+  /** Stands on top of the hull: its gunner holds his fire when his own aircraft is in the way. */
+  open?: true;
   rounds: number;
 }
 

@@ -345,7 +345,13 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         text: msg('Shoot down raiders'),
         needed: true,
         done: { kind: 'destroyed', group: 'raiders', count: [1, 1, 2] },
-        lost: { kind: 'out', group: 'raiders' },
+        lost: {
+          kind: 'all',
+          of: [
+            { kind: 'out', group: 'raiders' },
+            { kind: 'not', test: { kind: 'destroyed', group: 'raiders', count: [1, 1, 2] } },
+          ],
+        },
         tally: { group: 'raiders', of: [1, 1, 2] },
         shows: ['raiders'],
       },

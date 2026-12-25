@@ -14,6 +14,7 @@ import {
   type Vec3,
 } from '@df3d/shared';
 import { fire, gauss, leadDirection } from '../gunnery.ts';
+import { strike } from '../hits.ts';
 import type { Projectiles } from '../projectiles.ts';
 import type { BattleEvent, Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
@@ -96,6 +97,9 @@ export function stepTurrets(
         continue;
       const body = unrotate(vec(), p.flight.attitude, d);
       if (dot(body, facing) < limit) continue;
+      const from = vec(t.x, t.y, t.z);
+      const to = addScaled(vec(), from, body, spec.length);
+      if (t.open && strike(spec, p.flight.health, from, to)) continue;
       nearest = away;
       along = body;
     }

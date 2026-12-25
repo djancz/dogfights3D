@@ -26,7 +26,7 @@ import {
   type FlightState,
   type PilotCommand,
 } from '../flight/index.ts';
-import { headHome, leaveFrom, parkingPlace, useField } from './bot/airfield.ts';
+import { glideDown, headHome, leaveFrom, parkingPlace, useField } from './bot/airfield.ts';
 import { flyAttack } from './bot/attack.ts';
 import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
@@ -48,7 +48,7 @@ import { cableAcross, stepFlak, type FlakScene, type Shell } from './flak.ts';
 import { formationPlace } from './formation.ts';
 import { stepGuns } from './gunnery.ts';
 import { reach, strike } from './hits.ts';
-import { meetGround, service } from './landing.ts';
+import { homeField, mayJump, meetGround, running, service } from './landing.ts';
 import { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
 import {
   enterThing,
@@ -346,6 +346,7 @@ export class World {
     if (turn % LOOK_EVERY === 0) lookAround(p, mind, this.planes, this.sight, this.rng, s.now);
     if (turn % THINK_EVERY !== 0) return;
     followWithEyes(p, mind, this.planes, this.sight, s.now);
+    if (!mayJump(p) && !running(p)) return glideDown(p, mind, s, this.frame(p));
     if (mind.mode === 'home') {
       mind.task ??= headHome(p, this.ground);
       // Those without an airfield here fly on beyond the edge of the map.
@@ -364,12 +365,11 @@ export class World {
     const at = p.flight.position;
     const height = at.y - this.ground.height(at.x, at.z);
     const dead = p.flight.pilot <= 0;
-    const engines = p.flight.health.engines.some((h) => h > 0.08) && p.flight.fuel > 0;
-    const chute = AIRCRAFT[p.type].parachute ?? true;
+    const chute = mayJump(p);
     if (p.status === 'flying') {
       // Whoever cannot jump glides on and hopes for a meadow.
-      const low = height < (chute ? 1100 : 120);
-      const hopeless = p.mind && !p.grounded && ((!engines && low) || p.damage.fire > 0.55);
+      const leaves = chute && !running(p) && height < 1100;
+      const hopeless = p.mind && !p.grounded && (leaves || p.damage.fire > 0.55);
       if (isLost(p) || hopeless || (chute && p.command.bailOut && p.pilot === 'player')) {
         this.lose(p);
         if (p.mind) p.mind.jumpAt = this.time + this.rng.range(0.8, 3.2);
@@ -410,7 +410,10 @@ export class World {
     else if (contact === 'wreck') {
       this.lose(p);
       this.rest(p);
-    } else if (p.mind?.task?.stage === 'rolling' && p.still > 2) this.rest(p);
+    } else if (p.mind && p.still > 2) {
+      const home = !mayJump(p) && !running(p) && homeField(p, this.ground) !== null;
+      if (home || p.mind.task?.stage === 'rolling') this.rest(p);
+    }
   }
 
   /** The aircraft stays where it stands and takes no further part. */

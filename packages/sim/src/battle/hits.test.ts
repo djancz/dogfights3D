@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, type AircraftId } from '@df3d/aircraft';
 import { vec } from '@df3d/shared';
 import { describe, expect, it } from 'vitest';
 import { intact } from '../flight/index.ts';
@@ -43,5 +43,32 @@ describe.each(AIRCRAFT_IDS)('bullets against the %s', (id) => {
       if (strike(spec, health, vec(p[0], y(i), p[2]), vec(p[0], y(i + 1), p[2]))) found++;
     }
     expect(found).toBeGreaterThan(0);
+  });
+});
+
+describe('wings above the hull', () => {
+  const module = (id: AircraftId, x: number, z: number) => {
+    const spec = AIRCRAFT[id];
+    const top = spec.wing.decks!.at(-1)!;
+    const y = top.rootY + Math.abs(x) * Math.tan((top.dihedralDeg * Math.PI) / 180);
+    const at = top.quarterZ + z;
+    return strike(spec, intact(1), vec(x, y + 0.4, at), vec(x, y - 0.12, at), 0)?.module ?? null;
+  };
+
+  it.each(['camel', 'se5a', 'dr1', 'albatros5a', 're8', 'dfw5'] as const)(
+    'the %s can be hit in the middle of the upper one',
+    (id) => {
+      // The radiator of the Albatros lies in there.
+      expect(module(id, 0.1, 0.1)).toMatch(/rightWing|radiator/);
+      expect(module(id, -0.1, 0.1)).toMatch(/leftWing|radiator/);
+      expect(module(id, 1.1, 0.1)).toBe('rightWing');
+    },
+  );
+
+  it('are cut away over the pilot', () => {
+    const { wing } = AIRCRAFT.dr1;
+    const chord = wing.decks!.at(-1)!.area / wing.decks!.at(-1)!.span;
+    expect(module('dr1', 0.1, 0.6 * chord)).toBeNull();
+    expect(module('dr1', 0.5, 0.6 * chord)).toBe('rightWing');
   });
 });

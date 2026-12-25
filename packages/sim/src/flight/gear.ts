@@ -70,15 +70,18 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     return { at, stroke, spring, damping: 1.1 * Math.sqrt((spring * load) / GRAVITY) };
   };
   const each = (weight * (1 - tailShare)) / 2;
-  // Of several wings the lowest one touches first.
-  const lowest = decksOf(spec)[0]!;
-  const half = lowest.span / 2;
-  const tip = lowest.rootY + half * Math.tan(degToRad(lowest.dihedralDeg));
   const hull = spec.hull
     .filter((p) => p.module === 'body')
     .flatMap((p) => [p.a, p.b].map(([x, y, z]) => vec(x, y - p.r, z)));
   for (const m of spec.engine.mounts) hull.push(vec(m.x, m.y - 0.45, m.z));
-  hull.push(vec(half, tip, lowest.quarterZ), vec(-half, tip, lowest.quarterZ));
+  // Level it is the lowest wing that touches, but with much bank an upper one.
+  let widest = 0;
+  for (const w of decksOf(spec)) {
+    const half = w.span / 2;
+    const tip = w.rootY + half * Math.tan(degToRad(w.dihedralDeg));
+    hull.push(vec(half, tip, w.quarterZ), vec(-half, tip, w.quarterZ));
+    widest = Math.max(widest, half);
+  }
   const pitch = Math.atan2(tail.y - main.y, tail.z - main.z);
   return {
     wheels: [
@@ -94,7 +97,7 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     hullDamping: spec.mass.loaded * 1.6,
     standing: -main.y * Math.cos(pitch) - main.z * Math.sin(pitch) - SAG * gear.stroke,
     standingPitch: pitch,
-    reach: Math.max(half, spec.length / 2) + 2,
+    reach: Math.max(widest, spec.length / 2) + 2,
     strength: gear.sink * LEG_RESERVE,
     fixed: gear.fixed ?? false,
     tailDrag: gear.skid ? SKID : ROLLING,
