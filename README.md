@@ -2,17 +2,18 @@
 
 **English** · [Čeština](README.cs.md)
 
-Air combat over the Somme in the spring of 1918 and over the Strait of Dover in the summers of 1940 and
-1944, in the browser, with a real flight model.
+Air combat over the Somme in the spring of 1918, over the Strait of Dover in the summers of 1940 and 1944, and with
+jets over the Harz in 1989, in the browser, with a real flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                                                               |                                                                                   |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg)                      |
-| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                                         |
-| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)             | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg)   |
-| ![A Sopwith Camel over the trenches of the Somme](docs/images/camel.jpg)      | ![The open cockpit of a Camel with its ring sight](docs/images/camel-cockpit.jpg) |
+|                                                                                             |                                                                                          |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                               | ![Cockpit with working instruments](docs/images/cockpit.jpg)                             |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg)               | ![A He 111 bomber](docs/images/he111.jpg)                                                |
+| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)                           | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg)          |
+| ![A Sopwith Camel over the trenches of the Somme](docs/images/camel.jpg)                    | ![The open cockpit of a Camel with its ring sight](docs/images/camel-cockpit.jpg)        |
+| ![An F-16A with its afterburner lit over the fields north of the Harz](docs/images/f16.jpg) | ![The cockpit of a MiG-29 with a target held by the seeker](docs/images/jet-cockpit.jpg) |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
   Spitfire Mk Ia and Bf 109 E of 1940 and the Mustang III and Bf 109 G-6 of 1944 reach the speeds
@@ -22,6 +23,10 @@ Air combat over the Somme in the spring of 1918 and over the Strait of Dover in 
 - **Spring 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I and Albatros D.Va with two and three wings, rotary
   engines that pull the nose aside, wooden propellers, no flaps, no brakes, and for the British no parachute.
   Below them the trenches from Hébuterne to Hangard, the wasteland of 1916, and observation balloons.
+- **Autumn 1989**: F-16A, MiG-29 and Su-27 over the border between the two German states, with afterburners, shock waves
+  and concrete runways. Heat seekers growl in the headphones, radar missiles follow the echo of your radar or their own,
+  and flares, chaff and a turn across the beam shake them off. The F-35A flies in an exercise of our days. Speeds follow published
+  figures; what missiles and radars can do is a guess and says so.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
@@ -35,7 +40,8 @@ Air combat over the Somme in the spring of 1918 and over the Strait of Dover in 
   or on the airfield.
 - **Twelve more missions** over the Somme, six for each side: patrols, artillery fliers to guard and to hunt,
   balloons to burn and to defend, a raid on the airfield at Cappy, and the triplanes over Morlancourt Ridge.
-- **Three careers** lead through them, over the Strait and on either side of the Somme: four ranks, medals, a log book and a squadron of twelve
+- **Seven missions with jets**, three for each side of a war that never came, and one exercise.
+- **Three careers** lead through the missions of both world wars, over the Strait and on either side of the Somme: four ranks, medals, a log book and a squadron of twelve
   pilots with names. They learn with every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
   flown together, attack and defence of a convoy, a radar station, a launching site or an airfield. Send
@@ -85,23 +91,24 @@ settings and how to put the server behind HTTPS.
 
 ## Controls
 
-| Action                      | Mouse and keyboard | Controller          |
-| --------------------------- | ------------------ | ------------------- |
-| Point the nose              | mouse              | left stick          |
-| Fire                        | left button, Space | RT                  |
-| Drop a bomb                 | T                  | A                   |
-| Look closer                 | right button       | LT                  |
-| Throttle                    | W / S, wheel       | d-pad up / down     |
-| Emergency power             | Shift              | X                   |
-| Roll, rudder                | A / D, Q / E       | left stick, LB / RB |
-| Look around, look at target | C, X               | right stick         |
-| Cockpit or outside          | V                  | Y                   |
-| Undercarriage, wheel brakes | G, B               | d-pad left, right   |
-| Flaps, parachute            | F, J               | B, –                |
-| Time ×4 far from the enemy  | N (hold)           | –                   |
-| End a mission that is won   | Enter              | –                   |
-| Online: table, radio calls  | Tab, 1–8           | –                   |
-| Pause, sound, instruments   | Esc, M, H          | Start               |
+| Action                       | Mouse and keyboard | Controller          |
+| ---------------------------- | ------------------ | ------------------- |
+| Point the nose               | mouse              | left stick          |
+| Fire                         | left button, Space | RT                  |
+| Drop a bomb, launch missile  | T, wheel button    | A                   |
+| Next missile, decoys         | Y, Z               | B, press left stick |
+| Look closer                  | right button       | LT                  |
+| Throttle                     | W / S, wheel       | d-pad up / down     |
+| Emergency power, afterburner | Shift              | X                   |
+| Roll, rudder                 | A / D, Q / E       | left stick, LB / RB |
+| Look around, look at target  | C, X               | right stick         |
+| Cockpit or outside           | V                  | Y                   |
+| Undercarriage, (air) brakes  | G, B               | d-pad left, right   |
+| Flaps, parachute             | F, J               | B, –                |
+| Time ×4 far from the enemy   | N (hold)           | –                   |
+| End a mission that is won    | Enter              | –                   |
+| Online: table, radio calls   | Tab, 1–8           | –                   |
+| Pause, sound, instruments    | Esc, M, H          | Start               |
 
 The arrow keys fly without a mouse.
 

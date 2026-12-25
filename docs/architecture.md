@@ -58,6 +58,24 @@ pilot) in the axes of the aircraft (`battle/hits.ts`). Behind the skin it goes o
 and may find something that matters. `battle/damage.ts` turns collected damage into what the flight
 model feels.
 
+## Missiles, radar and decoys
+
+Only aircraft with `missiles` and `sensors` in their data have any of this; for all others `Plane.sensors` is null and nothing
+changes.
+
+- `battle/sensors.ts` says what an instrument sees: the radar by range, echo of the target, land behind it and motion across the
+  beam; a heat seeker by aspect, throttle, afterburner, clouds and sun. `Sensors` holds the chosen missile, the lock and the warnings of the
+  receiver as plain data, so it travels to the player of an online battle like the rest.
+- `battle/missiles.ts` flies a missile: motor, drag, limited load, steering towards the meeting point. `heat` follows by itself, `semi` needs the
+  radar of the aircraft that launched it, `active` only until it is close. Each flare or bundle of chaff has one chance to
+  fool it. All numbers are game values: they show how things work, not what a real missile can do.
+- `battle/arsenal.ts` keeps what is in the air for the `World`. Online only the server launches and decides; a `Mirror` steers the
+  missiles on between two snapshots.
+- `battle/bot/jet.ts` lets bots choose and launch missiles, turn across the path of one that comes, and throw decoys. They know of a radar
+  missile from their receiver, of a heat seeker only when they see its smoke.
+- In the client `hud/jet.ts` draws lock, warnings, radar picture and head-up display, `audio/cues.ts` the growl of the seeker and
+  the beeps of the receiver, `effects/jets.ts` smoke, flares and vapour.
+
 ## Airfields
 
 A map lists its strips (`MapSpec.fields`). When the map is read, `layFields` lays each one into the
@@ -116,6 +134,10 @@ half of its flights, and a player who does nothing none.
 The missions of spring 1918 (`spring18-raf.ts`, `spring18-german.ts`) come after the ten of the career in the
 list, so the numbers of the older ones stay. Nobody had a radio then: their lines are flares, bursts of
 anti-aircraft fire and what the wingman points at.
+
+Those of 1989 and of our days (`autumn89.ts`) belong to no career; `SERIES` lists them. That war never came, and their texts say
+so. `FlightPlan.unarmed` leaves the missiles at home, and the test `victories` counts what the player has shot down himself, because
+wingmen with missiles would win some missions without him.
 
 ## Career
 
@@ -251,6 +273,8 @@ is a guess and says so.
   (`front-glsl.ts`). Other maps pay nothing for it.
 - A side without an airfield on a map has a `homewardDeg` instead: it flies in from there, and whoever
   goes home leaves over the edge of the map without a loss.
+- A map that is `modern` has a ground shader of its own (`modern-glsl.ts`, `concrete-glsl.ts`). The border, motorways and power lines of
+  the Harz are lines in `lines.ts`, drawn through one small texture of distances; only the picture knows of them.
 - The client loads a map when it is needed for the first time (`game/battlefield.ts`). Snapshots of an
   online battle wait for it. A server reads all maps when it starts.
 

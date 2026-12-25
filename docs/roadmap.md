@@ -16,4 +16,5 @@
   aircraft carriers. Done: the map, for free flight.
 - `[x]` **7 First World War** — the Somme in April 1918; Camel, S.E.5a, Dr.I and Albatros D.Va, two-seaters
   and observation balloons, six missions for each side, a career. Built beside phase 6.
-- `[ ]` **8 Modern jets** — F-16, F-35, MiG-29, Su-27, missiles and countermeasures.
+- `[x]` **8 Modern jets** — the Harz in September 1989; F-16, MiG-29 and Su-27 with guided missiles, radar, flares and
+  chaff, the F-35 in an exercise of our days, seven missions, quick and online battles. Built beside phase 6.

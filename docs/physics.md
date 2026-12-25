@@ -33,6 +33,23 @@ supercharger loses power with the density of the air after the rule of Gagg and 
 of fixed pitch suits one speed: slower than that it holds the engine back, and with the throttle closed it
 is a brake.
 
+## Jets
+
+A jet engine has a thrust instead of a power (`flight/jet.ts`). It falls with the density of the air and changes
+with the Mach number as the usual approximation for low-bypass turbofans says (Mattingly). The engine needs three
+seconds from idle to full power; the afterburner lights when it is there, and burns about four times the fuel.
+
+- **Shock waves** add drag over a table of Mach numbers (`drag.waves`), fitted to the published highest speeds.
+- **Swept wings**: the strips stand farther back towards the tips. Slender wings lift up to large angles on vortices,
+  which cost much drag (`vortexDrag`), so a hard turn eats up the speed.
+- **The computer of the controls** is part of the instructor. It holds the angle and the load (`limits.flown`), stops the
+  nose in time before the largest angle, rolls the aircraft about its path instead of its hull, and rolls slower at large
+  angles. Flaps come out with the wheels. `departure.test.ts` throws the aim about and makes sure that nobody falls out of
+  the sky by that. In direct control there is no such help, and these aircraft have hardly any stability of their own.
+- **On the runway** they stand on three level wheels, lift the nose when they are fast enough, and touch down with a nose held
+  as high as the nozzles allow. The brake lever opens the air brakes in flight.
+- A suit lets the pilot bear about two and a half g more.
+
 ## Controls
 
 Stick forces grow with dynamic pressure, so above a certain indicated speed the pilot no longer
@@ -142,3 +159,22 @@ The Mustang has no stalling speed among its references: the speeds in its trials
 indicator with a large error at such angles, so its largest lift is an estimate. Its turn is checked
 only against the Bf 109 G-6, which it out-turns as in the tactical trials of 1944. The thrust of the
 exhausts, worth much at height, is counted in the efficiency of its propeller.
+
+## Checks of the jets
+
+Pilots' manuals with curves of turning performance are not used here, so the four jets are checked only against figures that
+are published everywhere: highest speeds and climb. Turning, stalling and rolling are estimates, and so is almost
+everything about the F-35. Climb is worked out from how fast the aircraft gains speed in level flight. The weights behind the
+published climbs are unknown and surely lower than the weights flown here, hence the wide tolerance.
+
+| Aircraft | Figure             | Reference | Tolerance | Source                          |
+| -------- | ------------------ | --------- | --------- | ------------------------------- |
+| F-16A    | speed at sea level | 405.6 m/s | 5 %       | F-16C figures, aerospaceweb.org |
+| F-16A    | speed at 12 192 m  | 604 m/s   | 6 %       | F-16C figures, aerospaceweb.org |
+| F-16A    | climb at sea level | 254 m/s   | 25 %      | F-16C figures, aerospaceweb.org |
+| MiG-29   | speed at 11 000 m  | 679 m/s   | 6 %       | aerospaceweb.org and Wikipedia  |
+| MiG-29   | climb at sea level | 330 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
+| Su-27    | speed at sea level | 388.9 m/s | 5 %       | aerospaceweb.org and Wikipedia  |
+| Su-27    | speed at 11 000 m  | 694.4 m/s | 6 %       | aerospaceweb.org and Wikipedia  |
+| Su-27    | climb at sea level | 300 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
+| F-35A    | speed at 11 000 m  | 472 m/s   | 5 %       | Wikipedia                       |
