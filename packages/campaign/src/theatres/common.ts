@@ -32,7 +32,11 @@ export const PENS = [-250, 150, -205, 195, -160, 240] as const;
 /** Hangars, stores, vehicles and aircraft around a strip. */
 export function airfield(
   f: Field,
-  { hangars = [], planes = 6 }: { hangars?: readonly number[]; planes?: number } = {},
+  {
+    hangars = [],
+    planes = 6,
+    parked = 'parkedPlane',
+  }: { hangars?: readonly number[]; planes?: number; parked?: 'parkedPlane' | 'parkedJet' } = {},
 ): Placement[] {
   const edge = f.width / 2;
   const at = (kind: TargetId, along: number, across: number, turn = 0): Placement => {
@@ -51,7 +55,7 @@ export function airfield(
     at('truck', -20, edge + 14, 0.4),
     at('truck', -90, -edge - 14, 1.2),
     // They stand in the pens, nose to the strip.
-    ...PENS.slice(0, planes).map((a) => at('parkedPlane', a, -edge - 26, Math.PI / 2)),
+    ...PENS.slice(0, planes).map((a) => at(parked, a, -edge - 26, Math.PI / 2)),
   ];
 }
 

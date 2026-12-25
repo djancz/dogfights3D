@@ -188,6 +188,7 @@ export type TargetId =
   | 'hangar'
   | 'fuelStore'
   | 'parkedPlane'
+  | 'parkedJet'
   | 'ramp'
   | 'flyingBomb'
   | 'heavyGun'
@@ -363,6 +364,17 @@ export const TARGETS: Record<TargetId, TargetSpec> = {
     on: 'land',
     boxes: [box([0, 1.5, 0.9], [0.6, 0.9, 4]), box([0, 1.4, -0.3], [4.8, 0.25, 1.1])],
     toughness: 24,
+    takes: { bullet: 1, shell: 1, blast: 1 },
+    burns: true,
+    guns: [],
+  },
+  // Between the F-16 with 15 m and the Su-27 with 22 m of length.
+  parkedJet: {
+    id: 'parkedJet',
+    name: 'Parked aircraft',
+    on: 'land',
+    boxes: [box([0, 2, 0], [1.4, 1.1, 8.4]), box([0, 2, 1.6], [5.2, 0.3, 2.6])],
+    toughness: 36,
     takes: { bullet: 1, shell: 1, blast: 1 },
     burns: true,
     guns: [],

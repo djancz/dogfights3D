@@ -14,6 +14,7 @@ export const THING_NAMES: Record<TargetId, string> = {
   hangar: msg('Hangar'),
   fuelStore: msg('Fuel store'),
   parkedPlane: msg('Parked aircraft'),
+  parkedJet: msg('Parked aircraft'),
   ramp: msg('Launching ramp'),
   flyingBomb: msg('Flying bomb'),
   heavyGun: msg('Heavy anti-aircraft gun'),

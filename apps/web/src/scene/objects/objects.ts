@@ -63,7 +63,7 @@ export class Objects {
     const year = own && !own.includes(flown) ? own[0]! : flown;
     // Where a side flew two fighters, both stand on its airfields.
     const mixed = year === 1918 || year >= 1989;
-    const variant = (t: Thing): number => (mixed && t.kind === 'parkedPlane' ? t.id % 2 : 0);
+    const variant = (t: Thing): number => (mixed && t.kind.startsWith('parked') ? t.id % 2 : 0);
     const byKind = new Map<string, Thing[]>();
     for (const t of things) {
       const key = `${t.kind} ${t.side} ${variant(t)}`;

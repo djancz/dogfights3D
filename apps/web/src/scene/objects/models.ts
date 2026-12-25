@@ -308,6 +308,7 @@ const MODELS: Record<TargetId, (side: Side, year: Year, n: number) => Part[]> = 
   archie,
   gunPost,
   parkedPlane: parked,
+  parkedJet: parked,
   ramp,
   flyingBomb,
   heavyGun: (side, year) => (modern(year) ? gun1989.heavy(side) : gunSite(3, 4.6, 0.12, 1)),

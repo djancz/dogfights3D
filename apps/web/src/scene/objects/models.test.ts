@@ -43,7 +43,10 @@ describe('what stands on the ground in the age of jets', () => {
 
       it(`parks every fighter on its wheels: ${side} ${year}`, () => {
         fightersOf(side, year).forEach((id, n) => {
-          const { min, max } = boundsOf('parkedPlane', n);
+          const { min, max } = boundsOf('parkedJet', n);
+          const [hull] = TARGETS.parkedJet.boxes;
+          expect((max.z - min.z) / 2 / hull!.half[2], id).toBeGreaterThan(0.85);
+          expect((max.z - min.z) / 2 / hull!.half[2], id).toBeLessThan(1.35);
           expect(Math.abs(min.y), id).toBeLessThan(0.05);
           expect(max.x, id).toBeCloseTo(-min.x, 1);
           expect(max.z - min.z, id).toBeGreaterThan(12);
