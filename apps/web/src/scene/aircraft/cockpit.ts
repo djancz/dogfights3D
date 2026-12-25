@@ -6,14 +6,16 @@ import * as THREE from 'three';
 import { airCooled, engineCelsius } from '../../readings.ts';
 import type { Air } from '../air/air.ts';
 import { inAir, type Veil } from '../air/in-air.ts';
+import { loftBody } from './body.ts';
+import { board, instruments, varnish } from './panel-1918.ts';
 import type { Shape } from './plans.ts';
 
 const WIDTH = 1024;
 const HEIGHT = 560;
-const INK = '#d8d2bd';
+export const INK = '#d8d2bd';
 
 /** What differs from one cockpit to the next, apart from the units of the nation. */
-const FITTINGS: Record<
+export const FITTINGS: Record<
   AircraftId,
   { wall: number; grip: 'ring' | 'pistol'; boost: string; speeds: readonly number[] }
 > = {
@@ -32,6 +34,18 @@ const FITTINGS: Record<
     speeds: [100, 200, 300, 400, 500, 600, 700],
   },
   he111h3: { wall: 0x4a5054, grip: 'pistol', boost: '1.4', speeds: [100, 200, 300, 400, 500, 600] },
+  camel: { wall: 0x82704b, grip: 'ring', boost: '', speeds: [30, 60, 90, 120, 150] },
+  se5a: { wall: 0x82704b, grip: 'ring', boost: '', speeds: [30, 60, 90, 120, 150] },
+  dr1: { wall: 0x887953, grip: 'pistol', boost: '', speeds: [40, 80, 120, 160, 200] },
+  // Nobody but bots flies the two-seaters.
+  re8: { wall: 0x82704b, grip: 'ring', boost: '', speeds: [30, 60, 90, 120] },
+  dfw5: { wall: 0x887953, grip: 'pistol', boost: '', speeds: [40, 80, 120, 160, 200] },
+  albatros5a: { wall: 0x97683f, grip: 'pistol', boost: '', speeds: [50, 100, 150, 200, 250] },
+  // Jets have a panel of their own; of these only the colour and the speeds count there.
+  f16a: { wall: 0x4b5052, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
+  f35a: { wall: 0x3c4042, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
+  mig29: { wall: 0x4f8a86, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
+  su27: { wall: 0x4f8f90, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   f4f4: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   sbd3: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   g4m1: { wall: 0x5f7560, grip: 'ring', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
@@ -53,7 +67,8 @@ interface Panel {
 
 const KNOTS = 1.94384;
 const FEET = 3.28084;
-const PANELS: Record<Nation, Panel> = {
+/** Jets have a panel of their own, and no other aircraft of these nations flies here. */
+const PANELS: Record<Exclude<Nation, 'NL' | 'SU'>, Panel> = {
   GB: {
     speed: { title: 'M.P.H.', per: 2.23694 },
     height: { title: 'FEET', per: FEET },
@@ -97,7 +112,9 @@ const PANELS: Record<Nation, Panel> = {
   },
 };
 
-interface Dial {
+const panelOf = (n: Nation): Panel => (n === 'NL' || n === 'SU' ? PANELS.DE : PANELS[n]);
+
+export interface Dial {
   x: number;
   y: number;
   r: number;
@@ -109,7 +126,7 @@ interface Dial {
   second?: (s: FlightState) => number;
 }
 
-const speedOf = (s: FlightState): number =>
+export const speedOf = (s: FlightState): number =>
   trueToIndicated(Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z), s.position.y);
 
 function ring(from: number, to: number, values: readonly number[], max: number) {
@@ -119,7 +136,9 @@ function ring(from: number, to: number, values: readonly number[], max: number) 
 /** The panel in front of the pilot: six flying instruments and those of the engine. */
 function dials(s0: FlightState): Dial[] {
   const spec = AIRCRAFT[s0.type];
-  const { speed, height, climb, turn, pressure, fuel } = PANELS[spec.nation];
+  const { engine } = spec;
+  if (engine.kind === 'jet') return [];
+  const { speed, height, climb, turn, pressure, fuel } = panelOf(spec.nation);
   const { speeds, boost } = FITTINGS[s0.type];
   const most = speeds.at(-1)! + speeds[0]!;
   // The gauge of the engine begins at 40 °C for its coolant, at 0 °C for its cylinders.
@@ -193,8 +212,7 @@ function dials(s0: FlightState): Dial[] {
       y: 256,
       r: 62,
       title: pressure,
-      needle: (s) =>
-        0.62 + 0.76 * Math.min(1.1, s.power / (spec.engine.combat.power[1]![1] * 1000)),
+      needle: (s) => 0.62 + 0.76 * Math.min(1.1, s.power / (engine.combat.power[1]![1] * 1000)),
       marks: [
         [0.62, '0'],
         [0.81, ''],
@@ -252,11 +270,14 @@ export class Cockpit {
   private readonly stick = new THREE.Group();
   private readonly throttle = new THREE.Group();
   private readonly list: Dial[];
+  private readonly open: boolean;
   private due = 0;
 
   constructor(s: FlightState, shape: Shape, air: Air, veil: Veil) {
-    this.list = dials(s);
-    this.base = drawBase(this.list, PANELS[AIRCRAFT[s.type].nation]);
+    const fittings = FITTINGS[s.type];
+    this.open = !!shape.openCockpit;
+    this.list = this.open ? instruments(s, fittings.speeds) : dials(s);
+    this.base = drawBase(this.list, panelOf(AIRCRAFT[s.type].nation), this.open);
     const canvas = document.createElement('canvas');
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -271,7 +292,6 @@ export class Cockpit {
         veil,
         `inside ${side}`,
       );
-    const fittings = FITTINGS[s.type];
     const { eye } = shape;
     const add = (
       g: THREE.BufferGeometry,
@@ -291,6 +311,46 @@ export class Cockpit {
     const black = plain(0x131312, 0.55);
     const wall = plain(fittings.wall, 0.85, THREE.BackSide);
     const metal = plain(0x7c7f7c, 0.45);
+    const painted = inAir(
+      new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.75 }),
+      air,
+      veil,
+      'panel',
+    );
+
+    if (shape.openCockpit) {
+      const { front } = shape.openCockpit;
+      const z = front + 0.37;
+      add(board(shape), painted, 0, 0, 0);
+      add(loftBody(shape.fuselage, 64, 40, shape.openCockpit), wall, 0, 0, 0);
+      this.stick.position.set(0, -0.34, z);
+      add(new THREE.CylinderGeometry(0.013, 0.018, 0.45, 10), metal, 0, 0.225, 0, this.stick);
+      if (fittings.grip === 'ring')
+        add(
+          new THREE.TorusGeometry(0.059, 0.011, 10, 24).scale(1.16, 0.86, 1),
+          dark,
+          0,
+          0.472,
+          0,
+          this.stick,
+        );
+      else
+        add(
+          new THREE.CapsuleGeometry(0.018, 0.105, 6, 12).rotateZ(Math.PI / 2),
+          dark,
+          0,
+          0.452,
+          0,
+          this.stick,
+        );
+      add(new THREE.BoxGeometry(0.052, 0.06, 0.17), black, -0.276, 0.13, z);
+      this.throttle.position.set(-0.26, 0.13, z);
+      add(new THREE.CylinderGeometry(0.007, 0.007, 0.1, 8), metal, 0, 0.053, 0, this.throttle);
+      add(new THREE.SphereGeometry(0.021, 12, 8), dark, 0, 0.106, 0, this.throttle);
+      this.group.add(this.stick, this.throttle);
+      this.draw(s);
+      return;
+    }
 
     // The tub: walls and floor seen from the inside, the seat behind the pilot.
     add(new THREE.BoxGeometry(0.72, 0.95, 1.25), wall, 0, 0.1, 0.18);
@@ -301,12 +361,7 @@ export class Cockpit {
     // Panel and the padded edge above it.
     const panel = add(
       new THREE.PlaneGeometry(0.69, 0.69 * (HEIGHT / WIDTH)),
-      inAir(
-        new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.75 }),
-        air,
-        veil,
-        'panel',
-      ),
+      painted,
       0,
       0.345,
       -0.4,
@@ -366,7 +421,7 @@ export class Cockpit {
   private draw(s: FlightState): void {
     const g = this.live;
     g.drawImage(this.base, 0, 0);
-    this.horizon(s);
+    if (!this.open) this.horizon(s);
     for (const d of this.list) {
       if (d.title === '' && d.marks.length === 0) this.compass(d, d.second!(s));
       else {
@@ -379,7 +434,7 @@ export class Cockpit {
       }
       glare(g, d.x, d.y, d.r);
     }
-    glare(g, 512, 150, 84);
+    if (!this.open) glare(g, 512, 150, 84);
   }
 
   private horizon(s: FlightState): void {
@@ -458,7 +513,7 @@ export class Cockpit {
   }
 }
 
-function needle(
+export function needle(
   g: CanvasRenderingContext2D,
   d: Dial,
   turn: number,
@@ -479,7 +534,7 @@ function needle(
 }
 
 /** A window reflected in the glass of an instrument. */
-function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+export function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   const s = g.createLinearGradient(x - r, y - r, x + r * 0.2, y + r * 0.4);
   s.addColorStop(0, 'rgba(210,225,235,0.13)');
   s.addColorStop(0.5, 'rgba(210,225,235,0.03)');
@@ -491,18 +546,21 @@ function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): vo
 }
 
 /** Everything on the panel that never moves. */
-function drawBase(list: readonly Dial[], { back, plate }: Panel): HTMLCanvasElement {
+function drawBase(list: readonly Dial[], { back, plate }: Panel, open: boolean): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = WIDTH;
   c.height = HEIGHT;
   const g = c.getContext('2d')!;
-  g.fillStyle = back;
-  g.fillRect(0, 0, WIDTH, HEIGHT);
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '200,200,180'},${Math.random() * 0.05})`;
-    g.fillRect(Math.random() * WIDTH, Math.random() * HEIGHT, 2 + Math.random() * 5, 1.5);
+  if (open) varnish(g, WIDTH, HEIGHT);
+  else {
+    g.fillStyle = back;
+    g.fillRect(0, 0, WIDTH, HEIGHT);
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '200,200,180'},${Math.random() * 0.05})`;
+      g.fillRect(Math.random() * WIDTH, Math.random() * HEIGHT, 2 + Math.random() * 5, 1.5);
+    }
   }
-  if (plate) {
+  if (plate && !open) {
     g.fillStyle = plate;
     g.fillRect(232, 52, 560, 390);
     g.strokeStyle = '#0c0c0b';
@@ -526,7 +584,7 @@ function drawBase(list: readonly Dial[], { back, plate }: Panel): HTMLCanvasElem
       g.fill();
     }
   };
-  face(512, 150, 84);
+  if (!open) face(512, 150, 84);
   for (const d of list) {
     face(d.x, d.y, d.r);
     g.fillStyle = INK;

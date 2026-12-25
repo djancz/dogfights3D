@@ -1,8 +1,8 @@
-import { AIRCRAFT, FIGHTER_IDS, PLAYER_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, FIGHTER_IDS, flewIn, PLAYER_IDS } from '@df3d/aircraft';
 import { distance } from '@df3d/shared';
 import { LEVEL_GROUND } from '@df3d/world';
 import { expect, it } from 'vitest';
-import { battleEntries, bombersAgainst, DEFAULT_BATTLE } from './quick-battle.ts';
+import { battleEntries, bombersAgainst, DEFAULT_BATTLE, yearOf } from './quick-battle.ts';
 
 const ground = LEVEL_GROUND;
 
@@ -25,8 +25,14 @@ it('meets only aircraft of its own year', () => {
   for (const aircraft of PLAYER_IDS) {
     const e = battleEntries({ ...DEFAULT_BATTLE, aircraft, friends: 2, fighters: 3 }, ground, 1);
     expect(e.length).toBe(6);
-    for (const x of e) expect(AIRCRAFT[x.type].year).toBe(AIRCRAFT[aircraft].year);
+    for (const x of e) expect(flewIn(AIRCRAFT[x.type], AIRCRAFT[aircraft].year)).toBe(true);
   }
+});
+
+it('takes a chosen year only when the aircraft flew then', () => {
+  expect(yearOf({ aircraft: 'f16a' })).toBe(1989);
+  expect(yearOf({ aircraft: 'f16a', year: 2020 })).toBe(2020);
+  expect(yearOf({ aircraft: 'spitfire1a', year: 1989 })).toBe(1940);
 });
 
 it('gives height to the side that has the advantage', () => {

@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftId } from '@df3d/aircraft';
 import {
   landOfMission,
   mapOf,
@@ -16,7 +16,7 @@ import type { Placement, WorldSetup } from '@df3d/sim';
 import type { Conditions, Land, MapId } from '@df3d/world';
 import type { Scenery } from '../scene/stage.ts';
 import { sightIn } from './battlefield.ts';
-import { battleEntries, type QuickBattle } from './quick-battle.ts';
+import { battleEntries, yearOf, type QuickBattle } from './quick-battle.ts';
 
 /** What the player chose to fly. */
 export type Flight =
@@ -46,7 +46,7 @@ export function conditionsOf(f: Flight): Conditions {
 export function mapFor(f: Flight): MapId {
   if (f.kind === 'free') return f.map;
   if (f.kind === 'online') return mapOf(f.setup.year);
-  if (f.kind === 'battle') return mapOf(AIRCRAFT[f.battle.aircraft].year);
+  if (f.kind === 'battle') return mapOf(yearOf(f.battle));
   return landOfMission(missionById(f.id)!);
 }
 
@@ -105,7 +105,7 @@ export function prepare(
                 pilot: 'player',
                 position: vec(tour.x, tour.y, tour.z),
                 heading: tour.heading,
-                speed: 118,
+                speed: 118 * eraOf(f.aircraft).pace,
                 bombs: f.bombs,
                 ...(field ? { parked: { field, slot: 0 } } : {}),
               },

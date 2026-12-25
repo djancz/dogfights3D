@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf } from '@df3d/aircraft';
 import {
   add,
   addScaled,
@@ -17,8 +17,10 @@ import {
 import type { Ground } from '@df3d/world';
 import { barrel, leadDirection } from '../gunnery.ts';
 import { condition } from '../damage.ts';
+import type { Missile } from '../missiles.ts';
 import { headingVector, type Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
+import { escapes, useMissiles } from './jet.ts';
 import { leaderOf } from './lead.ts';
 import { isKind, type BotMind, type BotMode, type Contact } from './mind.ts';
 import { believed } from './perception.ts';
@@ -37,6 +39,7 @@ export interface Surroundings {
   ground: Ground;
   rng: Rng;
   things: readonly Thing[];
+  missiles: readonly Missile[];
 }
 
 const NOSE = vec(0, 0, -1);
@@ -54,24 +57,27 @@ function enter(mind: BotMind, mode: BotMode, now: number): void {
 function corner(p: Plane): number {
   const { mass, wing } = AIRCRAFT[p.type];
   const stall = Math.sqrt((2 * mass.loaded * 9.81) / (1.225 * wing.area * wing.clMaxRoot));
-  return stall * 1.75 * Math.exp(p.flight.position.y / 19_000);
+  // Jets carry less wing for their weight than the largest lift suggests: they need more speed.
+  const jet = AIRCRAFT[p.type].engine.kind === 'jet';
+  return stall * (jet ? 2.5 : 1.75) * Math.exp(p.flight.position.y / 19_000);
 }
 
 /** The enemy about to shoot at this plane, as far as its pilot knows. */
 export function findThreat(p: Plane, mind: BotMind, s: Surroundings): Contact | null {
   let worst: Contact | null = null;
   let most = 0;
+  const near = 950 * eraOf(p.type).reach;
   const nose = rotate(vec(), p.flight.attitude, NOSE);
   for (const c of mind.contacts) {
     const q = s.planes.find((o) => o.id === c.id);
     if (!q || AIRCRAFT[q.type].role === 'bomber') continue;
     const to = sub(vec(), p.flight.position, believed(c, s.now));
     const away = length(to);
-    if (away > 950) continue;
+    if (away > near) continue;
     normalize(to, to);
     const pointing = between(normalize(vec(), c.velocity), to);
     const behind = dot(nose, to);
-    const danger = (1 - away / 950) * (pointing < 0.45 ? 1 : 0) * clamp(behind + 0.4, 0, 1);
+    const danger = (1 - away / near) * (pointing < 0.45 ? 1 : 0) * clamp(behind + 0.4, 0, 1);
     if (danger > most) {
       most = danger;
       worst = c;
@@ -83,6 +89,7 @@ export function findThreat(p: Plane, mind: BotMind, s: Surroundings): Contact | 
 function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null {
   const nose = rotate(vec(), p.flight.attitude, NOSE);
   const leader = s.planes.find((o) => o.id === mind.leader && o.status === 'flying');
+  const { reach } = eraOf(p.type);
   let best: Contact | null = null;
   let least = Infinity;
   for (const c of mind.contacts) {
@@ -96,7 +103,7 @@ function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null 
     if (isKind(role, mind.prefer)) cost *= 0.45;
     if (mind.focus.has(q.group)) cost *= 0.45;
     // Whoever runs for home is let go.
-    if (q.mind?.mode === 'home' && away > 500) cost *= 3;
+    if (q.mind?.mode === 'home' && away > 500 * reach) cost *= 3;
     // Friends already on it make a target less attractive, the leader's quarry more so.
     for (const f of s.planes)
       if (f !== p && f.team === p.team && f.mind?.target === c.id) cost *= f === leader ? 1.1 : 1.5;
@@ -124,6 +131,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   const nose = rotate(vec(), f.attitude, NOSE);
   const slow = corner(p);
   const skill = mind.skill;
+  const { reach } = eraOf(p.type);
 
   const threat = findThreat(p, mind, s);
   const target = chooseTarget(p, mind, s);
@@ -136,7 +144,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
     f.health.engines.every((h) => h < 0.72) ||
     f.coolant < 0.5 ||
     f.pilot < 0.55 ||
-    p.rounds.every((r) => r <= 0);
+    (p.rounds.every((r) => r <= 0) && !p.sensors?.left.some((n) => n > 0));
   if (threat && (mind.mode !== 'evade' || elapsed < 9) && rng.next() < 0.25 + 0.75 * skill)
     enter(mind, 'evade', now);
   else if (worn && (mind.mode !== 'evade' || !threat)) enter(mind, 'home', now);
@@ -153,7 +161,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
     mind.mode === 'attack' &&
     now - mind.chance > 14 + 10 * (1 - skill) &&
     speed < slow * 1.15 &&
-    f.position.y > 900
+    f.position.y > 900 * reach
   ) {
     enter(mind, 'extend', now);
     mind.chance = now;
@@ -162,12 +170,16 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   c.mode = 'assisted';
   c.pitch = c.roll = c.yaw = 0;
   c.throttle = 1;
-  c.boost = mind.mode !== 'cruise' && f.heat < 0.6 + 0.36 * skill;
+  // A piston engine must not get too hot; a jet has nothing to boil.
+  const cool = p.sensors !== null || f.heat < 0.6 + 0.36 * skill;
+  c.boost = mind.mode !== 'cruise' && cool;
   // Beginners pull unevenly and let go when it gets hard.
   const steady = 1 - (1 - skill) * 0.42 * (0.5 + 0.5 * Math.sin(now * 0.8 + p.id * 2.1));
   c.effort = (0.74 + 0.25 * skill) * steady;
   let fire = false;
   let aim: Vec3;
+  if (escapes(p, mind, s)) return;
+  if (p.sensors && target && mind.mode !== 'home') useMissiles(p, mind, target, s);
 
   if (mind.mode === 'evade' && threat) aim = evade(p, mind, threat, s, slow);
   else if (mind.mode === 'attack' && target) {
@@ -240,15 +252,16 @@ function attack(
   const line = normalize(vec(), to);
   const closing = dot(f.velocity, line) - dot(target.velocity, line);
   const gun = AIRCRAFT[p.type].guns[0]!;
+  const { pace, reach } = eraOf(p.type);
   const aim = vec();
 
-  if (away > 1100) {
+  if (away > 1100 * reach) {
     // On the way there is nothing to be tired of yet.
     mind.chance = s.now;
     // Meet it ahead, and use a long way in to climb above it.
-    const time = clamp(away / Math.max(speed, 60), 0, 7) * 0.55;
+    const time = clamp(away / Math.max(speed, 60 * pace), 0, 7) * 0.55;
     addScaled(aim, to, target.velocity, time);
-    if (away > 2200) aim.y += clamp(350 + at.y - f.position.y, -100, 700) * 0.55;
+    if (away > 2200 * reach) aim.y += clamp(350 + at.y - f.position.y, -100, 700) * 0.55;
     normalize(aim, aim);
     // Uphill only as steeply as the engine can pull without losing the speed for the fight.
     const steepest = clamp(0.16 + (speed / slow - 1.1) * 1.2, 0.05, 1);
@@ -281,19 +294,20 @@ function attack(
 
   const off = between(nose, aim);
   const size = AIRCRAFT[p.type].wing.span / 2 / Math.max(away, 1);
-  const open = 260 + 330 * (1 - mind.skill) ** 0.7;
+  // Guns reach no farther because everything else does.
+  const open = (260 + 330 * (1 - mind.skill) ** 0.7) * Math.min(reach, 1.5);
   const good = off < size * 0.95 + 0.008 + 0.014 * (1 - mind.skill);
-  if (off < 0.5 && away < 600) mind.chance = s.now;
+  if (off < 0.5 && away < 600 * reach) mind.chance = s.now;
 
   // Nose to nose both sides lose: a cool head turns aside early and gains the angle.
   // Everybody passes on the right, as on a road.
   const facing = dot(normalize(vec(), target.velocity), line) < -0.9;
-  if (facing && away < 1000 && mind.skill > 0.3) {
+  if (facing && away < 1000 * reach && mind.skill > 0.3) {
     const pass = addScaled(vec(), line, right, 0.3);
     return { aim: normalize(pass, addScaled(pass, pass, UP, 0.12)), fire: false };
   }
 
-  if (away < 130 + clamp(closing, 0, 120) * 0.75 && off < 0.6) {
+  if (away < 130 * reach + clamp(closing, 0, 120) * 0.75 && off < 0.6) {
     // Too close: slide past instead of ramming.
     const escape = add(vec(), rotate(vec(), f.attitude, vec(mind.side * 0.5, 1, 0)), nose);
     return { aim: normalize(escape, escape), fire: good && away < open };
@@ -309,9 +323,10 @@ function attack(
   }
   if (AIRCRAFT[s.planes.find((o) => o.id === target.id)!.type].role !== 'fighter') {
     // A bomber takes time: come up behind it no faster than the distance allows.
-    const wanted = clamp((away - 170) / 7, 0, 70);
-    if (away < 800 && off < 0.4) c.throttle = clamp(0.6 + (wanted - closing) * 0.06, 0, 1);
-  } else if (away < 380 && closing > 35 && off < 0.4) c.throttle = mind.skill > 0.3 ? 0.35 : 1;
+    const wanted = clamp((away - 170 * reach) / 7, 0, 70);
+    if (away < 800 * reach && off < 0.4) c.throttle = clamp(0.6 + (wanted - closing) * 0.06, 0, 1);
+  } else if (away < 380 * reach && closing > 35 * pace && off < 0.4)
+    c.throttle = mind.skill > 0.3 ? 0.35 : 1;
   if (c.throttle < 1) c.boost = false;
   return { aim, fire: good && away < open };
 }
@@ -325,7 +340,7 @@ function extend(p: Plane, target: Contact | null, s: Surroundings, slow: number)
   if (target) addScaled(way, way, horizontal(gap), 0.8);
   normalize(way, way);
   const speed = length(f.velocity);
-  const rise = speed < slow * 1.25 ? -0.38 : away < 1300 ? -0.06 : 0.24;
+  const rise = speed < slow * 1.25 ? -0.38 : away < 1300 * eraOf(p.type).reach ? -0.06 : 0.24;
   return normalize(vec(), addScaled(vec(), way, UP, rise));
 }
 
@@ -335,7 +350,8 @@ function rested(p: Plane, target: Contact | null, s: Surroundings, elapsed: numb
   if (elapsed < 7) return false;
   const at = believed(target, s.now);
   const away = length(sub(vec(), at, p.flight.position));
-  return away > 2600 || (away > 1700 && p.flight.position.y > at.y + 250);
+  const { reach } = eraOf(p.type);
+  return away > 2600 * reach || (away > 1700 * reach && p.flight.position.y > at.y + 250 * reach);
 }
 
 /** A hard turn towards the attacker, so that he has to turn harder still. */
@@ -349,20 +365,24 @@ function evade(p: Plane, mind: BotMind, threat: Contact, s: Surroundings, slow: 
   p.command.effort = Math.min(1, p.command.effort * 1.12);
   const level = horizontal(f.velocity);
   const height = f.position.y - s.ground.height(f.position.x, f.position.z);
+  const { pace, reach } = eraOf(p.type);
   const other = s.planes.find((o) => o.id === threat.id);
-  const feed = (o: Plane): string => AIRCRAFT[o.type].engine.carburettor;
+  const feed = (o: Plane): string => {
+    const { engine } = AIRCRAFT[o.type];
+    return engine.kind === 'jet' ? 'injection' : engine.carburettor;
+  };
   // Whoever has to follow a push with a float carburettor loses his engine for a while.
   if (other && feed(other) === 'float' && feed(p) !== 'float')
-    if (height > 1500 && skill > 0.3 && mind.side > 0 && elapsed < 2.2)
+    if (height > 1500 * reach && skill > 0.3 && mind.side > 0 && elapsed < 2.2)
       return normalize(vec(), addScaled(vec(), level, UP, -0.95));
   const side = normalize(vec(), cross(vec(), level, UP));
   let towards = dot(side, to) >= 0 ? 1 : -1;
   // An attacker who comes too fast flies past, and is in front after turning the other way.
   const closing = dot(threat.velocity, to) - dot(f.velocity, to);
-  if (skill > 0.5 && away < 260 && closing < -30) towards = -towards;
+  if (skill > 0.5 && away < 260 * reach && closing < -30 * pace) towards = -towards;
   const turn = addScaled(vec(), level, side, 1.6 * towards);
-  addScaled(turn, turn, UP, height > 700 ? -0.12 : 0.05);
-  if (length(f.velocity) < slow * 0.9 && height > 400) addScaled(turn, turn, UP, -0.4);
+  addScaled(turn, turn, UP, height > 700 * reach ? -0.12 : 0.05);
+  if (length(f.velocity) < slow * 0.9 && height > 400 * reach) addScaled(turn, turn, UP, -0.4);
   return normalize(turn, turn);
 }
 
@@ -402,7 +422,7 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   c.throttle = climbs ? clamp(1 - 0.01 * lag(p, s), 0.8, 1) : 0.8;
   if (!goal) return horizontal(f.velocity);
   const to = sub(vec(), goal, f.position);
-  if (Math.hypot(to.x, to.z) < 900) mind.leg++;
+  if (Math.hypot(to.x, to.z) < 900 * eraOf(p.type).reach) mind.leg++;
   // The height of the goal is reached early, not only on arrival.
   const flat = Math.max(Math.hypot(to.x, to.z), 1);
   to.y = flat * clamp(to.y / Math.min(flat, 6000), -0.25, 0.18);

@@ -1,39 +1,58 @@
 import {
   beginCareer,
+  CAMPAIGN_IDS,
   decodeCareer,
   encodeCareer,
   enterFlight,
+  type CampaignId,
   type Career,
   type CareerNews,
   type MissionResult,
 } from '@df3d/campaign';
 
-const KEY = 'df3d-career';
+/** The career over the Strait keeps the name it was saved under when it was the only one. */
+const keyOf = (id: CampaignId): string => (id === 'channel' ? 'df3d-career' : `df3d-career-${id}`);
 
-/** The career of the player and its copy in the browser. */
+function saved(id: CampaignId): Career | null {
+  try {
+    const c = decodeCareer(localStorage.getItem(keyOf(id)));
+    return c?.campaign === id ? c : null;
+  } catch {
+    // Private mode: the career lasts for this tab.
+    return null;
+  }
+}
+
+/** The careers of the player, one in every campaign, and their copies in the browser. */
 export class CareerBook {
-  career: Career | null;
+  readonly all: ReadonlyMap<CampaignId, Career>;
+  /** The one that is open. */
+  campaign: CampaignId | null = null;
   /** What the last flight has changed; null when it did not count. */
   news: CareerNews | null = null;
+  private readonly careers = new Map<CampaignId, Career>();
 
   constructor() {
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(KEY);
-    } catch {
-      /* private mode: the career lasts for this tab */
+    this.all = this.careers;
+    for (const id of CAMPAIGN_IDS) {
+      const c = saved(id);
+      if (c) this.careers.set(id, c);
     }
-    this.career = decodeCareer(saved);
+  }
+
+  get career(): Career | null {
+    return (this.campaign && this.careers.get(this.campaign)) ?? null;
   }
 
   begin(pilot: string): void {
-    this.change(beginCareer(pilot, 1 + Math.floor(Math.random() * 1e6)));
+    if (this.campaign)
+      this.change(beginCareer(pilot, 1 + Math.floor(Math.random() * 1e6), this.campaign));
   }
 
   change(next: Career): void {
-    this.career = next;
+    this.careers.set(next.campaign, next);
     try {
-      localStorage.setItem(KEY, encodeCareer(next));
+      localStorage.setItem(keyOf(next.campaign), encodeCareer(next));
     } catch {
       /* private mode */
     }

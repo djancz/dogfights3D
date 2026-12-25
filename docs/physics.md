@@ -11,6 +11,13 @@ A surface has a lift slope for its finite span, a largest lift coefficient, and 
 the stall it turns smoothly into a flat plate. The tail flies in the downwash of the wing. The inner
 wing and the tail partly stand in the slipstream.
 
+## Several wings
+
+A biplane or triplane lists its wings (`wing.decks`). Each is cut into strips at its own height and
+station, so gap, stagger and dihedral act where they are. What the wings do to each other is counted as a
+whole: the span efficiency of the cell follows Prandtl's theory of multiplanes and may be greater than 1.
+Wires, struts and wheels that never fold belong to the parasite drag.
+
 ## Engine and propeller
 
 Power depends on the pressure altitude including ram pressure, for three ratings: climb, combat and
@@ -19,6 +26,29 @@ with one efficiency for blade losses. Torque rolls the aircraft against the prop
 the slipstream pushes the fin, and the propeller acts as a gyroscope. The coolant heats up with
 power and cools with airspeed; above the limit the engine wears out. A float carburettor starves
 under negative load, fuel injection does not.
+
+The cylinders of a rotary engine turn with the propeller. They count in its moment of inertia, so the nose
+of a Camel or a triplane rises on one side and falls on the other as soon as it yaws. An engine without a
+supercharger loses power with the density of the air after the rule of Gagg and Ferrar. A wooden propeller
+of fixed pitch suits one speed: slower than that it holds the engine back, and with the throttle closed it
+is a brake.
+
+## Jets
+
+A jet engine has a thrust instead of a power (`flight/jet.ts`). It falls with the density of the air and changes
+with the Mach number as the usual approximation for low-bypass turbofans says (Mattingly). The engine needs three
+seconds from idle to full power; the afterburner lights when it is there, and burns about four times the fuel.
+
+- **Shock waves** add drag over a table of Mach numbers (`drag.waves`), fitted to the published highest speeds.
+- **Swept wings**: the strips stand farther back towards the tips. Slender wings lift up to large angles on vortices,
+  which cost much drag (`vortexDrag`), so a hard turn eats up the speed.
+- **The computer of the controls** is part of the instructor. It holds the angle and the load (`limits.flown`), stops the
+  nose in time before the largest angle, rolls the aircraft about its path instead of its hull, and rolls slower at large
+  angles. Flaps come out with the wheels. `departure.test.ts` throws the aim about and makes sure that nobody falls out of
+  the sky by that. In direct control there is no such help, and these aircraft have hardly any stability of their own.
+- **On the runway** they stand on three level wheels, lift the nose when they are fast enough, and touch down with a nose held
+  as high as the nozzles allow. The brake lever opens the air brakes in flight.
+- A suit lets the pilot bear about two and a half g more.
 
 ## Controls
 
@@ -34,6 +64,9 @@ which the type settled in a dive of seventy degrees. A change of trim or shaking
 modelled. They open in the air only, with the wheels up.
 
 ## On the ground
+
+Aircraft of 1918 have a skid instead of a tail wheel, and no brakes: the skid ploughs through the grass and
+stops them. Their legs never fold, so the lever only tells the instructor that the pilot wants to land.
 
 Three wheels on sprung and damped legs push along the normal of the ground, roll, brake and grip
 sideways. They act where the wheels are, so an aircraft bounces, swings round its main wheels and
@@ -104,6 +137,43 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 | G4M1           | speed at 4200 m               | 118.9 m/s | 5 %       | published, 9500 kg          |
 | G4M1           | climb at 300 m, climb rating  | 9.2 m/s   | 10 %      | published, 9500 kg          |
 
+For 1918 the figures come from times to a height, so climbs are means between two heights. They are flown
+at full throttle.
+
+| Aircraft      | Figure             | Reference | Tolerance | Source                          |
+| ------------- | ------------------ | --------- | --------- | ------------------------------- |
+| Sopwith Camel | speed at 3048 m    | 50.5 m/s  | 5 %       | Martlesham Heath, F.1/3         |
+| Sopwith Camel | speed at 4572 m    | 47.6 m/s  | 5 %       | Martlesham Heath, F.1/3         |
+| Sopwith Camel | climb at 991 m     | 5.5 m/s   | 10 %      | Martlesham Heath, F.1/3         |
+| Sopwith Camel | climb at 2515 m    | 3.9 m/s   | 12 %      | Martlesham Heath, F.1/3         |
+| Sopwith Camel | climb at 3810 m    | 2.5 m/s   | 15 %      | Martlesham Heath, F.1/3         |
+| Sopwith Camel | stall              | 21.5 m/s  | 6 %       | later specification             |
+| S.E.5a        | speed at 3048 m    | 58.1 m/s  | 5 %       | Martlesham Heath, B4862         |
+| S.E.5a        | speed at 4572 m    | 53.6 m/s  | 5 %       | 200 hp Viper, after J. M. Bruce |
+| S.E.5a        | climb at 991 m     | 5.2 m/s   | 10 %      | 200 hp Viper, after J. M. Bruce |
+| S.E.5a        | climb at 2515 m    | 4.0 m/s   | 12 %      | 200 hp Viper, after J. M. Bruce |
+| S.E.5a        | climb at 3810 m    | 2.5 m/s   | 15 %      | 200 hp Viper, after J. M. Bruce |
+| Fokker Dr.I   | speed at 2800 m    | 43.3 m/s  | 5 %       | flight of 9 April 1918, TN 147  |
+| Fokker Dr.I   | speed at 4300 m    | 38.3 m/s  | 10 %      | flight of 9 April 1918, TN 147  |
+| Fokker Dr.I   | climb at 2780 m    | 4.0 m/s   | 12 %      | flight of 9 April 1918, TN 147  |
+| Fokker Dr.I   | climb at 4180 m    | 2.2 m/s   | 25 %      | flight of 9 April 1918, TN 147  |
+| Albatros D.Va | speed, height open | 47.8 m/s  | 5 %       | type test, after Herris         |
+| Albatros D.Va | climb at 500 m     | 4.2 m/s   | 10 %      | type test, after Herris         |
+| Albatros D.Va | climb at 1500 m    | 3.5 m/s   | 10 %      | type test, after Herris         |
+| Albatros D.Va | climb at 2500 m    | 2.8 m/s   | 12 %      | type test, after Herris         |
+| Albatros D.Va | climb at 3500 m    | 2.1 m/s   | 20 %      | type test, after Herris         |
+| R.E.8         | speed at 1524 m    | 46.0 m/s  | 5 %       | Martlesham Heath, M.108B        |
+| R.E.8         | speed at 3048 m    | 43.1 m/s  | 5 %       | Martlesham Heath, M.108B        |
+| R.E.8         | climb at 762 m     | 2.2 m/s   | 12 %      | Martlesham Heath, M.108B        |
+| R.E.8         | climb at 2515 m    | 1.3 m/s   | 20 %      | Martlesham Heath, M.108B        |
+| D.F.W. C.V    | speed, height open | 43.1 m/s  | 5 %       | after Herris and Jane's of 1919 |
+| D.F.W. C.V    | climb at 1500 m    | 3.3 m/s   | 15 %      | after Herris                    |
+| D.F.W. C.V    | climb at 3500 m    | 1.7 m/s   | 25 %      | after Herris                    |
+
+Only the report on the triplane was read itself, in the translation of the NACA; the others are quoted from
+later authors. Measured turns, rolls and dives of these types are not known. How they compare follows from
+the model and agrees with what pilots wrote: the rotaries turn tighter, the S.E.5a is the fastest.
+
 Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
 figures and the Messerschmitt turn time were calculated by their authors from measured performance.
 Moments of inertia are estimates.
@@ -122,3 +192,25 @@ No test report of the SBD-3 or the G4M1 was found. Their figures are published o
 conditions they were measured under: for the Dauntless the height of its highest speed is taken from the
 second gear of its supercharger, and its climb from the SBD-4 with the same engine. Both are less certain
 than those of the fighters.
+
+## Checks of the jets
+
+Pilots' manuals with curves of turning performance are not used here, so the four jets are checked only against figures that
+are published everywhere: highest speeds and climb. Turning, stalling and rolling are estimates, and so is almost
+everything about the F-35. Climb is worked out from how fast the aircraft gains speed in level flight. The weights behind the
+published climbs are unknown and surely lower than the weights flown here, hence the wide tolerance.
+
+One thing is made up on purpose: a European F-16A of 1989 carried heat seekers only. The two radar missiles it has here
+came with a later version, and without them it would have no answer to its opponents at a distance.
+
+| Aircraft | Figure             | Reference | Tolerance | Source                          |
+| -------- | ------------------ | --------- | --------- | ------------------------------- |
+| F-16A    | speed at sea level | 405.6 m/s | 5 %       | F-16C figures, aerospaceweb.org |
+| F-16A    | speed at 12 192 m  | 604 m/s   | 6 %       | F-16C figures, aerospaceweb.org |
+| F-16A    | climb at sea level | 254 m/s   | 25 %      | F-16C figures, aerospaceweb.org |
+| MiG-29   | speed at 11 000 m  | 679 m/s   | 6 %       | aerospaceweb.org and Wikipedia  |
+| MiG-29   | climb at sea level | 330 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
+| Su-27    | speed at sea level | 388.9 m/s | 5 %       | aerospaceweb.org and Wikipedia  |
+| Su-27    | speed at 11 000 m  | 694.4 m/s | 6 %       | aerospaceweb.org and Wikipedia  |
+| Su-27    | climb at sea level | 300 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
+| F-35A    | speed at 11 000 m  | 472 m/s   | 5 %       | Wikipedia                       |

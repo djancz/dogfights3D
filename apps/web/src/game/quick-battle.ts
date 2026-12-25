@@ -1,4 +1,13 @@
-import { AIRCRAFT, fighterOf, typeOf, type AircraftId, type Side } from '@df3d/aircraft';
+import {
+  AIRCRAFT,
+  eraOf,
+  fighterOf,
+  flewIn,
+  typeOf,
+  type AircraftId,
+  type Side,
+  type Year,
+} from '@df3d/aircraft';
 import { THEATRES } from '@df3d/campaign';
 import { createRng, vec } from '@df3d/shared';
 import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
@@ -6,6 +15,8 @@ import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3
 
 /** Choices for a battle flown right away. */
 export interface QuickBattle {
+  /** Some aircraft flew for many years; without it the battle is of the year of the own one. */
+  year?: Year;
   aircraft: AircraftId;
   /** Other aircraft on the own side, and fighters and bombers against it. */
   friends: number;
@@ -13,7 +24,8 @@ export interface QuickBattle {
   bombers: number;
   /** 0…3: beginners, regulars, veterans, aces. */
   level: 0 | 1 | 2 | 3;
-  altitude: 1000 | 3000 | 6000;
+  /** One of the heights of its era. */
+  altitude: number;
   start: 'even' | 'advantage' | 'bounced';
   weather: WeatherId;
   time: DayTime;
@@ -38,8 +50,18 @@ export const DEFAULT_BATTLE: QuickBattle = {
 };
 
 /** The bombers an aircraft may meet in its own year; null = none came against its side. */
-export const bombersAgainst = (id: AircraftId): AircraftId | null =>
-  typeOf('bomber', AIRCRAFT[id].side === 'allies' ? 'axis' : 'allies', AIRCRAFT[id].year);
+export function bombersAgainst(id: AircraftId): AircraftId | null {
+  const { side, year } = AIRCRAFT[id];
+  const type = typeOf('bomber', side === 'allies' ? 'axis' : 'allies', year);
+  // The two-seaters of 1918 direct guns and take photographs.
+  return type && AIRCRAFT[type].bombs ? type : null;
+}
+
+/** The year of a battle: the chosen one, if the own aircraft flew then. */
+export function yearOf({ year, aircraft }: Pick<QuickBattle, 'year' | 'aircraft'>): Year {
+  const spec = AIRCRAFT[aircraft];
+  return year !== undefined && flewIn(spec, year) ? year : spec.year;
+}
 
 /** Places both sides around a point of the map. */
 export function battleEntries(
@@ -49,15 +71,17 @@ export function battleEntries(
   centre: { x: number; z: number } = { x: 0, z: 0 },
 ): Entry[] {
   const rng = createRng(seed);
-  const { side: own, year } = AIRCRAFT[b.aircraft];
+  const { side: own } = AIRCRAFT[b.aircraft];
+  const year = yearOf(b);
   const other: Side = own === 'allies' ? 'axis' : 'allies';
   const skill = SKILLS[b.level];
   const floor = ground.height(centre.x, centre.z) + b.altitude;
-  const cruise = (altitude: number): number => indicatedToTrue(100, altitude);
+  const { pace, reach } = eraOf(b.aircraft);
+  const cruise = (altitude: number): number => indicatedToTrue(100 * pace, altitude);
   const entries: Entry[] = [];
   const { prey } = THEATRES[ground.map ?? 'dover'];
 
-  const above = b.start === 'advantage' ? 700 : b.start === 'bounced' ? -500 : 0;
+  const above = (b.start === 'advantage' ? 700 : b.start === 'bounced' ? -500 : 0) * reach;
   const group = (
     side: Side,
     type: AircraftId,
@@ -93,13 +117,14 @@ export function battleEntries(
   const here = floor + above;
   const bounced = b.start === 'bounced';
   const { role } = AIRCRAFT[b.aircraft];
-  const patrol = [vec(0, floor, -3000), vec(0, floor, 3000)];
+  const patrol = [vec(0, floor, -3000 * reach), vec(0, floor, 3000 * reach)];
+  const ahead = 3400 * reach;
   if (role === 'fighter')
-    group(own, b.aircraft, b.friends + 1, 0, here, 3400, 0, 0.45, cruise(here), patrol, true);
+    group(own, b.aircraft, b.friends + 1, 0, here, ahead, 0, 0.45, cruise(here), patrol, true);
   else {
     // A dive bomber has an escort of fighters above it.
     const slow = indicatedToTrue(85, here);
-    group(own, b.aircraft, 1, 0, here, 3400, 0, 0.45, slow, patrol, true);
+    group(own, b.aircraft, 1, 0, here, ahead, 0, 0.45, slow, patrol, true);
     if (b.friends > 0)
       group(
         ...([own, fighterOf(own, year), b.friends, 350, here + 350, 3500, 0, 0.45] as const),
@@ -110,15 +135,16 @@ export function battleEntries(
   if (b.fighters > 0)
     group(
       other,
-      fighterOf(other, year),
+      // Where a side flew several types, every battle meets another one.
+      fighterOf(other, year, seed),
       b.fighters,
-      rng.range(-900, 900),
+      rng.range(-900, 900) * reach,
       floor + (b.bombers > 0 ? 450 : 0),
-      bounced ? 5600 : -3400,
+      (bounced ? 5600 : -3400) * reach,
       bounced ? 0 : Math.PI,
       skill,
       cruise(floor),
-      [vec(0, floor, 3000), vec(0, floor, -3000)],
+      [vec(0, floor, 3000 * reach), vec(0, floor, -3000 * reach)],
     );
   const bomber = bombersAgainst(b.aircraft);
   if (b.bombers > 0 && bomber)

@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, eraOf, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
 import { describe, expect, it } from 'vitest';
 import {
   airborne,
@@ -22,8 +22,9 @@ describe.each(AIRCRAFT_IDS)('%s against historical flight tests', (id) => {
   });
 });
 
-it.each(FIGHTER_IDS)('%s rolls well at 300 km/h', (id) => {
-  expect(rollRate(id, 80) / DEG).toBeGreaterThan(50);
+it.each(FIGHTER_IDS)('%s rolls well at its usual speed', (id) => {
+  const { pace } = eraOf(id);
+  expect(rollRate(id, 80 * pace) / DEG).toBeGreaterThan(50 * pace);
 });
 
 it.each(['spitfire1a', 'bf109e4', 'bf109g6'] as const)('%s rolls heavily at 640 km/h', (id) => {
@@ -53,7 +54,47 @@ describe('the fighters of 1944 differ as the tactical trials found', () => {
   });
 
   it('neither engine stops in a push', () => {
-    for (const id of both) expect(AIRCRAFT[id].engine.carburettor).toBe('injection');
+    for (const id of both) expect(AIRCRAFT[id].engine).toMatchObject({ carburettor: 'injection' });
+  });
+});
+
+describe('the fighters of 1918 differ as their pilots described', () => {
+  const types = ['camel', 'dr1', 'se5a', 'albatros5a'] as const;
+
+  it('the rotaries turn tighter, the S.E.5a is the fastest', () => {
+    const [camel, dr1, se5a, albatros] = types.map((id) => bestTurn(id, 1000));
+    for (const rotary of [camel!, dr1!])
+      for (const inline of [se5a!, albatros!]) {
+        expect(rotary.radius).toBeLessThan(inline.radius);
+        expect(rotary.time).toBeLessThan(inline.time);
+      }
+    const speeds = types.map((id) => levelSpeed(id, 3000));
+    expect(Math.max(...speeds)).toBe(speeds[2]);
+    expect(Math.min(...speeds)).toBe(speeds[1]);
+  });
+
+  it('a wooden propeller holds the engine back in a climb', () => {
+    const rpm = (speed: number): number => {
+      const t = airborne('camel', 1000, speed);
+      fly(t, 2, () => {
+        t.cmd.aim = { x: 0, y: 0, z: -1 };
+      });
+      return t.state.rpm;
+    };
+    expect(rpm(28)).toBeLessThan(0.96 * rpm(50));
+  });
+
+  it('the turning engine of the Camel lifts or drops its nose in a turn', () => {
+    // Rudder alone: the nose goes up on one side and down on the other.
+    const pitching = (yaw: 1 | -1): number => {
+      const t = airborne('camel', 2000, 45);
+      t.cmd.mode = 'direct';
+      fly(t, 0.5, () => {
+        t.cmd.yaw = yaw;
+      });
+      return t.state.rate.x;
+    };
+    expect(pitching(-1) - pitching(1)).toBeGreaterThan(0.05);
   });
 });
 

@@ -551,12 +551,79 @@ h3 {
   );
 }
 
+/* The distinguished service of 1918 wore the same ribbon as later. */
+.ribbon.dso-18 {
+  background: linear-gradient(90deg, #1f2f66 13%, #a11d2e 13% 87%, #1f2f66 87%);
+}
+
+.ribbon.mc,
+.ribbon.mc-bar {
+  background: linear-gradient(90deg, #f1efe8 33.3%, #5a3d8a 33.3% 66.6%, #f1efe8 66.6%);
+}
+
+.ribbon.war-medal {
+  background: linear-gradient(
+    90deg,
+    #23408c 7%,
+    #15161a 7% 14%,
+    #f1efe8 14% 25%,
+    #d9822b 25% 75%,
+    #f1efe8 75% 86%,
+    #15161a 86% 93%,
+    #23408c 93%
+  );
+}
+
+.ribbon.iron-cross-2,
+.ribbon.iron-cross-1 {
+  background: linear-gradient(
+    90deg,
+    #15161a 12%,
+    #f1efe8 12% 24%,
+    #15161a 24% 76%,
+    #f1efe8 76% 88%,
+    #15161a 88%
+  );
+}
+
+/* Black ribbons need an edge on the dark page. */
+.ribbon.iron-cross-1,
+.ribbon.iron-cross-2,
+.ribbon.hohenzollern,
+.ribbon.merite {
+  box-shadow: 0 0 0 1px #6d7278;
+}
+
+.ribbon.hohenzollern {
+  background: linear-gradient(
+    90deg,
+    #15161a 8%,
+    #f1efe8 8% 42%,
+    #15161a 42% 58%,
+    #f1efe8 58% 92%,
+    #15161a 92%
+  );
+}
+
+.ribbon.merite {
+  background: linear-gradient(
+    90deg,
+    #15161a 8%,
+    #d3d6d9 8% 20%,
+    #15161a 20% 80%,
+    #d3d6d9 80% 92%,
+    #15161a 92%
+  );
+}
+
 .ribbon.despatches {
   background: #39424b;
 }
 
 /* A rosette for the bar and the clasp, a bronze leaf for the mention. */
 .ribbon.dfc-bar::after,
+.ribbon.mc-bar::after,
+.ribbon.iron-cross-1::after,
 .ribbon.star-1939::after,
 .ribbon.despatches::after {
   content: '';

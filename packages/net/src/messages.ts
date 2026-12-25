@@ -3,7 +3,7 @@ import { readSetup, type Choice, type MatchSetup } from '@df3d/match';
 import type { MatchView } from './view.ts';
 
 /** Changes whenever client and server would no longer understand each other. */
-export const VERSION = 5;
+export const VERSION = 7;
 /** Players in one room, whatever the number of aircraft. */
 export const MOST_PLAYERS = 8;
 /** Longest message about anything but flying. */

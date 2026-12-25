@@ -5,6 +5,7 @@ import {
   cross,
   dot,
   integrateRotation,
+  lookup,
   rotate,
   scale,
   set,
@@ -32,7 +33,7 @@ const out = { cl: 0, cd: 0, stalled: 0 };
 
 /** Lift and drag of a surface at an angle from zero lift, through the stall and beyond. */
 export function coefficients(
-  s: Pick<Surface, 'slope' | 'clMax' | 'induced'>,
+  s: Pick<Surface, 'slope' | 'clMax' | 'induced'> & { vortex?: number },
   angle: number,
   clMaxFactor = 1,
   /** What lowered flaps add to the largest lift. */
@@ -49,10 +50,15 @@ export function coefficients(
   out.cd =
     s.induced * attached * attached * (1 - stalled) +
     0.035 * edge ** 8 * (1 - stalled) +
+    (s.vortex ? s.vortex * edge ** 4 * (1 - stalled) : 0) +
     1.9 * sine * sine * stalled;
   out.stalled = stalled;
   return out;
 }
+
+/** Share of the largest lift that is left when the air can no longer give way fast enough. */
+export const liftLeft = (mach: number): number =>
+  Math.max(0.35, 1 - 0.55 * Math.max(0, mach - 0.35));
 
 const airBody = vec();
 const local = vec();
@@ -79,17 +85,19 @@ export function stepFlight(
   const forward = -airBody.z;
   const q = 0.5 * rho * speed * speed;
   const mach = speed / speedOfSound(s.position.y);
-  stepEngine(s, spec, rho, forward, dt);
+  stepEngine(s, spec, rho, forward, mach, dt);
 
   set(force, 0, 0, 0);
   set(moment, 0, 0, 0);
-  const prop = spec.engine.propeller;
-  const torque = shaftTorque(s, spec);
+  const { engine } = spec;
+  const jet = engine.kind === 'jet';
+  const torque = jet ? 0 : shaftTorque(s, engine);
+  const inflow = jet ? 0 : s.inflow;
   // Twist left in the slipstream after the wing has straightened most of it.
-  const disc = (Math.PI * prop.diameter ** 2) / 4;
-  const swirl =
-    (0.35 * torque) / (rho * disc * (Math.max(forward, 15) + s.inflow) * 0.3 * prop.diameter);
-  const clMaxFactor = 1 - 0.55 * Math.max(0, mach - 0.35);
+  const diameter = jet ? 1 : engine.propeller.diameter;
+  const disc = (Math.PI * diameter ** 2) / 4;
+  const swirl = (0.35 * torque) / (rho * disc * (Math.max(forward, 15) + inflow) * 0.3 * diameter);
+  const clMaxFactor = liftLeft(mach);
   const c = s.controls;
   const h = s.health;
   const roll = c.roll * h.ailerons * twistLoss(spec, q);
@@ -119,7 +127,7 @@ export function stepFlight(
     for (let pass = 0; pass < 2; pass++) {
       const share = pass === 0 ? 1 - f.slipstream : f.slipstream;
       if (share <= 0) continue;
-      const ahead = -local.z + (pass === 1 ? 1.8 * s.inflow : 0);
+      const ahead = -local.z + (pass === 1 ? 1.8 * inflow : 0);
       let across = dot(local, f.normal);
       if (pass === 1 && f.part === 'fin') across -= swirl;
       const v2 = ahead * ahead + across * across;
@@ -147,17 +155,19 @@ export function stepFlight(
   }
 
   // Parasite drag of the whole aircraft.
+  const { waves } = spec.drag;
   const over = Math.max(0, mach - spec.drag.machCritical);
   const cd =
     spec.drag.cd0 * (1 + 0.6 * (5 - h.leftWing - h.rightWing - h.tailplane - h.fin - h.fuselage)) +
-    6 * over * over +
+    (waves ? lookup(waves, mach) : 6 * over * over) +
     spec.drag.gear * s.gear +
     (spec.airBrakes?.cd ?? 0) * s.airBrakes +
+    (spec.drag.brakes ?? 0) * s.brakes +
     s.burden.cd;
   addScaled(force, force, airBody, (-q * spec.wing.area * cd) / speed);
 
   let running = 0;
-  spec.engine.mounts.forEach((m, i) => {
+  engine.mounts.forEach((m, i) => {
     const pull = s.thrust * h.engines[i]!;
     running += h.engines[i]!;
     force.z -= pull;
@@ -166,11 +176,12 @@ export function stepFlight(
   });
   moment.z += torque * running;
   // Gyroscopic reaction of the propeller: −ω × H, H along the nose.
-  const angular =
-    prop.inertia *
-    prop.direction *
-    ((s.rpm * prop.gear * Math.PI) / 30) *
-    spec.engine.mounts.length;
+  const angular = jet
+    ? 0
+    : engine.propeller.inertia *
+      engine.propeller.direction *
+      ((s.rpm * engine.propeller.gear * Math.PI) / 30) *
+      engine.mounts.length;
   moment.x += s.rate.y * angular;
   moment.y -= s.rate.x * angular;
 
@@ -207,12 +218,13 @@ export function stepFlight(
   addScaled(s.velocity, s.velocity, world, dt);
   addScaled(s.position, s.position, s.velocity, dt);
   integrateRotation(s.attitude, w, dt);
-  stepPilotBody(s, dt);
+  stepPilotBody(s, spec.suit ?? 0, dt);
 }
 
 /** Blood drains from the head under load and returns slowly. */
-function stepPilotBody(s: FlightState, dt: number): void {
-  const target = s.load > 0 ? smoothstep(4.3, 8.3, s.load) : -smoothstep(1.6, 4.5, -s.load);
+function stepPilotBody(s: FlightState, suit: number, dt: number): void {
+  const target =
+    s.load > 0 ? smoothstep(4.3 + suit, 8.3 + suit, s.load) : -smoothstep(1.6, 4.5, -s.load);
   const rising = Math.abs(target) > Math.abs(s.blackout);
   s.blackout += ((target - s.blackout) * dt) / (rising ? 2.6 : 1.3);
 }

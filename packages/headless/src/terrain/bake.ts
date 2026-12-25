@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { fractal2 } from '@df3d/shared';
 import { COVER, mapHeader, MAP_IDS, MAPS, packMap, toPlace, type MapSpec } from '@df3d/world';
+import { layWaste } from './front.ts';
 import { CACHE, Raster } from './raster.ts';
 
 /**
@@ -98,6 +99,7 @@ async function bake(spec: MapSpec): Promise<void> {
   const { heights, classes } = await sample(spec);
   tidy(spec, heights, classes);
   if (spec.climate === 'tropical') settle(spec, heights, classes);
+  if (spec.front) layWaste(spec, heights, classes);
   const packed = packMap(spec, heights, classes);
   const a = deflateRawSync(packed.planes, { level: 9 });
   const b = deflateRawSync(packed.cover, { level: 9 });
@@ -115,7 +117,7 @@ async function bake(spec: MapSpec): Promise<void> {
   );
 }
 
-/** Makes sea and heights agree, and takes the towns back to the size they had in 1940. */
+/** Makes sea and heights agree, and takes older towns back to the size they had in 1940. */
 function tidy(spec: MapSpec, heights: Float32Array, classes: Uint8Array): void {
   const { columns, rows } = spec;
   const around = (k: number, r: number, test: (n: number) => boolean): number => {
@@ -140,7 +142,11 @@ function tidy(spec: MapSpec, heights: Float32Array, classes: Uint8Array): void {
       if (heights[k]! < 2.5) heights[k] = 0;
     } else {
       heights[k] = Math.max(heights[k]!, 0.75);
-      if (before[k] === COVER.town && around(k, 7, (n) => before[n] === COVER.town) < 0.42)
+      if (
+        !spec.modern &&
+        before[k] === COVER.town &&
+        around(k, 7, (n) => before[n] === COVER.town) < 0.42
+      )
         classes[k] = COVER.grass;
     }
   }

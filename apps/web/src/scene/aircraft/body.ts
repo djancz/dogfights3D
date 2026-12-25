@@ -16,6 +16,24 @@ export interface Station {
 
 type Row = Required<Station>;
 
+/** Oval opening in the upper decking. */
+export interface Opening {
+  front: number;
+  back: number;
+  /** Angle from the top of the section to the widest part of the opening. */
+  angle: number;
+}
+
+function openingAngle(o: Opening, z: number): number {
+  const t = (2 * (z - o.front)) / (o.back - o.front) - 1;
+  return o.angle * Math.sqrt(Math.max(0, 1 - t * t));
+}
+
+export function coaming(stations: readonly Station[], o: Opening, z: number, side: number) {
+  const [x, y] = sectionPoint(stationAt(stations, z), Math.PI / 2 - side * openingAngle(o, z));
+  return { x, y, z };
+}
+
 const complete = (s: Station): Row => ({
   waist: (s.top + s.bottom) / 2,
   roundTop: 2,
@@ -60,43 +78,64 @@ export function sectionPoint(s: Row, angle: number): [number, number] {
   ];
 }
 
-/** Closed smooth body through the stations. */
+/** Smooth body through the stations, with an optional opening in the decking. */
 export function loftBody(
   stations: readonly Station[],
   rings: number,
   around: number,
+  opening?: Opening,
 ): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  // Open cockpits have no canopy stations; scenery can still ask for a canopy mesh.
+  if (stations.length === 0) {
+    g.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    g.setIndex([]);
+    g.computeVertexNormals();
+    return g;
+  }
   const from = stations[0]!.z;
   const to = stations[stations.length - 1]!.z;
   const position: number[] = [];
   const index: number[] = [];
-  for (let r = 0; r <= rings; r++) {
-    const s = stationAt(stations, from + ((to - from) * r) / rings);
-    for (let i = 0; i < around; i++) {
-      const [x, y] = sectionPoint(s, (i / around) * Math.PI * 2);
+  const rows = Array.from({ length: rings + 1 }, (_, r) => from + ((to - from) * r) / rings);
+  if (opening) {
+    // Sample the rim evenly around its oval, with an exact vertex at each end.
+    for (let i = 0; i <= 20; i++)
+      rows.push(
+        opening.front + ((opening.back - opening.front) * (1 - Math.cos((i / 20) * Math.PI))) / 2,
+      );
+    rows.sort((a, b) => a - b);
+  }
+  const zs = rows.filter((z, i) => i === 0 || z - rows[i - 1]! > 1e-6);
+  const n = around + Number(!!opening);
+  for (const z of zs) {
+    const s = stationAt(stations, z);
+    const hole = opening ? openingAngle(opening, z) : 0;
+    const start = opening ? Math.PI / 2 + hole : 0;
+    for (let i = 0; i < n; i++) {
+      const [x, y] = sectionPoint(s, start + (i / around) * (Math.PI * 2 - 2 * hole));
       position.push(x, y, s.z);
     }
   }
-  for (let r = 0; r < rings; r++)
+  for (let r = 0; r < zs.length - 1; r++)
     for (let i = 0; i < around; i++) {
-      const a = r * around + i;
-      const b = r * around + ((i + 1) % around);
-      index.push(a, b, a + around, b, b + around, a + around);
+      const a = r * n + i;
+      const b = r * n + ((i + 1) % n);
+      index.push(a, b, a + n, b, b + n, a + n);
     }
   for (const [r, flip] of [
     [0, false],
-    [rings, true],
+    [zs.length - 1, true],
   ] as const) {
     const s = stationAt(stations, r === 0 ? from : to);
     const centre = position.length / 3;
     position.push(0, s.waist, s.z);
     for (let i = 0; i < around; i++) {
-      const a = r * around + i;
-      const b = r * around + ((i + 1) % around);
+      const a = r * n + i;
+      const b = r * n + ((i + 1) % n);
       index.push(...(flip ? [centre, a, b] : [centre, b, a]));
     }
   }
-  const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   g.setIndex(index);
   g.computeVertexNormals();

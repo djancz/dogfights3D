@@ -25,6 +25,12 @@ export interface PilotCommand {
   bailOut: boolean;
   /** Lets a bomb go; held, one after the other. */
   dropBomb: boolean;
+  /** Launches the chosen missile when its seeker has a target; one for each press. */
+  launch: boolean;
+  /** Changes to the next kind of missile; once for each press. */
+  cycle: boolean;
+  /** Throws out flares and chaff; held, one after the other. */
+  decoy: boolean;
 }
 
 export const idleCommand = (): PilotCommand => ({
@@ -43,6 +49,9 @@ export const idleCommand = (): PilotCommand => ({
   fireSecondary: false,
   bailOut: false,
   dropBomb: false,
+  launch: false,
+  cycle: false,
+  decoy: false,
 });
 
 /** 1 = intact, 0 = gone. A wing at 0 has lost everything outside of `WING_BREAK`. */
@@ -105,7 +114,7 @@ export interface FlightState {
   touch: Touch;
   throttle: number;
   boost: boolean;
-  /** Slipstream speed added at the propeller disc. */
+  /** Slipstream speed added at the propeller disc; of a jet, how far the afterburner is lit (0…1). */
   inflow: number;
   rpm: number;
   power: number;
@@ -147,6 +156,7 @@ export function createFlight(
   attitude: Quat,
   fuel: number,
 ): FlightState {
+  const { engine } = AIRCRAFT[type];
   return {
     type,
     position: { ...position },
@@ -162,8 +172,9 @@ export function createFlight(
     touch: { clearance: Infinity, wheels: [0, 0, 0], sink: 0, blow: 0, belly: false },
     throttle: 1,
     boost: false,
-    inflow: 5,
-    rpm: 2400,
+    inflow: engine.kind === 'jet' ? 0 : 5,
+    // A propeller of fixed pitch never lets the engine run that fast.
+    rpm: engine.kind === 'jet' ? 5000 : engine.propeller.fixedFor ? engine.emergency.rpm : 2400,
     power: 0,
     thrust: 0,
     coolant: 1,
@@ -182,7 +193,7 @@ export function createFlight(
     aimAge: 0,
     aimEvery: 0,
     pushing: false,
-    health: intact(AIRCRAFT[type].engine.mounts.length),
+    health: intact(engine.mounts.length),
   };
 }
 

@@ -56,6 +56,11 @@ export function airfieldParts(land: Land, f: Field): Part[] {
     put(windsock(), 0, edge + 20);
     return out;
   }
+  if (land.spec.front) {
+    for (const along of [-77, -63, 63, 77]) put(tent(), along, edge + 53, 0.35);
+    put(windsock(), 0, edge + 25);
+    return out;
+  }
   if (f.side === 'allies') {
     for (const along of [-60, -30, 60]) put(hut(), along, edge + 34);
   } else {

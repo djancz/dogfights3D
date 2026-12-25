@@ -1,3 +1,4 @@
+import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { TICK, type BattleEvent } from '@df3d/sim';
 import type { CloudField, Land } from '@df3d/world';
 import * as THREE from 'three';
@@ -10,6 +11,7 @@ import { CloudVolume } from './clouds/volume.ts';
 import { FallingBombs } from './effects/bombs.ts';
 import { Debris } from './effects/debris.ts';
 import { Effects } from './effects/effects.ts';
+import { FlyingMissiles } from './effects/missiles.ts';
 import { depthGlsl, Frame } from './frame.ts';
 import type { Quality } from './graphics.ts';
 import { Landmarks } from './land/landmarks.ts';
@@ -25,6 +27,11 @@ export interface Scenery {
 
 /** Small parts of an aircraft are drawn up to this distance (m), farther with a longer lens. */
 const DETAILED = 1300;
+
+/** Enough for a fighter with a propeller; jets are longer. */
+const SHADOW = 9;
+const shadowOf = (id: AircraftId): number =>
+  AIRCRAFT[id].engine.kind === 'jet' ? Math.max(SHADOW, AIRCRAFT[id].length * 0.6) : SHADOW;
 
 /** Everything Three.js: takes views of a battle and a camera pose, draws a frame. */
 export class Stage {
@@ -44,6 +51,7 @@ export class Stage {
   private readonly effects = new Effects();
   private readonly debris = new Debris();
   private readonly bombs = new FallingBombs(this.air);
+  private readonly missiles = new FlyingMissiles(this.air);
   private readonly environment: THREE.PMREMGenerator;
   private readonly depth: string;
   private quality: Quality;
@@ -83,15 +91,23 @@ export class Stage {
     const { sun } = this;
     sun.castShadow = true;
     const s = sun.shadow.camera;
-    s.left = s.bottom = -9;
-    s.right = s.top = 9;
     s.near = 1;
     s.far = 60;
+    this.fitShadow(SHADOW);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.025;
     sun.shadow.mapSize.setScalar(quality.shadowMap);
     this.craft.add(sun, sun.target, this.fill, this.effects.group, this.debris.group);
-    this.craft.add(this.bombs.group);
+    this.craft.add(this.bombs.group, this.missiles.group);
+  }
+
+  /** Half (m) of the square around the aircraft in the middle that throws and catches shadows. */
+  private fitShadow(half: number): void {
+    const s = this.sun.shadow.camera;
+    if (s.right === half) return;
+    s.left = s.bottom = -half;
+    s.right = s.top = half;
+    s.updateProjectionMatrix();
   }
 
   /** Changes the level of quality; everything that depends on it is built anew. */
@@ -249,6 +265,7 @@ export class Stage {
     this.scatter?.update(camera.position.x, camera.position.z);
     this.objects?.update(session);
     this.bombs.update(session.bombs, session.ahead - TICK);
+    this.missiles.update(session.missiles, session.ahead - TICK);
     this.landLight();
     this.place(session, view, layer, dt, focus);
     this.effects.update(session, this.air, camera.position);
@@ -306,12 +323,14 @@ export class Stage {
       m.group.quaternion.copy(v.attitude);
       const own = v.plane.id === focus;
       const far = eye.distanceTo(m.group.position) * lens > DETAILED;
+      m.arm(v.plane.sensors?.left ?? []);
       m.setView(view === 'cockpit' && own, far, v.plane.flight);
       m.veil.uSunShare.value = layer.shade(v.position);
       m.veil.uClearView.value = own ? 1 : layer.field.clear(eye, v.position);
       m.update(v.plane.flight, dt);
       m.carry(v.plane.bombs);
       if (!own) continue;
+      this.fitShadow(shadowOf(v.plane.type));
       sun.target.position.copy(v.position);
       sun.position.copy(v.position).addScaledVector(air.uniforms.uSunDir.value, 30);
       air.sunlight(v.position.y, sun.color);

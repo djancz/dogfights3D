@@ -142,7 +142,12 @@ export function App() {
             ))}
           {page === 'career' && (
             <CareerPage
-              career={book.career}
+              campaign={book.campaign}
+              all={book.all}
+              open={(id) => {
+                book.campaign = id;
+                redraw((n) => n + 1);
+              }}
               begin={(pilot) => {
                 book.begin(pilot);
                 redraw((n) => n + 1);

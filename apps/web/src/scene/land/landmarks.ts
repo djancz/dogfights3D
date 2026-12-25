@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
+import { airbaseParts } from './airfield-1989.ts';
 import { airfieldParts } from './airfield.ts';
+import { landmarks1989 } from './landmarks-1989.ts';
 import { mast } from './mast.ts';
 import type { Part } from './parts.ts';
+import { ruins } from './ruins.ts';
 import { standing } from './standing.ts';
 
 /** Buildings that only tell a pilot where he is; what can be destroyed comes from the battle. */
@@ -24,7 +27,10 @@ export class Landmarks {
           fixed.push(g.translate(at.x, land.height(at.x, at.z) - 1, at.z));
       }
     }
-    for (const f of land.fields) fixed.push(...airfieldParts(land, f));
+    if (land.spec.front) fixed.push(...ruins(land));
+    if (land.spec.modern) fixed.push(...landmarks1989(land));
+    for (const f of land.fields)
+      fixed.push(...(f.surface === 'concrete' ? airbaseParts(land, f) : airfieldParts(land, f)));
     this.mesh = new THREE.Mesh(mergeGeometries(fixed), standing(air, clouds));
   }
 

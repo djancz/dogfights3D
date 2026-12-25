@@ -1,46 +1,27 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { WING_BREAK, type FlightState, type Part } from '@df3d/sim';
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Air } from '../air/air.ts';
 import { bombPaint, bombShape } from '../effects/bombs.ts';
+import { missilePaint, missileShape } from '../effects/missiles.ts';
 import { createVeil, inAir } from '../air/in-air.ts';
 import { loftBody } from './body.ts';
+import { JetCockpit } from './cockpit-jet.ts';
 import { Cockpit } from './cockpit.ts';
+import { woodenBlades, woodColour } from './details/airscrew.ts';
+import { fixedLeg, fixedTravel, skidLeg } from './details/gear-1918.ts';
+import { jetGear } from './details/gear-jet.ts';
 import { mainLeg, tailLeg, type Leg } from './details/gear.ts';
 import { details } from './details/index.ts';
+import { hidden, holderOf } from './details/jet-stores.ts';
+import { Burners } from './flame.ts';
+import { jetTail, jetWings } from './jet-frame.ts';
+import { dress, Joints, paint, steps } from './joints.ts';
 import { halfOf, type Shape } from './plans.ts';
 import { SHAPES } from './shapes.ts';
 import { createSkin } from './skin.ts';
-import { surfacePiece, type Piece, type Plan } from './surface.ts';
-
-const CREASE = 0.7;
-
-interface Hinged {
-  mesh: THREE.Object3D;
-  axis: THREE.Vector3;
-  /** Angle (rad) for a state of flight. */
-  angle(s: FlightState): number;
-}
-
-function paint(g: THREE.BufferGeometry, colour: number): THREE.BufferGeometry {
-  const flat = g.index ? toCreasedNormals(g, CREASE) : g;
-  const c = new THREE.Color(colour);
-  const n = flat.getAttribute('position').count;
-  const colours = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(colours, i * 3);
-  flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  flat.deleteAttribute('uv');
-  return flat;
-}
-
-/** Prepares a part for its livery: it remembers where it sat when the drawings were made. */
-function dress(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const flat = g.index ? toCreasedNormals(g, CREASE) : g;
-  flat.deleteAttribute('uv');
-  flat.setAttribute('aRest', flat.getAttribute('position').clone());
-  return flat;
-}
+import { surfacePiece, type Plan } from './surface.ts';
 
 /** An aircraft in the scene; `update` moves its controls and propeller. */
 export class AircraftModel {
@@ -53,7 +34,7 @@ export class AircraftModel {
     tailplane: new THREE.Group(),
     fin: new THREE.Group(),
   };
-  private readonly hinged: Hinged[] = [];
+  private readonly joints = new Joints();
   private readonly propellers: {
     turning: THREE.Group;
     blades: THREE.Mesh;
@@ -67,14 +48,21 @@ export class AircraftModel {
     depthWrite: false,
   });
   private readonly legs: { mesh: THREE.Mesh; leg: Leg }[] = [];
+  /** Doors of a jet's undercarriage, and the open bays behind them. */
+  private readonly doors: { mesh: THREE.Mesh; leg: Leg }[] = [];
+  private bays: THREE.Mesh | null = null;
+  private burners: Burners | null = null;
   /** Bombs under the wings and the hull, in the order they are dropped. */
   private readonly hung: THREE.Mesh[] = [];
+  /** Missiles by kind, each list in the order they are launched. */
+  private readonly missiles: THREE.Mesh[][] = [];
+  private armed: readonly number[] = [];
   private readonly canopy: THREE.Mesh;
   private readonly crew: THREE.Mesh;
   private readonly air: Air;
   /** 1 = the hull is open around the pilot. */
   private readonly opened = { value: 0 };
-  private cockpit: Cockpit | null = null;
+  private cockpit: Cockpit | JetCockpit | null = null;
 
   /** What clouds take away from its light and from the view of it. */
   readonly veil = createVeil();
@@ -93,12 +81,29 @@ export class AircraftModel {
     const skin = createSkin(id, sheetColumns, air, this.veil, this.opened);
     const extra = details(id, shape);
     const skinned = [
-      dress(loftBody(shape.fuselage, 64, 40)),
-      ...this.wings(shape, skin),
+      dress(loftBody(shape.fuselage, shape.jet ? 120 : 64, 40, shape.openCockpit)),
+      ...(shape.jet
+        ? jetWings(shape, this.joints, this.loose, skin)
+        : shape.wings
+          ? []
+          : this.wings(shape, skin)),
       ...extra.skinned.map((g) => dress(g)),
     ];
+    shape.wings?.forEach((deck, i) =>
+      this.deck(shape, deck, createSkin(id, sheetColumns, air, this.veil, this.opened, i)),
+    );
     const trim = extra.plain.map((p) => paint(p.geometry, p.colour));
-    this.tail(shape, skin);
+    for (const side of ['leftWing', 'rightWing'] as const) {
+      const parts = extra.wingTrim[side];
+      if (parts.length)
+        this.joints.solid(
+          this.loose[side],
+          plain,
+          parts.map((p) => paint(p.geometry, p.colour)),
+        );
+    }
+    if (shape.jet) jetTail(shape, this.joints, this.loose, skin);
+    else this.tail(shape, skin);
     this.group.add(...Object.values(this.loose));
     if (shape.nacelle)
       for (const x of shape.nacelle.at) {
@@ -115,16 +120,46 @@ export class AircraftModel {
       this.group.add(mesh);
     }
 
-    const legs = [mainLeg(id, shape, -1), mainLeg(id, shape, 1)];
-    if (spec.gear.tailRetracts) legs.push(tailLeg(id));
-    for (const leg of legs) {
+    const part = (parts: Leg['parts']): THREE.Mesh => {
       const mesh = new THREE.Mesh(
-        mergeGeometries(leg.parts.map((p) => paint(p.geometry, p.colour))),
+        mergeGeometries(parts.map((p) => paint(p.geometry, p.colour))),
         plain,
       );
       mesh.castShadow = mesh.receiveShadow = true;
       this.group.add(mesh);
-      this.legs.push({ mesh, leg });
+      return mesh;
+    };
+    if (shape.jet) {
+      const { legs, doors, wells } = jetGear(id, shape);
+      for (const leg of legs) this.legs.push({ mesh: part(leg.parts), leg });
+      for (const leg of doors) this.doors.push({ mesh: part(leg.parts), leg });
+      this.bays = part(wells);
+      this.burners = new Burners(id, shape, air, this.veil, this.group);
+    } else {
+      const buildLeg = spec.gear.fixed ? fixedLeg : mainLeg;
+      const legs = [buildLeg(id, shape, -1), buildLeg(id, shape, 1)];
+      if (spec.gear.skid) legs.push(skidLeg(id, shape));
+      else if (spec.gear.tailRetracts) legs.push(tailLeg(id));
+      for (const leg of legs) this.legs.push({ mesh: part(leg.parts), leg });
+    }
+
+    if (spec.missiles) {
+      const white = inAir(missilePaint(), air, this.veil, 'missile');
+      for (const { missile, places } of spec.missiles) {
+        const body = missileShape(missile);
+        this.missiles.push(
+          hidden(id, missile)
+            ? []
+            : places.map(([x, y, z]) => {
+                const mesh = new THREE.Mesh(body, white);
+                mesh.position.set(x, y, z);
+                mesh.castShadow = mesh.receiveShadow = true;
+                const holder = holderOf(id, x);
+                (holder === 'hull' ? this.group : this.loose[holder]).add(mesh);
+                return mesh;
+              }),
+        );
+      }
     }
 
     const load = spec.bombs;
@@ -149,15 +184,16 @@ export class AircraftModel {
     this.group.add(this.crew);
 
     this.canopy = new THREE.Mesh(
-      loftBody(shape.canopy, 24, 24),
+      extra.screen ?? loftBody(shape.canopy, 24, 24),
       inAir(
         new THREE.MeshStandardMaterial({
-          color: 0xb4c4c8,
+          color: shape.jet?.glass ?? 0xb4c4c8,
           roughness: 0.06,
           metalness: 0.15,
           transparent: true,
           opacity: 0.26,
           depthWrite: false,
+          side: extra.screen ? THREE.DoubleSide : THREE.FrontSide,
         }),
         air,
         this.veil,
@@ -167,19 +203,29 @@ export class AircraftModel {
     this.canopy.renderOrder = 1;
     this.group.add(this.canopy);
 
+    const { spinner } = shape;
+    if (spec.engine.kind === 'jet' || !spinner) return;
     const p = spec.engine.propeller;
-    const parts = propellerParts(shape, p.diameter / 2, p.blades);
+    const parts = propellerParts(shape, spinner, p.diameter / 2, p.blades);
     for (const mount of spec.engine.mounts) {
       const turning = new THREE.Group();
       const blades = new THREE.Mesh(parts.blades, plain);
       const disc = new THREE.Mesh(parts.disc, this.blur);
-      blades.position.z = disc.position.z = -0.22;
-      turning.add(new THREE.Mesh(parts.spinner, plain), blades, disc);
+      blades.position.z = disc.position.z = spinner.hubOnly ? -0.026 : -0.22;
+      const hub = new THREE.Mesh(parts.spinner, plain);
+      turning.add(hub, blades, disc);
       turning.position.set(
         mount.x,
-        spec.engine.mounts.length > 1 ? mount.y : 0,
-        shape.spinner.base,
+        shape.openCockpit || spec.engine.mounts.length > 1 ? mount.y : 0,
+        spinner.base,
       );
+      if (extra.rotor)
+        this.joints.solid(
+          turning,
+          plain,
+          extra.rotor.map((p) => paint(p.geometry, p.colour)),
+        );
+      if (shape.openCockpit) hub.castShadow = blades.castShadow = true;
       this.group.add(turning);
       this.propellers.push({ turning, blades, disc });
     }
@@ -190,11 +236,15 @@ export class AircraftModel {
    * away nobody can make out glass, crew and propellers, so they are not drawn.
    */
   setView(inside: boolean, far: boolean, s: FlightState): void {
-    this.canopy.visible = this.crew.visible = !inside && !far;
+    this.crew.visible = !inside && !far;
+    this.canopy.visible = !far && (!inside || !!this.shape.openCockpit);
     for (const p of this.propellers) p.turning.visible = !far;
     this.opened.value = inside ? 1 : 0;
     if (inside && !this.cockpit) {
-      this.cockpit = new Cockpit(s, this.shape, this.air, this.veil);
+      const { shape, air, veil } = this;
+      this.cockpit = shape.jet
+        ? new JetCockpit(s, shape, air, veil, this.armed)
+        : new Cockpit(s, shape, air, veil);
       this.group.add(this.cockpit.group);
     }
     if (this.cockpit) this.cockpit.group.visible = inside;
@@ -206,18 +256,42 @@ export class AircraftModel {
     this.hung.forEach((m, i) => (m.visible = i >= gone));
   }
 
+  /** Shows the missiles that are still on board, by kind as in the data of the type. */
+  arm(left: readonly number[]): void {
+    this.armed = left;
+    if (this.cockpit instanceof JetCockpit) this.cockpit.arm(left);
+    this.missiles.forEach((kind, i) => {
+      const gone = kind.length - (left[i] ?? 0);
+      kind.forEach((m, k) => (m.visible = k >= gone));
+    });
+  }
+
   update(s: FlightState, dt: number): void {
     if (this.cockpit?.group.visible) this.cockpit.update(s, dt);
-    for (const h of this.hinged) h.mesh.setRotationFromAxisAngle(h.axis, h.angle(s));
+    this.joints.move(s);
+    const spec = AIRCRAFT[s.type];
     this.legs.forEach(({ mesh, leg }, i) => {
-      mesh.visible = (s.gear > 0.02 || leg.lift !== undefined) && (s.health.legs[i] ?? 1) > 0;
+      const out = spec.gear.fixed || s.gear > 0.02 || leg.lift !== undefined;
+      mesh.visible = out && (s.health.legs[i] ?? 1) > 0;
       if (!mesh.visible) return;
       mesh.setRotationFromAxisAngle(leg.axis, (1 - s.gear) * leg.fold);
       mesh.position.copy(leg.pivot);
       if (leg.lift) mesh.position.addScaledVector(leg.lift, 1 - s.gear);
-      mesh.position.y += s.touch.wheels[i]!;
+      mesh.position.y += spec.gear.fixed
+        ? fixedTravel(s, i, i < 2 ? spec.gear.main.radius : 0)
+        : s.touch.wheels[i]!;
     });
-    const gear = AIRCRAFT[s.type].engine.propeller.gear;
+    // Doors open first, and close last.
+    const open = Math.min(1, s.gear * 4);
+    for (const { mesh, leg } of this.doors) {
+      mesh.visible = s.gear > 0.02;
+      mesh.setRotationFromAxisAngle(leg.axis, (1 - open) * leg.fold);
+      mesh.position.copy(leg.pivot);
+    }
+    if (this.bays) this.bays.visible = s.gear > 0.02;
+    this.burners?.update(s, dt);
+    if (spec.engine.kind === 'jet') return;
+    const gear = spec.engine.propeller.gear;
     const turn = ((s.rpm * gear * Math.PI) / 30) * dt;
     // Faster than the eye: slow the blades down to a shimmer and let the disc take over.
     const blur = THREE.MathUtils.clamp((s.rpm * gear - 200) / 400, 0, 1);
@@ -232,6 +306,7 @@ export class AircraftModel {
 
   dispose(): void {
     this.cockpit?.dispose();
+    this.burners?.dispose();
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -249,7 +324,7 @@ export class AircraftModel {
       const piece = (t0: number, t1: number, c0: number, c1: number): THREE.BufferGeometry =>
         dress(surfacePiece(wing, { side, t0, t1, c0, c1, ...steps(t1 - t0, c0) }));
       inner.push(piece(shape.wingFrom ?? 0.02, 0.12, 0, 1), piece(0.12, cut, 0, hinge.flap));
-      this.solid(holder, skin, [
+      this.joints.solid(holder, skin, [
         piece(cut, flapTo, 0, hinge.flap),
         piece(flapTo, aileron.from, 0, 1),
         piece(aileron.from, aileron.to, 0, hinge.aileron),
@@ -262,12 +337,11 @@ export class AircraftModel {
           ]
         : [[wing, (s) => s.flaps * 0.9]];
       for (const [plan, turned] of flaps) {
-        this.hang(this.group, shape, skin, plan, side, 0.12, cut, hinge.flap, turned);
-        this.hang(holder, shape, skin, plan, side, cut, flapTo, hinge.flap, turned);
+        this.joints.hang(this.group, skin, plan, side, 0.12, cut, hinge.flap, turned);
+        this.joints.hang(holder, skin, plan, side, cut, flapTo, hinge.flap, turned);
       }
-      this.hang(
+      this.joints.hang(
         holder,
-        shape,
         skin,
         wing,
         side,
@@ -280,10 +354,51 @@ export class AircraftModel {
     return inner;
   }
 
+  private deck(
+    shape: Shape,
+    { plan, ailerons, root }: NonNullable<Shape['wings']>[number],
+    skin: THREE.Material,
+  ): void {
+    const cut = (shape.wing.halfSpan * WING_BREAK) / plan.halfSpan;
+    const { from, to } = shape.aileron;
+    const hinge = shape.hinge.aileron;
+    for (const side of [1, -1] as const) {
+      const holder = this.loose[side > 0 ? 'rightWing' : 'leftWing'];
+      const piece = (t0: number, t1: number, c1 = 1): THREE.BufferGeometry =>
+        dress(
+          surfacePiece(plan, {
+            side,
+            t0,
+            t1,
+            c0: 0,
+            c1,
+            spanSteps: Math.max(4, Math.ceil(70 * (t1 - t0))),
+            chordSteps: 14,
+          }),
+        );
+      this.joints.solid(this.group, skin, [piece(root, cut)]);
+      if (ailerons) {
+        const fixed = [piece(cut, from), piece(from, to, hinge)];
+        if (to < 1) fixed.push(piece(to, 1));
+        this.joints.solid(holder, skin, fixed);
+        this.joints.hang(
+          holder,
+          skin,
+          plan,
+          side,
+          from,
+          to,
+          hinge,
+          (s) => -side * s.controls.roll * 0.38 * s.health.ailerons,
+        );
+      } else this.joints.solid(holder, skin, [piece(cut, 1)]);
+    }
+  }
+
   private tail(shape: Shape, skin: THREE.Material): void {
     const { tailplane, fin, hinge } = shape;
     for (const side of [1, -1] as const) {
-      this.solid(this.loose.tailplane, skin, [
+      this.joints.solid(this.loose.tailplane, skin, [
         dress(
           surfacePiece(tailplane, {
             side,
@@ -295,9 +410,8 @@ export class AircraftModel {
           }),
         ),
       ]);
-      this.hang(
+      this.joints.hang(
         this.loose.tailplane,
-        shape,
         skin,
         tailplane,
         side,
@@ -310,29 +424,31 @@ export class AircraftModel {
     // The fin is a wing turned on edge.
     const upright = (g: THREE.BufferGeometry): THREE.BufferGeometry =>
       g.rotateZ(Math.PI / 2).translate(0, shape.finBase, 0);
-    this.solid(this.loose.fin, skin, [
-      dress(
-        upright(
-          surfacePiece(fin, { side: 1, t0: 0, t1: 1, c0: 0, c1: hinge.rudder, ...steps(0.6, 0) }),
+    if (hinge.rudder > 0)
+      this.joints.solid(this.loose.fin, skin, [
+        dress(
+          upright(
+            surfacePiece(fin, { side: 1, t0: 0, t1: 1, c0: 0, c1: hinge.rudder, ...steps(0.6, 0) }),
+          ),
         ),
-      ),
-    ]);
+      ]);
     const g = upright(
-      surfacePiece(fin, { side: 1, t0: 0, t1: 0.98, c0: hinge.rudder, c1: 1, ...steps(0.6, 0.5) }),
+      surfacePiece(fin, {
+        side: 1,
+        t0: 0,
+        t1: shape.rudderPost ? 1 : 0.98,
+        c0: hinge.rudder,
+        c1: 1,
+        ...steps(0.6, shape.rudderPost ? 0 : 0.5),
+      }),
     );
     const at = (t: number): THREE.Vector3 =>
       new THREE.Vector3(
         0,
         shape.finBase + t * fin.halfSpan,
-        fin.lead(t) + hinge.rudder * fin.chord(t),
+        shape.rudderPost ?? fin.lead(t) + hinge.rudder * fin.chord(t),
       );
-    this.pivot(this.loose.fin, dress(g), skin, at(0), at(0.7), (s) => s.controls.yaw * 0.45);
-  }
-
-  private solid(holder: THREE.Group, skin: THREE.Material, parts: THREE.BufferGeometry[]): void {
-    const mesh = new THREE.Mesh(mergeGeometries(parts), skin);
-    mesh.castShadow = mesh.receiveShadow = true;
-    holder.add(mesh);
+    this.joints.pivot(this.loose.fin, dress(g), skin, at(0), at(0.7), (s) => s.controls.yaw * 0.45);
   }
 
   /** Takes a broken part off the aircraft; the caller lets it fall on its own. */
@@ -346,57 +462,17 @@ export class AircraftModel {
     g.matrixWorld.decompose(g.position, g.quaternion, g.scale);
     return g;
   }
-
-  /** A control surface that turns about its hinge line. */
-  private hang(
-    holder: THREE.Group,
-    shape: Shape,
-    skin: THREE.Material,
-    plan: Plan,
-    side: 1 | -1,
-    t0: number,
-    t1: number,
-    hinge: number,
-    angle: (s: FlightState) => number,
-  ): void {
-    const g = surfacePiece(plan, {
-      side,
-      t0: t0 + 0.0015,
-      t1: t1 - 0.0015,
-      c0: hinge + 0.0015,
-      c1: 1,
-      ...steps(t1 - t0, hinge),
-    });
-    const at = (t: number): THREE.Vector3 =>
-      new THREE.Vector3(side * t * plan.halfSpan, plan.y(t), plan.lead(t) + hinge * plan.chord(t));
-    const [a, b] = side > 0 ? [at(t0), at(t1)] : [at(t1), at(t0)];
-    this.pivot(holder, dress(g), skin, a, b, angle);
-  }
-
-  private pivot(
-    holder: THREE.Group,
-    g: THREE.BufferGeometry,
-    skin: THREE.Material,
-    a: THREE.Vector3,
-    b: THREE.Vector3,
-    angle: (s: FlightState) => number,
-  ): void {
-    g.translate(-a.x, -a.y, -a.z);
-    const mesh = new THREE.Mesh(g, skin);
-    mesh.position.copy(a);
-    mesh.castShadow = mesh.receiveShadow = true;
-    holder.add(mesh);
-    this.hinged.push({ mesh, axis: b.clone().sub(a).normalize(), angle });
-  }
 }
 
 /** Spinner, blades and blurred disc around the origin, shared by all engines. */
 function propellerParts(
   shape: Shape,
+  look: NonNullable<Shape['spinner']>,
   radius: number,
   count: number,
 ): Record<'spinner' | 'blades' | 'disc', THREE.BufferGeometry> {
-  const { tip, base, radius: hub } = shape.spinner;
+  const { tip, base, radius: hub } = look;
+  const disc = new THREE.CircleGeometry(radius, 48);
   const cone = new THREE.LatheGeometry(
     Array.from({ length: 16 }, (_, i) => {
       // Points crowd at the tip, where the profile is round.
@@ -405,6 +481,22 @@ function propellerParts(
     }),
     28,
   ).rotateX(-Math.PI / 2);
+  if (shape.openCockpit) {
+    const blades = paint(woodenBlades(radius), 0x996039);
+    const at = blades.getAttribute('position');
+    const colours = blades.getAttribute('color');
+    const colour = new THREE.Color();
+    for (let i = 0; i < at.count; i++) {
+      colour.setHex(woodColour(at.getZ(i)));
+      colours.setXYZ(i, colour.r, colour.g, colour.b);
+    }
+    const spinner = look.hubOnly
+      ? new THREE.CylinderGeometry(hub * 0.77, hub, 0.13, 16)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0, -0.033)
+      : cone;
+    return { spinner: paint(spinner, look.colour), blades, disc };
+  }
   const blade = new THREE.BoxGeometry(0.2, radius - 0.2, 0.035, 1, 6, 1);
   blade.translate(0, radius / 2 + 0.1, 0);
   const at = blade.getAttribute('position');
@@ -420,13 +512,12 @@ function propellerParts(
   const set = Array.from({ length: count }, (_, i) =>
     blade.clone().rotateZ((i / count) * Math.PI * 2),
   );
-  const painted = [paint(cone, shape.spinner.colour)];
-  if (shape.spinner.spiral !== undefined)
-    painted.push(paint(spiral(hub, base - tip), shape.spinner.spiral));
+  const painted = [paint(cone, look.colour)];
+  if (look.spiral !== undefined) painted.push(paint(spiral(hub, base - tip), look.spiral));
   return {
     spinner: mergeGeometries(painted),
     blades: tipped(paint(mergeGeometries(set), 0x1c1c1a), radius),
-    disc: new THREE.CircleGeometry(radius, 48),
+    disc,
   };
 }
 
@@ -466,8 +557,3 @@ function tipped(g: THREE.BufferGeometry, radius: number): THREE.BufferGeometry {
       colour.setXYZ(i, yellow.r, yellow.g, yellow.b);
   return g;
 }
-
-const steps = (span: number, from: number): Pick<Piece, 'spanSteps' | 'chordSteps'> => ({
-  spanSteps: Math.max(2, Math.round(span * 26)),
-  chordSteps: from === 0 ? 12 : 4,
-});

@@ -2,7 +2,7 @@ export { parkingPlace } from './bot/airfield.ts';
 export * from './bot/mind.ts';
 export { believed, type Sight } from './bot/perception.ts';
 export { condition, noDamage, type Damage } from './damage.ts';
-export { homeField, serviceDone } from './landing.ts';
+export { homeField, mayJump, serviceDone } from './landing.ts';
 export { besideLeader } from './formation.ts';
 export { CONVERGENCE, leadPoint, stepGuns } from './gunnery.ts';
 export { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
@@ -20,3 +20,5 @@ export {
 } from './things.ts';
 export * from './types.ts';
 export * from './world.ts';
+export * from './missiles.ts';
+export * from './sensors.ts';

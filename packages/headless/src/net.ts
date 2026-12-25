@@ -94,6 +94,11 @@ function pilot(m: Mirror): PilotCommand {
     c.firePrimary = c.fireSecondary = fire;
     if (away < 140) addScaled(c.aim, c.aim, rotate(vec(), p.flight.attitude, vec(0.4, 1, 0)), 0.6);
   }
+  if (p.sensors) {
+    c.boost = true;
+    c.launch = p.sensors.lock >= 1 && m.tick % 240 < 12;
+    c.decoy = p.sensors.chased;
+  }
   const height = p.flight.position.y - m.ground.height(p.flight.position.x, p.flight.position.z);
   if (height < 500) c.aim.y = Math.max(c.aim.y, 0.25);
   normalize(c.aim, c.aim);
@@ -222,9 +227,10 @@ export function compareLines(
   seconds: number,
   players = 8,
   seed = 4,
+  setup: MatchSetup = EIGHT,
 ): Promise<NetReport[]> {
   const tasks = lines.map((line): NetTask => ({
-    setup: EIGHT,
+    setup,
     players,
     seconds,
     seed,

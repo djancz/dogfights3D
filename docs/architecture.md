@@ -58,6 +58,24 @@ pilot) in the axes of the aircraft (`battle/hits.ts`). Behind the skin it goes o
 and may find something that matters. `battle/damage.ts` turns collected damage into what the flight
 model feels.
 
+## Missiles, radar and decoys
+
+Only aircraft with `missiles` and `sensors` in their data have any of this; for all others `Plane.sensors` is null and nothing
+changes.
+
+- `battle/sensors.ts` says what an instrument sees: the radar by range, echo of the target, land behind it and motion across the
+  beam; a heat seeker by aspect, throttle, afterburner, clouds and sun. `Sensors` holds the chosen missile, the lock and the warnings of the
+  receiver as plain data, so it travels to the player of an online battle like the rest.
+- `battle/missiles.ts` flies a missile: motor, drag, limited load, steering towards the meeting point. `heat` follows by itself, `semi` needs the
+  radar of the aircraft that launched it, `active` only until it is close. Each flare or bundle of chaff has one chance to
+  fool it. All numbers are game values: they show how things work, not what a real missile can do.
+- `battle/arsenal.ts` keeps what is in the air for the `World`. Online only the server launches and decides; a `Mirror` steers the
+  missiles on between two snapshots.
+- `battle/bot/jet.ts` lets bots choose and launch missiles, turn across the path of one that comes, and throw decoys. They know of a radar
+  missile from their receiver, of a heat seeker only when they see its smoke.
+- In the client `hud/jet.ts` draws lock, warnings, radar picture and head-up display, `audio/cues.ts` the growl of the seeker and
+  the beeps of the receiver, `effects/jets.ts` smoke, flares and vapour.
+
 ## Airfields
 
 A map lists its strips (`MapSpec.fields`). When the map is read, `layFields` lays each one into the
@@ -65,6 +83,15 @@ land as the plane that fits best and blends the ground around it, so the simulat
 meet the same surface. `battle/landing.ts` judges every contact with the ground: rolling, a forced
 landing, or a crash; at home it mends and reloads an aircraft that stands still.
 `battle/bot/airfield.ts` flies take-offs, circuits and landings with the same commands a player has.
+
+## Eras
+
+`packages/aircraft/src/eras.ts` says for every year how large its fights are against those of 1940: speeds,
+distances, how far one sees, the heights to choose from. Bots, starting places, circuits and missions multiply
+their numbers with it, and 1940 and 1944 have 1 everywhere. The flight model never looks at it.
+
+A side may have several fighters in a year: `fightersOf` lists them, and `fighterOf(side, year, n)` mixes them
+in a team. Pilots without a parachute (`parachute: false`) cannot jump; when the engine dies they glide.
 
 ## Things on the ground, bombs and flak
 
@@ -104,7 +131,19 @@ each has a Czech entry in `apps/web/src/i18n-cs-missions.ts`.
 with a bot in the seat of the player. At medium difficulty a bot of skill 0.75 should win at least
 half of its flights, and a player who does nothing none.
 
+The missions of spring 1918 (`spring18-raf.ts`, `spring18-german.ts`) come after the ten of the career in the
+list, so the numbers of the older ones stay. Nobody had a radio then: their lines are flares, bursts of
+anti-aircraft fire and what the wingman points at.
+
+Those of 1989 and of our days (`autumn89.ts`) belong to no career; `SERIES` lists them. That war never came, and their texts say
+so. `FlightPlan.unarmed` leaves the missiles at home, and the test `victories` counts what the player has shot down himself, because
+wingmen with missiles would win some missions without him.
+
 ## Career
+
+A career leads through a campaign (`career/campaigns.ts`): its missions, ranks, awards, names of pilots and the
+texts between the missions are data. There are three, one over the Strait and one on each side of the Somme, and
+the player may have a career in each. A new campaign is one more entry there.
 
 `packages/campaign/src/career/` holds the rules, without a browser. A `Career` is the squadron, the
 wing the player prefers and the log book; rank, awards and totals are worked out from the log book,
@@ -212,6 +251,10 @@ air-cooled engines. `paint/` draws the livery in metres as seen from above, belo
 shader projects these drawings onto the model. A new aircraft needs its data with a year, an outline, its
 details, a livery and the fittings of its cockpit; quick battles then pair the fighters of one year.
 
+Aircraft of 1918 have an open cockpit (`openCockpit`), several wings (`wings`), wheels that never fold and
+sheets of their own for every wing, since drawings from above cannot tell one wing from the other. Struts and
+wires (`details/rigging.ts`) start from the spars, so they follow when the data of a wing change.
+
 ## Maps
 
 A battlefield is data: `packages/world/src/maps/` says where it lies, which airfields and places it has,
@@ -225,8 +268,14 @@ is a guess and says so.
   take place. `mapOf(year)` pairs a year with its map.
 - The climate decides about clouds (`WEATHERS`), the colours of land and sea (`scene/land/ground-glsl.ts`,
   `tropic-glsl.ts`) and what grows (`plants.ts`). What grows densely is thinned out with the distance.
+- A map with a `front` has trenches: the bake tears up the ground along that line and on the `wasteland` of
+  earlier battles (`terrain/front.ts`, land cover `waste`). The client turns the line into a small texture with
+  the distance to it (`scene/land/front-texture.ts`); the shader draws trenches, wire and craters from it
+  (`front-glsl.ts`). Other maps pay nothing for it.
 - A side without an airfield on a map has a `homewardDeg` instead: it flies in from there, and whoever
   goes home leaves over the edge of the map without a loss.
+- A map that is `modern` has a ground shader of its own (`modern-glsl.ts`, `concrete-glsl.ts`). The border, motorways and power lines of
+  the Harz are lines in `lines.ts`, drawn through one small texture of distances; only the picture knows of them.
 - The client loads a map when it is needed for the first time (`game/battlefield.ts`). Snapshots of an
   online battle wait for it. A server reads all maps when it starts.
 

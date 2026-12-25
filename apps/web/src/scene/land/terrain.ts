@@ -3,8 +3,11 @@ import * as THREE from 'three';
 import { HAZE_GLSL, type Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
 import type { PlaneView } from '../../game/session.ts';
+import { craterTexture } from './craters.ts';
+import { frontTexture } from './front-texture.ts';
 import { groundGlsl, STRIPS } from './ground-glsl.ts';
 import { landTextures, waveTexture } from './land-textures.ts';
+import { linesOf, linesTexture } from './lines.ts';
 import { Shades, SHADES_GLSL } from './shades.ts';
 
 /** Quads along the side of a patch. */
@@ -40,11 +43,17 @@ export class Terrain {
     this.highest = land.heights.reduce((m, h) => Math.max(m, h), 0) + 5;
     this.root = FINEST * GRID * 2 ** LEVELS * 4;
     const t = landTextures(land);
+    const lines = linesOf(spec);
     this.uniforms = {
       ...air.uniforms,
       ...clouds.uniforms,
       ...this.shades.uniforms,
       ...strips(land),
+      ...(spec.front && {
+        ...frontTexture(spec, spec.front),
+        uCraters: { value: craterTexture() },
+      }),
+      ...(lines && linesTexture(lines)),
       uHeights: { value: t.heights },
       uShape: { value: t.shape },
       uCover: { value: t.cover },
@@ -77,13 +86,14 @@ export class Terrain {
       g,
       new THREE.ShaderMaterial({
         uniforms: this.uniforms,
+        defines: spec.modern ? { MODERN: '' } : {},
         vertexShader: VERTEX,
         fragmentShader: /* glsl */ `
           #include <common>
           #include <logdepthbuf_pars_fragment>
           ${HAZE_GLSL}
           ${clouds.glsl}
-          ${groundGlsl(spec.climate)}
+          ${groundGlsl(spec)}
           ${SHADES_GLSL}
           ${FRAGMENT}`,
       }),
@@ -110,8 +120,8 @@ export class Terrain {
   }
 
   dispose(): void {
-    for (const name of ['uHeights', 'uShape', 'uCover', 'uWaves'])
-      (this.uniforms[name]!.value as THREE.Texture).dispose();
+    for (const name of ['uHeights', 'uShape', 'uCover', 'uWaves', 'uFront', 'uCraters', 'uLines'])
+      (this.uniforms[name]?.value as THREE.Texture | undefined)?.dispose();
     this.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
   }
@@ -163,7 +173,7 @@ function strips(land: Land): Record<string, THREE.IUniform> {
         return new THREE.Vector3(
           (f?.width ?? 1) / 2,
           (f?.length ?? 1) / 2,
-          f?.surface === 'gravel' ? 1 : 0,
+          f?.surface === 'gravel' ? 1 : f?.surface === 'concrete' ? 2 : 0,
         );
       }),
     },
@@ -188,13 +198,32 @@ float texelHeight(vec2 i) {
   t = n - abs(t - n);
   return texelFetch(uHeights, ivec2(t + 0.5), 0).r;
 }
+#ifdef MODERN
+uniform vec4 uStrips[${STRIPS}];
+uniform vec3 uStripSize[${STRIPS}];
+/* 0 on an airfield, where the ground has to be as level as the wheels find it. */
+float rough(vec2 p) {
+  float r = 1.0;
+  for (int i = 0; i < ${STRIPS}; i++) {
+    vec2 d = p - uStrips[i].xy;
+    vec2 q = vec2(d.x * uStrips[i].w + d.y * uStrips[i].z, d.x * uStrips[i].z - d.y * uStrips[i].w);
+    vec2 out_ = abs(q) - uStripSize[i].xy;
+    r = min(r, smoothstep(65.0, 200.0, max(out_.x, out_.y)));
+  }
+  return r;
+}
+#endif
 float heightAt(vec2 p) {
   vec2 u = p / uSpacing + (uSize - 1.0) * 0.5;
   vec2 i = floor(u);
   vec2 f = u - i;
   /* Rounded between the samples, so cliffs and valleys do not show their triangles. */
   vec2 s = f * f * (3.0 - 2.0 * f);
+#ifdef MODERN
+  f = mix(f, s, 0.65 * rough(p));
+#else
   f = mix(f, s, 0.65);
+#endif
   return mix(mix(texelHeight(i), texelHeight(i + vec2(1, 0)), f.x), mix(texelHeight(i + vec2(0, 1)), texelHeight(i + vec2(1, 1)), f.x), f.y);
 }
 void main() {
@@ -266,8 +295,16 @@ vec3 sea(vec3 v, float shallow, float river, float shade) {
   return mix(body, mirrored, fresnel) + glint;
 }
 
+#ifdef MODERN
+vec4 coverOf(vec2 p) { return textureLod(uCover, (p / uSpacing + uSize * 0.5) / uSize, 1.0); }
+#endif
+
 void main() {
   #include <logdepthbuf_fragment>
+#ifdef MODERN
+  footX = dFdx(vWorld.xz);
+  footY = dFdy(vWorld.xz);
+#endif
   vec2 uv = (vWorld.xz / uSpacing + uSize * 0.5) / uSize;
   vec4 shape = texture2D(uShape, uv);
   vec3 v = normalize(uEye - vWorld);
@@ -277,13 +314,24 @@ void main() {
   n.y = sqrt(max(0.02, 1.0 - dot(n.xz, n.xz)));
 
   float ragged = px < 60.0 ? (vnoise(vWorld.xz / 19.0) - 0.5) * 0.1 : 0.0;
-  float wet = smoothstep(0.49, 0.53, shape.z + ragged) * (1.0 - smoothstep(0.7, 1.6, vHeight));
+  float wet = smoothstep(0.49, 0.53, shape.z + ragged);
+#ifndef MODERN
+  wet *= 1.0 - smoothstep(0.7, 1.6, vHeight);
+#endif
   vec3 c = vec3(0.0);
   if (wet < 0.999) {
     Ground g = groundAt(vWorld.xz, n, vHeight, texture2D(uCover, uv), shape.w, px);
     vec3 m = normalize(vec3(n.x + g.bump.x, n.y, n.z + g.bump.y));
     float sun = max(dot(m, uSunDir), 0.0);
     c = g.albedo * (uSunLight * sun * shade * 0.3183 + uSkyAmbient * (0.55 + 0.45 * m.y));
+#ifdef FRONT
+    if (g.pool > 0.01) {
+      vec3 half_ = normalize(v + uSunDir);
+      float glint = pow(max(dot(n, half_), 0.0), 110.0);
+      float sky = 0.2 + 0.8 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+      c += g.pool * (uSkyAmbient * sky * 0.16 + uSunLight * shade * glint * 0.055);
+    }
+#endif
   }
   if (wet > 0.001) {
     float shallow = 1.0 - smoothstep(0.55, 0.98, shape.w);

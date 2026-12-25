@@ -1,4 +1,4 @@
-import { fighterOf, type Side, type Year } from '@df3d/aircraft';
+import { ERAS, fighterOf, type Side, type Year } from '@df3d/aircraft';
 import { theatre } from '@df3d/campaign';
 import { besideLeader, TEAM } from '@df3d/sim';
 import type { Match, Mode, Seat } from '../match.ts';
@@ -16,9 +16,16 @@ const ASIDE = [0, -3500, 3500, -7000, 7000];
 /**
  * Between equal bots the British types win, because they turn tighter, and the Wildcat, because
  * it takes far more than a Zero. So the pilots of the axis are more experienced by this much;
- * measured with `pnpm match`.
+ * measured with `pnpm match`. In 1989 it is the other way round.
  */
-const EXPERIENCE: Readonly<Record<Year, number>> = { 1940: 0.3, 1942: 0.15, 1944: 0.15 };
+const EXPERIENCE: Readonly<Record<Year, number>> = {
+  1918: 0.5,
+  1940: 0.3,
+  1942: 0.15,
+  1944: 0.15,
+  1989: -0.1,
+  2020: 0.08,
+};
 
 export const mates = (m: Match, s: Seat): Seat[] => m.seats.filter((o) => o.team === s.team);
 /** −1 = the allies' end of the arena, 1 = the other. */
@@ -39,7 +46,10 @@ export const team: Mode = {
 
   seats: ({ planes, year }) =>
     SIDES.flatMap((side) =>
-      Array.from({ length: planes }, () => ({ team: TEAM[side], type: fighterOf(side, year) })),
+      Array.from({ length: planes }, (_, n) => ({
+        team: TEAM[side],
+        type: fighterOf(side, year, n),
+      })),
     ),
 
   things: (ground, { guns }) => theatre(ground, { guns, convoy: true }),
@@ -47,24 +57,30 @@ export const team: Mode = {
   handicap: ({ year }, t) => (t === TEAM.axis ? 0.5 : -0.5) * EXPERIENCE[year],
 
   place(m, seat, first) {
-    const { altitude } = m.setup;
+    const { altitude, year } = m.setup;
+    const { reach } = ERAS[year];
     if (first) {
       const n = mates(m, seat).indexOf(seat);
       const flight = Math.floor(n / FLIGHT);
-      const at = inArena(m.arena, end(seat) * (APART + flight * 300), flight * 900, altitude);
-      const heading = towardsMiddle(m.arena, inArena(m.arena, end(seat) * APART, 0, 0));
+      const at = inArena(
+        m.arena,
+        end(seat) * (APART + flight * 300) * reach,
+        flight * 900 * reach,
+        altitude,
+      );
+      const heading = towardsMiddle(m.arena, inArena(m.arena, end(seat) * APART * reach, 0, 0));
       return { position: besideLeader(at, heading, n % FLIGHT, false), heading };
     }
     const places = BEHIND.flatMap((b) =>
-      ASIDE.map((a) => inArena(m.arena, end(seat) * b, a, altitude + 200)),
+      ASIDE.map((a) => inArena(m.arena, end(seat) * b * reach, a * reach, altitude + 200 * reach)),
     );
-    const position = quietest(places, m.world, seat.team);
+    const position = quietest(places, m.world, seat.team, ERAS[m.setup.year].reach);
     return { position, heading: towardsMiddle(m.arena, position) };
   },
 
   route: (m) => [
-    inArena(m.arena, 0, 3000, m.setup.altitude),
-    inArena(m.arena, 0, -3000, m.setup.altitude),
+    inArena(m.arena, 0, 3000 * ERAS[m.setup.year].reach, m.setup.altitude),
+    inArena(m.arena, 0, -3000 * ERAS[m.setup.year].reach, m.setup.altitude),
   ],
 
   leader(m, seat) {

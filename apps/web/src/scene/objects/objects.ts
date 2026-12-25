@@ -1,5 +1,6 @@
-import { TARGETS, type TargetId } from '@df3d/aircraft';
+import { TARGETS, type TargetId, type Year } from '@df3d/aircraft';
 import { TICK, type Thing } from '@df3d/sim';
+import type { MapId } from '@df3d/world';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Session } from '../../game/session.ts';
@@ -20,6 +21,9 @@ const WAKES: Partial<Record<TargetId, { long: number; wide: number; stern: numbe
   fleetDestroyer: { long: 760, wide: 110, stern: 340 },
   battleship: { long: 1100, wide: 190, stern: 480 },
 };
+
+/** The years of the maps that belong to one time only, the usual one first. */
+const YEARS: Partial<Record<MapId, readonly Year[]>> = { somme: [1918], harz: [1989, 2020] };
 
 const SOUND = new THREE.Color(1, 1, 1);
 const BURNT = new THREE.Color(0.16, 0.15, 0.14);
@@ -53,13 +57,19 @@ export class Objects {
   }
 
   /** Sorts the things of a new battle by kind; each kind is one draw call. */
-  private gather({ things, year, ground }: Session): void {
+  private gather({ things, year: flown, ground }: Session): void {
     this.clear();
     this.things = things;
     this.count = things.length;
+    // A survey flight can bring a later aircraft to the Somme, or an old one to the Harz.
+    const own = ground.map && YEARS[ground.map];
+    const year = own && !own.includes(flown) ? own[0]! : flown;
+    // Where a side flew two fighters, both stand on its airfields.
+    const mixed = year === 1918 || year >= 1989;
+    const variant = (t: Thing): number => (mixed && t.kind.startsWith('parked') ? t.id % 2 : 0);
     const byKind = new Map<string, Thing[]>();
     for (const t of things) {
-      const key = `${t.kind} ${t.side}`;
+      const key = `${t.kind} ${t.side} ${variant(t)}`;
       byKind.set(key, [...(byKind.get(key) ?? []), t]);
     }
     const train = things.find((t) => t.kind === 'locomotive' && t.track);
@@ -72,7 +82,8 @@ export class Objects {
       const { kind, side } = list[0]!;
       const key = `${of} ${year}`;
       let g = this.geometry.get(key);
-      if (!g) this.geometry.set(key, (g = mergeGeometries(modelOf(kind, side, year))));
+      if (!g)
+        this.geometry.set(key, (g = mergeGeometries(modelOf(kind, side, year, variant(list[0]!)))));
       const mesh = new THREE.InstancedMesh(g, this.material, list.length);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -169,17 +180,27 @@ function pose(t: Thing, time: number, late: number): boolean {
       0.02 * Math.sin(time * 0.42 + swell) + Math.min(old * 0.006, 0.45) * (t.id % 2 ? 1 : -1),
     );
     gone ||= old > 130;
-  } else if (t.kind === 'balloon') {
+  } else if (TARGETS[t.kind].tethered) {
     place.y -= Math.min(old * 13, p.y);
     if (old > 0) size.set(0.75, Math.max(0.3, 1 - old * 0.05), 0.85);
-    tilt.set(0.06 * Math.sin(time * 0.3 + t.id) + Math.min(old * 0.1, 0.9), 0, 0);
+    tilt.set(
+      (t.kind === 'kiteBalloon' ? 0.012 : 0.06) * Math.sin(time * 0.3 + t.id) +
+        Math.min(old * 0.1, 0.9),
+      0,
+      0,
+    );
     gone ||= old * 13 > p.y;
   } else if (t.kind === 'flyingBomb') {
     if (t.status === 'falling') tilt.set(-0.7, 0, (time - t.since) * 2.5);
     gone ||= old > 0;
   } else if (old > 0) {
     if (t.kind === 'mast') tilt.set(Math.min(old * old * 0.045, 1.52), 0, 0);
-    else size.set(1, Math.max(t.kind === 'hangar' ? 0.42 : 0.62, 1 - old * 1.4), 1);
+    else
+      size.set(
+        1,
+        Math.max(t.kind === 'hangar' || t.kind === 'tentHangar' ? 0.42 : 0.62, 1 - old * 1.4),
+        1,
+      );
   }
   if (gone) {
     matrix.makeScale(0, 0, 0);

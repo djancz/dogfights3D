@@ -1,7 +1,7 @@
-import type { AircraftSpec } from '@df3d/aircraft';
+import { isRadial, type AircraftSpec } from '@df3d/aircraft';
 
 /** Air-cooled engines are watched by the heat of their cylinders, not of a coolant. */
-export const airCooled = (spec: AircraftSpec): boolean => spec.engine.layout === 'radial';
+export const airCooled = isRadial;
 
 /** Temperature (°C) on the gauge of the engine; the limit is the one of the type. */
 export const engineCelsius = (spec: AircraftSpec, heat: number): number =>

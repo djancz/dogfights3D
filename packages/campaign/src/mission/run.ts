@@ -1,4 +1,4 @@
-import { AIRCRAFT, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, TARGETS, type Side } from '@df3d/aircraft';
 import { clamp, createRng, msg, vec, type Rng } from '@df3d/shared';
 import {
   besideLeader,
@@ -84,6 +84,9 @@ export class MissionRun {
   private readonly first = new Map<string, number>();
   private readonly parked = new Map<string, number>();
   private airborne = Infinity;
+  /** Victories of the players of a crew, and those already looked at by aircraft. */
+  private byHand = 0;
+  private readonly credited = new Map<number, number>();
   /** Time from which the own side goes home. */
   private recalled = Infinity;
 
@@ -148,7 +151,7 @@ export class MissionRun {
     const { own } = this.mission;
     const { bot, wing = [] } = this.options;
     const count = this.size;
-    const speed = indicatedToTrue(105, own.at.y);
+    const speed = indicatedToTrue(105 * eraOf(own.type).pace, own.at.y);
     this.first.set('player', 0).set('wing', 1);
     if (this.onField) this.parked.set(own.field, count);
     return Array.from({ length: count }, (_, i) => {
@@ -160,7 +163,7 @@ export class MissionRun {
         pilot: i === 0 && bot === undefined ? 'player' : 'bot',
         group: i === 0 ? 'player' : 'wing',
         ...(mate ? { name: mate.name } : {}),
-        skill: i === 0 ? (bot ?? 0.5) : (mate?.skill ?? 0.45),
+        skill: i === 0 ? (bot ?? 0.5) : (mate?.skill ?? own.wing?.skill ?? 0.45),
         position: besideLeader(own.at, own.heading, i, false),
         heading: own.heading,
         speed,
@@ -200,13 +203,15 @@ export class MissionRun {
         skill: clamp(ace ? ace.skill + ENEMY_SKILL[level] * 0.6 : usual, 0.06, 1),
         position: besideLeader(vec(f.at.x, f.at.y, f.at.z), heading, i, bomber),
         heading,
-        speed: f.speed ?? indicatedToTrue(bomber ? 82 : 100, f.at.y),
+        speed: f.speed ?? indicatedToTrue((bomber ? 82 : 100) * eraOf(f.type).pace, f.at.y),
         route: f.route.map((p) => vec(p.x, p.y, p.z)),
         ...(f.leaves ? { leaves: true } : {}),
         ...(leader === undefined ? {} : { leader }),
         ...(f.orders ? { orders: f.orders } : {}),
         ...(f.prefer ? { prefer: f.prefer } : {}),
         ...(f.bombs ? { bombs: true } : {}),
+        ...(f.unarmed ? { unarmed: true } : {}),
+        ...(f.only ? { only: f.only } : {}),
         ...(f.field === undefined ? {} : { parked: { field: f.field, slot: slot + i } }),
       } satisfies Entry;
     });
@@ -219,6 +224,7 @@ export class MissionRun {
   /** To be called after every step of the battle. */
   watch(world: World): void {
     if (world.tick % EVERY !== 0) return;
+    if (this.options.crew) this.credit(world);
     if (this.stage === 'opening') this.open(world);
     if (this.stage === 'opening') {
       if (this.beaten(world) && !this.outcome) this.fail('down', world);
@@ -235,6 +241,15 @@ export class MissionRun {
       for (const p of this.planes('player', world)) guide(world, p, shown);
     // Those who still have something to do may finish it.
     if (world.time > this.recalled + (shown.size > 0 ? 150 : 12)) this.sendHome(world);
+  }
+
+  /** Players and bots take turns in the aircraft of a crew: a victory belongs to whoever flies. */
+  private credit(world: World): void {
+    for (const p of world.planes.slice(0, this.size)) {
+      const more = p.victories - (this.credited.get(p.id) ?? 0);
+      if (p.pilot === 'player') this.byHand += more;
+      this.credited.set(p.id, p.victories);
+    }
   }
 
   /** Those who can begin the mission and lose it: the player, or everybody of a crew who flies. */
@@ -254,9 +269,11 @@ export class MissionRun {
     const leading = this.leading(world);
     if (this.airborne === Infinity && leading.some((p) => !p.grounded)) this.airborne = world.time;
     const near = ({ flight: { position: q } }: Plane): boolean =>
-      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING;
+      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING * eraOf(own.type).reach;
     const there =
-      !this.waitsForPlayer() || leading.some(near) || world.time - this.airborne > LONGEST_CLIMB;
+      !this.waitsForPlayer() ||
+      leading.some(near) ||
+      world.time - this.airborne > LONGEST_CLIMB / eraOf(own.type).pace;
     if (!there) return;
     this.stage = 'action';
     this.began = world.time;
@@ -401,20 +418,27 @@ export class MissionRun {
     }
   }
 
+  /** A leader with a name has a group of his own, but he belongs to his flight as well. */
   private planes(group: string, world: World): Plane[] {
-    return world.planes.filter((p) => p.group === group);
+    const led = this.mission.flights.some((f) => f.group === group && f.ace);
+    const ace = led ? this.first.get(group) : undefined;
+    return world.planes.filter((p, i) => p.group === group || i === ace);
   }
 
   private things(group: string, world: World): Thing[] {
     return world.things.filter((t) => t.group === group);
   }
 
-  /** How many of a group are shot down or destroyed. */
+  /** How many of a group are shot down or destroyed; a balloon torn off its cable is lost as well. */
   gone(group: string, world: World): number {
     return (
       this.planes(group, world).filter((p) => p.lost).length +
-      this.things(group, world).filter((t) => t.status === 'destroyed' || t.status === 'falling')
-        .length
+      this.things(group, world).filter(
+        ({ status, kind }) =>
+          status === 'destroyed' ||
+          status === 'falling' ||
+          (status === 'away' && TARGETS[kind].tethered),
+      ).length
     );
   }
 
@@ -425,6 +449,11 @@ export class MissionRun {
         return world.time - this.began >= t.seconds;
       case 'destroyed':
         return this.gone(t.group, world) >= scaled(t.count, level);
+      case 'victories': {
+        const own = this.planes('player', world);
+        const won = this.options.crew ? this.byHand : own.reduce((n, p) => n + p.victories, 0);
+        return won >= scaled(t.count, level);
+      }
       case 'through': {
         const planes = this.planes(t.group, world).filter((p) => p.status === 'gone' && !p.lost);
         const things = this.things(t.group, world).filter((o) => o.status === 'away');

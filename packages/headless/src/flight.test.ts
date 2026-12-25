@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, eraOf, FIGHTER_IDS } from '@df3d/aircraft';
 import { createRng, dot, fromHeading, length, quat, rotate, vec } from '@df3d/shared';
 import {
   buildAirframe,
@@ -22,6 +22,8 @@ function offTarget(t: TestAircraft, aim: { x: number; y: number; z: number }): n
 }
 
 describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
+  // Speeds of the Second World War; older aircraft fly in proportion.
+  const { pace } = eraOf(id);
   it.each([
     [80, 20, 0],
     [120, 90, 0],
@@ -31,21 +33,26 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
     [180, 20, 0],
     [180, 60, -20],
   ])('at %i m/s brings the nose %i° round and %i° up', (speed, heading, pitch) => {
-    const t = airborne(id, 3500, speed);
-    const aim = direction(heading, pitch);
+    const t = airborne(id, 3500, speed * pace);
+    // Nor has their power enough for a long climb as steep.
+    const aim = direction(heading, pitch > 5 ? pitch * pace : pitch);
     let worst = 0;
     let stall = 0;
-    fly(t, 21, (time) => {
+    // Nothing turns round quickly at the speed of a jet, and without its afterburner it would lose that.
+    const jet = AIRCRAFT[id].engine.kind === 'jet';
+    const patience = jet ? 10 : 0;
+    t.cmd.boost = jet;
+    fly(t, 21 + patience, (time) => {
       t.cmd.aim = aim;
       stall = Math.max(stall, t.state.stall);
-      if (time > 17) worst = Math.max(worst, offTarget(t, aim));
+      if (time > 17 + patience) worst = Math.max(worst, offTarget(t, aim));
     });
     expect(stall).toBeLessThan(0.45);
     expect(worst).toBeLessThan(3);
   });
 
   it('holds a loop without stalling and keeps the load within limits', () => {
-    const t = airborne(id, 2500, 150);
+    const t = airborne(id, 2500, 150 * pace);
     let top = 0;
     let inverted = false;
     fly(t, 22, () => {
@@ -57,7 +64,7 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
       top = Math.max(top, t.state.load);
     });
     expect(inverted).toBe(true);
-    expect(top).toBeLessThan(7.6);
+    expect(top).toBeLessThan((AIRCRAFT[id].limits.flown ?? 6.8) + 0.8);
   });
 });
 

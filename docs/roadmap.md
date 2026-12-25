@@ -15,5 +15,7 @@
 - `[~]` **6 Pacific** — Guadalcanal, Wildcat and Zero, Betty and Dauntless, a career on either side, and
   aircraft carriers. Done: the map; Wildcat, Zero and Dauntless in quick battles,
   free flight and online; Betty as an enemy; attack and defence of Henderson Field and of a convoy.
-- `[ ]` **7 First World War** — Camel, S.E.5a, Dr.I, Albatros.
-- `[ ]` **8 Modern jets** — F-16, F-35, MiG-29, Su-27, missiles and countermeasures.
+- `[x]` **7 First World War** — the Somme in April 1918; Camel, S.E.5a, Dr.I and Albatros D.Va, two-seaters
+  and observation balloons, six missions for each side, a career. Built beside phase 6.
+- `[x]` **8 Modern jets** — the Harz in September 1989; F-16, MiG-29 and Su-27 with guided missiles, radar, flares and
+  chaff, the F-35 in an exercise of our days, seven missions, quick and online battles. Built beside phase 6.

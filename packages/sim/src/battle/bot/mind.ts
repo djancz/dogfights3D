@@ -86,6 +86,8 @@ export interface BotMind extends Lookout {
   jumpAt: number;
   /** Take-off or landing in progress. */
   task: FieldTask | null;
+  /** Course (rad) to the open ground chosen for a landing without an engine. */
+  meadow: number | null;
   attack: Attack | null;
 }
 
@@ -140,6 +142,7 @@ export function createMind(
     slot,
     jumpAt: 0,
     task: null,
+    meadow: null,
     attack: null,
   };
 }

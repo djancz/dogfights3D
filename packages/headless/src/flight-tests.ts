@@ -1,4 +1,4 @@
-import { AIRCRAFT, BOMBS, type AircraftId, type Reference } from '@df3d/aircraft';
+import { AIRCRAFT, BOMBS, eraOf, type AircraftId, type Reference } from '@df3d/aircraft';
 import { clamp, fromHeading, length, moveTowards, quat, rotate, vec } from '@df3d/shared';
 import {
   buildAirframe,
@@ -60,7 +60,10 @@ function holder(t: TestAircraft, altitude: number): () => void {
 }
 
 export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'): number {
-  const t = airborne(id, altitude, 150);
+  // Jets start close to what they are expected to reach: the last bit takes minutes.
+  const known = AIRCRAFT[id].references.find((r) => r.kind === 'speed' && r.altitude === altitude);
+  const jet = AIRCRAFT[id].engine.kind === 'jet';
+  const t = airborne(id, altitude, jet && known ? 0.93 * known.value : 150 * eraOf(id).pace);
   t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
   t.cmd.boost = rating === 'emergency';
   // Clean aircraft need minutes to gain the last few metres per second.
@@ -76,10 +79,12 @@ export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'):
 
 /** Rate of climb at one altitude for the best of a few climbing speeds. */
 export function climbRate(id: AircraftId, altitude: number, rating = 'climb'): number {
+  if (AIRCRAFT[id].engine.kind === 'jet') return zoomRate(id, altitude, rating);
   let best = -Infinity;
+  const { pace } = eraOf(id);
   for (const indicated of [62, 68, 74, 80]) {
-    const speed = indicated * Math.sqrt(1.225 / density(altitude));
-    const t = airborne(id, altitude - 350, speed, 0.2);
+    const speed = indicated * pace * Math.sqrt(1.225 / density(altitude));
+    const t = airborne(id, altitude - 350 * pace, speed, 0.2);
     t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
     t.cmd.boost = rating === 'emergency';
     let pitch = 0.2;
@@ -97,6 +102,25 @@ export function climbRate(id: AircraftId, altitude: number, rating = 'climb'): n
   return best;
 }
 
+/**
+ * A jet passes through many kilometres in a minute, so its rate of climb is worked out from how fast
+ * it gains speed in level flight, for the best of a few speeds.
+ */
+export function zoomRate(id: AircraftId, altitude: number, rating = 'emergency'): number {
+  let best = -Infinity;
+  for (const speed of [220, 250, 280, 300, 320]) {
+    const t = airborne(id, altitude, speed);
+    t.cmd.boost = rating === 'emergency';
+    const pilot = holder(t, altitude);
+    fly(t, 3, pilot);
+    const before = length(t.state.velocity);
+    fly(t, 1, pilot);
+    const after = length(t.state.velocity);
+    best = Math.max(best, ((after - before) * (after + before)) / 2 / 9.80665);
+  }
+  return best;
+}
+
 export interface Turn {
   time: number;
   radius: number;
@@ -106,7 +130,8 @@ export interface Turn {
 
 /** Steady level turn that spends the given share of the usable lift. */
 export function sustainedTurn(id: AircraftId, altitude: number, effort: number): Turn {
-  const t = airborne(id, altitude, 105);
+  const t = airborne(id, altitude, 105 * eraOf(id).pace);
+  t.cmd.boost = AIRCRAFT[id].engine.kind === 'jet';
   const s = t.state;
   t.cmd.effort = effort;
   t.cmd.aim = null;
@@ -142,13 +167,15 @@ export function sustainedTurn(id: AircraftId, altitude: number, effort: number):
 }
 
 export function bestTurn(id: AircraftId, altitude: number, by: 'time' | 'radius' = 'time'): Turn {
-  const turns = [0.7, 0.8, 0.9, 1].map((e) => sustainedTurn(id, altitude, e));
+  // Jets turn best at a small angle and a high speed.
+  const efforts = AIRCRAFT[id].engine.kind === 'jet' ? [0.4, 0.55, 0.7, 0.85] : [0.7, 0.8, 0.9, 1];
+  const turns = efforts.map((e) => sustainedTurn(id, altitude, e));
   return turns.filter((t) => t.time > 0).reduce((a, b) => (b[by] < a[by] ? b : a));
 }
 
 /** Slowest straight flight with the engine idling: the speed is bled off until the nose drops. */
 export function stallSpeed(id: AircraftId, altitude: number): number {
-  const t = airborne(id, altitude, 62);
+  const t = airborne(id, altitude, 62 * eraOf(id).pace);
   const s = t.state;
   t.cmd.throttle = 0;
   t.cmd.mode = 'direct';
