@@ -12,6 +12,7 @@
   landing, Mustang III and Bf 109 G-6, a career with a squadron of named pilots.
 - `[x]` **5 Online** — battles for up to eight players on an authoritative server: teams, everybody for
   himself, missions flown together, attack and defence; public rooms, and a server in Docker.
-- `[ ]` **6 Pacific** — Guadalcanal, Zero and Wildcat.
+- `[~]` **6 Pacific** — Guadalcanal, Wildcat and Zero, Betty and Dauntless, a career on either side, and
+  aircraft carriers. Done: the map, for free flight.
 - `[ ]` **7 First World War** — Camel, S.E.5a, Dr.I, Albatros.
 - `[ ]` **8 Modern jets** — F-16, F-35, MiG-29, Su-27, missiles and countermeasures.
