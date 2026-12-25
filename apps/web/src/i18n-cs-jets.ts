@@ -5,7 +5,7 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
 
   'Five Minutes': 'Pět minut',
   'You sit in the shelter with the engine cold and the missiles armed. When the bell rings, you have five minutes to be in the air.':
-    'Sedíš v úkrytu, motor je studený a rakety připravené. Až zazvoní zvonek, máš pět minut na to, být ve vzduchu.',
+    'Sedíš v úkrytu, motor je studený a rakety připravené. Až zazvoní zvonek, máš pět minut, abys byl ve vzduchu.',
   'The Falcon carries four Sidewinders for close range and two Sparrows for a distance. A Sparrow follows the echo of your radar: keep the nose near the target until it arrives.':
     'Falcon nese čtyři rakety Sidewinder na blízko a dvě Sparrow na dálku. Sparrow letí za odrazem tvého radaru: drž příď u cíle, dokud raketa nedoletí.',
   'Armed fighters stood ready on both sides of the border day and night. On 4 July 1989 an empty MiG-23 whose pilot had ejected over Poland flew on across West Germany until it crashed in Belgium. American fighters followed it and could only watch.':
@@ -94,7 +94,7 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'An exercise. The other side flies Su-27s and MiG-29s, as many of them as it can spare, and the computer counts every hit as if it were real.':
     'Cvičení. Druhá strana létá na Su-27 a MiGech-29, pošle jich, kolik může, a počítač bere každý zásah, jako by byl skutečný.',
   'Their radars find the F-35 only from close by. Launch the AIM-120 from far away, turn aside before they see you, and stay out of a turning fight.':
-    'Jejich radary najdou F-35 až zblízka. Odpal AIM-120 zdálky, uhni dřív, než tě uvidí, a nepouštěj se do točivého boje.',
+    'Jejich radary najdou F-35 až zblízka. Odpal AIM-120 zdálky, uhni dřív, než tě uvidí, a nepouštěj se do zatáčkového souboje.',
   'The first F-35 of the Dutch air force landed at Leeuwarden on 31 October 2019. How far others see it is a secret, and so are most of its limits: the numbers in this game are guesses that only show the idea.':
     'První F-35 nizozemského letectva přistála v Leeuwardenu 31. října 2019. Na jakou dálku ji ostatní vidí, je tajemství, a stejně tak většina jejích limitů: čísla v této hře jsou odhady, které jen ukazují princip.',
   'Shoot down a MiG-29 as well': 'Sestřel i MiG-29',
