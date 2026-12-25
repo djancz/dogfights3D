@@ -51,7 +51,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
       },
       {
         id: 'together',
-        text: msg('Bring your flight home complete'),
+        text: msg('Lose none of your flight in the fight'),
         needed: false,
         done: { kind: 'done', goal: 'scouts' },
         lost: { kind: 'destroyed', group: 'wing', count: 1 },

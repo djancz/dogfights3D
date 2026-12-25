@@ -240,7 +240,8 @@ export function paintDeck(id: AircraftId, index: number): { extent: Extent; pain
   const { wings, hinge, aileron } = SHAPES[id];
   const { plan, ailerons } = wings![index]!;
   const topDeck = index === wings!.length - 1;
-  const extent = { ...extents[type], front: -1.2, length: 2.8 };
+  // From the side a wing has one colour: no room is needed for a view of the whole hull.
+  const extent = { ...extents[type], front: -1.2, length: 2.8, height: 1.4 };
   const x = extent.width / 2;
   return {
     extent,

@@ -52,7 +52,7 @@ export const CS_1918: Record<string, string> = {
   'On 1 April 1918 the Royal Flying Corps and the Royal Naval Air Service became the Royal Air Force. Its fighters spent the month over the Somme, where the German offensive had come to a halt east of Amiens.':
     '1. dubna 1918 se Královský letecký sbor a Královská námořní letecká služba spojily v Královské letectvo. Jeho stíhači strávili ten měsíc nad Sommou, kde se východně od Amiensu zastavila německá ofenziva.',
   'Shoot down Albatros scouts': 'Sestřel stíhací Albatrosy',
-  'Bring your flight home complete': 'Přiveď domů celý roj',
+  'Lose none of your flight in the fight': 'Neztrať v boji nikoho ze svého roje',
   'Black puffs in the east: their guns have seen us.':
     'Na východě černé obláčky: jejich děla nás zahlédla.',
   'Your wingman rocks his wings and points: V-struts, coming this way.':

@@ -288,6 +288,61 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     t.stage = 'outbound';
 }
 
+/** How far (m) an aircraft of 1918 glides from every metre of height. */
+const GLIDE = 7;
+/** Below this height (m) the pilot has made up his mind where to land. */
+const DECIDES = 260;
+
+/** The course, not far from the present one, that leads to the most open ground. */
+function meadow(p: Plane, ground: Ground, course: number, high: number): number {
+  let best = course;
+  let least = Infinity;
+  for (let i = -6; i <= 6; i++) {
+    const way = course + i * 0.25;
+    let cost = Math.abs(i) * 0.3;
+    for (let k = 0.5; k <= 1.5; k += 0.1) {
+      const x = p.flight.position.x + Math.sin(way) * high * GLIDE * k;
+      const z = p.flight.position.z - Math.cos(way) * high * GLIDE * k;
+      if (ground.isWater(x, z) || ground.isBlocked(x, z)) cost += 1;
+    }
+    if (cost < least) {
+      least = cost;
+      best = way;
+    }
+  }
+  return best;
+}
+
+/**
+ * Without an engine and without a parachute there is one way down: towards the own side as long as
+ * there is height for it, then to the most open ground ahead.
+ */
+export function glideDown(p: Plane, mind: BotMind, s: Surroundings, frame: Airframe): void {
+  const { position, velocity, touch } = p.flight;
+  const c = p.command;
+  const high = touch.clearance - frame.gear.standing;
+  const speed = length(velocity);
+  const stall = stallSpeed(frame, density(position.y));
+  c.mode = 'assisted';
+  c.pitch = c.roll = c.yaw = c.throttle = 0;
+  c.boost = c.firePrimary = c.fireSecondary = false;
+  c.effort = 0.8;
+  c.gear = high < 150;
+  c.flaps = false;
+  c.brakes = p.grounded;
+  let course = Math.atan2(velocity.x, -velocity.z);
+  if (mind.meadow === null && high < DECIDES) mind.meadow = meadow(p, s.ground, course, high);
+  if (mind.meadow !== null) course = mind.meadow;
+  else {
+    const home = headHome(p, s.ground);
+    const f = home && s.ground.fields[home.field];
+    if (f) course = Math.atan2(f.x - position.x, position.z - f.z);
+  }
+  // The nose pays for the speed.
+  const sink = 0.12 + clamp((1.4 * stall - speed) * 0.02, -0.05, 0.25);
+  c.aim = normalize(vec(), vec(Math.sin(course), p.grounded ? 0 : -sink, -Math.cos(course)));
+}
+
 /** Highest ground between two points. */
 function highest(ground: Ground, a: Vec3, b: Vec3, steps: number): number {
   let most = 0;

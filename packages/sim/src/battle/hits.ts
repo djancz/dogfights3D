@@ -80,6 +80,15 @@ function sheet(
   return -1;
 }
 
+/** Highest place of the hull at this distance along it. */
+const topOf = (spec: AircraftSpec, z: number): number =>
+  Math.max(
+    0,
+    ...spec.hull
+      .filter((p) => p.module === 'body' && p.a[2] <= z && p.b[2] >= z)
+      .map((p) => Math.max(p.a[1], p.b[1]) + p.r),
+  );
+
 const tailHalf = (s: TailSpec): number => s.area / s.span / 2;
 
 /**
@@ -104,7 +113,10 @@ export function strike(
     }
   };
 
-  for (const w of decksOf(spec)) {
+  const decks = decksOf(spec);
+  for (const w of decks) {
+    // The root lies inside the hull, unless the wing stands above it.
+    const root = decks.length > 1 && w.rootY > topOf(spec, w.quarterZ) ? 0 : 0.3;
     const slope = Math.tan(degToRad(w.dihedralDeg));
     const span = w.span / 2;
     const thick = (0.8 * spec.wing.thickness.root * w.area) / w.span / 2 + 0.02;
@@ -119,10 +131,11 @@ export function strike(
           thick,
           (p) => {
             const x = p.x * side;
-            if (x < 0.3 || x > outer) return false;
+            if (x < root || x > outer) return false;
             const chord = chordAt(spec, x / span, w);
             const back = p.z - w.quarterZ - swept(spec, x);
-            return back > -0.25 * chord && back < 0.75 * chord;
+            // Over the pilot the trailing edge is cut away.
+            return back > -0.25 * chord && back < (x < 0.3 ? 0.4 : 0.75) * chord;
           },
         ),
         name,

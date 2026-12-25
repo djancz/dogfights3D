@@ -1,4 +1,4 @@
-import type { Plane, World } from '@df3d/sim';
+import { mayJump, type Plane, type World } from '@df3d/sim';
 import type { Ground } from '@df3d/world';
 import type { MissionRun } from './run.ts';
 import type { Failure } from './story.ts';
@@ -55,6 +55,8 @@ const FACTOR = [0.7, 1, 1.35] as const;
 export function fateOf(p: Plane, ground: Ground): Fate {
   if (!p.lost) return 'home';
   if (!p.jumped && (p.flight.pilot <= 0 || p.status === 'gone')) return 'killed';
+  // The account may be drawn up while somebody still falls.
+  if (p.status === 'falling' && !p.jumped && !mayJump(p)) return 'killed';
   const { x, z } = p.flight.position;
   const away = (f: { x: number; z: number }): number => Math.hypot(f.x - x, f.z - z);
   const nearest = [...ground.fields].sort((a, b) => away(a) - away(b))[0];

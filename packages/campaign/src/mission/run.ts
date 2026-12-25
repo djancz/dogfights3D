@@ -1,4 +1,4 @@
-import { AIRCRAFT, eraOf, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, TARGETS, type Side } from '@df3d/aircraft';
 import { clamp, createRng, msg, vec, type Rng } from '@df3d/shared';
 import {
   besideLeader,
@@ -404,20 +404,27 @@ export class MissionRun {
     }
   }
 
+  /** A leader with a name has a group of his own, but he belongs to his flight as well. */
   private planes(group: string, world: World): Plane[] {
-    return world.planes.filter((p) => p.group === group);
+    const led = this.mission.flights.some((f) => f.group === group && f.ace);
+    const ace = led ? this.first.get(group) : undefined;
+    return world.planes.filter((p, i) => p.group === group || i === ace);
   }
 
   private things(group: string, world: World): Thing[] {
     return world.things.filter((t) => t.group === group);
   }
 
-  /** How many of a group are shot down or destroyed. */
+  /** How many of a group are shot down or destroyed; a balloon torn off its cable is lost as well. */
   gone(group: string, world: World): number {
     return (
       this.planes(group, world).filter((p) => p.lost).length +
-      this.things(group, world).filter((t) => t.status === 'destroyed' || t.status === 'falling')
-        .length
+      this.things(group, world).filter(
+        ({ status, kind }) =>
+          status === 'destroyed' ||
+          status === 'falling' ||
+          (status === 'away' && TARGETS[kind].tethered),
+      ).length
     );
   }
 

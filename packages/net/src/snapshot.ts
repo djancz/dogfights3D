@@ -396,10 +396,10 @@ export function dress(p: Plane, o: Seen): void {
   const { engine, gear } = AIRCRAFT[p.type];
   if (engine.kind === 'jet') s.inflow = o.lit ? 1 : 0;
   if (p.sensors) p.sensors.left = o.arms;
-  const legs = gear.fixed || o.gear > 0.5;
-  const wheel = o.grounded && legs ? 0.1 : 0;
+  const down = o.gear > 0.5 || gear.fixed === true;
+  const wheel = o.grounded && down ? 0.1 : 0;
   s.touch.wheels = [wheel, wheel, wheel];
-  s.touch.belly = o.grounded && !legs;
+  s.touch.belly = o.grounded && !down;
 }
 
 export const packThing = (t: Thing): Uint8Array =>

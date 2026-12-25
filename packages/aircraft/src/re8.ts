@@ -100,7 +100,16 @@ export const re8: AircraftSpec = {
   limits: { neverExceed: mph(160), loadPositive: 4.8, loadNegative: -2.5 },
   guns: [{ weapon: 'vickers', x: -0.42, y: 0.3, z: -0.8, rounds: 500, group: 'primary' }],
   turrets: [
-    { weapon: 'lewis', x: 0, y: 0.75, z: 1.6, facing: [0, 0.35, 1], halfAngleDeg: 78, rounds: 485 },
+    {
+      weapon: 'lewis',
+      x: 0,
+      y: 0.75,
+      z: 1.6,
+      facing: [0, 0.35, 1],
+      halfAngleDeg: 78,
+      open: true,
+      rounds: 485,
+    },
   ],
   bombs: null,
   hull: [
