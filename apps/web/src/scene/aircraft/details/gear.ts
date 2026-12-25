@@ -9,6 +9,8 @@ export interface Leg {
   axis: THREE.Vector3;
   /** Angle (rad) from hanging down to folded away. */
   fold: number;
+  /** Way from hanging down to the well, for legs that are pulled up; they stay in sight. */
+  lift?: THREE.Vector3;
   parts: Trim[];
 }
 
@@ -40,6 +42,18 @@ export function mainLeg(id: AircraftId, shape: Shape, side: 1 | -1): Leg {
       .rotateZ(Math.PI / 2)
       .translate(axle.x, axle.y, axle.z),
   );
+  if (folds === 'up') {
+    // Three struts from the lower edge of the hull to the wheel, worked by a chain and a crank.
+    const foot = { x: axle.x - side * wheelWidth * 0.7, y: axle.y, z: axle.z };
+    const knee = { x: foot.x * 0.6, y: foot.y * 0.6, z: foot.z * 0.6 };
+    add(WELL, bar({ x: -side * 0.1, y: 0.1, z: 0 }, knee, 0.05), bar(knee, foot, 0.044));
+    add(STEEL, bar(foot, axle, 0.036));
+    add(WELL, bar({ x: side * 0.12, y: 0.3, z: 0.02 }, knee, 0.03));
+    add(WELL, bar({ x: -side * 0.08, y: 0.02, z: 0.3 }, foot, 0.034));
+    // The wheel comes to rest flush with the skin.
+    const lift = new THREE.Vector3(side * (0.57 - main.x), 1.03, 0);
+    return { pivot: hinge, axis: new THREE.Vector3(1, 0, 0), fold: 0, lift, parts };
+  }
   if (folds !== 'back') {
     // A single leg on the inner side of the wheel, its cover plate on the outer side.
     const foot = { x: axle.x - side * wheelWidth * 0.75, y: axle.y, z: axle.z };

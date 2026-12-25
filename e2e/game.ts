@@ -48,8 +48,9 @@ export interface TestGame {
       planes: TestPlane[];
       things: { kind: string; status: string; position: Vec; damage: number }[];
     };
-    ground: { fields: { x: number; y: number; z: number; heading: number }[] };
+    ground: { map: string; fields: { x: number; y: number; z: number; heading: number }[] };
   };
+  view: 'outside' | 'cockpit';
   aim: { turn(right: number, up: number): void; reset(q: object): void };
   line: { room: { code: string } | null };
 }
@@ -84,6 +85,7 @@ export interface TestOnline {
       outcome: string | null;
       goals: { team?: number; guards: boolean; now: number }[];
     } | null;
+    ground: { map: string };
     views(): { plane: TestPlane & { id: number } }[];
   };
 }

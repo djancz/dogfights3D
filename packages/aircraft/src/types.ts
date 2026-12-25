@@ -11,6 +11,8 @@ export type AircraftId =
   | 'he111h3'
   | 'mustang3'
   | 'bf109g6'
+  | 'f4f4'
+  | 'a6m2'
   | 'camel'
   | 'se5a'
   | 'dr1'
@@ -18,9 +20,9 @@ export type AircraftId =
   | 're8'
   | 'dfw5';
 export type Side = 'allies' | 'axis';
-export type Nation = 'GB' | 'DE';
-/** The spring over the Somme, and the two summers over the Channel. */
-export type Year = 1918 | 1940 | 1944;
+export type Nation = 'GB' | 'DE' | 'US' | 'JP';
+/** The spring over the Somme, the two summers over the Channel, and the autumn over Guadalcanal. */
+export type Year = 1918 | 1940 | 1942 | 1944;
 
 /** How far a group of numbers can be trusted. */
 export type Provenance = 'verified' | 'derived' | 'estimated';
@@ -230,6 +232,8 @@ export interface Toughness {
   tail: number;
   /** Share of rifle bullets from behind that armour keeps from the pilot. */
   armour: number;
+  /** How readily it catches fire against an aircraft with sealed tanks; 1 when left out. */
+  fire?: number;
 }
 
 export type WeaponId =
@@ -244,6 +248,8 @@ export type WeaponId =
   | 'mg131'
   | 'mg151'
   | 'mg15'
+  | 'type97'
+  | 'type99'
   | 'flak38'
   | 'bofors';
 

@@ -12,6 +12,8 @@ import { Bench, FRAME, pilot, type Trim } from './parts.ts';
 import { rigging } from './rigging.ts';
 import { buildSpitfire } from './spitfire.ts';
 import { benz, observer, raf } from './two-seat.ts';
+import { buildWildcat } from './wildcat.ts';
+import { buildZero } from './zero.ts';
 
 const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = {
   spitfire1a: buildSpitfire,
@@ -19,6 +21,8 @@ const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = 
   he111h3: buildHeinkel,
   mustang3: buildMustang,
   bf109g6: buildGustav,
+  f4f4: buildWildcat,
+  a6m2: buildZero,
 };
 
 /** Engines that show outside of the hull, except the rotaries under their cowlings. */

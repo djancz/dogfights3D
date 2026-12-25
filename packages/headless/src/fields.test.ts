@@ -53,7 +53,7 @@ function until(world: World, seconds: number, done: () => boolean): BattleEvent[
 it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (type) => {
   const field = land.fields[0]!;
   const [sin, cos] = [Math.sin(field.heading), Math.cos(field.heading)];
-  const speed = { 1918: 30, 1940: 48, 1944: 56 }[AIRCRAFT[type].year];
+  const speed = { 1918: 30, 1940: 48, 1942: 48, 1944: 56 }[AIRCRAFT[type].year];
   for (const rise of [0.03, -0.08, -0.3]) {
     const world = new World({
       seed: 1,

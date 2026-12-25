@@ -11,6 +11,8 @@ export interface Shape {
   openCockpit?: Opening;
   /** Where the observer stands: the middle of his ring, and its radius. */
   observer?: { z: number; ring: number };
+  /** Ring of sheet metal around a radial engine; the hull begins behind the cylinders. */
+  cowl?: { front: number; back: number; lip: number; radius: number };
   /** Engines outside of the fuselage: body of one nacelle around x = 0, and where they sit. */
   nacelle?: { stations: readonly Station[]; at: readonly number[] };
   /** Spinners sit on the engine mounts; z in body axes. */
@@ -27,6 +29,8 @@ export interface Shape {
   wing: Plan;
   /** Lowest deck first. The main wing is still available as `wing`. */
   wings?: readonly { plan: Plan; ailerons: boolean; root: number }[];
+  /** Share of the half span where the wing begins, for one that passes beside the cockpit. */
+  wingFrom?: number;
   tailplane: Plan;
   /** The fin stands on edge: its span runs up from `finBase`. */
   fin: Plan;
@@ -39,10 +43,13 @@ export interface Shape {
   flapTo: number;
   /** Eye of the pilot. */
   eye: { x: number; y: number; z: number };
-  /** Main leg: its hinge on the right side, the way it folds, and the colour of its doors. */
+  /**
+   * Main leg: its hinge on the right side, the way it folds, and the colour of its doors.
+   * `up` pulls the wheel into the side of the hull, where it stays in sight.
+   */
   leg: {
     pivot: { x: number; y: number; z: number };
-    folds: 'outward' | 'inward' | 'back';
+    folds: 'outward' | 'inward' | 'back' | 'up';
     door: number;
     wheelWidth: number;
   };

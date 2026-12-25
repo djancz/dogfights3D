@@ -2,22 +2,25 @@
 
 [English](README.md) · **Čeština**
 
-Letecké souboje nad Sommou na jaře 1918 a nad Doverským průlivem v létě 1940 a 1944, v prohlížeči a se
-skutečným letovým modelem.
+Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 1940 a 1944 a nad Guadalcanalem na podzim
+1942, v prohlížeči a se skutečným letovým modelem.
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
-|                                                                        |                                                                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Spitfire nad Doverem](docs/images/dover.jpg)                         | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)                      |
-| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                                      |
-| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)          | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg)             |
-| ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)            | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
+|                                                                          |                                                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| ![Spitfire nad Doverem](docs/images/dover.jpg)                           | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)                      |
+| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg)   | ![Bombardér He 111](docs/images/he111.jpg)                                      |
+| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)            | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg)             |
+| ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)              | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
+| ![Zero uhýbá Wildcatu nad průlivem u Guadalcanalu](docs/images/zero.jpg) | ![Wildcat námořní pěchoty u Guadalcanalu](docs/images/wildcat.jpg)              |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
-  z roku 1940 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí a stoupavosti naměřených při
-  zkouškách a liší se tak, jak je popisovali piloti: raný Merlin při potlačení vynechá, Messerschmitt
-  ne; Mustang je rychlejší a křidélka mu slouží i ve střemhlavém letu, Gustav mu ustoupá.
+  z roku 1940, Wildcat a Zero z roku 1942 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí
+  a stoupavosti naměřených při zkouškách a liší se tak, jak je popisovali piloti: raný Merlin při
+  potlačení vynechá, Messerschmitt ne; Zero vytočí každého, ale ve střemhlavém letu tuhne a snadno
+  hoří, Wildcat svého pilota dostane domů; Mustang je rychlejší a křidélka mu slouží i ve střemhlavém
+  letu, Gustav mu ustoupá.
 - **Jaro 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I a Albatros D.Va se dvěma a třemi křídly, rotační motory,
   které stáčejí čumák stranou, dřevěné vrtule, žádné klapky, žádné brzdy a Britové ani padák. Pod nimi
   zákopy od Hébuterne po Hangard, pustina z roku 1916 a pozorovací balony.
@@ -41,8 +44,8 @@ skutečným letovým modelem.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
-  věže ve Swingate. Ve volném letu se dostaneš i nad Guadalcanal s pralesem, holými hřebeny
-  a kokosovými palmami, kde se odehrají další bitvy.
+  věže ve Swingate, Somma se zákopy a Guadalcanal s pralesem, holými hřebeny, kokosovými palmami a štěrkovou dráhou
+  Hendersonova letiště.
 - Všechno, co vidíš a slyšíš, vzniká v kódu. Na začátku se stáhnou asi dva megabajty; další mapy přijdou,
   až nad ně poprvé poletíš.
 

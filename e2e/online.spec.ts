@@ -191,6 +191,31 @@ test('attack and defence shows each side what it has to do', async ({ browser })
   });
 });
 
+test('in 1942 the teams meet over Guadalcanal, where only one of them has airfields', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const page = await player(browser, '/?test', 'en');
+  await page.getByRole('button', { name: 'Online battle' }).click();
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByRole('button', { name: 'Open a room for friends' }).click();
+  await page.getByText('Autumn 1942', { exact: true }).click();
+  await page.getByText('Marine Corps', { exact: true }).click();
+  await expect(page.getByText('On the airfield', { exact: true })).toBeVisible();
+  await page.getByText('Japanese Navy', { exact: true }).click();
+  await expect(page.getByText('On the airfield', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Begin the battle' }).click();
+  await expect
+    .poll(() => ask(page, (g) => g.player()?.plane.type), { timeout: 90_000 })
+    .toBe('a6m2');
+  const seen = await ask(page, (g) => ({
+    team: g.session.online?.seat?.team,
+    map: g.session.ground.map,
+    types: [...new Set(g.session.views().map((v) => v.plane.type))].sort(),
+  }));
+  expect(seen).toEqual({ team: 2, map: 'guadalcanal', types: ['a6m2', 'f4f4'] });
+});
+
 test('a public room is found in the list, and its founder may send somebody away', async ({
   browser,
 }) => {

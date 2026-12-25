@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { SCENARIOS } from './scenarios.ts';
-import { DEFAULT_MATCH, placesOf, readSetup, typesFor } from './setup.ts';
+import { DEFAULT_MATCH, fromFields, placesOf, readSetup, typesFor } from './setup.ts';
 
 it('takes a setup from outside item by item', () => {
   expect(readSetup(null)).toEqual(DEFAULT_MATCH);
@@ -29,6 +29,17 @@ it('lets the members of a team fly only its aircraft', () => {
     'bf109e4',
     'spitfire1a',
   ]);
+});
+
+it('offers a start from an airfield only to a side that has one', () => {
+  const island = { ...DEFAULT_MATCH, year: 1942 } as const;
+  expect(readSetup(island)).toEqual(island);
+  expect(typesFor(island, 1)).toEqual(['f4f4']);
+  expect(typesFor(island, 2)).toEqual(['a6m2']);
+  expect(fromFields(island, 'f4f4')).toBe(true);
+  expect(fromFields(island, 'a6m2')).toBe(false);
+  expect(fromFields(DEFAULT_MATCH, 'bf109e4')).toBe(true);
+  expect(fromFields({ ...island, mode: 'assault' }, 'f4f4')).toBe(false);
 });
 
 it('lets a mission or a scenario decide what belongs to it', () => {

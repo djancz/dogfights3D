@@ -77,6 +77,7 @@ export function WishChoice(p: {
 }) {
   const { setup, wish, change } = p;
   const types = typesFor(setup, p.team ?? TEAM.allies);
+  const type = types.includes(wish.type) ? wish.type : types[0]!;
   return (
     <>
       {types.length > 1 && (
@@ -87,7 +88,7 @@ export function WishChoice(p: {
           change={(type) => change({ type })}
         />
       )}
-      {fromFields(setup) && (
+      {fromFields(setup, type) && (
         <Choice
           label={t('Start')}
           value={wish.start}
@@ -98,7 +99,7 @@ export function WishChoice(p: {
           change={(start) => change({ start })}
         />
       )}
-      {AIRCRAFT[types.includes(wish.type) ? wish.type : types[0]!].bombs && (
+      {AIRCRAFT[type].bombs && (
         <Choice
           label={t('Load|weapons')}
           value={wish.bombs ? 'bombs' : 'none'}

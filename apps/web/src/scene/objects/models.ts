@@ -66,6 +66,13 @@ function fuelStore(): Part[] {
   return parts;
 }
 
+/** Upper side of the fighters that stand around, seen from far away. */
+const PARKED: Readonly<Record<Exclude<Year, 1918>, Readonly<Record<Side, number>>>> = {
+  1940: { allies: 0x46483a, axis: 0x5a5e55 },
+  1942: { allies: 0x5b6972, axis: 0x8e907a },
+  1944: { allies: 0x4b5254, axis: 0x4b5254 },
+};
+
 /** A fighter of the side on its wheels, simple enough to stand there by the dozen. */
 function parked(side: Side, year: Year, n: number): Part[] {
   const id = fighterOf(side, year, n);
@@ -73,7 +80,7 @@ function parked(side: Side, year: Year, n: number): Part[] {
   const shape = SHAPES[id];
   const spec = AIRCRAFT[id];
   const { standing, standingPitch } = buildAirframe(spec).gear;
-  const top = year === 1940 ? (side === 'allies' ? 0x46483a : 0x5a5e55) : 0x4b5254;
+  const top = PARKED[year][side];
   const dark = 0x1c1c1a;
   const parts: Part[] = [
     paint(loftBody(shape.fuselage, 18, 14), top),
@@ -85,6 +92,16 @@ function parked(side: Side, year: Year, n: number): Part[] {
       dark,
     ),
   ];
+  if (shape.cowl) {
+    const { front, radius } = shape.cowl;
+    const deep = shape.fuselage[0]!.z - front;
+    const ring = new THREE.CylinderGeometry(radius * 0.92, radius, deep, 14, 1, true)
+      .rotateX(-Math.PI / 2)
+      .translate(0, 0, front + deep / 2);
+    const mouth = new THREE.CircleGeometry(radius * 0.9, 14).rotateY(Math.PI);
+    parts.push(paint(ring, side === 'axis' ? 0x1d2125 : top));
+    parts.push(paint(mouth.translate(0, 0, front + 0.06), dark));
+  }
   const piece = { t0: 0, t1: 1, c0: 0, c1: 1, spanSteps: 7, chordSteps: 5 };
   for (const s of [1, -1] as const) {
     parts.push(paint(surfacePiece(shape.wing, { ...piece, side: s }), top));

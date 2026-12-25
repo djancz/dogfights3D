@@ -2,23 +2,25 @@
 
 **English** · [Čeština](README.cs.md)
 
-Air combat over the Somme in the spring of 1918 and over the Strait of Dover in the summers of 1940 and
-1944, in the browser, with a real flight model.
+Air combat over the Somme in the spring of 1918, over the Strait of Dover in the summers of 1940 and 1944 and
+over Guadalcanal in the autumn of 1942, in the browser, with a real flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                                                               |                                                                                   |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg)                      |
-| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                                         |
-| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)             | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg)   |
-| ![A Sopwith Camel over the trenches of the Somme](docs/images/camel.jpg)      | ![The open cockpit of a Camel with its ring sight](docs/images/camel-cockpit.jpg) |
+|                                                                                 |                                                                                   |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                   | ![Cockpit with working instruments](docs/images/cockpit.jpg)                      |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg)   | ![A He 111 bomber](docs/images/he111.jpg)                                         |
+| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)               | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg)   |
+| ![A Sopwith Camel over the trenches of the Somme](docs/images/camel.jpg)        | ![The open cockpit of a Camel with its ring sight](docs/images/camel-cockpit.jpg) |
+| ![A Zero turns away from a Wildcat over Ironbottom Sound](docs/images/zero.jpg) | ![A Wildcat of the Marine Corps off Guadalcanal](docs/images/wildcat.jpg)         |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
-  Spitfire Mk Ia and Bf 109 E of 1940 and the Mustang III and Bf 109 G-6 of 1944 reach the speeds
-  and climb rates measured in their trials, and differ the way their pilots described: the early
-  Merlin cuts out in a push, the Messerschmitt does not; the Mustang is faster and keeps its ailerons
-  in a dive, the Gustav climbs away.
+  Spitfire Mk Ia and Bf 109 E of 1940, the Wildcat and Zero of 1942 and the Mustang III and Bf 109 G-6
+  of 1944 reach the speeds and climb rates measured in their trials, and differ the way their pilots
+  described: the early Merlin cuts out in a push, the Messerschmitt does not; the Zero turns inside
+  everybody but stiffens in a dive and burns easily, the Wildcat brings its pilot home; the Mustang is
+  faster and keeps its ailerons in a dive, the Gustav climbs away.
 - **Spring 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I and Albatros D.Va with two and three wings, rotary
   engines that pull the nose aside, wooden propellers, no flaps, no brakes, and for the British no parachute.
   Below them the trenches from Hébuterne to Hangard, the wasteland of 1916, and observation balloons.
@@ -43,8 +45,8 @@ Air combat over the Somme in the spring of 1918 and over the Strait of Dover in 
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
-  Dover and the radar masts at Swingate. Free flight also leads over Guadalcanal, with its rain forest,
-  bare ridges and coconut palms, where the next battles will take place.
+  Dover and the radar masts at Swingate; the Somme with its trenches; and Guadalcanal with its rain forest, bare
+  ridges, coconut palms and the gravel of Henderson Field.
 - Everything you see and hear is made in code. The game starts with about two megabytes; the other maps
   come when you fly there for the first time.
 

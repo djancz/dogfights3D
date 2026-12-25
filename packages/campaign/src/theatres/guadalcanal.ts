@@ -2,11 +2,11 @@ import type { TargetId } from '@df3d/aircraft';
 import { vec } from '@df3d/shared';
 import type { Placement } from '@df3d/sim';
 import { fromField, GUADALCANAL, type Field, type Ground } from '@df3d/world';
-import { battery, fieldGuns, placeOn, type Theatre } from './common.ts';
+import { battery, fieldGuns, PENS, placeOn, type Theatre } from './common.ts';
 
 const place = (name: string): { x: number; z: number } => placeOn(GUADALCANAL, name);
 
-/** Drums under the palms and lorries: there was hardly anything else on the island. */
+/** Aircraft in the open, drums under the palms and lorries: there was hardly anything else. */
 function dispersal(f: Field): Placement[] {
   const edge = f.width / 2;
   const at = (kind: TargetId, along: number, across: number, turn: number): Placement => {
@@ -24,7 +24,8 @@ function dispersal(f: Field): Placement[] {
     at('fuelStore', -330, edge + 85, 0.3),
     at('truck', -20, edge + 18, 0.4),
     at('truck', -260, edge + 24, 2.1),
-    at('truck', 210, -edge - 16, 1.2),
+    at('truck', 310, -edge - 16, 1.2),
+    ...PENS.map((a) => at('parkedPlane', a, -edge - 26, Math.PI / 2)),
   ];
 }
 

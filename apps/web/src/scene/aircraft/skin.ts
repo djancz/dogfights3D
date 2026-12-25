@@ -18,6 +18,8 @@ import {
   paintDeck,
   SE5A_PAINT,
 } from './paint/spring-1918.ts';
+import { paintWildcat, WILDCAT_EXTENT } from './paint/wildcat.ts';
+import { paintZero, ZERO_EXTENT } from './paint/zero.ts';
 
 export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> = {
   spitfire1a: { extent: SPITFIRE_EXTENT, painter: paintSpitfire },
@@ -25,6 +27,8 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   he111h3: { extent: HEINKEL_EXTENT, painter: paintHeinkel },
   mustang3: { extent: MUSTANG_EXTENT, painter: paintMustang },
   bf109g6: { extent: GUSTAV_EXTENT, painter: paintGustav },
+  f4f4: { extent: WILDCAT_EXTENT, painter: paintWildcat },
+  a6m2: { extent: ZERO_EXTENT, painter: paintZero },
   camel: CAMEL_PAINT,
   se5a: SE5A_PAINT,
   dr1: DR1_PAINT,
