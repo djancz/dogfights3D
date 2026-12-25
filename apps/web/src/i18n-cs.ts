@@ -59,7 +59,7 @@ export const CS: Record<string, string | [string, string, string]> = {
   'Out of range': 'Mimo dostřel',
   AFTERBURNER: 'FORSÁŽ',
   'Autumn 1989': 'Podzim 1989',
-  'Exercise of our days': 'Cvičení dneška',
+  'Exercise of our days': 'Současné cvičení',
   'The Harz': 'Harz',
   'Autumn 1942': 'Podzim 1942',
   'Summer 1944': 'Léto 1944',

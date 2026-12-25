@@ -1,7 +1,7 @@
 /** Czech for the missions of 1989 and of our days. */
 export const CS_JETS: Record<string, string | [string, string, string]> = {
   'The Harz 1989, a war that never came': 'Harz 1989, válka, která nepřišla',
-  'Exercises of our days': 'Cvičení dneška',
+  'Exercises of our days': 'Současná cvičení',
 
   'Five Minutes': 'Pět minut',
   'You sit in the shelter with the engine cold and the missiles armed. When the bell rings, you have five minutes to be in the air.':
@@ -23,16 +23,16 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'When the receiver warns you, turn across the path of the missile and throw out decoys. Up close it is as big as a barn, and your Falcon turns with anybody.':
     'Až tě přijímač varuje, zatoč napříč dráhou rakety a vypouštěj klamné cíle. Zblízka je Su-27 velká jako vrata od stodoly a tvůj Falcon udrží zatáčku s každým.',
   'The Su-27 entered service in the middle of the eighties. In 1989 none was based in East Germany; the nearest regiments stood in Poland. Pilots in the West knew it from a few photographs until it was shown at the air show in Paris that June.':
-    'Su-27 vstoupil do služby v polovině osmdesátých let. V roce 1989 žádný neměl základnu ve východním Německu, nejbližší pluky stály v Polsku. Západní piloti ho znali jen z několika fotografií, než se v červnu toho roku ukázal na aerosalonu v Paříži.',
+    'Su-27 vstoupila do služby v polovině osmdesátých let. V roce 1989 žádná neměla základnu ve východním Německu, nejbližší pluky stály v Polsku. Západní piloti ji znali jen z několika fotografií, než se v červnu toho roku ukázala na aerosalonu v Paříži.',
   'Shoot down Su-27s': 'Sestřel letouny Su-27',
   'Lose nobody of your flight': 'Neztrať nikoho ze svého roje',
-  'Two groups of echoes behind the border, high.': 'Dvě skupiny odrazů za hranicí, vysoko.',
+  'Large echoes behind the border, high.': 'Velké odrazy za hranicí, vysoko.',
   'My receiver is singing. He has us on his radar.': 'Přijímač mi zpívá. Má nás na radaru.',
   'Look at the size of that parachute!': 'Koukej, jak velký má padák!',
 
   'Below the Radar': 'Pod radarem',
-  'They will come low along the northern edge of the Harz, where the mountains hide them from our radar, and run for Hildesheim. Others wait above to keep you busy.':
-    'Přiletí nízko podél severního okraje Harzu, kde je hory schovají před naším radarem, a poženou se k Hildesheimu. Další čekají nahoře, aby tě zaměstnali.',
+  'They will come low along the northern edge of the Harz, where the mountains hide them from our radar, and run for Hildesheim. Others may wait above to keep you busy.':
+    'Přiletí nízko podél severního okraje Harzu, kde je hory schovají před naším radarem, a poženou se k Hildesheimu. Další možná čekají nahoře, aby tě zaměstnali.',
   'Leave those above alone. From above your radar loses them among the echoes of the ground, but the Sidewinder sees a hot engine at any height.':
     'Těch nahoře si nevšímej. Shora tvůj radar ty dole ztrácí mezi odrazy od země, ale Sidewinder vidí horký motor v každé výšce.',
   'Both sides trained to fly so low that the curve of the Earth hid them from radar. People in the villages of West Germany lived with the noise: until 1990 jets were allowed to fly there at 75 metres in some areas.':
@@ -63,7 +63,7 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'The Falcons will come up from the west. Meet them early: every one who has to turn away from your missile is one who does not shoot at the MiGs.':
     'Falcony přiletí ze západu. Postav se jim včas: kdo musí uhýbat tvé raketě, ten nestřílí po MiGech.',
   'The MiG-29 burnt its fuel so fast that a fight far from home was hardly possible. The Su-27 was built for the opposite: with full tanks it could stay in the air for hours and escort others deep into enemy land.':
-    'MiG-29 spaloval palivo tak rychle, že daleko od domova skoro nemohl bojovat. Su-27 vznikl pro pravý opak: s plnými nádržemi vydržel ve vzduchu hodiny a mohl doprovázet ostatní hluboko nad nepřátelské území.',
+    'MiG-29 spaloval palivo tak rychle, že daleko od domova skoro nemohl bojovat. Su-27 vznikla pro pravý opak: s plnými nádržemi vydržela ve vzduchu hodiny a mohla doprovázet ostatní hluboko nad nepřátelské území.',
   'Bring the cameras to Hildesheim': 'Doveď fotoaparáty k Hildesheimu',
   'And back over the border': 'A zpátky za hranici',
   'Lose neither of the MiGs': 'Neztrať ani jeden MiG',
@@ -71,8 +71,8 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'The cameras are running in. Stay with them.': 'Fotoaparáty jdou na cíl. Drž se u nich.',
   'They have their pictures. More fighters from the north, cut them off!':
     'Snímky mají. Další stíhačky ze severu, odřízni je!',
-  'The cameras are over our land. You may come home.':
-    'Fotoaparáty jsou nad naším územím. Můžeš domů.',
+  'The cameras are over our land.': 'Fotoaparáty jsou nad naším územím.',
+  'They will remember that. You may come home.': 'Tohle si budou pamatovat. Můžeš domů.',
 
   'The Last Autumn': 'Poslední podzim',
   'Everything they have is in the air between Helmstedt and the Harz, and so is everything we have.':
@@ -91,8 +91,8 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'That is enough for one evening. Come home.': 'Na jeden večer to stačí. Vrať se domů.',
 
   Unseen: 'Neviděný',
-  'An exercise. The other side flies Su-27s and MiG-29s, there are more of them, and the computer counts every hit as if it were real.':
-    'Cvičení. Druhá strana létá na Su-27 a MiGech-29, je jich víc a počítač bere každý zásah, jako by byl skutečný.',
+  'An exercise. The other side flies Su-27s and MiG-29s, as many of them as it can spare, and the computer counts every hit as if it were real.':
+    'Cvičení. Druhá strana létá na Su-27 a MiGech-29, pošle jich, kolik může, a počítač bere každý zásah, jako by byl skutečný.',
   'Their radars find the F-35 only from close by. Launch the AIM-120 from far away, turn aside before they see you, and stay out of a turning fight.':
     'Jejich radary najdou F-35 až zblízka. Odpal AIM-120 zdálky, uhni dřív, než tě uvidí, a nepouštěj se do točivého boje.',
   'The first F-35 of the Dutch air force landed at Leeuwarden on 31 October 2019. How far others see it is a secret, and so are most of its limits: the numbers in this game are guesses that only show the idea.':

@@ -84,6 +84,9 @@ export class MissionRun {
   private readonly first = new Map<string, number>();
   private readonly parked = new Map<string, number>();
   private airborne = Infinity;
+  /** Victories of the players of a crew, and those already looked at by aircraft. */
+  private byHand = 0;
+  private readonly credited = new Map<number, number>();
   /** Time from which the own side goes home. */
   private recalled = Infinity;
 
@@ -208,6 +211,7 @@ export class MissionRun {
         ...(f.prefer ? { prefer: f.prefer } : {}),
         ...(f.bombs ? { bombs: true } : {}),
         ...(f.unarmed ? { unarmed: true } : {}),
+        ...(f.only ? { only: f.only } : {}),
         ...(f.field === undefined ? {} : { parked: { field: f.field, slot: slot + i } }),
       } satisfies Entry;
     });
@@ -220,6 +224,7 @@ export class MissionRun {
   /** To be called after every step of the battle. */
   watch(world: World): void {
     if (world.tick % EVERY !== 0) return;
+    if (this.options.crew) this.credit(world);
     if (this.stage === 'opening') this.open(world);
     if (this.stage === 'opening') {
       if (this.beaten(world) && !this.outcome) this.fail('down', world);
@@ -236,6 +241,15 @@ export class MissionRun {
       for (const p of this.planes('player', world)) guide(world, p, shown);
     // Those who still have something to do may finish it.
     if (world.time > this.recalled + (shown.size > 0 ? 150 : 12)) this.sendHome(world);
+  }
+
+  /** Players and bots take turns in the aircraft of a crew: a victory belongs to whoever flies. */
+  private credit(world: World): void {
+    for (const p of world.planes.slice(0, this.size)) {
+      const more = p.victories - (this.credited.get(p.id) ?? 0);
+      if (p.pilot === 'player') this.byHand += more;
+      this.credited.set(p.id, p.victories);
+    }
   }
 
   /** Those who can begin the mission and lose it: the player, or everybody of a crew who flies. */
@@ -437,7 +451,8 @@ export class MissionRun {
         return this.gone(t.group, world) >= scaled(t.count, level);
       case 'victories': {
         const own = this.planes('player', world);
-        return own.reduce((n, p) => n + p.victories, 0) >= scaled(t.count, level);
+        const won = this.options.crew ? this.byHand : own.reduce((n, p) => n + p.victories, 0);
+        return won >= scaled(t.count, level);
       }
       case 'through': {
         const planes = this.planes(t.group, world).filter((p) => p.status === 'gone' && !p.lost);

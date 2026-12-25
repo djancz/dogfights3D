@@ -39,6 +39,8 @@ export interface FlightPlan {
   /** Cameras hang where others have their missiles. */
   unarmed?: boolean;
   prefer?: Role;
+  /** Attacks nobody else. */
+  only?: Role;
   /** Name of the leader when he is somebody special, and his skill at every level. */
   ace?: { name: string; skill: number };
   /** Stands on this strip at first. */

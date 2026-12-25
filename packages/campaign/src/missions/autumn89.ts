@@ -142,7 +142,7 @@ export const AUTUMN_89: readonly Mission[] = [
     triggers: [
       {
         when: { kind: 'after', seconds: 4 },
-        radio: { from: CONTROL, text: msg('Two groups of echoes behind the border, high.') },
+        radio: { from: CONTROL, text: msg('Large echoes behind the border, high.') },
       },
       {
         when: { kind: 'near', group: 'flankers', at: km(20, -29, 0), within: 12_000 },
@@ -165,7 +165,7 @@ export const AUTUMN_89: readonly Mission[] = [
     weather: 'broken',
     briefing: [
       msg(
-        'They will come low along the northern edge of the Harz, where the mountains hide them from our radar, and run for Hildesheim. Others wait above to keep you busy.',
+        'They will come low along the northern edge of the Harz, where the mountains hide them from our radar, and run for Hildesheim. Others may wait above to keep you busy.',
       ),
       msg(
         'Leave those above alone. From above your radar loses them among the echoes of the ground, but the Sidewinder sees a hot engine at any height.',
@@ -341,6 +341,8 @@ export const AUTUMN_89: readonly Mission[] = [
         count: 2,
         skill: 0.1,
         unarmed: true,
+        // They run in and out, and leave the Falcons alone.
+        only: 'bomber',
         at: km(30, -9, 3200),
         route: [
           km(-20, -26, 3000),
@@ -378,7 +380,7 @@ export const AUTUMN_89: readonly Mission[] = [
         text: msg('Bring the cameras to Hildesheim'),
         needed: true,
         done: { kind: 'near', group: 'camera', at: HILDESHEIM, within: 5000 },
-        lost: { kind: 'destroyed', group: 'camera', count: 2 },
+        lost: { kind: 'out', group: 'camera' },
         shows: ['falcons'],
       },
       {
@@ -419,6 +421,7 @@ export const AUTUMN_89: readonly Mission[] = [
             },
           ],
         },
+        shows: ['falcons', 'late'],
       },
     ],
     triggers: [
@@ -436,7 +439,17 @@ export const AUTUMN_89: readonly Mission[] = [
       },
       {
         when: { kind: 'done', goal: 'camera' },
-        radio: { from: CONTROL, text: msg('The cameras are over our land. You may come home.') },
+        radio: { from: CONTROL, text: msg('The cameras are over our land.') },
+      },
+      {
+        when: {
+          kind: 'all',
+          of: [
+            { kind: 'done', goal: 'camera' },
+            { kind: 'done', goal: 'falcons' },
+          ],
+        },
+        radio: { from: CONTROL, text: msg('They will remember that. You may come home.') },
       },
     ],
     limit: 720,
@@ -524,12 +537,17 @@ export const AUTUMN_89: readonly Mission[] = [
         done: { kind: 'victories', count: 1 },
         // Nobody is left to shoot down.
         lost: {
-          kind: 'all',
-          of: [
-            { kind: 'out', group: 'falcons' },
-            { kind: 'out', group: 'reserve' },
-            { kind: 'out', group: 'stragglers' },
-          ],
+          kind: 'for',
+          // One that turned for home may still fall to the player.
+          seconds: 25,
+          test: {
+            kind: 'all',
+            of: [
+              { kind: 'out', group: 'falcons' },
+              { kind: 'out', group: 'reserve' },
+              { kind: 'out', group: 'stragglers' },
+            ],
+          },
         },
         shows: ['falcons', 'reserve', 'stragglers'],
       },
@@ -557,7 +575,7 @@ export const AUTUMN_89: readonly Mission[] = [
           of: [
             { kind: 'out', group: 'falcons' },
             { kind: 'out', group: 'reserve' },
-            { kind: 'not', test: { kind: 'done', goal: 'own' } },
+            { kind: 'not', test: { kind: 'victories', count: 1 } },
           ],
         },
         enter: ['stragglers'],
@@ -590,7 +608,7 @@ export const EXERCISES: readonly Mission[] = [
     weather: 'scattered',
     briefing: [
       msg(
-        'An exercise. The other side flies Su-27s and MiG-29s, there are more of them, and the computer counts every hit as if it were real.',
+        'An exercise. The other side flies Su-27s and MiG-29s, as many of them as it can spare, and the computer counts every hit as if it were real.',
       ),
       msg(
         'Their radars find the F-35 only from close by. Launch the AIM-120 from far away, turn aside before they see you, and stay out of a turning fight.',
