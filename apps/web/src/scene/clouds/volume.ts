@@ -75,6 +75,7 @@ export class CloudVolume {
         const float ROUND = 12.74e6;
         const float STRETCH = ${stretch.toFixed(3)};
         const float LEAN = ${(1 - stretch).toFixed(3)};
+        const float TILT = ${stretch < 1 ? '1.0' : '0.0'};
 
         /* Distances where the ray meets the shell at a height, over the curved Earth. */
         vec2 shell(float mu, float gap) {
@@ -96,7 +97,9 @@ export class CloudVolume {
           float d = coarse(p, level, h, tall);
           if (d <= 0.0) return 0.0;
           /* Heaps on heaps: noise eats into the outside and leaves the core alone. */
-          p = vec3(p.x + p.y * LEAN, p.y * STRETCH, p.z + p.y * LEAN * 0.6);
+          /* Layers of the noise must not lie level, or they show as stripes in a tall cloud. */
+          float across = (p.x * 0.52 + p.z * 0.37) * TILT;
+          p = vec3(p.x + p.y * LEAN, p.y * STRETCH + across, p.z + p.y * LEAN * 0.6);
           float n = 1.0 - texture(uNoise, p / 1270.0).r;
           float m = 1.0 - texture(uNoise, p / 420.0 + 0.37).r;
           n = mix(n, m, 0.38);
@@ -153,6 +156,12 @@ export class CloudVolume {
           float start = bayer(gl_FragCoord.xy * 0.5) * 0.25 + bayer(gl_FragCoord.xy) + 0.03125;
           float span = min(to - from, 42000.0);
           float base = max(span / ${q.steps.toFixed(1)}, 28.0);
+          /* Steps of a few fixed lengths, counted from the eye: were they a little different in every
+             line of the picture, a distant tower would be cut into slices. */
+          if (TILT > 0.0) {
+            base = exp2(ceil(log2(base) * 2.0) * 0.5);
+            from = floor(from / base) * base;
+          }
           float t = from + base * start;
           float c = dot(d, uSunDir);
           float phase1 = mix(hg(c, 0.72), hg(c, -0.22), 0.28);
