@@ -1,4 +1,4 @@
-import type { AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { mapOf, type Level, type Wingman } from '@df3d/campaign';
 import { fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
@@ -546,10 +546,18 @@ export class Game {
     };
   }
 
+  /** Opens or closes the air brakes, where there are any. */
+  private dive(): void {
+    const own = this.player()?.plane;
+    this.input.diving =
+      !this.input.diving && own !== undefined && !own.grounded && !!AIRCRAFT[own.type].airBrakes;
+  }
+
   private button(b: PilotButton): void {
     if (b === 'pause' && this.phase === 'flying') this.setPhase('paused');
     if (b === 'view') this.view = this.view === 'outside' ? 'cockpit' : 'outside';
     if (b === 'gear') this.input.command.gear = !this.input.command.gear;
+    if (b === 'brakes') this.dive();
     if (b === 'flaps') {
       // The flaps of a jet move by themselves.
       if (this.player()?.plane.sensors) this.input.nextMissile();
@@ -576,6 +584,6 @@ function handsOff(c: PilotCommand, own: PlaneView | undefined): void {
   c.aim = normalize(vec(), vec(nose.x, 0.02, nose.z));
   c.pitch = c.roll = c.yaw = 0;
   c.throttle = own?.plane.grounded ? 0 : 0.85;
-  c.boost = c.firePrimary = c.fireSecondary = c.dropBomb = c.bailOut = false;
+  c.boost = c.brakes = c.firePrimary = c.fireSecondary = c.dropBomb = c.bailOut = false;
   c.launch = c.cycle = c.decoy = false;
 }

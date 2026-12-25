@@ -22,7 +22,7 @@ export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
     const away = distance(from, v.position);
     const friend = p.team === own.team;
     const far = eraOf(own.type).reach > 1 ? 2 : 1;
-    const reach = (friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000) * far;
+    const reach = (friend ? 2500 : AIRCRAFT[p.type].role === 'fighter' ? 7000 : 12_000) * far;
     // Control tells where those are whom the mission is about.
     if (away > reach && !shown?.has(p.group) && !onRadar(own, p, session)) continue;
     out.push({ plane: p, at: v.position, distance: away, friend });

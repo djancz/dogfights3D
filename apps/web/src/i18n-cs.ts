@@ -18,6 +18,10 @@ export const CS: Record<string, string | [string, string, string]> = {
   'Targets destroyed': 'Zničené cíle',
   'Destroyed: {thing}': 'Zničeno: {thing}',
   Steamer: 'Parník',
+  Transport: 'Transportní loď',
+  Battleship: 'Bitevní loď',
+  Tent: 'Stan',
+  Supplies: 'Zásoby',
   Destroyer: 'Torpédoborec',
   'Radar mast': 'Stožár radaru',
   'Radar station': 'Stanice radaru',
@@ -39,7 +43,11 @@ export const CS: Record<string, string | [string, string, string]> = {
   'In the air': 'Ve vzduchu',
   'On the airfield': 'Na letišti',
   Undercarriage: 'Podvozek',
-  'Wheel brakes, and air brakes of a jet (hold)': 'Brzdy kol a u proudových vzdušné brzdy (držet)',
+  'Wheel brakes and air brakes of a jet (hold); dive brakes on or off':
+    'Brzdy kol a vzdušné brzdy proudových letadel (držet), brzdicí klapky otevřít nebo zavřít',
+  'Dive brakes': 'Brzdicí klapky',
+  Gunner: 'Střelec',
+  'Fighters of your escort': 'Stíhačky v doprovodu',
   'Repaired, refuelled and rearmed': 'Opraveno, natankováno a nabito',
   'Undercarriage broken: land on the belly': 'Podvozek je zlomený: přistaň na břicho',
   'Wheels moving': 'Podvozek se pohybuje',
@@ -138,8 +146,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   Back: 'Zpět',
   'Point the ring with the mouse: the pilot flies the nose to it. Left button fires, right button looks closer, the wheel sets the throttle, and pressing it drops a bomb or launches a missile.':
     'Myší ukazuj kroužkem, pilot za ním povede příď. Levé tlačítko střílí, pravé přiblíží pohled, kolečko nastavuje plyn a jeho stisk shodí pumu nebo odpálí raketu.',
-  'Controller: left stick flies, right stick looks around, RT fires, A drops a bomb or launches a missile, B moves the flaps or, in a jet, changes the missile, LT looks closer, LB and RB move the rudder, d-pad up and down sets the throttle, left moves the wheels, right brakes, X gives emergency power, pressing the left stick throws decoys, pressing the right one looks at the target.':
-    'Gamepad: levou páčkou se letí, pravou se rozhlížíš, RT střílí, A shodí pumu nebo odpálí raketu, B hýbe klapkami a v proudovém letadle mění raketu, LT přiblíží pohled, LB a RB hýbou směrovkou, kříž nahoru a dolů nastavuje plyn, vlevo hýbe podvozkem, vpravo brzdí, X dá nouzový výkon, stisk levé páčky vypouští klamné cíle, stisk pravé sleduje cíl.',
+  'Controller: left stick flies, right stick looks around, RT fires, A drops a bomb or launches a missile, B moves the flaps or, in a jet, changes the missile, LT looks closer, LB and RB move the rudder, d-pad up and down sets the throttle, left moves the wheels, right brakes or opens the dive brakes, X gives emergency power, pressing the left stick throws decoys, pressing the right one looks at the target.':
+    'Gamepad: levou páčkou se letí, pravou se rozhlížíš, RT střílí, A shodí pumu nebo odpálí raketu, B hýbe klapkami a v proudovém letadle mění raketu, LT přiblíží pohled, LB a RB hýbou směrovkou, kříž nahoru a dolů nastavuje plyn, vlevo hýbe podvozkem, vpravo brzdí nebo otevírá brzdicí klapky, X dá nouzový výkon, stisk levé páčky vypouští klamné cíle, stisk pravé sleduje cíl.',
   Volume: 'Hlasitost',
   'Sound on or off': 'Zapnout nebo vypnout zvuk',
   Space: 'Mezerník',

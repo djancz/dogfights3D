@@ -25,6 +25,7 @@ export const BORDER: Theatre = {
   centre: { x: 25_000, z: -22_000 },
   // North of the mountains, flying towards the Brocken.
   tour: { x: 9000, y: 2600, z: -14_000, heading: -2.55 },
+  prey: { allies: 'field Cochstedt', axis: 'field Hildesheim' },
   things: (ground, o) => [
     ...ground.fields.flatMap((f) =>
       airfield(f, { hangars: [-420, -340, 340, 420], parked: 'parkedJet' }),

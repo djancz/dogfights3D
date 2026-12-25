@@ -9,14 +9,16 @@ import { ERAS, type Era } from './eras.ts';
 import { f16a } from './f16a.ts';
 import { f35a } from './f35a.ts';
 import { f4f4 } from './f4f4.ts';
+import { g4m1 } from './g4m1.ts';
 import { he111h3 } from './he111h3.ts';
 import { mig29 } from './mig29.ts';
 import { mustang3 } from './mustang3.ts';
 import { re8 } from './re8.ts';
 import { se5a } from './se5a.ts';
+import { sbd3 } from './sbd3.ts';
 import { spitfire1a } from './spitfire1a.ts';
 import { su27 } from './su27.ts';
-import type { AircraftId, AircraftSpec, Side, Year } from './types.ts';
+import type { AircraftId, AircraftSpec, Role, Side, Year } from './types.ts';
 
 export * from './eras.ts';
 export * from './missiles.ts';
@@ -39,14 +41,17 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   albatros5a,
   re8,
   dfw5,
+  sbd3,
+  g4m1,
   f16a,
   mig29,
   su27,
   f35a,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
-/** Aircraft a player can fly. */
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');
+/** Aircraft a player can fly. */
+export const PLAYER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role !== 'bomber');
 export const flewIn = (spec: AircraftSpec, year: Year): boolean =>
   spec.year === year || (spec.also?.includes(year) ?? false);
 /** The fighters one side flew in a year, the usual one first. */
@@ -57,6 +62,12 @@ export const fighterOf = (side: Side, year: Year, n = 0): AircraftId => {
   const all = fightersOf(side, year);
   return all[n % all.length]!;
 };
+/** What one side flew in a year for a role; null = nothing in the game. */
+export const typeOf = (role: Role, side: Side, year: Year): AircraftId | null =>
+  AIRCRAFT_IDS.find((id) => {
+    const a = AIRCRAFT[id];
+    return a.role === role && a.side === side && a.year === year;
+  }) ?? null;
 /** Some engines had no rating for emergencies: theirs repeats the one for combat. */
 export const hasEmergency = ({ engine: e }: AircraftSpec): boolean =>
   e.kind === 'jet' ||

@@ -18,10 +18,10 @@ import { hidden, holderOf } from './details/jet-stores.ts';
 import { Burners } from './flame.ts';
 import { jetTail, jetWings } from './jet-frame.ts';
 import { dress, Joints, paint, steps } from './joints.ts';
-import type { Shape } from './plans.ts';
+import { halfOf, type Shape } from './plans.ts';
 import { SHAPES } from './shapes.ts';
 import { createSkin } from './skin.ts';
-import { surfacePiece } from './surface.ts';
+import { surfacePiece, type Plan } from './surface.ts';
 
 /** An aircraft in the scene; `update` moves its controls and propeller. */
 export class AircraftModel {
@@ -330,9 +330,16 @@ export class AircraftModel {
         piece(aileron.from, aileron.to, 0, hinge.aileron),
         piece(aileron.to, 1, 0, 1),
       ]);
-      const flap = (s: FlightState): number => s.flaps * 0.9;
-      this.joints.hang(this.group, skin, wing, side, 0.12, cut, hinge.flap, flap);
-      this.joints.hang(holder, skin, wing, side, cut, flapTo, hinge.flap, flap);
+      const flaps: [Plan, (s: FlightState) => number][] = shape.splitFlaps
+        ? [
+            [halfOf(wing, true), (s) => -s.airBrakes * 0.75],
+            [halfOf(wing, false), (s) => Math.max(s.flaps, s.airBrakes) * 0.75],
+          ]
+        : [[wing, (s) => s.flaps * 0.9]];
+      for (const [plan, turned] of flaps) {
+        this.joints.hang(this.group, skin, plan, side, 0.12, cut, hinge.flap, turned);
+        this.joints.hang(holder, skin, plan, side, cut, flapTo, hinge.flap, turned);
+      }
       this.joints.hang(
         holder,
         skin,

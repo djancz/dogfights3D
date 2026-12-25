@@ -20,6 +20,8 @@ export type AircraftId =
   | 'albatros5a'
   | 're8'
   | 'dfw5'
+  | 'sbd3'
+  | 'g4m1'
   | 'f16a'
   | 'mig29'
   | 'su27'
@@ -228,7 +230,18 @@ export interface TurretSpec {
   halfAngleDeg: number;
   /** Stands on top of the hull: its gunner holds his fire when his own aircraft is in the way. */
   open?: true;
+  /** For all barrels together. */
   rounds: number;
+  /** Barrels side by side that fire together; 1 when left out. */
+  barrels?: number;
+}
+
+/** Flaps that open against the wind to hold the speed in a steep dive. */
+export interface AirBrakeSpec {
+  /** What they add to the drag coefficient of the wing area when they are open. */
+  cd: number;
+  /** Seconds they take to open. */
+  opens: number;
 }
 
 /** Bombs an aircraft may carry. */
@@ -289,6 +302,8 @@ export type WeaponId =
   | 'mg15'
   | 'type97'
   | 'type99'
+  | 'browning30'
+  | 'type92'
   | 'flak38'
   | 'bofors';
 
@@ -312,7 +327,8 @@ export interface WeaponSpec {
 
 /** A flight-test figure the model has to reach. */
 export interface Reference {
-  kind: 'speed' | 'climb' | 'turnTime' | 'turnRadius' | 'stall';
+  /** `dive`: indicated speed that a steep dive settles at with the air brakes open. */
+  kind: 'speed' | 'climb' | 'turnTime' | 'turnRadius' | 'stall' | 'dive';
   altitude: number;
   /** m/s; seconds or metres for the quickest and the tightest level turn. */
   value: number;
@@ -322,7 +338,8 @@ export interface Reference {
   source: string;
 }
 
-export type Role = 'fighter' | 'bomber';
+/** A `diveBomber` attacks ships and airfields from steep dives, with a gunner behind the pilot. */
+export type Role = 'fighter' | 'diveBomber' | 'bomber';
 
 export interface AircraftSpec {
   id: AircraftId;
@@ -358,6 +375,7 @@ export interface AircraftSpec {
     /** Air brakes, opened with the wheel brakes in flight. */
     brakes?: number;
   };
+  airBrakes?: AirBrakeSpec;
   gear: GearSpec;
   engine: EngineSpec | JetSpec;
   controls: ControlSpec;
@@ -375,6 +393,8 @@ export interface AircraftSpec {
   suit?: number;
   guns: readonly GunSpec[];
   turrets: readonly TurretSpec[];
+  /** A gunner sits with his back to the pilot and tells him what comes from behind. */
+  watchesAstern?: true;
   bombs: BombLoad | null;
   /** Guided missiles, those for close range first, and what finds targets for them. */
   missiles?: readonly MissileLoad[];

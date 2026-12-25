@@ -3,7 +3,7 @@ import { copy, distance, dot, rotate, scale, sub, vec, type Rng, type Vec3 } fro
 import type { Ground } from '@df3d/world';
 import { onRadar } from '../sensors.ts';
 import type { Plane } from '../types.ts';
-import type { BotMind, Contact } from './mind.ts';
+import type { Contact, Lookout } from './mind.ts';
 
 /** What hides an aircraft apart from distance: sun and clouds. */
 export interface Sight {
@@ -15,7 +15,7 @@ export interface Sight {
   ground?: Ground;
 }
 
-const RANGE = { fighter: 5200, bomber: 9000 };
+const RANGE = { fighter: 5200, diveBomber: 6000, bomber: 9000 };
 /** Closer than this (m) a target takes up all the attention. */
 const FIXED = 700;
 const toOther = vec();
@@ -39,7 +39,8 @@ export function noticing(p: Plane, q: Plane, skill: number, sight: Sight): numbe
   if (above < -0.6) chance *= 0.12;
   else if (above < -0.3) chance *= 0.5;
   // In a tight turn the pursuer stands above the tail, in straight flight right behind it.
-  if (ahead < -0.55 && above < 0.22) chance *= 0.02 + 0.22 * skill;
+  if (AIRCRAFT[p.type].watchesAstern) chance *= ahead < 0 ? 0.9 : 1;
+  else if (ahead < -0.55 && above < 0.22) chance *= 0.02 + 0.22 * skill;
   else if (ahead < -0.2) chance *= 0.4 + 0.45 * skill;
   if (dot(sight.sun, toOther) > 0.985) chance *= 0.08;
   return chance * sight.clear(p.flight.position, q.flight.position);
@@ -63,7 +64,7 @@ function refresh(c: Contact, q: Plane, now: number): void {
 /** One look around: refreshes what the bot knows, forgets what it lost long ago. */
 export function lookAround(
   p: Plane,
-  mind: BotMind,
+  mind: Lookout,
   planes: readonly Plane[],
   sight: Sight,
   rng: Rng,
@@ -109,7 +110,7 @@ export function lookAround(
 /** The eye rests on the target and on whoever is behind; both are followed all the time. */
 export function followWithEyes(
   p: Plane,
-  mind: BotMind,
+  mind: Lookout,
   planes: readonly Plane[],
   sight: Sight,
   now: number,

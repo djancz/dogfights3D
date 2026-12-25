@@ -82,6 +82,7 @@ export interface Seen {
   controls: { pitch: number; roll: number; yaw: number };
   flaps: number;
   gear: number;
+  airBrakes: number;
   throttle: number;
   rpm: number;
   power: number;
@@ -298,6 +299,7 @@ export const packSeen = (p: Plane): Uint8Array =>
     for (const v of [s.controls.pitch, s.controls.roll, s.controls.yaw]) w.share(v / 2 + 0.5);
     w.share(s.flaps);
     w.share(s.gear);
+    w.share(s.airBrakes);
     w.share(s.throttle);
     w.u8(s.rpm / RPM);
     w.u16(s.power / KILOWATT);
@@ -338,6 +340,7 @@ function readSeen(r: Reader): Seen {
     controls: { pitch: 0, roll: 0, yaw: 0 },
     flaps: 0,
     gear: 0,
+    airBrakes: 0,
     throttle: 0,
     rpm: 0,
     power: 0,
@@ -354,6 +357,7 @@ function readSeen(r: Reader): Seen {
   seen.controls = { pitch: side(), roll: side(), yaw: side() };
   seen.flaps = r.share();
   seen.gear = r.share();
+  seen.airBrakes = r.share();
   seen.throttle = r.share();
   seen.rpm = r.u8() * RPM;
   seen.power = r.u16() * KILOWATT;
@@ -386,6 +390,7 @@ export function dress(p: Plane, o: Seen): void {
   s.stall = o.stall;
   s.flaps = o.flaps;
   s.gear = o.gear;
+  s.airBrakes = o.airBrakes;
   s.throttle = o.throttle;
   s.rpm = o.rpm;
   s.power = o.power;

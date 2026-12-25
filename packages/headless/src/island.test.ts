@@ -9,11 +9,15 @@ import { loadLand } from './land.ts';
 /** A battlefield on which only one side has airfields. */
 const land = await loadLand('guadalcanal');
 
-it('puts guns and stores on dry land, clear of the strips and of each other', () => {
+it('puts guns and stores on dry land, clear of the strips, and ships on the sea', () => {
   const all = theatre(land, { guns: true, convoy: true });
   expect(all.filter((p) => p.kind === 'heavyGun').length).toBeGreaterThan(4);
+  expect(all.filter((p) => p.kind === 'transport').length).toBe(6);
   for (const { kind, position: p } of all) {
-    expect(TARGETS[kind].on).toBe('land');
+    if (TARGETS[kind].on === 'sea') {
+      expect(land.isWater(p.x, p.z), kind).toBe(true);
+      continue;
+    }
     expect(land.isWater(p.x, p.z), kind).toBe(false);
     for (const f of land.fields) {
       const { along, across } = onField(f, p.x, p.z);
@@ -23,6 +27,20 @@ it('puts guns and stores on dry land, clear of the strips and of each other', ()
     }
   }
 });
+
+it.each(['henderson', 'transports'] as const)(
+  'nothing stands in something else: %s',
+  (scenario) => {
+    const m = new Match({ ...DEFAULT_MATCH, mode: 'assault', scenario }, land, 1);
+    const all = m.world.things;
+    for (const a of all)
+      for (const b of all) {
+        if (a.id >= b.id) continue;
+        const away = Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+        expect(away, `${a.kind} and ${b.kind}`).toBeGreaterThan(12);
+      }
+  },
+);
 
 it('lets the battle begin over the water, with the axis coming from the north-west', () => {
   const match = new Match(DEFAULT_MATCH, land, 1);

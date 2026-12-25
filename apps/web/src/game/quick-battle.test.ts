@@ -1,8 +1,8 @@
-import { AIRCRAFT, FIGHTER_IDS, flewIn } from '@df3d/aircraft';
+import { AIRCRAFT, FIGHTER_IDS, flewIn, PLAYER_IDS } from '@df3d/aircraft';
 import { distance } from '@df3d/shared';
 import { LEVEL_GROUND } from '@df3d/world';
 import { expect, it } from 'vitest';
-import { battleEntries, DEFAULT_BATTLE, yearOf } from './quick-battle.ts';
+import { battleEntries, bombersAgainst, DEFAULT_BATTLE, yearOf } from './quick-battle.ts';
 
 const ground = LEVEL_GROUND;
 
@@ -22,7 +22,7 @@ it('fights against the other side whatever the player flies', () => {
 });
 
 it('meets only aircraft of its own year', () => {
-  for (const aircraft of FIGHTER_IDS) {
+  for (const aircraft of PLAYER_IDS) {
     const e = battleEntries({ ...DEFAULT_BATTLE, aircraft, friends: 2, fighters: 3 }, ground, 1);
     expect(e.length).toBe(6);
     for (const x of e) expect(flewIn(AIRCRAFT[x.type], AIRCRAFT[aircraft].year)).toBe(true);
@@ -42,4 +42,23 @@ it('gives height to the side that has the advantage', () => {
   };
   expect(y('advantage')).toBeGreaterThan(300);
   expect(y('bounced')).toBeLessThan(-300);
+});
+
+it('gives a dive bomber an escort of fighters, and its bomb', () => {
+  const b = { ...DEFAULT_BATTLE, aircraft: 'sbd3', friends: 3, fighters: 2, bombs: true } as const;
+  const e = battleEntries(b, ground, 1);
+  expect(e.map((x) => x.type)).toEqual(['sbd3', 'f4f4', 'f4f4', 'f4f4', 'a6m2', 'a6m2']);
+  expect(e[0]).toMatchObject({ pilot: 'player', bombs: true });
+  expect(e.slice(1).every((x) => !x.bombs)).toBe(true);
+});
+
+it('sends the bombers of the year against the target of their side', () => {
+  expect(FIGHTER_IDS.map(bombersAgainst)).toEqual(
+    FIGHTER_IDS.map((id) => ({ spitfire1a: 'he111h3', f4f4: 'g4m1' })[id as string] ?? null),
+  );
+  const goal = (aircraft: 'spitfire1a' | 'f4f4', map: 'dover' | 'guadalcanal') =>
+    battleEntries({ ...DEFAULT_BATTLE, aircraft, bombers: 1 }, { ...ground, map }, 1).at(-1)!
+      .orders;
+  expect(goal('spitfire1a', 'dover')).toEqual({ group: 'convoy', how: 'level' });
+  expect(goal('f4f4', 'guadalcanal')).toEqual({ group: 'field Henderson Field', how: 'level' });
 });

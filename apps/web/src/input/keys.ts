@@ -50,7 +50,7 @@ export const ACTION_NAMES: Record<Action, string> = {
   decoy: msg('Flares and chaff (hold)'),
   flaps: msg('Flaps'),
   gear: msg('Undercarriage'),
-  brakes: msg('Wheel brakes, and air brakes of a jet (hold)'),
+  brakes: msg('Wheel brakes and air brakes of a jet (hold); dive brakes on or off'),
   view: msg('Cockpit or outside view'),
   look: msg('Look around (hold)'),
   track: msg('Look at the target (hold)'),

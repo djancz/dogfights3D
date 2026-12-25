@@ -56,8 +56,10 @@ test('a battle of 1942 is fought over Guadalcanal', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Quick battle' }).click();
   await page.getByText('Autumn 1942', { exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Enemy bombers' })).toBeHidden();
+  // Bombers came against the Americans only.
+  await expect(page.getByRole('group', { name: 'Enemy bombers' })).toBeVisible();
   await page.getByText('Zero', { exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Enemy bombers' })).toBeHidden();
   await page.getByRole('button', { name: 'Take off' }).click();
   await expect.poll(() => play(page, (g) => g.phase), { timeout: 60_000 }).not.toBe('loading');
   const seen = await play(page, (g) => {
@@ -68,6 +70,48 @@ test('a battle of 1942 is fought over Guadalcanal', async ({ page }) => {
   });
   expect(seen.map).toBe('guadalcanal');
   expect(seen.types.sort()).toEqual(['a6m2', 'a6m2', 'f4f4', 'f4f4']);
+});
+
+test('a Dauntless dives with open brakes and drops its bomb among the transports', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Quick battle' }).click();
+  await page.getByText('Autumn 1942', { exact: true }).click();
+  await page.getByText('Dauntless', { exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Fighters of your escort' })).toBeVisible();
+  // It has no use for a choice of load, and ships are enemies enough.
+  await expect(page.getByText('Guns and bombs', { exact: true })).toBeHidden();
+  await page.getByRole('group', { name: 'Enemy fighters' }).getByText('0', { exact: true }).click();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  await expect.poll(() => play(page, (g) => g.phase), { timeout: 60_000 }).not.toBe('loading');
+  // Above a transport and nose down.
+  const ready = await play(page, (g) => {
+    const ship = g.session.world.things.find((t) => t.kind === 'transport')!.position;
+    const f = g.player().plane.flight;
+    Object.assign(f.position, { x: ship.x, y: 2400, z: ship.z + 620 });
+    const half = -1.3 / 2;
+    Object.assign(f.attitude, { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) });
+    Object.assign(f.velocity, { x: 0, y: -115, z: -32 });
+    g.aim.reset(f.attitude);
+    return { bombs: g.player().plane.bombs, types: g.session.world.planes.map((p) => p.type) };
+  });
+  expect(ready).toEqual({ bombs: 1, types: ['sbd3', 'f4f4'] });
+  await page.keyboard.press('KeyB');
+  await play(page, (g) => g.run(4));
+  expect(await play(page, (g) => g.player().plane.flight.airBrakes)).toBe(1);
+  await page.keyboard.down('KeyT');
+  await play(page, (g) => g.run(0.2));
+  await page.keyboard.up('KeyT');
+  await page.keyboard.press('KeyB');
+  const seen = await play(page, (g) => {
+    g.aim.turn(0, 1.9);
+    g.run(4);
+    g.paint();
+    const { flight, bombs } = g.player().plane;
+    return { brakes: flight.airBrakes, bombs, high: flight.position.y > 200 };
+  });
+  expect(seen).toEqual({ brakes: 0, bombs: 0, high: true });
 });
 
 test('the pilot can jump, which ends the battle', async ({ page }) => {

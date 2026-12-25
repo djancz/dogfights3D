@@ -17,6 +17,9 @@ const SEEN = 60_000;
 const WAKES: Partial<Record<TargetId, { long: number; wide: number; stern: number }>> = {
   steamer: { long: 420, wide: 70, stern: 185 },
   destroyer: { long: 620, wide: 95, stern: 280 },
+  transport: { long: 560, wide: 95, stern: 250 },
+  fleetDestroyer: { long: 760, wide: 110, stern: 340 },
+  battleship: { long: 1100, wide: 190, stern: 480 },
 };
 
 /** The years of the maps that belong to one time only, the usual one first. */

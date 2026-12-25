@@ -5,6 +5,8 @@ import { inAir, type Veil } from '../air/in-air.ts';
 import { SHAPES } from './shapes.ts';
 import { GUSTAV_EXTENT, paintGustav } from './paint/bf109g.ts';
 import { MESSERSCHMITT_EXTENT, paintMesserschmitt } from './paint/bf109.ts';
+import { BETTY_EXTENT, paintBetty } from './paint/betty.ts';
+import { DAUNTLESS_EXTENT, paintDauntless } from './paint/dauntless.ts';
 import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { F16_PAINT } from './paint/f16.ts';
@@ -40,6 +42,8 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   albatros5a: ALBATROS_PAINT,
   re8: RE8_PAINT,
   dfw5: DFW5_PAINT,
+  sbd3: { extent: DAUNTLESS_EXTENT, painter: paintDauntless },
+  g4m1: { extent: BETTY_EXTENT, painter: paintBetty },
   f16a: F16_PAINT,
   mig29: MIG29_PAINT,
   su27: SU27_PAINT,

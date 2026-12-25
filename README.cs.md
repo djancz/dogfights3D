@@ -7,14 +7,15 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
-|                                                                              |                                                                                 |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Spitfire nad Doverem](docs/images/dover.jpg)                               | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)                      |
-| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg)       | ![Bombardér He 111](docs/images/he111.jpg)                                      |
-| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)                | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg)             |
-| ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)                  | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
-| ![Zero uhýbá Wildcatu nad průlivem u Guadalcanalu](docs/images/zero.jpg)     | ![Wildcat námořní pěchoty u Guadalcanalu](docs/images/wildcat.jpg)              |
-| ![F-16A se zapálenou forsáží nad poli severně od Harzu](docs/images/f16.jpg) | ![Kokpit MiGu-29 s cílem, který drží hlava rakety](docs/images/jet-cockpit.jpg) |
+|                                                                                       |                                                                                 |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Spitfire nad Doverem](docs/images/dover.jpg)                                        | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)                      |
+| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg)                | ![Bombardér He 111](docs/images/he111.jpg)                                      |
+| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)                         | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg)             |
+| ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)                           | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
+| ![Zero uhýbá Wildcatu nad průlivem u Guadalcanalu](docs/images/zero.jpg)              | ![Wildcat námořní pěchoty u Guadalcanalu](docs/images/wildcat.jpg)              |
+| ![Dauntless padá s otevřenými klapkami na transportní loď](docs/images/dauntless.jpg) | ![Bombardér Betty pod ochranou dvou Zer](docs/images/betty.jpg)                 |
+| ![F-16A se zapálenou forsáží nad poli severně od Harzu](docs/images/f16.jpg)          | ![Kokpit MiGu-29 s cílem, který drží hlava rakety](docs/images/jet-cockpit.jpg) |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
   z roku 1940, Wildcat a Zero z roku 1942 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí
@@ -32,10 +33,13 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
 - **Vzlétni a přistaň** na travnatých letištích: odpružená kola, brzdy a ocas, který se chce stočit
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
+- **Střemhlav na lodě v Dauntlessu**: děrované brzdicí klapky ho při sklonu sedmdesáti stupňů udrží na
+  240 uzlech, pod trupem visí puma o tisíci librách a záda ti kryje střelec.
 - **Zbraně** se skutečnou balistikou a poškození po částech: únik chladicí kapaliny, požár, ulomená
   křídla.
-- **Lodě, stožáry radaru, balony, letiště a děla** stojí na obou stranách průlivu. Pumy shodíš
-  podle zaměřovače, který ukazuje místo dopadu; pozor na flak a na lana balonů.
+- **Lodě, stožáry radaru, balony, letiště a děla** stojí na obou stranách průlivu; u Guadalcanalu
+  plují k pobřeží transportní lodě s torpédoborci. Pumy shodíš podle zaměřovače, který ukazuje místo
+  dopadu; pozor na flak a na lana balonů.
 - **Deset misí** sleduje obě léta nad průlivem, od osamělého průzkumníka v červenci 1940 po poslední
   letiště v srpnu 1944: konvoje, balony, radar, poplach, létající pumy i rampu, ze které startují.
   Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
@@ -45,7 +49,7 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 - **Tři kariéry** tě provedou misemi obou světových válek, jedna nad průlivem a jedna na každé straně Sommy: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
   jmény. Každým letem se učí, a kdo padne, už se nevrátí.
 - **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
-  a útok nebo obrana konvoje, radaru, odpalovací základny či letiště. Pošli přátelům odkaz, nebo si
+  a útok nebo obrana konvoje, radaru, odpalovací základny či letiště, nad průlivem i u Guadalcanalu. Pošli přátelům odkaz, nebo si
   najdi místnost ve veřejném seznamu. Bez účtu, a server si nic neukládá.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
@@ -103,7 +107,7 @@ stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
 | Náklon, směrovka              | A / D, Q / E            | levá páčka, LB / RB |
 | Rozhlížení, sledování cíle    | C, X                    | pravá páčka         |
 | Kokpit nebo pohled zvenku     | V                       | Y                   |
-| Podvozek, (vzdušné) brzdy     | G, B                    | kříž vlevo, vpravo  |
+| Podvozek, všechny brzdy       | G, B                    | kříž vlevo, vpravo  |
 | Klapky, padák                 | F, J                    | B, –                |
 | Čas ×4 daleko od nepřítele    | N (držet)               | –                   |
 | Ukončit splněnou misi         | Enter                   | –                   |

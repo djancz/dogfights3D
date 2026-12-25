@@ -121,6 +121,7 @@ export const FRONT: Theatre = {
   centre: behind('allies', 1500, 0),
   // Behind the allied lines, flying towards the front.
   tour: { ...behind('allies', 3000, 5000), y: 900, heading: 1.35 },
+  prey: { allies: 'field Cappy', axis: 'field Bertangles' },
   things: (ground, o) => [
     ...ground.fields.flatMap(flyingGround),
     ...SIDES.flatMap((side) => BALLOONS.flatMap((_, n) => balloon(side, n, o.guns))),

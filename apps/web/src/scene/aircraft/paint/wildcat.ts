@@ -14,12 +14,12 @@ export const WILDCAT_EXTENT: Extent = {
 };
 
 /** Dull blue grey over light grey, bleached by the sun of the islands. */
-const BLUE_GREY = '#5b6972';
-const FADED = '#606e76';
-const BELLY = '#979d9d';
-const DISC = '#1f2c4a';
-const WHITE = '#d6d5ca';
-const BLACK = '#1b1c1c';
+export const BLUE_GREY = '#5b6972';
+export const FADED = '#606e76';
+export const BELLY = '#979d9d';
+export const DISC = '#1f2c4a';
+export const WHITE = '#d6d5ca';
+export const BLACK = '#1b1c1c';
 
 const shape = SHAPES.f4f4;
 const wing = shape.wing;
