@@ -20,7 +20,13 @@ export default defineConfig({
   webServer: {
     // The server hands out the built game, as it does for players.
     command: 'node apps/server/src/main.ts',
-    env: { DF3D_PORT: String(PORT) },
+    // All pages come from one address, and the server keeps the rooms of a test for a minute.
+    env: {
+      DF3D_PORT: String(PORT),
+      DF3D_ROOMS: '40',
+      DF3D_ROOMS_EACH: '40',
+      DF3D_PLAYERS_EACH: '80',
+    },
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: false,
     timeout: 60_000,

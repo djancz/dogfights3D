@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, play } from './game.ts';
+import { open, play, ready } from './game.ts';
 
 test('a career goes on after a lost flight, a won one, and a reload', async ({ page }) => {
   await open(page);
@@ -40,7 +40,7 @@ test('a career goes on after a lost flight, a won one, and a reload', async ({ p
   await expect(page.getByRole('button', { name: /Convoy/ })).toBeVisible();
 
   await page.reload();
-  await page.waitForFunction("window.__df3d?.phase === 'menu'");
+  await ready(page);
   await page.getByRole('button', { name: 'Čeština' }).click();
   await page.getByRole('button', { name: 'Kariéra' }).click();
   await expect(page.getByRole('button', { name: /Konvoj/ })).toContainText('Mise 2 z 10');

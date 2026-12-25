@@ -65,10 +65,16 @@ export interface TestOnline {
   run(seconds: number): void;
   aim: { reset(q: object): void };
   player(): { plane: TestPlane } | undefined;
-  line: { room: { code: string } | null };
+  line: {
+    id: number;
+    room: { code: string; name: string; members: { name: string; away: boolean }[] } | null;
+    returning: boolean;
+    socket: WebSocket;
+  };
   session: {
     playerId: number;
     online: {
+      seatId: number;
       flying: boolean;
       seat: TestSeat | null;
       table: { stock: object[]; seats: TestSeat[] } | null;
@@ -85,6 +91,12 @@ export interface TestOnline {
 export const play = <T>(page: Page, script: (game: TestGame) => T): Promise<T> =>
   page.evaluate(`(${script.toString()})(window.__df3d)`) as Promise<T>;
 
+/** Waits for the menu, or for the battle a player comes back to. */
+export const ready = (page: Page, phases = ['menu']): Promise<void> =>
+  expect
+    .poll(() => page.evaluate('window.__df3d?.phase'), { timeout: 60_000 })
+    .toMatch(new RegExp(`^(${phases.join('|')})$`));
+
 export async function open(page: Page, address = '/?test'): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -93,6 +105,6 @@ export async function open(page: Page, address = '/?test'): Promise<void> {
     localStorage['df3d-settings'] ??= JSON.stringify({ quality: 'low' });
   });
   await page.goto(address);
-  await page.waitForFunction("window.__df3d?.phase === 'menu'");
+  await ready(page);
   expect(errors).toEqual([]);
 }

@@ -8,18 +8,58 @@ import {
   type ClientMessage,
   type Member,
   type Refusal,
+  type RoomEntry,
   type RoomView,
   type ServerMessage,
 } from '@df3d/net';
 import { DOVER, skyOver, type Ground } from '@df3d/world';
 
-/** Somebody at the other end of a connection. */
-export interface Person {
-  readonly id: number;
-  name: string;
-  room: Room | null;
+/** One connection. */
+export interface Wire {
+  /** Where it comes from; kept only as long as it matters for the limits. */
+  readonly address: string;
   tell(m: ServerMessage): void;
   send(bytes: Uint8Array): void;
+  /** `moved` = somebody goes on with another connection. */
+  close(why: 'moved' | 'useless'): void;
+}
+
+/** Somebody who plays; stays the same when one connection is lost and another one made. */
+export class Person {
+  readonly id: number;
+  /** Known only to this player: it opens the way back to his place. */
+  readonly key: string;
+  name = '';
+  room: Room | null = null;
+  /** null = the connection is lost. */
+  wire: Wire | null;
+  address: string;
+  /** Step at which the connection was lost, or since when there is no room. */
+  since: number;
+
+  constructor(id: number, key: string, wire: Wire, now: number) {
+    this.id = id;
+    this.key = key;
+    this.wire = wire;
+    this.address = wire.address;
+    this.since = now;
+  }
+
+  tell(m: ServerMessage): void {
+    this.wire?.tell(m);
+  }
+
+  send(bytes: Uint8Array): void {
+    this.wire?.send(bytes);
+  }
+}
+
+interface Guest {
+  person: Person;
+  member: Member;
+  seat: Seat | null;
+  /** Step of the last call on the radio. */
+  called: number;
 }
 
 /** The table goes out when it has changed, looked at ten times a second, and now and then anyway. */
@@ -27,27 +67,44 @@ const LOOK_EVERY = TICK_RATE / 10;
 const TELL_EVERY = TICK_RATE * 2;
 /** Everybody sees the end of a battle for so long (s). */
 const EPILOGUE = 9;
+/** Steps between two calls of a player on the radio. */
+const CALL_EVERY = TICK_RATE;
+
+export interface RoomOptions {
+  code: string;
+  name: string;
+  open: boolean;
+  setup: MatchSetup;
+  ground: Ground;
+  /** Address of whoever has opened it. */
+  by: string;
+}
 
 /** Players who fight one battle after the other. The first one decides what is played. */
 export class Room {
   readonly code: string;
+  readonly name: string;
+  readonly by: string;
   open: boolean;
+  /** Somebody has done something, or a battle has ended, since this was last set to false. */
+  stirred = true;
   private setup: MatchSetup;
   private readonly ground: Ground;
-  private readonly people = new Map<
-    number,
-    { person: Person; member: Member; seat: Seat | null }
-  >();
+  private readonly people = new Map<number, Guest>();
+  /** Addresses of players who were sent away. */
+  private readonly unwanted = new Set<string>();
   private founder = 0;
   private host: BattleHost | null = null;
   private told = '';
   private toldAt = 0;
 
-  constructor(code: string, open: boolean, setup: MatchSetup, ground: Ground) {
-    this.code = code;
-    this.open = open;
-    this.setup = setup;
-    this.ground = ground;
+  constructor(o: RoomOptions) {
+    this.code = o.code;
+    this.name = o.name;
+    this.by = o.by;
+    this.open = o.open;
+    this.setup = o.setup;
+    this.ground = o.ground;
   }
 
   get size(): number {
@@ -58,9 +115,24 @@ export class Room {
     return this.host !== null;
   }
 
+  get persons(): Person[] {
+    return [...this.people.values()].map(({ person }) => person);
+  }
+
+  private get places(): number {
+    return Math.min(MOST_PLAYERS, placesOf(this.setup));
+  }
+
+  /** What the public list says about it. */
+  entry(): RoomEntry {
+    const { code, name, setup, stage } = this.view();
+    return { code, name, setup, stage, players: this.size, places: this.places };
+  }
+
   view(): RoomView {
     return {
       code: this.code,
+      name: this.name,
       open: this.open,
       founder: this.founder,
       setup: this.setup,
@@ -71,7 +143,8 @@ export class Room {
 
   /** Lets somebody in; returns why not, if not. */
   enter(person: Person): Refusal | null {
-    if (this.size >= Math.min(MOST_PLAYERS, placesOf(this.setup))) return 'full';
+    if (this.unwanted.has(person.address)) return 'removed';
+    if (this.size >= this.places) return 'full';
     const member: Member = {
       id: person.id,
       name: this.freeName(person.name),
@@ -79,8 +152,10 @@ export class Room {
       type: typesFor(this.setup, TEAM.allies)[0]!,
       start: 'air',
       bombs: false,
+      away: false,
     };
-    this.people.set(person.id, { person, member, seat: null });
+    this.people.set(person.id, { person, member, seat: null, called: -CALL_EVERY });
+    this.stirred = true;
     if (this.size === 1) this.founder = person.id;
     person.room = this;
     if (this.host) this.board(person.id);
@@ -97,6 +172,38 @@ export class Room {
     person.room = null;
     if (this.founder === person.id) this.founder = this.people.keys().next().value ?? 0;
     this.tellRoom();
+  }
+
+  /** The connection of somebody is lost: his place is kept, and a bot flies for him. */
+  lose(person: Person): void {
+    this.people.get(person.id)!.member.away = true;
+    this.host?.disconnect(person.id);
+    this.tellRoom();
+  }
+
+  /** Somebody is back at his place. */
+  regain(person: Person): void {
+    this.people.get(person.id)!.member.away = false;
+    if (this.host) {
+      this.welcome(person.id);
+      this.told = '';
+    }
+    this.tellRoom();
+  }
+
+  /** The founder sends somebody away, who cannot come back to this room. */
+  private remove(id: number): void {
+    const person = this.people.get(id)?.person;
+    if (!person || id === this.founder) return;
+    this.dismiss(person, 'removed');
+    // Whoever plays behind the same router as somebody else in the room is not shut out with him.
+    if (!this.persons.some((p) => p.address === person.address)) this.unwanted.add(person.address);
+  }
+
+  dismiss(person: Person, why: Refusal): void {
+    this.leave(person);
+    person.tell({ t: 'refused', why });
+    person.tell({ t: 'left' });
   }
 
   /** Nobody keeps an aircraft of another year or side. */
@@ -118,6 +225,7 @@ export class Room {
   receive(person: Person, m: ClientMessage): void {
     const p = this.people.get(person.id);
     if (!p) return;
+    this.stirred = true;
     const leads = person.id === this.founder;
     const match = this.host?.match;
     switch (m.t) {
@@ -141,6 +249,9 @@ export class Room {
       case 'stop':
         if (leads && match) this.finish();
         return;
+      case 'remove':
+        if (leads) this.remove(m.id);
+        return;
       case 'ask':
         if (match && p.seat) match.ask(p.seat);
         return;
@@ -148,7 +259,9 @@ export class Room {
         if (match && p.seat) match.goHome(p.seat);
         return;
       case 'call':
-        if (p.seat) this.call(p.seat, m.call);
+        if (!match || !p.seat || match.world.tick - p.called < CALL_EVERY) return;
+        p.called = match.world.tick;
+        this.call(p.seat, m.call);
         return;
     }
   }
@@ -182,10 +295,14 @@ export class Room {
     const order = [...this.people.values()].sort(
       (a, b) => Number(a.member.team === null) - Number(b.member.team === null),
     );
-    for (const { person } of order) this.seat(person.id);
+    for (const p of order) {
+      this.seat(p.person.id);
+      p.called = -CALL_EVERY;
+      if (p.seat && p.member.away) match.setAway(p.seat, true);
+    }
     match.begin();
     this.told = '';
-    for (const id of this.people.keys()) this.welcome(id);
+    for (const { person } of order) if (person.wire) this.welcome(person.id);
     this.tellRoom();
   }
 
@@ -217,6 +334,7 @@ export class Room {
   /** Ends a battle that cannot go on. */
   abort(): void {
     this.host = null;
+    this.stirred = true;
     for (const p of this.people.values()) p.seat = null;
     this.tellRoom();
   }

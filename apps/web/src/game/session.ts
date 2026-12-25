@@ -36,6 +36,8 @@ export interface Online {
   readonly mayGoHome: boolean;
   /** There and back (ms). */
   readonly delay: number;
+  /** The connection is lost, and the client is looking for the way back. */
+  readonly lost: boolean;
   silent: boolean;
 }
 

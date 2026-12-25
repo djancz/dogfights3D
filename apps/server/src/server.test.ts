@@ -16,7 +16,14 @@ let web: string;
 beforeAll(async () => {
   web = await mkdtemp(join(tmpdir(), 'df3d-'));
   await writeFile(join(web, 'index.html'), '<p>game</p>');
-  server = await startServer({ ground: land, port: 0, bind: '127.0.0.1', web, mostRooms: 2 });
+  server = await startServer({
+    ground: land,
+    port: 0,
+    bind: '127.0.0.1',
+    web,
+    proxy: true,
+    limits: { rooms: 2, roomsEach: 2, playersEach: 3, lists: true },
+  });
 });
 afterAll(async () => {
   server.close();
@@ -35,8 +42,10 @@ const get = (path: string): Promise<{ status: number; body: string }> =>
       .end();
   });
 
-async function connect(name: string) {
-  const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`);
+async function connect(name: string, address = '192.0.2.1') {
+  const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`, {
+    headers: { 'x-forwarded-for': address },
+  });
   const mail: ServerMessage[] = [];
   const mirror = new Mirror(land);
   let snapshots = 0;
@@ -81,6 +90,8 @@ it('runs a battle in real time for those who are connected', async () => {
   // Loose, for machines with other work to do; the battle never runs ahead of the clock.
   expect(steps).toBeLessThan(seconds + 0.3);
   expect(ada.mirror.planes.length).toBe(2);
+  ada.say({ t: 'quit' });
+  await ada.until(() => ada.mail.at(-1)?.t === 'left');
   ada.socket.close();
   await ada.closed;
 });
@@ -93,7 +104,31 @@ it('closes the connection of whoever breaks the rules, and goes on', async () =>
   b.socket.send(new Uint8Array(100_000));
   expect(await b.closed).toBe(1009);
   const c = await connect('Flood');
-  for (let i = 0; i < 1000; i++) c.say({ t: 'ping', n: i });
+  for (let i = 0; i < 100; i++) c.say({ t: 'ping', n: i });
   expect(await c.closed).toBe(1008);
   expect(JSON.parse((await get('/health')).body)).toMatchObject({ ok: true, rooms: 0 });
+});
+
+it('tells everybody about open rooms, and nobody about players', async () => {
+  const ada = await connect('Ada');
+  ada.say({ t: 'create', open: true, setup: DEFAULT_MATCH });
+  await ada.until(() => ada.mail.some((m) => m.t === 'room'));
+  const { body } = await get('/rooms');
+  expect(JSON.parse(body)).toMatchObject({ rooms: [{ stage: 'lobby', players: 1, places: 8 }] });
+  expect(body).not.toMatch(/Ada|192\.0\.2/);
+  ada.say({ t: 'quit' });
+  await ada.until(() => ada.mail.some((m) => m.t === 'left'));
+  expect(JSON.parse((await get('/rooms')).body)).toEqual({ rooms: [] });
+  ada.socket.close();
+});
+
+it('takes only so many connections from one address', async () => {
+  const all = [await connect('Ada'), await connect('Bo'), await connect('Cy')];
+  const more = new WebSocket(`ws://127.0.0.1:${server.port}/play`, {
+    headers: { 'x-forwarded-for': '192.0.2.1' },
+  });
+  const said = new Promise((resolve) => more.on('message', (d: Buffer) => resolve(d.toString())));
+  expect(JSON.parse((await said) as string)).toEqual({ t: 'refused', why: 'crowd' });
+  all.push(await connect('Di', '192.0.2.2'));
+  for (const p of all) p.socket.close();
 });
