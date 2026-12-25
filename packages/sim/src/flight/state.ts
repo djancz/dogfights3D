@@ -169,7 +169,8 @@ export function createFlight(
     throttle: 1,
     boost: false,
     inflow: engine.kind === 'jet' ? 0 : 5,
-    rpm: engine.kind === 'jet' ? 5000 : Math.min(2400, engine.emergency.rpm),
+    // A propeller of fixed pitch never lets the engine run that fast.
+    rpm: engine.kind === 'jet' ? 5000 : engine.propeller.fixedFor ? engine.emergency.rpm : 2400,
     power: 0,
     thrust: 0,
     coolant: 1,
