@@ -183,6 +183,9 @@ are published everywhere: highest speeds and climb. Turning, stalling and rollin
 everything about the F-35. Climb is worked out from how fast the aircraft gains speed in level flight. The weights behind the
 published climbs are unknown and surely lower than the weights flown here, hence the wide tolerance.
 
+One thing is made up on purpose: a European F-16A of 1989 carried heat seekers only. The two radar missiles it has here
+came with a later version, and without them it would have no answer to its opponents at a distance.
+
 | Aircraft | Figure             | Reference | Tolerance | Source                          |
 | -------- | ------------------ | --------- | --------- | ------------------------------- |
 | F-16A    | speed at sea level | 405.6 m/s | 5 %       | F-16C figures, aerospaceweb.org |
