@@ -2,6 +2,7 @@ import { hash2 } from '@df3d/shared';
 import { COVER, type Climate } from '@df3d/world';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { beam } from './parts.ts';
 
 /** Something that stands on the land in great numbers, and where. */
 export interface Plant {
@@ -49,17 +50,20 @@ function crown(
   return paint(g.translate(x, y, z), hex);
 }
 
-function tree(): THREE.BufferGeometry {
+function tree(spring = false): THREE.BufferGeometry {
   return mergeGeometries([
     paint(new THREE.CylinderGeometry(0.28, 0.42, 4, 5).translate(0, 1.6, 0), 0x3a2f22),
-    crown(3.6, 0, 6.4, 0, 0x4f6a2b, 1, 1),
-    crown(2.5, 2.1, 4.9, 1, 0x445c25, 2),
-    crown(2.4, -1.8, 5.2, -1.1, 0x587431, 3),
+    crown(3.6, 0, 6.4, 0, spring ? 0x77873e : 0x4f6a2b, 1, 1),
+    crown(2.5, 2.1, 4.9, 1, spring ? 0x657a35 : 0x445c25, 2),
+    crown(2.4, -1.8, 5.2, -1.1, spring ? 0x809447 : 0x587431, 3),
   ]);
 }
 
 /** A piece of wood: many crowns, no trunks, because nobody sees them from the air. */
-function grove(): THREE.BufferGeometry {
+function grove(spring = false): THREE.BufferGeometry {
+  const greens = spring
+    ? [0x6a8038, 0x738840, 0x596f31, 0x82934b]
+    : [0x415824, 0x4f6a2b, 0x394f1f, 0x5b7230];
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4;
@@ -70,7 +74,7 @@ function grove(): THREE.BufferGeometry {
         Math.cos(a) * d,
         5 + 2.4 * hash2(5, i, 2),
         Math.sin(a) * d,
-        [0x415824, 0x4f6a2b, 0x394f1f, 0x5b7230][i % 4]!,
+        greens[i % 4]!,
         i + 9,
       ),
     );
@@ -207,3 +211,52 @@ export const PLANTS: Readonly<Record<Climate, readonly Plant[]>> = {
   temperate: TEMPERATE,
   tropical: TROPICAL,
 };
+
+/** A small stand of broken trunks. Only the tall ones keep a stub of a branch. */
+function splinters(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 5; i++) {
+    const x = 26 * (hash2(33, i, 1) - 0.5);
+    const z = 26 * (hash2(33, i, 2) - 0.5);
+    const h = 2.2 + 5.5 * hash2(33, i, 3);
+    const r = 0.17 + 0.24 * hash2(33, i, 4);
+    const lip = new THREE.CylinderGeometry(r * 0.66, r, h + 1.5, 6, 1, true);
+    const at = lip.getAttribute('position');
+    for (let k = 0; k <= 6; k++) at.setY(k, at.getY(k) + r * 3.8 * hash2(33, i, (k % 6) + 8));
+    lip.computeVertexNormals();
+    parts.push(
+      paint(lip.rotateZ(i * 0.09 - 0.18).translate(x, h / 2 - 0.5, z), i % 2 ? 0x554937 : 0x675a49),
+      paint(
+        new THREE.ConeGeometry(r * 0.57, r * 3.7, 5).translate(
+          x + (0.18 - i * 0.09) * h * 0.51,
+          h + r * 1.2,
+          z,
+        ),
+        0x8e7c61,
+      ),
+    );
+    if (i % 2 === 0)
+      parts.push(
+        beam(
+          new THREE.Vector3(x, h * 0.62, z),
+          new THREE.Vector3(x + 1.2, h * 0.77, z - 0.4),
+          r * 0.43,
+          0x605241,
+        ),
+      );
+  }
+  return mergeGeometries(parts);
+}
+
+export const SPRING_PLANTS: readonly Plant[] = [
+  { ...TEMPERATE[0]!, model: () => tree(true) },
+  { ...TEMPERATE[1]!, model: () => grove(true) },
+  TEMPERATE[2]!,
+  {
+    model: splinters,
+    tries: 2,
+    stands: (c) => c === COVER.waste,
+    turn: anyhow,
+    scale: (r) => even(0.7 + 0.6 * r),
+  },
+];

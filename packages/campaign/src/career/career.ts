@@ -2,9 +2,8 @@ import { createRng } from '@df3d/shared';
 import type { MissionResult } from '../mission/result.ts';
 import type { Wingman } from '../mission/run.ts';
 import { scaled, type Level, type Mission } from '../mission/types.ts';
-import { MISSIONS } from '../missions/index.ts';
 import { awardsOf, type Award } from './awards.ts';
-import { NAMES } from './names.ts';
+import { CAMPAIGNS, type Campaign, type CampaignId } from './campaigns.ts';
 import { rankOf, type Rank } from './ranks.ts';
 
 /** Pilots of the squadron besides the player. */
@@ -46,6 +45,7 @@ export interface Sortie {
  * contradict it.
  */
 export interface Career {
+  campaign: CampaignId;
   pilot: string;
   /** Decides who joins the squadron. */
   seed: number;
@@ -73,9 +73,10 @@ export function fillUp(
   gone: readonly string[],
   seed: number,
   skill: (free: number) => number = () => NOVICE,
+  names: readonly string[] = CAMPAIGNS.channel.names,
 ): Mate[] {
   const rng = createRng(seed);
-  const order = NAMES.map((name) => ({ name, at: rng.next() })).sort((a, b) => a.at - b.at);
+  const order = names.map((name) => ({ name, at: rng.next() })).sort((a, b) => a.at - b.at);
   const known = new Set([...squadron.map((m) => m.name), ...gone]);
   const fresh = order.filter((o) => !known.has(o.name)).slice(0, SQUADRON - squadron.length);
   return [
@@ -84,21 +85,24 @@ export function fillUp(
   ];
 }
 
-export function beginCareer(pilot: string, seed: number): Career {
+export const campaignOf = (c: Career): Campaign => CAMPAIGNS[c.campaign];
+
+export function beginCareer(pilot: string, seed: number, campaign: CampaignId = 'channel'): Career {
   const step = (BEST - WORST) / (SQUADRON - 1);
   return {
+    campaign,
     pilot,
     seed,
     level: 1,
     start: 'air',
-    squadron: fillUp([], [], seed, (i) => BEST - i * step),
+    squadron: fillUp([], [], seed, (i) => BEST - i * step, CAMPAIGNS[campaign].names),
     wing: [],
     log: [],
   };
 }
 
 /** The mission that comes next; undefined when all are flown. */
-export const nextMission = (c: Career): Mission | undefined => MISSIONS[c.log.length];
+export const nextMission = (c: Career): Mission | undefined => campaignOf(c).missions[c.log.length];
 
 export interface Totals {
   points: number;
@@ -166,15 +170,18 @@ export function enterFlight(c: Career, r: MissionResult): CareerNews | null {
     stay,
     totals(log).gone.map((g) => g.name),
     c.seed,
+    undefined,
+    campaignOf(c).names,
   );
   const names = new Set(squadron.map((p) => p.name));
   const career = { ...c, squadron, wing: c.wing.filter((n) => names.has(n)), log };
-  const rank = rankOf(totals(log).points);
-  const before = awardsOf(c.log);
+  const { ranks, awards } = campaignOf(c);
+  const rank = rankOf(totals(log).points, ranks);
+  const before = awardsOf(c.log, awards);
   return {
     career,
-    promoted: rank === rankOf(totals(c.log).points) ? null : rank,
-    awards: awardsOf(log).filter((a) => !before.includes(a)),
+    promoted: rank === rankOf(totals(c.log).points, ranks) ? null : rank,
+    awards: awardsOf(log, awards).filter((a) => !before.includes(a)),
     rescued: r.wing.filter((w) => w.fate === 'rescued').map((w) => w.name),
     gone,
     joined: squadron.slice(stay.length).map((p) => p.name),

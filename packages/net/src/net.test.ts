@@ -8,6 +8,7 @@ import { Reader, Writer } from './bytes.ts';
 import { readCommands, writeCommands } from './command.ts';
 import { readClientMessage, readCode, readName } from './messages.ts';
 import {
+  dress,
   packBomb,
   packEvent,
   packIntro,
@@ -145,6 +146,24 @@ describe('snapshots', () => {
       { ...NOTHING, planes: [packSeen(p)] },
     );
     expect(readSnapshot(spent).planes[0]!.firePrimary).toBe(false);
+  });
+
+  it.each([
+    ['camel', 0, true],
+    ['camel', 1, true],
+    ['spitfire1a', 1, true],
+    ['spitfire1a', 0, false],
+  ] as const)('show a %s with the lever at %i on its wheels: %s', (type, gear, wheels) => {
+    const p = plane(type);
+    p.grounded = true;
+    p.flight.gear = gear;
+    const s = readSnapshot(
+      writeSnapshot({ tick: 1, slack: null, own: 0 }, { ...NOTHING, planes: [packSeen(p)] }),
+    );
+    const shown = plane(type);
+    dress(shown, s.planes[0]!);
+    expect(shown.flight.touch.belly).toBe(!wheels);
+    expect(shown.flight.touch.wheels.some((w) => w > 0)).toBe(wheels);
   });
 
   it('carry things with their tracks, bombs, and every kind of event', () => {

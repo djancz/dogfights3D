@@ -36,11 +36,12 @@ export interface MatchHud {
   delay: number;
 }
 
-/** Who fought on each side in a year. */
+/** Who fought on each side in a year. The Royal Air Force was three weeks old in April 1918. */
 export function teamName(team: number, year: Year): string {
   const allies = team === TEAM.allies;
   if (year === 1942) return allies ? t('Marine Corps') : t('Japanese Navy');
-  return allies ? t('RAF') : t('Luftwaffe');
+  if (allies) return t('RAF');
+  return year === 1918 ? t('German Air Service') : t('Luftwaffe');
 }
 
 export const clockOf = (seconds: number): string => {

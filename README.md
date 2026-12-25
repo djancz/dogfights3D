@@ -2,18 +2,19 @@
 
 **English** · [Čeština](README.cs.md)
 
-Air combat over the Strait of Dover in the summers of 1940 and 1944 and over Guadalcanal in the autumn
-of 1942, in the browser, with a real flight model.
+Air combat over the Somme in the spring of 1918, over the Strait of Dover in the summers of 1940 and 1944 and
+over Guadalcanal in the autumn of 1942, in the browser, with a real flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                                                                     |                                                                                 |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Spitfire over Dover](docs/images/dover.jpg)                                       | ![Cockpit with working instruments](docs/images/cockpit.jpg)                    |
-| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg)       | ![A He 111 bomber](docs/images/he111.jpg)                                       |
-| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)                   | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg) |
-| ![A Zero turns away from a Wildcat over Ironbottom Sound](docs/images/zero.jpg)     | ![A Wildcat of the Marine Corps off Guadalcanal](docs/images/wildcat.jpg)       |
-| ![A Dauntless dives at a transport with its brakes open](docs/images/dauntless.jpg) | ![A Betty bomber under the guard of two Zeros](docs/images/betty.jpg)           |
+|                                                                                     |                                                                                   |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                       | ![Cockpit with working instruments](docs/images/cockpit.jpg)                      |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg)       | ![A He 111 bomber](docs/images/he111.jpg)                                         |
+| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)                   | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg)   |
+| ![A Sopwith Camel over the trenches of the Somme](docs/images/camel.jpg)            | ![The open cockpit of a Camel with its ring sight](docs/images/camel-cockpit.jpg) |
+| ![A Zero turns away from a Wildcat over Ironbottom Sound](docs/images/zero.jpg)     | ![A Wildcat of the Marine Corps off Guadalcanal](docs/images/wildcat.jpg)         |
+| ![A Dauntless dives at a transport with its brakes open](docs/images/dauntless.jpg) | ![A Betty bomber under the guard of two Zeros](docs/images/betty.jpg)             |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
   Spitfire Mk Ia and Bf 109 E of 1940, the Wildcat and Zero of 1942 and the Mustang III and Bf 109 G-6
@@ -21,6 +22,9 @@ of 1942, in the browser, with a real flight model.
   described: the early Merlin cuts out in a push, the Messerschmitt does not; the Zero turns inside
   everybody but stiffens in a dive and burns easily, the Wildcat brings its pilot home; the Mustang is
   faster and keeps its ailerons in a dive, the Gustav climbs away.
+- **Spring 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I and Albatros D.Va with two and three wings, rotary
+  engines that pull the nose aside, wooden propellers, no flaps, no brakes, and for the British no parachute.
+  Below them the trenches from Hébuterne to Hangard, the wasteland of 1916, and observation balloons.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
@@ -35,7 +39,9 @@ of 1942, in the browser, with a real flight model.
   airfield in August 1944: convoys, balloons, radar, a scramble, flying bombs and the ramp they come
   from. Each has a briefing with a map, goals, radio and three levels of difficulty; begin in the air
   or on the airfield.
-- **A career** leads through all of them: four ranks, medals, a log book and a squadron of twelve
+- **Twelve more missions** over the Somme, six for each side: patrols, artillery fliers to guard and to hunt,
+  balloons to burn and to defend, a raid on the airfield at Cappy, and the triplanes over Morlancourt Ridge.
+- **Three careers** lead through them, over the Strait and on either side of the Somme: four ranks, medals, a log book and a squadron of twelve
   pilots with names. They learn with every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
   flown together, attack and defence of a convoy, a radar station, a launching site or an airfield, over
@@ -43,10 +49,10 @@ of 1942, in the browser, with a real flight model.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
-  Dover and the radar masts at Swingate; and Guadalcanal with its rain forest, bare ridges, coconut
-  palms and the gravel of Henderson Field.
-- Everything you see and hear is made in code. The game starts with about two megabytes; the second map
-  comes when you fly there for the first time.
+  Dover and the radar masts at Swingate; the Somme with its trenches; and Guadalcanal with its rain forest, bare
+  ridges, coconut palms and the gravel of Henderson Field.
+- Everything you see and hear is made in code. The game starts with about two megabytes; the other maps
+  come when you fly there for the first time.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 

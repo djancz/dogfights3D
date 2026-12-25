@@ -374,9 +374,10 @@ export function dress(p: Plane, o: Seen): void {
   s.health.engines = o.engines;
   PARTS.forEach((k, i) => (s.health[k] = o.whole[i] ? 1 : 0));
   s.health.legs = [o.whole[5] ? 1 : 0, o.whole[6] ? 1 : 0];
-  const wheel = o.grounded && o.gear > 0.5 ? 0.1 : 0;
+  const down = o.gear > 0.5 || AIRCRAFT[p.type].gear.fixed === true;
+  const wheel = o.grounded && down ? 0.1 : 0;
   s.touch.wheels = [wheel, wheel, wheel];
-  s.touch.belly = o.grounded && o.gear < 0.5;
+  s.touch.belly = o.grounded && !down;
 }
 
 export const packThing = (t: Thing): Uint8Array =>

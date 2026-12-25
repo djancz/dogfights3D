@@ -9,6 +9,8 @@ with a notice. Every item is listed here before it is committed.
 | Land cover in `packages/world/maps/dover.bin`       | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-24 |
 | Heights in `packages/world/maps/guadalcanal.bin`    | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Guadalcanal and Florida   | 2026-12-25 |
 | Land cover in `packages/world/maps/guadalcanal.bin` | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where forest, grass and palms stand | 2026-12-25 |
+| Heights in `packages/world/maps/somme.bin`          | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Picardy                   | 2026-12-25 |
+| Land cover in `packages/world/maps/somme.bin`       | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-25 |
 
 The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
 the terms below.
@@ -27,7 +29,8 @@ The heights were resampled to 42 m, smoothed and rounded to quarters of a metre.
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
 WorldCover consortium.
 
-The classes were resampled to 42 m, joined into seven, and the towns reduced towards their size in 1940.
+The classes were resampled to 42 m, joined into seven, and the towns reduced towards their size in 1940. On the
+Somme the ground along the front and on the battlefield of 1916 was turned into torn earth.
 On Guadalcanal the towns, fields and ponds of today were taken away; plantations by the sea and grass on
 the ridges were added from the relief.
 
@@ -51,11 +54,17 @@ and the Pearl Harbor Aviation Museum; the G4M1 follows Wikipedia and airpages.ru
 magazines). Sizes and guns of the Japanese ships are from the Wikipedia articles on the Kagero class, the
 battleship Hiei and the transports Kinugawa Maru and Hirokawa Maru.
 
+For 1918: Martlesham Heath trials of the Camel F.1/3, of S.E.5a B4862 and of the R.E.8 (M.108B), and German type
+tests of the Albatros D.Va and D.F.W. C.V, quoted from J. M. Bruce, J. Herris and others; the flight of a
+Fokker Dr.I on 9 April 1918 from _Technische Berichte_ III/5 in the translation NACA TN 147; a period weight
+sheet of the Camel. Airfields of April 1918 follow the atlas at anciens-aerodromes.com, the front follows unit
+histories, C. E. W. Bean and the reports of the British Fourth Army. Between the known places it is a guess.
+
 The notes "What really happened" in the missions follow battleofbritain1940.com (11, 12 and 15 August
 and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar
 station, the British statement of November 1944 on flying bombs shot down, and accounts of Operation
 Undergo. The missions themselves are invented.
 
-Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
+The careers of 1918 use the ranks and orders of the Royal Air Force and of Prussia at that time. Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
 the colours of the real ones. What they are given for is a rule of the game. The names of the pilots
 are invented and were compared with the list of airmen of the Battle of Britain.

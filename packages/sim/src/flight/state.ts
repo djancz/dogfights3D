@@ -147,6 +147,7 @@ export function createFlight(
   attitude: Quat,
   fuel: number,
 ): FlightState {
+  const { engine } = AIRCRAFT[type];
   return {
     type,
     position: { ...position },
@@ -163,7 +164,8 @@ export function createFlight(
     throttle: 1,
     boost: false,
     inflow: 5,
-    rpm: 2400,
+    // A propeller of fixed pitch never lets the engine run that fast.
+    rpm: engine.propeller.fixedFor ? engine.emergency.rpm : 2400,
     power: 0,
     thrust: 0,
     coolant: 1,

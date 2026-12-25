@@ -20,6 +20,12 @@ const GIVEN_UP = 2.5;
 export type Contact = 'none' | 'rolling' | 'crash' | 'wreck';
 
 /** Judges contact with the ground, does the damage of hard landings, and counts the time at rest. */
+/** Pilots of 1918 have no parachute. */
+export const mayJump = (p: Plane): boolean => AIRCRAFT[p.type].parachute ?? true;
+
+export const running = ({ flight: s }: Plane): boolean =>
+  s.health.engines.some((h) => h > 0.08) && s.fuel > 0;
+
 export function meetGround(p: Plane, ground: Ground, report: Report, dt: number): Contact {
   const s = p.flight;
   const t = s.touch;
@@ -51,7 +57,9 @@ export function meetGround(p: Plane, ground: Ground, report: Report, dt: number)
   }
   p.still = speed < 0.6 ? p.still + dt : 0;
   const broken = t.belly || s.health.legs.some((l) => l <= 0);
-  const dead = s.health.engines.every((h) => h <= 0) && !homeField(p, ground);
+  // A bot that glided down to a meadow stays there.
+  const stranded = p.mind !== null && !mayJump(p) && !running(p);
+  const dead = (stranded || s.health.engines.every((h) => h <= 0)) && homeField(p, ground) === null;
   return (broken || dead) && p.still > GIVEN_UP ? 'wreck' : 'rolling';
 }
 

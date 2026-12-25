@@ -4,6 +4,7 @@ import { open, play, ready } from './game.ts';
 test('a career goes on after a lost flight, a won one, and a reload', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Career' }).click();
+  await page.getByRole('button', { name: /Over the Strait/ }).click();
   await expect(page.getByRole('button', { name: 'Join the squadron' })).toBeDisabled();
   await page.getByLabel('Your name').fill('Novák');
   await page.getByRole('button', { name: 'Join the squadron' }).click();
@@ -43,6 +44,10 @@ test('a career goes on after a lost flight, a won one, and a reload', async ({ p
   await ready(page);
   await page.getByRole('button', { name: 'Čeština' }).click();
   await page.getByRole('button', { name: 'Kariéra' }).click();
+  // The list of careers knows how far each one is.
+  const strait = page.getByRole('button', { name: /Nad průlivem/ });
+  await expect(strait).toContainText('Splněné mise: 1 z 10');
+  await strait.click();
   await expect(page.getByRole('button', { name: /Konvoj/ })).toContainText('Mise 2 z 10');
   await expect(page.getByRole('table', { name: 'Deník letů' })).toContainText('Ranní hlídka');
   await expect(
@@ -53,4 +58,18 @@ test('a career goes on after a lost flight, a won one, and a reload', async ({ p
   await page.getByRole('button', { name: 'Začít novou kariéru' }).click();
   await page.getByRole('button', { name: 'Nechat si tuhle' }).click();
   await expect(page.getByRole('button', { name: /Konvoj/ })).toBeVisible();
+
+  // Another campaign has a career of its own.
+  await page.getByRole('button', { name: 'Zpět' }).click();
+  await page.getByRole('button', { name: /německé letectvo/ }).click();
+  await page.getByLabel('Tvoje jméno').fill('Vogt');
+  await page.getByRole('button', { name: 'Nastoupit k letce' }).click();
+  await expect(page.getByRole('heading', { name: 'Leutnant Vogt' })).toBeVisible();
+  await page.getByRole('button', { name: /Dělostřelecký letec/ }).click();
+  await expect(page.getByLabel('Dvojka')).toBeVisible();
+  await page.reload();
+  await ready(page);
+  await page.getByRole('button', { name: 'Kariéra' }).click();
+  await expect(page.getByRole('button', { name: /Nad průlivem/ })).toContainText('Novák');
+  await expect(page.getByRole('button', { name: /německé letectvo/ })).toContainText('Vogt');
 });

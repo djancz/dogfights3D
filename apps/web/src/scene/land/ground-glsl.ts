@@ -1,4 +1,5 @@
-import type { Climate } from '@df3d/world';
+import type { MapSpec } from '@df3d/world';
+import { FRONT_GLSL } from './front-glsl.ts';
 import { TROPIC_GLSL } from './tropic-glsl.ts';
 
 /** Most airfields a map may have. */
@@ -55,6 +56,11 @@ vec3 airfield(vec2 p, vec3 c, float px, inout float smooth_) {
     float ragged = 14.0 * (vnoise(p / 31.0) - 0.5);
     float green = 1.0 - smoothstep(38.0, 62.0, max(out_.x, out_.y) + ragged);
     if (green <= 0.0) continue;
+#ifdef FRONT
+    vec3 turf = mix(vec3(0.106, 0.162, 0.051), vec3(0.157, 0.209, 0.072), vnoise(p / 57.0));
+    turf *= 0.88 + 0.24 * vnoise(p / 11.0);
+    green = 1.0 - smoothstep(-12.0, 65.0, max(out_.x, out_.y) + ragged * 2.5);
+#else
     float mown = 1.0 - smoothstep(-0.5, 1.5, max(out_.x, out_.y));
     vec3 turf = mix(vec3(0.105, 0.155, 0.045), vec3(0.155, 0.185, 0.07), vnoise(p / 57.0));
     turf *= 0.9 + 0.2 * vnoise(p / 6.0);
@@ -77,13 +83,20 @@ vec3 airfield(vec2 p, vec3 c, float px, inout float smooth_) {
     float chalk = max(max(edge * dash * step(a.y, size.y), corner), ring) * min(1.0, 2.6 / max(px, 0.1));
     turf = mix(turf, vec3(0.62), 0.85 * chalk);
 #endif
+#endif
     if (uStripSize[i].z > 0.5) turf = runway(turf, q, size, px);
     c = mix(c, turf, green);
     smooth_ = max(smooth_, green);
   }
   return c;
 }
-struct Ground { vec3 albedo; vec2 bump; };
+struct Ground {
+  vec3 albedo;
+  vec2 bump;
+#ifdef FRONT
+  float pool;
+#endif
+};
 `;
 
 /** Fields with hedges, woods, towns, chalk cliffs and beaches. */
@@ -120,12 +133,27 @@ vec4 fields(vec2 p, float size) {
   return vec4(edge * size * 0.6, hash1(cell + 7.3), cell);
 }
 vec3 crop(float n) {
-  if (n < 0.24) return vec3(0.44, 0.31, 0.10);
-  if (n < 0.42) return vec3(0.36, 0.29, 0.12);
-  if (n < 0.60) return vec3(0.13, 0.20, 0.045);
-  if (n < 0.74) return vec3(0.075, 0.15, 0.035);
-  if (n < 0.87) return vec3(0.25, 0.18, 0.105);
-  return vec3(0.30, 0.31, 0.11);
+#ifdef SPRING
+  vec3 spring;
+  if (n < 0.20) spring = vec3(0.109, 0.172, 0.048);
+  else if (n < 0.39) spring = vec3(0.145, 0.211, 0.059);
+  else if (n < 0.53) spring = vec3(0.084, 0.142, 0.042);
+  else if (n < 0.75) spring = vec3(0.208, 0.154, 0.103);
+  else if (n < 0.91) spring = vec3(0.165, 0.115, 0.078);
+  else spring = vec3(0.169, 0.211, 0.083);
+#endif
+  vec3 ripe;
+  if (n < 0.24) ripe = vec3(0.44, 0.31, 0.10);
+  else if (n < 0.42) ripe = vec3(0.36, 0.29, 0.12);
+  else if (n < 0.60) ripe = vec3(0.13, 0.20, 0.045);
+  else if (n < 0.74) ripe = vec3(0.075, 0.15, 0.035);
+  else if (n < 0.87) ripe = vec3(0.25, 0.18, 0.105);
+  else ripe = vec3(0.30, 0.31, 0.11);
+#ifdef SPRING
+  return mix(ripe, spring, SPRING);
+#else
+  return ripe;
+#endif
 }
 Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px) {
   Ground g;
@@ -140,7 +168,11 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   float seen = 1.0 - smoothstep(35.0, 130.0, px);
   float arable = clamp(cover.r * 1.6 - 0.3 + (f.y - 0.5) * 0.9, 0.0, 1.0);
   vec3 grass = mix(vec3(0.095, 0.155, 0.035), vec3(0.17, 0.205, 0.06), broad * 0.7 + f.y * 0.3 * seen);
-  vec3 field = mix(vec3(0.27, 0.235, 0.09), crop(fract(f.y * 7.0)), seen);
+  vec3 meanField = vec3(0.27, 0.235, 0.09);
+#ifdef SPRING
+  meanField = mix(meanField, vec3(0.145, 0.167, 0.062), SPRING);
+#endif
+  vec3 field = mix(meanField, crop(fract(f.y * 7.0)), seen);
   vec3 c = mix(grass, field, smoothstep(0.35, 0.65, arable));
   c *= 0.86 + 0.2 * middle + 0.12 * fine;
   /* tramlines and furrows run along each field */
@@ -160,6 +192,9 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   float woodEdge = cover.g + (crowns - 0.5) * 0.5 * (1.0 - smoothstep(10.0, 60.0, px));
   float wood = smoothstep(0.42, 0.58, woodEdge);
   vec3 woods = mix(vec3(0.024, 0.045, 0.012), vec3(0.062, 0.092, 0.022), crowns * 0.7 + broad * 0.3);
+#ifdef SPRING
+  woods = mix(woods, mix(vec3(0.044, 0.075, 0.023), vec3(0.090, 0.126, 0.035), crowns), SPRING);
+#endif
   c = mix(c, woods, wood);
 
   /* towns: roofs along streets, gardens between them */
@@ -183,7 +218,12 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   }
 
   /* shingle, sand and marsh */
-  c = mix(c, vec3(0.36, 0.31, 0.22) * (0.85 + 0.3 * middle), smoothstep(0.3, 0.7, cover.a));
+  float bare = cover.a;
+#ifdef FRONT
+  /* here the channel holds the torn ground, which battlefield() paints */
+  bare = 0.0;
+#endif
+  c = mix(c, vec3(0.36, 0.31, 0.22) * (0.85 + 0.3 * middle), smoothstep(0.3, 0.7, bare));
   float beach = smoothstep(0.42, 0.5, coast) * (1.0 - smoothstep(2.5, 7.0, height));
   c = mix(c, vec3(0.42, 0.37, 0.27) * (0.85 + 0.25 * fine), beach);
 
@@ -193,14 +233,30 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   c = mix(c, vec3(0.78, 0.77, 0.7) * bands, cliff);
   g.bump = (vec2(vnoise(p / 11.0 + 0.7), vnoise(p / 11.0 + 9.7)) - 0.5) * (wood * 1.1 + hedge * 0.8) * (1.0 - smoothstep(8.0, 40.0, px));
   float level = 0.0;
-  g.albedo = airfield(p, c, px, level);
+  g.albedo = c;
+#ifdef FRONT
+  g.pool = 0.0;
+  battlefield(p, cover.a, px, broad, middle, fine, g);
+#endif
+  g.albedo = airfield(p, g.albedo, px, level);
+#ifdef FRONT
+  g.pool *= 1.0 - level;
+#endif
   g.bump *= 1.0 - level;
   return g;
 }
 `;
 
 /** Colours of land and sea: `groundAt` and the two colours of the water. */
-export const groundGlsl = (climate: Climate): string =>
-  climate === 'tropical'
-    ? `${NOISE_GLSL}${STRIP_GLSL}${TROPIC_GLSL}`
-    : `#define CHALK\n${NOISE_GLSL}${STRIP_GLSL}${TEMPERATE_GLSL}`;
+export function groundGlsl(spec: MapSpec): string {
+  if (spec.climate === 'tropical') return `${NOISE_GLSL}${STRIP_GLSL}${TROPIC_GLSL}`;
+  const day = spec.season.day;
+  const spring = Math.max(0, Math.min(1, (day - 45) / 45, (190 - day) / 65));
+  return `
+    ${spec.front ? '#define FRONT' : '#define CHALK'}
+    ${spring > 0 ? `#define SPRING ${spring.toFixed(3)}` : ''}
+    ${NOISE_GLSL}
+    ${STRIP_GLSL}
+    ${spec.front ? FRONT_GLSL : ''}
+    ${TEMPERATE_GLSL}`;
+}

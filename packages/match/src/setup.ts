@@ -1,4 +1,4 @@
-import { AIRCRAFT, PLAYER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
+import { AIRCRAFT, ERAS, PLAYER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { LEVELS, mapOf, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
 import { DAY_TIME_IDS, MAPS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
@@ -60,7 +60,7 @@ export const DEFAULT_MATCH: MatchSetup = {
 
 /** Values the menu offers; nothing else is accepted from outside either. */
 export const CHOICES = {
-  year: [1940, 1942, 1944],
+  year: [1918, 1940, 1942, 1944],
   planes: {
     team: [1, 2, 3, 4, 5, 6, 8],
     free: [2, 3, 4, 6, 8, 10, 12],
@@ -72,7 +72,6 @@ export const CHOICES = {
   stock: [4, 6, 8, 12, 16, 24, 32],
   target: [3, 5, 8, 12, 20],
   minutes: [5, 10, 15, 20, 30],
-  altitude: [1000, 3000, 6000],
 } as const;
 
 /** Takes a setup from somewhere else item by item; whatever is not a choice becomes the default. */
@@ -81,15 +80,18 @@ export function readSetup(raw: unknown): MatchSetup {
   const one = <T>(key: keyof MatchSetup, from: readonly T[]): T =>
     from.includes(o[key] as T) ? (o[key] as T) : (DEFAULT_MATCH[key] as T);
   const mode = one('mode', MODES);
+  const year = one<Year>('year', CHOICES.year);
+  // The usual height of a year stands in the middle.
+  const { altitudes } = ERAS[year];
   return settled({
     mode,
-    year: one<Year>('year', CHOICES.year),
+    year,
     planes: one<number>('planes', CHOICES.planes[mode]),
     bots: one<BotLevel | null>('bots', CHOICES.bots),
     stock: one<number>('stock', CHOICES.stock),
     target: one<number>('target', CHOICES.target),
     minutes: one<number>('minutes', CHOICES.minutes),
-    altitude: one<number>('altitude', CHOICES.altitude),
+    altitude: altitudes.find((m) => m === o['altitude']) ?? altitudes[1],
     weather: one('weather', WEATHER_IDS),
     time: one('time', DAY_TIME_IDS),
     guns: one('guns', [true, false]),

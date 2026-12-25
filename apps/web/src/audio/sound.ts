@@ -289,7 +289,13 @@ export class Sound {
       ear,
       loud,
       cannon ? 0.13 : heavy ? 0.075 : 0.055,
-      cannon ? 320 : heavy ? 760 : weapon === 'browning303' ? 1500 : 1150,
+      cannon
+        ? 320
+        : heavy
+          ? 760
+          : ['browning303', 'vickers', 'lewis'].includes(weapon)
+            ? 1500
+            : 1150,
       mine ? 0 : P.delayOf(far),
       mine,
     );

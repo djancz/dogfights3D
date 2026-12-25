@@ -1,3 +1,4 @@
+import { altitudeIn, ERAS } from '@df3d/aircraft';
 import { missionById, MISSIONS } from '@df3d/campaign';
 import {
   CHOICES,
@@ -80,7 +81,7 @@ function BattleChoice(p: { setup: MatchSetup; change: Change }) {
         label={t('Year')}
         value={s.year}
         options={years()}
-        change={(year) => change({ year })}
+        change={(year) => change({ year, altitude: altitudeIn(year, s.year, s.altitude) })}
       />
       {solo ? (
         <Choice
@@ -106,7 +107,7 @@ function BattleChoice(p: { setup: MatchSetup; change: Change }) {
       <Choice
         label={t('Altitude')}
         value={s.altitude}
-        options={same<number>(CHOICES.altitude, ' m')}
+        options={same<number>(ERAS[s.year].altitudes, ' m')}
         change={(altitude) => change({ altitude })}
       />
       {!solo && (

@@ -6,6 +6,7 @@ import type { CloudLayer } from '../clouds/layer.ts';
 import { airfieldParts } from './airfield.ts';
 import { mast } from './mast.ts';
 import type { Part } from './parts.ts';
+import { ruins } from './ruins.ts';
 import { standing } from './standing.ts';
 
 /** Buildings that only tell a pilot where he is; what can be destroyed comes from the battle. */
@@ -24,6 +25,7 @@ export class Landmarks {
           fixed.push(g.translate(at.x, land.height(at.x, at.z) - 1, at.z));
       }
     }
+    if (land.spec.front) fixed.push(...ruins(land));
     for (const f of land.fields) fixed.push(...airfieldParts(land, f));
     this.mesh = new THREE.Mesh(mergeGeometries(fixed), standing(air, clouds));
   }

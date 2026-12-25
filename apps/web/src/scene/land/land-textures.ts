@@ -6,7 +6,7 @@ export interface LandTextures {
   heights: THREE.DataTexture;
   /** xz of the normal, share of water close by, share of water in a wide neighbourhood. */
   shape: THREE.DataTexture;
-  /** Crops, trees, town (in the tropics mangroves), bare. */
+  /** Crops, trees, town (in the tropics mangroves), bare (on a map with a front torn ground). */
   cover: THREE.DataTexture;
 }
 
@@ -31,6 +31,7 @@ function blur(src: Float32Array, w: number, h: number, r: number): Float32Array 
 export function landTextures(land: Land): LandTextures {
   const { columns: w, rows: h, spacing } = land.spec;
   const n = w * h;
+  const front = land.spec.front !== undefined;
   const tropical = land.spec.climate === 'tropical';
   const heights = new THREE.DataTexture(land.heights, w, h, THREE.RedFormat, THREE.FloatType);
   heights.needsUpdate = true;
@@ -56,7 +57,15 @@ export function landTextures(land: Land): LandTextures {
       cover[k * 4] = c === COVER.crops ? 255 : 0;
       cover[k * 4 + 1] = c === COVER.trees ? 255 : 0;
       cover[k * 4 + 2] = c === (tropical ? COVER.marsh : COVER.town) ? 255 : 0;
-      cover[k * 4 + 3] = c === COVER.bare ? 255 : c === COVER.marsh && !tropical ? 90 : 0;
+      cover[k * 4 + 3] = front
+        ? c === COVER.waste
+          ? 255
+          : 0
+        : c === COVER.bare
+          ? 255
+          : c === COVER.marsh && !tropical
+            ? 90
+            : 0;
     }
   const smooth = (data: Uint8Array): THREE.DataTexture => {
     const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);

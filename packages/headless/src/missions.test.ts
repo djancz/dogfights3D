@@ -1,5 +1,13 @@
 import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
-import { fateOf, LEVELS, MISSIONS, MissionRun, resultOf, type Test } from '@df3d/campaign';
+import {
+  fateOf,
+  landOfMission,
+  LEVELS,
+  MISSIONS,
+  MissionRun,
+  resultOf,
+  type Test,
+} from '@df3d/campaign';
 import { World } from '@df3d/sim';
 import { COVER } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +15,7 @@ import { loadLand } from './land.ts';
 import { flyMission } from './mission.ts';
 
 const land = await loadLand('dover');
+const somme = await loadLand('somme');
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 
 /** Groups and goals a test speaks of. */
@@ -21,10 +30,11 @@ function names(t: Test): { groups: string[]; goals: string[] } {
 }
 
 describe.each(MISSIONS.map((m) => [m.id, m] as const))('mission %s', (_, m) => {
+  const on = landOfMission(m) === 'somme' ? somme : land;
   it('speaks only of groups and goals that exist', () => {
     for (const level of LEVELS) {
       const run = new MissionRun(m, { level, start: 'air', seed: 1 });
-      const { things } = run.setup(land);
+      const { things } = run.setup(on);
       const known = new Set([
         ...['player', 'wing'],
         ...m.flights.flatMap((f) => [f.group, ...(f.ace ? ['ace'] : [])]),
@@ -54,11 +64,11 @@ describe.each(MISSIONS.map((m) => [m.id, m] as const))('mission %s', (_, m) => {
 
   it('starts with everybody in a good place', () => {
     const run = new MissionRun(m, { level: 2, start: 'air', seed: 3 });
-    const world = new World({ seed: 3, ground: land, ...run.setup(land) });
+    const world = new World({ seed: 3, ground: on, ...run.setup(on) });
     for (const t of world.things) {
       const { x, z } = t.position;
-      if (TARGETS[t.kind].on === 'sea') expect(land.isWater(x, z)).toBe(true);
-      if (TARGETS[t.kind].on === 'land') expect(land.coverAt(x, z)).not.toBe(COVER.water);
+      if (TARGETS[t.kind].on === 'sea') expect(on.isWater(x, z)).toBe(true);
+      if (TARGETS[t.kind].on === 'land') expect(on.coverAt(x, z)).not.toBe(COVER.water);
     }
     while (world.time < 6) {
       world.step();
