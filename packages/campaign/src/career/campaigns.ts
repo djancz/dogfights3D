@@ -61,7 +61,7 @@ export const CAMPAIGNS: Readonly<Record<CampaignId, Campaign>> = {
     side: 'allies',
     missions: SPRING_18_RAF,
     opening: msg(
-      'April 1918. You come to Bertangles as a Second Lieutenant with thirty hours in the air. The Royal Air Force is a week old, the front is an hour’s walk from Amiens, and six missions lie ahead of you.',
+      'April 1918. You come to Bertangles as a Second Lieutenant with thirty hours in the air. The Royal Air Force is a week old, the front is half a day’s walk from Amiens, and six missions lie ahead of you.',
     ),
     meanwhile: {
       sausages: msg(

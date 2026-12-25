@@ -10,8 +10,8 @@ export const CS_1918: Record<string, string> = {
   'The Somme 1918, German Air Service': 'Somma 1918, německé letectvo',
   'Not begun yet': 'Ještě nezačala',
   'Missions flown: {k} of {m}': 'Splněné mise: {k} z {m}',
-  'April 1918. You come to Bertangles as a Second Lieutenant with thirty hours in the air. The Royal Air Force is a week old, the front is an hour’s walk from Amiens, and six missions lie ahead of you.':
-    'Duben 1918. Přicházíš do Bertangles v hodnosti Second Lieutenant a máš nalétáno třicet hodin. Královskému letectvu je týden, fronta je hodinu chůze od Amiensu a čeká tě šest misí.',
+  'April 1918. You come to Bertangles as a Second Lieutenant with thirty hours in the air. The Royal Air Force is a week old, the front is half a day’s walk from Amiens, and six missions lie ahead of you.':
+    'Duben 1918. Přicházíš do Bertangles v hodnosti Second Lieutenant a máš nalétáno třicet hodin. Královskému letectvu je týden, fronta je půl dne chůze od Amiensu a čeká tě šest misí.',
   'The squadron across the field is short of pilots and lends you its S.E.5as. They are faster than the Camel and forgive more, but they will not turn on the spot for you.':
     'Letka z druhé strany letiště nemá dost pilotů a půjčuje vám svoje S.E.5a. Jsou rychlejší než Camel a víc odpustí, ale na místě se s tebou neotočí.',
   'Back to your own Camels. Word has come that the triplanes have moved up to Cappy.':
@@ -138,7 +138,7 @@ export const CS_1918: Record<string, string> = {
   'An R.E.8 flies its circles over Sailly-le-Sec and directs the English batteries. The infantry has asked for us twice since sunrise.':
     'Nad Sailly-le-Sec krouží R.E.8 a řídí anglické baterie. Pěchota o nás od svítání žádala už dvakrát.',
   'Take it from behind and below: its observer has a free field of fire upwards. Its escort will not be far. In the Albatros you dive faster than a Camel turns, but not for too long. The lower wing does not like it.':
-    'Zaútoč zezadu zespodu, nahoru má pozorovatel volné pole. Doprovod nebude daleko. S Albatrosem se střemhlav dostaneš z dosahu Camelu, ale ne nadlouho. Spodnímu křídlu se to nelíbí.',
+    'Zaútoč zezadu a zespodu, nahoru má pozorovatel volné pole. Doprovod nebude daleko. S Albatrosem se střemhlav dostaneš z dosahu Camelu, ale ne nadlouho. Spodnímu křídlu se to nelíbí.',
   'The lower wing of the Albatros had a single spar and could twist in a long dive until it broke. Braces were added and speeds forbidden, but the weakness was never quite cured.':
     'Spodní křídlo Albatrosu mělo jediný nosník a v dlouhém střemhlavém letu se mohlo kroutit, až prasklo. Přidávaly se výztuhy a zakazovaly rychlosti, ale slabinu se nikdy nepodařilo úplně odstranit.',
   'Shoot down the R.E.8': 'Sestřel R.E.8',
@@ -194,7 +194,7 @@ export const CS_1918: Record<string, string> = {
   'Tomorrow the infantry attacks Villers-Bretonneux. Tonight the English must not see where the guns are being moved.':
     'Zítra pěchota zaútočí na Villers-Bretonneux. Dnes večer nesmějí Angličani vidět, kam se přesouvají děla.',
   'Two of their balloons can look into our valley. Burn them out of the evening sun. Their gunners are good, and every fighter from Bertangles will come when it burns.':
-    'Dva jejich balony vidí do našeho údolí. Zapal je proti večernímu slunci. Jejich střelci jsou dobří, a až to začne hořet, přiletí všichni stíhači z Bertangles.',
+    'Dva jejich balony vidí do našeho údolí. Zapal je s večerním sluncem v zádech. Jejich střelci jsou dobří, a až to začne hořet, přiletí všichni stíhači z Bertangles.',
   'British and French balloons were of a French type with three lobes at the tail, which stood quiet in a strong wind. The German army copied it when it found out how much better it was than its own.':
     'Britské a francouzské balony byly francouzského typu se třemi laloky na zádi a držely klidně i v silném větru. Když německá armáda zjistila, oč jsou lepší než její vlastní, okopírovala je.',
   'Burn the balloon behind the ridge': 'Zapal balon za hřebenem',
