@@ -8,8 +8,11 @@ export const SPEED_OF_SOUND = 340;
 export const engineTone = (rpm: number): number => Math.max(rpm, 200) / 120;
 
 /** Strokes of the propeller blades per second. */
-export const bladeTone = (rpm: number, spec: AircraftSpec): number =>
-  (Math.max(rpm, 200) / 60) * spec.engine.propeller.gear * spec.engine.propeller.blades;
+export const bladeTone = (rpm: number, { engine: e }: AircraftSpec): number =>
+  e.kind === 'jet' ? 0 : (Math.max(rpm, 200) / 60) * e.propeller.gear * e.propeller.blades;
+
+/** Whine (Hz) of a compressor at this share of its full speed. */
+export const whine = (share: number): number => 900 + 1900 * clamp(share, 0, 1.1);
 
 /**
  * Strength of the partials of the engine tone. A twelve-cylinder fires six times in a turn,
@@ -20,6 +23,8 @@ export const bladeTone = (rpm: number, spec: AircraftSpec): number =>
 export function partials(spec: AircraftSpec): Float32Array {
   const n = 64;
   const out = new Float32Array(n);
+  // The blades of a compressor sing one note with a few above it.
+  if (spec.engine.kind === 'jet') return Float32Array.of(0, 1, 0.3, 0.12, 0.2, 0.06);
   const { cylinders, layout } = spec.engine;
   const circle = cylinders % 2 === 1;
   const strokes = circle ? cylinders : cylinders / 2;

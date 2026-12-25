@@ -1,5 +1,7 @@
 import { AIRCRAFT, eraOf } from '@df3d/aircraft';
 import { copy, distance, dot, rotate, scale, sub, vec, type Rng, type Vec3 } from '@df3d/shared';
+import type { Ground } from '@df3d/world';
+import { onRadar } from '../sensors.ts';
 import type { Plane } from '../types.ts';
 import type { BotMind, Contact } from './mind.ts';
 
@@ -9,6 +11,8 @@ export interface Sight {
   sun: Vec3;
   /** Share of light that gets from one point to the other, 0…1. */
   clear(a: Vec3, b: Vec3): number;
+  /** The land, which stands in the way of radar. */
+  ground?: Ground;
 }
 
 const RANGE = { fighter: 5200, bomber: 9000 };
@@ -78,6 +82,7 @@ export function lookAround(
       continue;
     }
     const known = mind.contacts[i];
+    const echo = onRadar(p, q, sight);
     // Keeping an eye on something is easier than finding it.
     const chance =
       noticing(p, q, mind.skill, sight) *
@@ -86,7 +91,7 @@ export function lookAround(
     const felt =
       p.damage.lastHitBy === q.id &&
       distance(p.flight.position, q.flight.position) < 700 * eraOf(p.type).reach;
-    if (!felt && rng.next() > chance) continue;
+    if (!felt && !echo && rng.next() > chance) continue;
     if (known) refresh(known, q, now);
     else
       mind.contacts.push({

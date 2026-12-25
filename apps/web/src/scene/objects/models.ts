@@ -7,8 +7,10 @@ import { surfacePiece } from '../aircraft/surface.ts';
 import { mast } from '../land/mast.ts';
 import { beam, box, paint, type Part } from '../land/parts.ts';
 import { archie, fuel1918, gunPost, lorry1918, tentHangar } from './field-1918.ts';
+import { gun1989, lorry1989, shelter, tankFarm } from './field-1989.ts';
 import { kiteBalloon } from './kite-balloon.ts';
 import { parked1918 } from './parked-1918.ts';
+import { parkedJet } from './parked-jets.ts';
 import { destroyer, steamer } from './ships.ts';
 
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -70,8 +72,10 @@ function fuelStore(): Part[] {
 function parked(side: Side, year: Year, n: number): Part[] {
   const id = fighterOf(side, year, n);
   if (year === 1918) return parked1918(id);
-  const shape = SHAPES[id];
   const spec = AIRCRAFT[id];
+  if (spec.engine.kind === 'jet') return parkedJet(id);
+  const shape = SHAPES[id];
+  const spinner = shape.spinner!;
   const { standing, standingPitch } = buildAirframe(spec).gear;
   const top = year === 1940 ? (side === 'allies' ? 0x46483a : 0x5a5e55) : 0x4b5254;
   const dark = 0x1c1c1a;
@@ -79,9 +83,9 @@ function parked(side: Side, year: Year, n: number): Part[] {
     paint(loftBody(shape.fuselage, 18, 14), top),
     paint(loftBody(shape.canopy, 8, 10), 0x7f8c90),
     paint(
-      new THREE.ConeGeometry(shape.spinner.radius, 0.6, 12)
+      new THREE.ConeGeometry(spinner.radius, 0.6, 12)
         .rotateX(-Math.PI / 2)
-        .translate(0, 0, shape.spinner.base - 0.3),
+        .translate(0, 0, spinner.base - 0.3),
       dark,
     ),
   ];
@@ -116,7 +120,7 @@ function parked(side: Side, year: Year, n: number): Part[] {
         new THREE.BoxGeometry(0.2, r, 0.05)
           .translate(0, r / 2, 0)
           .rotateZ((i * Math.PI * 2) / blades + 0.4)
-          .translate(0, 0, shape.spinner.base - 0.2),
+          .translate(0, 0, spinner.base - 0.2),
         dark,
       ),
     );
@@ -266,6 +270,9 @@ function gunSite(size: number, barrel: number, calibre: number, barrels: number)
   return parts;
 }
 
+/** The two eras of jets look the same on the ground. */
+const modern = (year: Year): boolean => year >= 1989;
+
 const MODELS: Record<TargetId, (side: Side, year: Year, n: number) => Part[]> = {
   steamer,
   destroyer,
@@ -275,18 +282,20 @@ const MODELS: Record<TargetId, (side: Side, year: Year, n: number) => Part[]> = 
   kiteBalloon,
   locomotive,
   wagon,
-  truck: (side, year) => (year === 1918 ? lorry1918(side) : lorry()),
-  hangar,
+  truck: (side, year) =>
+    year === 1918 ? lorry1918(side) : modern(year) ? lorry1989(side) : lorry(),
+  hangar: (side, year) => (modern(year) ? shelter(side) : hangar()),
   tentHangar,
-  fuelStore: (side, year) => (year === 1918 ? fuel1918(side) : fuelStore()),
+  fuelStore: (side, year) =>
+    year === 1918 ? fuel1918(side) : modern(year) ? tankFarm(side) : fuelStore(),
   archie,
   gunPost,
   parkedPlane: parked,
   ramp,
   flyingBomb,
-  heavyGun: () => gunSite(3, 4.6, 0.12, 1),
-  mediumGun: () => gunSite(2.1, 2.6, 0.06, 1),
-  lightGun: () => gunSite(1.7, 1.7, 0.04, 2),
+  heavyGun: (side, year) => (modern(year) ? gun1989.heavy(side) : gunSite(3, 4.6, 0.12, 1)),
+  mediumGun: (side, year) => (modern(year) ? gun1989.medium(side) : gunSite(2.1, 2.6, 0.06, 1)),
+  lightGun: (side, year) => (modern(year) ? gun1989.light(side) : gunSite(1.7, 1.7, 0.04, 2)),
 };
 
 /** Parts of a kind around its own origin: x right, y up, z back. */

@@ -3,7 +3,10 @@ import { COVER, fieldAt, type Land } from '@df3d/world';
 import * as THREE from 'three';
 import type { Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
+import { linesOf, type Lines } from './lines.ts';
+import { MODERN_PLANTS } from './plants-1989.ts';
 import { PLANTS, SPRING_PLANTS, type Plant } from './plants.ts';
+import { rowsOf } from './rows.ts';
 import { standing } from './standing.ts';
 
 /** Side of the squares that are filled and emptied as the camera moves (m). */
@@ -12,12 +15,21 @@ const SEED = 1940;
 const NOTHING = new Float32Array(0);
 
 interface Kind {
-  plant: Plant;
+  plant: Pick<Plant, 'dense'>;
   mesh: THREE.InstancedMesh;
   /** Places tried in each square. */
   tries: number;
   /** Matrices of what really stands, square by square. */
   standing: Float32Array[];
+}
+
+interface Grown extends Kind {
+  plant: Plant;
+}
+
+/** Things that stand in a row, sorted into the squares beforehand. */
+interface Placed extends Kind {
+  squares: ReadonlyMap<string, Float32Array>;
 }
 
 /** Most instances of one kind that are ever drawn. */
@@ -34,30 +46,46 @@ export class Scatter {
   readonly group = new THREE.Group();
   private readonly land: Land;
   private readonly side: number;
-  private readonly kinds: Kind[];
+  private readonly lines: Lines | null;
+  private readonly grown: Grown[];
+  private readonly placed: Placed[];
   /** Which square fills each place of the ring. */
   private readonly filled: (string | null)[];
 
   constructor(land: Land, air: Air, clouds: CloudLayer, distance: number, density: number) {
     this.land = land;
+    this.lines = linesOf(land.spec);
     this.side = Math.ceil(distance / SQUARE) * 2 + 1;
     const squares = this.side ** 2;
     this.filled = Array.from({ length: squares }, () => null);
     const material = standing(air, clouds, distance);
-    const plants = land.spec.front ? SPRING_PLANTS : PLANTS[land.spec.climate];
-    this.kinds = plants.map((plant) => {
-      const mesh = new THREE.InstancedMesh(plant.model(), material, MOST);
+    const plants = land.spec.modern
+      ? MODERN_PLANTS
+      : land.spec.front
+        ? SPRING_PLANTS
+        : PLANTS[land.spec.climate];
+    const kind = (
+      model: THREE.BufferGeometry,
+      look: THREE.Material,
+      most: number,
+    ): Omit<Kind, 'plant'> => {
+      const mesh = new THREE.InstancedMesh(model, look, most);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       mesh.frustumCulled = false;
       this.group.add(mesh);
-      return {
-        plant,
-        mesh,
-        tries: Math.max(1, Math.round(plant.tries * density)),
-        standing: Array.from({ length: squares }, () => NOTHING),
-      };
-    });
+      return { mesh, tries: 0, standing: Array.from({ length: squares }, () => NOTHING) };
+    };
+    this.grown = plants.map((plant) => ({
+      ...kind(plant.model(), material, plant.most ?? MOST),
+      plant,
+      tries: Math.max(1, Math.round(plant.tries * density)),
+    }));
+    this.placed = rowsOf(land, SQUARE).map(({ model, squares: there, seen, most }) => ({
+      ...kind(model, seen < distance ? standing(air, clouds, seen) : material, most),
+      plant: {},
+      squares: there,
+    }));
   }
 
   /** Fills a few squares that came near; the work is spread over frames. */
@@ -94,7 +122,7 @@ export class Scatter {
       for (let i = -half; i <= half; i++)
         order.push({ place: wrap(cz + j) * this.side + wrap(cx + i), far: i * i + j * j });
     order.sort((a, b) => a.far - b.far);
-    for (const k of this.kinds) {
+    for (const k of [...this.grown, ...this.placed]) {
       let n = 0;
       const all = k.mesh.instanceMatrix.array as Float32Array;
       for (const { place, far } of order) {
@@ -124,7 +152,9 @@ export class Scatter {
       Math.abs(sx * SQUARE) < land.halfWidth - SQUARE &&
       Math.abs(sz * SQUARE) < land.halfDepth - SQUARE;
     let salt = 0;
-    for (const kind of this.kinds) {
+    for (const kind of this.placed)
+      kind.standing[place] = kind.squares.get(`${sx},${sz}`) ?? NOTHING;
+    for (const kind of this.grown) {
       const { plant } = kind;
       salt += 1000;
       const found: number[] = [];
@@ -136,6 +166,7 @@ export class Scatter {
         const c = inside ? land.coverAt(x, z) : COVER.water;
         if (!plant.stands(c, k) || steep(land, x, z) || fieldAt(land, x, z, 130)) continue;
         const r = hash2(SEED + salt + 2, sx * 131 + k, sz);
+        if (this.lines?.isOpen(x, z) || (plant.suits && !plant.suits(land, x, z, r))) continue;
         at.set(x, land.height(x, z) - 0.6, z);
         q.setFromAxisAngle(up, plant.turn(r));
         scale.set(...plant.scale(r, k));
@@ -146,10 +177,10 @@ export class Scatter {
   }
 
   dispose(): void {
-    for (const k of this.kinds) {
-      k.mesh.geometry.dispose();
-      k.mesh.dispose();
+    for (const { mesh } of [...this.grown, ...this.placed]) {
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+      mesh.dispose();
     }
-    (this.kinds[0]!.mesh.material as THREE.Material).dispose();
   }
 }

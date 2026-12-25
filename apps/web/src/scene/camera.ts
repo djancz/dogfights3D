@@ -1,4 +1,4 @@
-import type { AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import {
   addScaled,
   axisAngle,
@@ -49,6 +49,12 @@ const direction = vec();
 const up = vec();
 const eye = vec();
 
+/** How much farther behind a jet, which is half as long again or twice as long as a Spitfire. */
+function farther(id: AircraftId): number {
+  const { engine, length } = AIRCRAFT[id];
+  return engine.kind === 'jet' ? clamp(length / 10.8, 1.3, 1.9) : 1;
+}
+
 /** Where the camera stands and looks; a pure function apart from the smoothed field of view. */
 export function placeCamera(out: CameraPose, c: CameraInput, ground: Ground, dt: number): void {
   const inside = c.view === 'cockpit';
@@ -66,8 +72,9 @@ export function placeCamera(out: CameraPose, c: CameraInput, ground: Ground, dt:
     multiply(out.attitude, out.attitude, axisAngle(turned, X, c.look.y));
     rotate(direction, out.attitude, FORWARD);
     rotate(up, out.attitude, Y);
-    addScaled(out.position, c.position, direction, -(c.studio ?? 15.5));
-    if (c.studio === null) addScaled(out.position, out.position, up, 3.4);
+    const k = farther(c.type);
+    addScaled(out.position, c.position, direction, -(c.studio ?? 15.5 * k));
+    if (c.studio === null) addScaled(out.position, out.position, up, 3.4 * k);
     const floor = ground.height(out.position.x, out.position.z) + 1.6;
     if (out.position.y < floor) out.position.y = floor;
   }

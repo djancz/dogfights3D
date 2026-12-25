@@ -20,3 +20,5 @@ export {
 } from './things.ts';
 export * from './types.ts';
 export * from './world.ts';
+export * from './missiles.ts';
+export * from './sensors.ts';

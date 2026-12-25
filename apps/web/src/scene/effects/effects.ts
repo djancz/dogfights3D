@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { PlaneView, Session } from '../../game/session.ts';
 import type { Air } from '../air/air.ts';
 import { Chutes } from './chutes.ts';
+import { JetTrails } from './jets.ts';
 import { Particles, type Puff } from './particles.ts';
 import { Tracers } from './tracers.ts';
 
@@ -34,15 +35,22 @@ const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
   mg15: colour(0xb8ffa8, 9),
   flak38: colour(0xffb060, 15),
   bofors: colour(0xff7040, 20),
+  m61: colour(0xffb070, 15),
+  gau22: colour(0xffb070, 17),
+  gsh301: colour(0xffa050, 20),
 };
 
 /** Turns events and the state of damaged aircraft into smoke, fire and flying pieces. */
 export class Effects {
   readonly group = new THREE.Group();
-  private readonly smoke = new Particles(5000, false);
+  private readonly smoke = new Particles(9000, false);
   private readonly glow = new Particles(1800, true);
   private readonly tracers = new Tracers();
   private readonly chutes = new Chutes();
+  private readonly jets = new JetTrails({
+    fire: (...a) => this.fire(...a),
+    puff: (...a) => this.puff(...a),
+  });
   private readonly due = new Map<number, number>();
   private eye: Vec3 = STILL;
 
@@ -53,6 +61,7 @@ export class Effects {
   clear(): void {
     this.smoke.clear();
     this.glow.clear();
+    this.jets.clear();
     this.chutes.clear();
     this.due.clear();
   }
@@ -114,6 +123,12 @@ export class Effects {
         for (let i = 0; i < (e.belly ? 14 : 5); i++)
           this.puff(now, e.at, burst(scaled(own, 0.25), 2.5), 0.5, 3.6, 1.8, DUST, 0.42);
         break;
+      case 'launch':
+        this.jets.launch(e.at, own, now);
+        break;
+      case 'decoy':
+        this.jets.decoy(e, now);
+        break;
       case 'lost':
       case 'bomb':
       case 'destroyed':
@@ -127,6 +142,7 @@ export class Effects {
   advance(session: Session, dt: number): void {
     for (const v of session.views()) this.trail(v, session.time, dt);
     for (const t of session.things) this.smoulder(t, session.time, dt);
+    this.jets.advance(session.missiles, session.time, dt, this.eye);
     this.chutes.update(dt, session.ground);
   }
 
@@ -160,6 +176,7 @@ export class Effects {
       };
       const slow = scaled(s.velocity, 0.16);
       this.dust(plane, at, slow, now);
+      this.jets.aircraft(plane, now, at, slow);
       spec.engine.mounts.forEach((m, i) => {
         const hurt = 1 - s.health.engines[i]!;
         const place = at(m.x, m.y + 0.2, m.z + 1.6);
@@ -202,7 +219,7 @@ export class Effects {
         );
         this.puff(now, at(m.x, m.y + 0.4, m.z + 3), slow, 0.8, 5.5, 3.2, SMOKE, 0.62);
       }
-      if (s.load > 4.6 && s.position.y > 1200) {
+      if (spec.engine.kind !== 'jet' && s.load > 4.6 && s.position.y > 1200) {
         const tip = spec.wing.span / 2;
         for (const side of [-1, 1])
           this.puff(
@@ -266,7 +283,7 @@ export class Effects {
     now: number,
     at: Vec3,
     radius: number,
-    cause: 'bomb' | 'flak' | 'thing',
+    cause: 'bomb' | 'flak' | 'thing' | 'missile',
     surface: 'air' | 'land' | 'water',
   ): void {
     if (cause === 'flak') {
@@ -275,7 +292,7 @@ export class Effects {
         this.puff(now, at, burst(STILL, 5), 1.4, 6.5, 6 + Math.random() * 5, SMOKE, 0.75, 2.4, 0.1);
       return;
     }
-    const size = radius / 9;
+    const size = radius / (cause === 'missile' ? 7 : 9);
     if (surface === 'water') {
       for (let i = 0; i < 46; i++) {
         const v = burst(vec(0, (13 + Math.random() * 17) * Math.sqrt(size), 0), 2.4 * size);
@@ -303,7 +320,8 @@ export class Effects {
     const speed = Math.hypot(velocity.x, velocity.z);
     const { main } = AIRCRAFT[plane.type].gear;
     if (touch.belly && speed > 4) this.puff(now, at(0, -0.6, 1.5), slow, 0.7, 5.5, 2.6, DUST, 0.5);
-    if (speed < 11) return;
+    // Jets roll on concrete: nothing but their hull raises dust there.
+    if (speed < 11 || AIRCRAFT[plane.type].engine.kind === 'jet') return;
     for (const [i, side] of [-1, 1].entries())
       if (touch.wheels[i]! > 0 && Math.random() < 0.55)
         this.puff(now, at(side * main.x, main.y, main.z + 0.6), slow, 0.25, 2.1, 1.3, DUST, 0.2);

@@ -4,6 +4,7 @@ import { density, fromField, onField, type Field, type Ground } from '@df3d/worl
 import { stallSpeed, type Airframe } from '../../flight/index.ts';
 import type { Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
+import { escapes } from './jet.ts';
 import type { BotMind } from './mind.ts';
 import { avoidOthers, clearGround } from './safety.ts';
 
@@ -23,12 +24,23 @@ const LANES = [0, -60, 60, -30, 30, -90, 90];
 /** Aircraft standing side by side, and the distance between the rows. */
 const ABREAST = 3;
 const ROW = 48;
+/** Distance between pairs on a runway. */
+const PAIRS = 62;
 
 /** Where the aircraft with this number stands before take-off, and when it may start to roll. */
 export function parkingPlace(
   f: Field,
   slot: number,
 ): { along: number; across: number; from: number } {
+  // Side by side on the runway, two in each row.
+  if (f.surface === 'concrete') {
+    const pair = Math.floor(slot / 2);
+    return {
+      along: -f.length / 2 + 60 + (3 - Math.min(pair, 3)) * PAIRS,
+      across: slot % 2 ? 13 : -13,
+      from: 1.5 + pair * 5 + (slot % 2) * 1.6,
+    };
+  }
   const row = Math.floor(slot / ABREAST);
   const place = slot % ABREAST;
   return {
@@ -90,7 +102,7 @@ export function headHome(p: Plane, ground: Ground): FieldTask | null {
     field: best,
     reversed: cost(turned(f)) < cost(f),
     stage: 'outbound',
-    lane: LANES[p.id % LANES.length]!,
+    lane: f.surface === 'concrete' ? 0 : LANES[p.id % LANES.length]!,
     from: 0,
   };
 }
@@ -128,6 +140,11 @@ export function useField(p: Plane, mind: BotMind, s: Surroundings, frame: Airfra
   c.pitch = c.roll = c.yaw = 0;
   c.boost = c.firePrimary = c.fireSecondary = false;
   c.effort = 0.8;
+  if (escapes(p, mind, s)) {
+    if (p.flight.touch.clearance > 300) return true;
+    // Too low to turn away: it lands, and trusts in its decoys.
+    c.boost = false;
+  }
   if (t.stage === 'waiting' || t.stage === 'leaving') return leave(p, mind, t, s, frame);
   comeHome(p, mind, t, s, frame);
   return true;
@@ -171,12 +188,16 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const final = FINAL * reach;
   const glide = glideOf(p);
   // Without flaps the speed has to be gone before the last leg.
-  const easy = AIRCRAFT[p.type].wing.flap.to > 0 ? 1.85 : 1.5;
+  const spec = AIRCRAFT[p.type];
+  // A jet needs its speed for the turns, and its engine takes seconds to answer.
+  const jet = spec.engine.kind === 'jet';
+  const easy = jet ? (t.stage === 'outbound' ? 2.9 : 2.2) : spec.wing.flap.to > 0 ? 1.85 : 1.5;
 
   if (t.stage === 'outbound' || t.stage === 'inbound') {
-    const slow = speed < 1.4 * stall;
+    const slow = speed < (jet ? 1.85 : 1.4) * stall;
+    if (jet) c.effort = 0.5;
     // A clean aircraft hardly slows down by itself: the wheels go out early to brake it.
-    const fast = speed > 2 * stall;
+    const fast = speed > (jet ? 2.5 : 2) * stall;
     c.gear = t.stage === 'inbound' && speed > 1.75 * stall && speed < 2.6 * stall;
     c.brakes = false;
     // After a missed approach the flaps carry until there is speed again.
@@ -217,7 +238,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
       ? 1
       : cruise
         ? 0.88
-        : clamp(0.55 + ((easy * stall - speed) * 0.04) / pace, fast ? 0 : 0.15, 0.85);
+        : clamp(0.55 + ((easy * stall - speed) * 0.04) / pace, jet ? 0.25 : fast ? 0 : 0.15, 0.85);
     const lined = left < final + 900 * reach && Math.abs(place.across - t.lane) < 260;
     const high = position.y - (base.y + left * glide);
     const near = high > -70 * reach && high < 170 * Math.sqrt(reach);
@@ -242,7 +263,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     c.aim = towards(position, ahead.x, position.y, ahead.z);
     c.throttle = 0;
     c.flaps = speed > 15;
-    c.brakes = speed < 0.8 * stall;
+    c.brakes = speed < (AIRCRAFT[p.type].gear.nose ? 1.4 : 0.8) * stall;
     return;
   }
 
@@ -255,7 +276,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const hill = left > 350 * reach ? highest(s.ground, position, ahead, 5) + 28 : 0;
   const path = Math.max(base.y + Math.max(0, left - far) * glide + 2, hill);
   c.aim = towards(position, ahead.x, over ? position.y - far * 0.04 : path, ahead.z);
-  const approach = stall * (left > 1500 * reach ? 1.45 : 1.18);
+  const approach = stall * (left > 1500 * reach ? 1.45 : jet ? 1.27 : 1.18);
   const most = left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
   c.throttle = over ? 0 : clamp(0.4 + ((approach - speed) * 0.1) / pace, 0, most);
   // Too far beside or past the strip, or too fast to stop on it: once more.

@@ -22,6 +22,8 @@ export interface Era {
 
 const SECOND_WAR: Era = { pace: 1, reach: 1, sight: 1, altitudes: [1000, 3000, 6000] };
 
+const JETS: Era = { pace: 2.2, reach: 2.6, sight: 1.7, altitudes: [1000, 4000, 8000] };
+
 /** The height of another year that stands in the same place of its list. */
 export const altitudeIn = (year: Year, from: Year, altitude: number): number =>
   ERAS[year].altitudes[Math.max(0, ERAS[from].altitudes.indexOf(altitude))]!;
@@ -30,4 +32,6 @@ export const ERAS: Readonly<Record<Year, Era>> = {
   1918: { pace: 0.45, reach: 0.45, sight: 0.75, dive: 0.88, altitudes: [1000, 2500, 4000] },
   1940: SECOND_WAR,
   1944: SECOND_WAR,
+  1989: JETS,
+  2020: JETS,
 };

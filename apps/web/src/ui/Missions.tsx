@@ -7,6 +7,7 @@ import {
   type Mission,
   CAMPAIGN_IDS,
   CAMPAIGNS,
+  SERIES,
 } from '@df3d/campaign';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { getLang, msg, t } from '../i18n.ts';
@@ -27,11 +28,11 @@ export function MissionsPage(p: { choose(id: string): void; back(): void }) {
   return (
     <>
       <h2>{t('Missions')}</h2>
-      {CAMPAIGN_IDS.map((id) => (
-        <section key={id}>
-          <h3>{t(CAMPAIGNS[id].title)}</h3>
+      {[...CAMPAIGN_IDS.map((id) => CAMPAIGNS[id]), ...SERIES].map(({ title, missions }) => (
+        <section key={title}>
+          <h3>{t(title)}</h3>
           <ol className="missions">
-            {CAMPAIGNS[id].missions.map((m) => (
+            {missions.map((m) => (
               <li key={m.id}>
                 <button onClick={() => p.choose(m.id)}>
                   <span className="number">{MISSIONS.indexOf(m) + 1}</span>
@@ -47,7 +48,7 @@ export function MissionsPage(p: { choose(id: string): void; back(): void }) {
       ))}
       <p className="small">
         {t(
-          'The missions follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional.',
+          'The missions of both world wars follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional, and so is everything in the missions of 1989.',
         )}
       </p>
       <button className="quiet" onClick={p.back}>

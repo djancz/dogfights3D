@@ -207,6 +207,7 @@ export class MissionRun {
         ...(f.orders ? { orders: f.orders } : {}),
         ...(f.prefer ? { prefer: f.prefer } : {}),
         ...(f.bombs ? { bombs: true } : {}),
+        ...(f.unarmed ? { unarmed: true } : {}),
         ...(f.field === undefined ? {} : { parked: { field: f.field, slot: slot + i } }),
       } satisfies Entry;
     });
@@ -427,6 +428,10 @@ export class MissionRun {
         return world.time - this.began >= t.seconds;
       case 'destroyed':
         return this.gone(t.group, world) >= scaled(t.count, level);
+      case 'victories': {
+        const own = this.planes('player', world);
+        return own.reduce((n, p) => n + p.victories, 0) >= scaled(t.count, level);
+      }
       case 'through': {
         const planes = this.planes(t.group, world).filter((p) => p.status === 'gone' && !p.lost);
         const things = this.things(t.group, world).filter((o) => o.status === 'away');

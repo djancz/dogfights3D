@@ -29,7 +29,7 @@ export function parked1918(id: AircraftId): Part[] {
     { z: back - 1.1, top: 0.17, bottom: -0.22, half: 0.14 },
     { z: back - 0.12, top: 0.08, bottom: -0.11, half: 0.031 },
   ];
-  const head = shape?.spinner.base ?? nose;
+  const head = shape?.spinner?.base ?? nose;
   const parts: Part[] = [paint(loftBody(body, 19, 16), cloth)];
   if (shape?.canopy.length) parts.push(paint(loftBody(shape.canopy, 9, 10), 0x514b3c));
   else
@@ -133,6 +133,7 @@ export function parked1918(id: AircraftId): Part[] {
     parts.push(
       beam(v(0, tail.y + 0.24, tail.z - 0.32), v(0, tail.y + 0.03, tail.z + 0.09), 0.047, frame),
     );
+  if (engine.kind === 'jet') throw new Error(`${id} did not fly in 1918`);
   const { diameter, blades } = engine.propeller;
   for (let i = 0; i < blades; i++)
     parts.push(

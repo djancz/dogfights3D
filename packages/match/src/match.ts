@@ -240,8 +240,13 @@ export class Match {
   /** Whether a player may end his flight here without a loss: nobody is near who could stop him. */
   mayLeave(s: Seat): boolean {
     const p = this.planeOf(s);
-    if (!s.flying || p?.status !== 'flying') return false;
+    if (!s.flying || p?.status !== 'flying' || this.hunted(p)) return false;
     return this.mode.mayLeave?.(this, s) ?? outOfBattle(p, this.world.planes, this.arena);
+  }
+
+  /** A missile is after it: nobody leaves the battle from under it. */
+  private hunted(p: Plane): boolean {
+    return this.world.missiles.some((m) => m.target === p.id && m.fooled === 0);
   }
 
   /** Flies home, out of the battle; the aircraft is saved. */
@@ -328,7 +333,8 @@ export class Match {
     const p = this.planeOf(s);
     if (p?.status === 'flying') {
       const home = p.mind?.mode === 'home' && !this.mode.keeps;
-      if (home && outOfBattle(p, this.world.planes, this.arena)) this.world.retire(p);
+      if (home && !this.hunted(p) && outOfBattle(p, this.world.planes, this.arena))
+        this.world.retire(p);
       else return;
     }
     s.flying = false;
@@ -402,6 +408,8 @@ export class Match {
       const since = this.ended.get(p.id) ?? this.time;
       this.ended.set(p.id, since);
       if (this.time - since < (p.status === 'gone' ? REMAINS : WRECKS)) continue;
+      // It may still win from the grave.
+      if (this.world.missiles.some((m) => m.by === p.id)) continue;
       this.world.clearAway(p);
       this.ended.delete(p.id);
       this.owner.delete(p.id);

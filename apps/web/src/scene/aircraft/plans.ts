@@ -1,20 +1,48 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { degToRad, lerp } from '@df3d/shared';
-import { chordAt } from '@df3d/sim';
+import { chordAt, swept } from '@df3d/sim';
 import type { Opening, Station } from './body.ts';
+import type { Hollow } from './hollow.ts';
 import type { Plan } from './surface.ts';
+
+/** What only jets have. */
+export interface JetShape {
+  /**
+   * Hulls around the fuselage that wear the livery: edges running forward from the wings, booms
+   * under the fins. Those with an `x` stand on both sides.
+   */
+  bodies: readonly { stations: readonly Station[]; x?: number; y?: number }[];
+  /** Nacelles with an open mouth, given for the right side when they have an `x`. */
+  intakes: readonly Hollow[];
+  /** Foot of the right fin (or of the only one, at 0), and how far (rad) it leans outwards. */
+  fins: { x: number; lean: number };
+  /** Ends of the rudder as shares of the fin. */
+  rudder: { from: number; to: number };
+  /** The whole tailplane turns about a post at this z; it is seen from this share of its span on. */
+  slab: { from: number; post: number };
+  /** Nozzles: where the petals begin and end, with their radii, and how many there are. */
+  nozzle: { from: number; to: number; wide: number; narrow: number; petals: number };
+  /** Leading edge that droops: its share of the chord. */
+  slat: number;
+  /** Inner end of the flaps. */
+  flapFrom: number;
+  /** One surface works as flap and aileron. */
+  flaperon: boolean;
+  glass: number;
+}
 
 /** The look of an aircraft: outlines read from three-view drawings, in metres. */
 export interface Shape {
   fuselage: readonly Station[];
   canopy: readonly Station[];
+  jet?: JetShape;
   openCockpit?: Opening;
   /** Where the observer stands: the middle of his ring, and its radius. */
   observer?: { z: number; ring: number };
   /** Engines outside of the fuselage: body of one nacelle around x = 0, and where they sit. */
   nacelle?: { stations: readonly Station[]; at: readonly number[] };
-  /** Spinners sit on the engine mounts; z in body axes. */
-  spinner: {
+  /** Spinners sit on the engine mounts; z in body axes. Jets have none. */
+  spinner?: {
     tip: number;
     base: number;
     radius: number;
@@ -59,7 +87,7 @@ export function wingPlan(
 ): Plan {
   const spec = AIRCRAFT[id];
   const w = spec.wing;
-  const quarter = w.quarterZ;
+  const quarter = (t: number): number => w.quarterZ + swept(spec, (t * w.span) / 2);
   const slope = Math.tan(degToRad(w.dihedralDeg));
   const round = w.plan.kind === 'taper';
   const rounds = o.rounds ?? 0.95;
@@ -73,7 +101,7 @@ export function wingPlan(
     halfSpan: w.span / 2,
     chord: (t) => Math.max(chordAt(spec, Math.min(t, 0.9985)) * tip(t), 0.12) + glove(t),
     lead: (t) =>
-      quarter -
+      quarter(t) -
       glove(t) -
       0.25 * chordAt(spec, Math.min(t, 0.9985)) -
       0.5 * (tip(t) - 1) * chordAt(spec, Math.min(t, 1)),
@@ -115,11 +143,17 @@ export function drawnPlan(o: {
   /** [share of the span, z of the leading edge, z of the trailing edge] */
   edges: readonly (readonly [number, number, number])[];
   thickness: number;
+  /** Straight lines from height to height instead of a curve. */
+  straight?: boolean;
+  /** Height of a tailplane at its root, and how much its tips hang below. */
+  y?: number;
+  droop?: number;
 }): Plan {
   const at = (t: number, k: 1 | 2): number => {
     const e = o.edges;
     let i = 0;
     while (i < e.length - 2 && t > e[i + 1]![0]) i++;
+    if (o.straight) return lerp(e[i]![k], e[i + 1]![k], (t - e[i]![0]) / (e[i + 1]![0] - e[i]![0]));
     const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(
       (n) => e[Math.min(e.length - 1, Math.max(0, n))]!,
     );
@@ -141,7 +175,7 @@ export function drawnPlan(o: {
     halfSpan: o.span,
     chord: (t) => Math.max(at(t, 2) - at(t, 1), 0.05),
     lead: (t) => at(t, 1),
-    y: () => 0,
+    y: (t) => (o.y ?? 0) - (o.droop ?? 0) * t,
     thickness: () => o.thickness,
     camber: 0,
     twist: () => 0,

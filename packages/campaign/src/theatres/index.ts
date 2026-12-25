@@ -5,6 +5,7 @@ import type { Mission } from '../mission/types.ts';
 import type { Theatre, TheatreOptions } from './common.ts';
 import { STRAIT } from './dover.ts';
 import { LUNGA } from './guadalcanal.ts';
+import { BORDER } from './harz.ts';
 import { FRONT } from './somme.ts';
 
 export * from './common.ts';
@@ -15,6 +16,7 @@ export const THEATRES: Readonly<Record<MapId, Theatre>> = {
   dover: STRAIT,
   guadalcanal: LUNGA,
   somme: FRONT,
+  harz: BORDER,
 };
 
 /** Where the battles of a year were fought. */
@@ -22,6 +24,8 @@ const MAP_OF: Readonly<Record<Year, MapId>> = {
   1918: 'somme',
   1940: 'dover',
   1944: 'dover',
+  1989: 'harz',
+  2020: 'harz',
 };
 export const mapOf = (year: Year): MapId => MAP_OF[year];
 export const landOfMission = (m: Mission): MapId => mapOf(AIRCRAFT[m.own.type].year);

@@ -54,7 +54,7 @@ describe('the fighters of 1944 differ as the tactical trials found', () => {
   });
 
   it('neither engine stops in a push', () => {
-    for (const id of both) expect(AIRCRAFT[id].engine.carburettor).toBe('injection');
+    for (const id of both) expect(AIRCRAFT[id].engine).toMatchObject({ carburettor: 'injection' });
   });
 });
 

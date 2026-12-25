@@ -3,7 +3,7 @@ import { clamp, fromHeading, length, normalize, quat, rotate, sub, vec } from '@
 import {
   buildAirframe,
   createFlight,
-  IDLE,
+  idling,
   idleCommand,
   stepControls,
   stepFlight,
@@ -48,7 +48,7 @@ export function parked(
   const s = createFlight(id, at, vec(), attitude, spec.mass.fuel);
   s.gear = 1;
   s.throttle = 0;
-  s.rpm = spec.engine.idle ?? IDLE;
+  s.rpm = idling(spec);
   return { frame, s, cmd: { ...idleCommand(), gear: true, throttle: 0 } };
 }
 
@@ -113,11 +113,11 @@ export function landing(id: AircraftId, ground: Ground, f = TEST_FIELD, offset =
   const start = fromField(f, aimAt - away, offset);
   s.position = vec(start.x, fromField(f, aimAt, 0).y + away * glide, start.z);
   const stall = Math.sqrt((2 * spec.mass.loaded * 9.81) / (1.225 * spec.wing.area * 1.45));
-  const approach = stall * 1.22;
+  const approach = stall * (spec.engine.kind === 'jet' ? 1.3 : 1.22);
   fromHeading(s.attitude, f.heading, 0);
   s.velocity = rotate(vec(), s.attitude, vec(0, -glide * approach, -approach));
   s.flaps = 1;
-  s.rpm = 1500;
+  s.rpm = spec.engine.kind === 'jet' ? 4000 : 1500;
   Object.assign(cmd, { flaps: true, gear: true, throttle: 0.3 });
   const r: Landing = {
     sink: NaN,
@@ -141,7 +141,7 @@ export function landing(id: AircraftId, ground: Ground, f = TEST_FIELD, offset =
     const height = fromField(f, aimAt, 0).y + Math.max(0, aimAt - p.along - far) * glide;
     const to = vec(ahead.x, over ? s.position.y - far * 0.04 : height + 2, ahead.z);
     cmd.aim = normalize(vec(), sub(vec(), to, s.position));
-    cmd.brakes = down && speed < stall * 0.75;
+    cmd.brakes = down && speed < stall * (spec.gear.nose ? 1.4 : 0.75);
     stepControls(s, frame, cmd, DT);
     stepFlight(s, frame, DT, ground);
     const { wheels, sink, belly } = s.touch;

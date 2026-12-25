@@ -15,9 +15,15 @@ const ASIDE = [0, -3500, 3500, -7000, 7000];
 
 /**
  * The British types turn tighter, and between equal bots that decides. So those of the Luftwaffe
- * are more experienced by this much; measured with `pnpm match`.
+ * are more experienced by this much; measured with `pnpm match`. In 1989 it is the other way round.
  */
-const EXPERIENCE: Readonly<Record<Year, number>> = { 1918: 0.5, 1940: 0.3, 1944: 0.15 };
+const EXPERIENCE: Readonly<Record<Year, number>> = {
+  1918: 0.5,
+  1940: 0.3,
+  1944: 0.15,
+  1989: -0.1,
+  2020: 0.08,
+};
 
 export const mates = (m: Match, s: Seat): Seat[] => m.seats.filter((o) => o.team === s.team);
 /** −1 = the allies' end of the arena, 1 = the other. */

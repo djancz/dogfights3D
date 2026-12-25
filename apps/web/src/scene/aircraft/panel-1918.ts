@@ -13,7 +13,9 @@ export function instruments(s0: FlightState, speeds: readonly number[]): Dial[] 
   const speed = british ? 2.23694 : 3.6;
   const height = british ? 3.28084 : 1;
   const max = speeds.at(-1)!;
-  const rpm = spec.engine.combat.rpm > 1500 ? 2400 : 1600;
+  const { engine } = spec;
+  if (engine.kind === 'jet') return [];
+  const rpm = engine.combat.rpm > 1500 ? 2400 : 1600;
   const turn = (value: number, limit: number): number =>
     0.62 + 0.77 * Math.max(0, Math.min(1, value / limit));
   const marks = (values: readonly number[], limit: number) =>
@@ -74,7 +76,7 @@ export function instruments(s0: FlightState, speeds: readonly number[]): Dial[] 
       ],
     },
   ];
-  if (spec.engine.layout !== 'rotary')
+  if (engine.layout !== 'rotary')
     gauges.push({
       x: 732,
       y: 434,

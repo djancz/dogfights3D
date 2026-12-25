@@ -11,10 +11,10 @@ import type { Shape } from './plans.ts';
 
 const WIDTH = 1024;
 const HEIGHT = 560;
-const INK = '#d8d2bd';
+export const INK = '#d8d2bd';
 
 /** What differs from one cockpit to the next, apart from the units of the nation. */
-const FITTINGS: Record<
+export const FITTINGS: Record<
   AircraftId,
   { wall: number; grip: 'ring' | 'pistol'; boost: string; speeds: readonly number[] }
 > = {
@@ -40,6 +40,11 @@ const FITTINGS: Record<
   re8: { wall: 0x82704b, grip: 'ring', boost: '', speeds: [30, 60, 90, 120] },
   dfw5: { wall: 0x887953, grip: 'pistol', boost: '', speeds: [40, 80, 120, 160, 200] },
   albatros5a: { wall: 0x97683f, grip: 'pistol', boost: '', speeds: [50, 100, 150, 200, 250] },
+  // Jets have a panel of their own; of these only the colour and the speeds count there.
+  f16a: { wall: 0x4b5052, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
+  f35a: { wall: 0x3c4042, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
+  mig29: { wall: 0x4f8a86, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
+  su27: { wall: 0x4f8f90, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
 };
 
 export interface Dial {
@@ -54,7 +59,7 @@ export interface Dial {
   second?: (s: FlightState) => number;
 }
 
-const speedOf = (s: FlightState): number =>
+export const speedOf = (s: FlightState): number =>
   trueToIndicated(Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z), s.position.y);
 
 function ring(from: number, to: number, values: readonly number[], max: number) {
@@ -69,6 +74,7 @@ function dials(s0: FlightState): Dial[] {
   const most = speeds.at(-1)! + speeds[0]!;
   const feet = british ? 3.28084 : 1;
   const spec = AIRCRAFT[s0.type].engine;
+  if (spec.kind === 'jet') return [];
   const heading = (s: FlightState): number => {
     const n = rotate(vec(), s.attitude, vec(0, 0, -1));
     return Math.atan2(n.x, -n.z) / (2 * Math.PI);
@@ -436,7 +442,7 @@ export class Cockpit {
   }
 }
 
-function needle(
+export function needle(
   g: CanvasRenderingContext2D,
   d: Dial,
   turn: number,
@@ -457,7 +463,7 @@ function needle(
 }
 
 /** A window reflected in the glass of an instrument. */
-function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+export function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   const s = g.createLinearGradient(x - r, y - r, x + r * 0.2, y + r * 0.4);
   s.addColorStop(0, 'rgba(210,225,235,0.13)');
   s.addColorStop(0.5, 'rgba(210,225,235,0.03)');

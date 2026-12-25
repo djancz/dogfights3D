@@ -4,12 +4,13 @@ import {
   ERAS,
   fighterOf,
   FIGHTER_IDS,
+  flewIn,
   type AircraftId,
   type Year,
 } from '@df3d/aircraft';
 import { useState } from 'react';
 import { MAP_IDS, MAPS, type Conditions, type MapId } from '@df3d/world';
-import type { QuickBattle } from '../game/quick-battle.ts';
+import { yearOf, type QuickBattle } from '../game/quick-battle.ts';
 import { msg, t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
 
@@ -24,12 +25,15 @@ export const years = (): [Year, string][] => [
   [1918, t('Spring 1918')],
   [1940, t('Summer 1940')],
   [1944, t('Summer 1944')],
+  [1989, t('Autumn 1989')],
+  [2020, t('Exercise of our days')],
 ];
 
 const MAP_NAMES: Readonly<Record<MapId, string>> = {
   dover: msg('Strait of Dover'),
   guadalcanal: msg('Guadalcanal'),
   somme: msg('The Somme'),
+  harz: msg('The Harz'),
 };
 
 export type Load = 'none' | 'bombs';
@@ -76,11 +80,13 @@ export function BattlePage(p: {
 }) {
   const { battle: b, change } = p;
   const empty = b.fighters + b.bombers === 0;
-  const { side, year } = AIRCRAFT[b.aircraft];
-  const fly = (aircraft: AircraftId): void =>
+  const { side } = AIRCRAFT[b.aircraft];
+  const year = yearOf(b);
+  const fly = (aircraft: AircraftId, to = year): void =>
     change({
       aircraft,
-      altitude: altitudeIn(AIRCRAFT[aircraft].year, year, b.altitude),
+      year: to,
+      altitude: altitudeIn(to, year, b.altitude),
       bombers: facesBombers(aircraft) ? b.bombers : 0,
       bombs: b.bombs && AIRCRAFT[aircraft].bombs !== null,
     });
@@ -91,15 +97,15 @@ export function BattlePage(p: {
         label={t('Year')}
         value={year}
         options={years()}
-        change={(y) => fly(fighterOf(side, y))}
+        change={(y) => fly(fighterOf(side, y), y)}
       />
       <Choice
         label={t('Your aircraft')}
         value={b.aircraft}
-        options={FIGHTER_IDS.filter((id) => AIRCRAFT[id].year === year).map(
+        options={FIGHTER_IDS.filter((id) => flewIn(AIRCRAFT[id], year)).map(
           (id) => [id, AIRCRAFT[id].shortName] as const,
         )}
-        change={fly}
+        change={(id) => fly(id)}
       />
       <Choice
         label={t('Friends beside you')}
@@ -185,9 +191,13 @@ export function FreeFlightPage(p: {
   const [start, setStart] = useState<'air' | 'field'>('air');
   const [load, setLoad] = useState<Load>('none');
   const [map, setMap] = useState<MapId>('dover');
-  /** Not every side has an airfield on every map. */
+  /** Not every side has an airfield on every map, and jets need concrete. */
   const parks = (id: AircraftId): boolean =>
-    MAPS[map].fields.some((f) => f.side === AIRCRAFT[id].side);
+    MAPS[map].fields.some(
+      (f) =>
+        f.side === AIRCRAFT[id].side &&
+        (AIRCRAFT[id].engine.kind !== 'jet' || f.surface === 'concrete'),
+    );
   return (
     <>
       <h2>{t('Free flight')}</h2>

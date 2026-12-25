@@ -30,7 +30,7 @@ export function writeCommands(list: readonly TimedCommand[]): Uint8Array {
       c.firePrimary,
       c.fireSecondary,
     );
-    w.flags(c.bailOut, c.dropBomb);
+    w.flags(c.bailOut, c.dropBomb, c.launch, c.cycle, c.decoy);
     for (const v of [c.pitch, c.roll, c.yaw, c.effort, c.throttle]) w.i16(v * STICK);
     if (!c.aim) continue;
     w.f32(c.aim.x);
@@ -65,6 +65,9 @@ export function readCommands(bytes: Uint8Array): TimedCommand[] {
       fireSecondary: on(7),
       bailOut: more(0),
       dropBomb: more(1),
+      launch: more(2),
+      cycle: more(3),
+      decoy: more(4),
       pitch: stick(-1),
       roll: stick(-1),
       yaw: stick(-1),

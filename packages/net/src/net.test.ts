@@ -18,7 +18,15 @@ import {
   writeSnapshot,
 } from './snapshot.ts';
 
-const NOTHING = { self: null, intros: [], planes: [], things: [], bombs: [], events: [] };
+const NOTHING = {
+  self: null,
+  intros: [],
+  planes: [],
+  things: [],
+  bombs: [],
+  missiles: [],
+  events: [],
+};
 const plane = (type = AIRCRAFT_IDS[0]!, id = 7) => {
   const flight = createFlight(
     type,
@@ -197,6 +205,7 @@ describe('snapshots', () => {
           ...NOTHING,
           things: things.map(packThing),
           bombs: [packBomb(bomb as never)],
+          missiles: [],
           events: events.map(packEvent),
         },
       ),

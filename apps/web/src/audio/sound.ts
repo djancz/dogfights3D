@@ -1,9 +1,10 @@
 import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
 import { concerns } from '@df3d/campaign';
 import { distance, dot, rotate, sub, vec, type Vec3 } from '@df3d/shared';
-import type { BattleEvent, FlightState } from '@df3d/sim';
+import { JET_FULL, type BattleEvent, type FlightState } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import type { PlaneView, Session } from '../game/session.ts';
+import { cuesFor, Headphones } from './cues.ts';
 import * as P from './params.ts';
 
 /** How many engines are heard at once: the own one and the nearest others. */
@@ -22,6 +23,9 @@ class Engine {
   private readonly blades: OscillatorNode;
   private readonly rush: AudioBufferSourceNode;
   private readonly rushGain: GainNode;
+  /** What the oscillators give, and the pitch of the noise. */
+  private readonly tones: GainNode;
+  private readonly band: BiquadFilterNode;
   private readonly body: BiquadFilterNode;
   private readonly out: GainNode;
   private readonly pan: StereoPannerNode;
@@ -36,7 +40,7 @@ class Engine {
     this.rush.buffer = noise;
     this.rush.loop = true;
     this.rushGain = c.createGain();
-    const band = c.createBiquadFilter();
+    const band = (this.band = c.createBiquadFilter());
     band.type = 'bandpass';
     band.frequency.value = 620;
     band.Q.value = 0.6;
@@ -54,10 +58,12 @@ class Engine {
     const low = c.createGain();
     low.gain.value = 0.16;
     this.blades.connect(low).connect(this.body);
-    this.tone.connect(this.body);
+    this.tones = c.createGain();
+    this.tones.connect(this.body);
+    this.tone.connect(this.tones);
     const beside = c.createGain();
     beside.gain.value = 0.5;
-    this.second.connect(beside).connect(this.body);
+    this.second.connect(beside).connect(this.tones);
     this.rush.connect(band).connect(beat).connect(this.rushGain).connect(this.body);
     this.body.connect(this.out).connect(this.pan).connect(to);
     for (const o of [this.tone, this.second, this.blades]) o.start();
@@ -80,6 +86,9 @@ class Engine {
       this.tone.setPeriodicWave(wave);
       this.second.setPeriodicWave(wave);
     }
+    if (spec.engine.kind === 'jet') return this.roar(c, s, far, pitch, side, inside);
+    this.tones.gain.setTargetAtTime(1, c.currentTime, 0.05);
+    this.band.frequency.setTargetAtTime(620, c.currentTime, 0.05);
     const t = c.currentTime;
     const soon = 0.05;
     const f = P.engineTone(s.rpm) * pitch;
@@ -105,6 +114,34 @@ class Engine {
     this.pan.pan.setTargetAtTime(side, t, 0.05);
   }
 
+  /** A jet: the whine of the compressor in front of a roar that the afterburner makes deep and torn. */
+  private roar(
+    c: AudioContext,
+    s: FlightState,
+    far: number,
+    pitch: number,
+    side: number,
+    inside: boolean,
+  ): void {
+    const t = c.currentTime;
+    const share = s.rpm / JET_FULL;
+    const lit = s.inflow;
+    const f = P.whine(share) * pitch;
+    this.tone.frequency.setTargetAtTime(f, t, 0.05);
+    this.second.frequency.setTargetAtTime(f * 1.013, t, 0.05);
+    // The whine goes ahead of the aircraft and dies away soon.
+    this.tones.gain.setTargetAtTime((inside ? 0.05 : 0.09) / (1 + far / 160), t, 0.1);
+    this.blades.frequency.setTargetAtTime((23 + 14 * lit) * pitch, t, 0.05);
+    this.band.frequency.setTargetAtTime((330 + 520 * share - 240 * lit) * pitch, t, 0.1);
+    const running = s.health.engines.some((h) => h > 0) && share > 0.2 ? 1 : 0;
+    const loud = running * (0.25 + 0.55 * share ** 3 + 0.7 * lit);
+    this.rushGain.gain.setTargetAtTime(inside ? 0.8 : 2.4, t, 0.1);
+    // It carries much farther than a propeller.
+    this.out.gain.setTargetAtTime(loud * P.fade(far * 0.45) * (inside ? 0.55 : 0.85), t, 0.06);
+    this.body.frequency.setTargetAtTime(Math.min(P.airFilter(far), inside ? 900 : 5200), t, 0.08);
+    this.pan.pan.setTargetAtTime(side, t, 0.05);
+  }
+
   silence(c: AudioContext): void {
     this.out.gain.setTargetAtTime(0, c.currentTime, 0.1);
   }
@@ -120,6 +157,7 @@ export class Sound {
   private engines: Engine[] = [];
   private wind!: { gain: GainNode; band: BiquadFilterNode };
   private shake!: GainNode;
+  private headphones!: Headphones;
   private lastShot = new Map<string, number>();
   private voices = 0;
   private heard = 0;
@@ -158,6 +196,7 @@ export class Sound {
     };
     this.wind = loop('bandpass', 500, 0.5);
     this.shake = loop('lowpass', 70, 0.8).gain;
+    this.headphones = new Headphones(c, this.master);
   }
 
   /** Quiet while the game rests. */
@@ -179,7 +218,7 @@ export class Sound {
       .slice(0, VOICES);
     this.engines.forEach((e, i) => {
       const h = heard[i];
-      if (!h || h.far > 2500) return e.silence(c);
+      if (!h || h.far > (h.v.plane.sensors ? 5000 : 2500)) return e.silence(c);
       const mine = h.v === own;
       const closing = mine ? 0 : this.closing(h.v, own, ear);
       e.play(
@@ -194,8 +233,10 @@ export class Sound {
     if (!own) {
       this.wind.gain.gain.setTargetAtTime(0, t, 0.2);
       this.shake.gain.setTargetAtTime(0, t, 0.2);
+      this.headphones.silence(c);
       return;
     }
+    this.headphones.play(c, cuesFor(own.plane), session.time);
     const s = own.plane.flight;
     const alive = own.plane.status !== 'gone' ? 1 : 0;
     const speed = Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z);
@@ -240,10 +281,17 @@ export class Sound {
             big ? 420 : 3200,
             P.delayOf(far),
           );
+      } else if (e.kind === 'launch') {
+        const mine = e.plane === session.playerId;
+        const delay = mine ? 0.2 : P.delayOf(distance(e.at, ear.position));
+        this.burst(e.at, ear, mine ? 0.9 : 1.3, 1.5, 900, delay, mine);
+      } else if (e.kind === 'decoy' && e.decoy === 'flare') {
+        if (e.plane === session.playerId) this.burst(e.at, ear, 0.3, 0.12, 700, 0, true);
       } else if (e.kind === 'blast') {
         const far = distance(e.at, ear.position);
-        const flak = e.cause === 'flak';
-        if (far > (flak ? 2600 : 9000)) continue;
+        // Bursts in the air are short and sharp.
+        const flak = e.cause === 'flak' || e.cause === 'missile';
+        if (far > (e.cause === 'flak' ? 2600 : 9000)) continue;
         // Big charges carry far; the ear gets them late and dull.
         const loud = flak ? 1.6 : 2 + e.radius / 14;
         this.burst(e.at, ear, loud, flak ? 0.5 : 2.4, flak ? 330 : 150, P.delayOf(far));

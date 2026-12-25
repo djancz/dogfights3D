@@ -1,8 +1,10 @@
-import type { AircraftId, Role, Side, WeaponId } from '@df3d/aircraft';
+import type { AircraftId, MissileId, Role, Side, WeaponId } from '@df3d/aircraft';
 import type { Vec3 } from '@df3d/shared';
 import type { FlightState, Part, PilotCommand } from '../flight/index.ts';
 import type { BotMind, Orders } from './bot/mind.ts';
 import type { Damage } from './damage.ts';
+import type { Decoy } from './missiles.ts';
+import type { Sensors } from './sensors.ts';
 
 /** One aircraft taking part in a battle. */
 export interface Plane {
@@ -39,6 +41,10 @@ export interface Plane {
   bombs: number;
   load: number;
   bombPause: number;
+  /** Missiles, decoys and what the instruments tell; null without them. */
+  sensors: Sensors | null;
+  /** Gets no missiles, at home neither. */
+  unarmed: boolean;
   victories: number;
   /** Things on the ground and at sea destroyed by this aircraft. */
   destroyed: number;
@@ -74,6 +80,8 @@ export interface Entry {
   leader?: number;
   /** Takes off with bombs, if the type can carry any. */
   bombs?: boolean;
+  /** Carries no missiles, only its guns and decoys. */
+  unarmed?: boolean;
   /** Bots: what they are sent to attack. */
   orders?: Orders;
   /** Starts parked on a strip instead of in the air; position, heading and speed do not count. */
@@ -94,10 +102,12 @@ export type BattleEvent =
   | { kind: 'strike'; thing: number; by: number; weapon: WeaponId; at: Vec3 }
   | { kind: 'gunfire'; thing: number; at: Vec3 }
   | { kind: 'bomb'; plane: number; at: Vec3 }
+  | { kind: 'launch'; plane: number; missile: MissileId; target: number; at: Vec3 }
+  | { kind: 'decoy'; plane: number; decoy: Decoy['kind']; at: Vec3; velocity: Vec3 }
   /** Something went up: a bomb, a flak shell, or what was hit. */
   | {
       kind: 'blast';
-      cause: 'bomb' | 'flak' | 'thing';
+      cause: 'bomb' | 'flak' | 'thing' | 'missile';
       at: Vec3;
       radius: number;
       surface: BlastPlace;

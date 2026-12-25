@@ -1,10 +1,20 @@
-import { AIRCRAFT, eraOf, fighterOf, type AircraftId, type Side } from '@df3d/aircraft';
+import {
+  AIRCRAFT,
+  eraOf,
+  fighterOf,
+  flewIn,
+  type AircraftId,
+  type Side,
+  type Year,
+} from '@df3d/aircraft';
 import { createRng, vec } from '@df3d/shared';
 import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
 import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
 
 /** Choices for a battle flown right away. */
 export interface QuickBattle {
+  /** Some aircraft flew for many years; without it the battle is of the year of the own one. */
+  year?: Year;
   aircraft: AircraftId;
   /** Other aircraft on the own side, and fighters and bombers against it. */
   friends: number;
@@ -37,6 +47,12 @@ export const DEFAULT_BATTLE: QuickBattle = {
   guns: true,
 };
 
+/** The year of a battle: the chosen one, if the own aircraft flew then. */
+export function yearOf({ year, aircraft }: Pick<QuickBattle, 'year' | 'aircraft'>): Year {
+  const spec = AIRCRAFT[aircraft];
+  return year !== undefined && flewIn(spec, year) ? year : spec.year;
+}
+
 /** Places both sides around a point of the map. */
 export function battleEntries(
   b: QuickBattle,
@@ -45,7 +61,8 @@ export function battleEntries(
   centre: { x: number; z: number } = { x: 0, z: 0 },
 ): Entry[] {
   const rng = createRng(seed);
-  const { side: own, year } = AIRCRAFT[b.aircraft];
+  const { side: own } = AIRCRAFT[b.aircraft];
+  const year = yearOf(b);
   const other: Side = own === 'allies' ? 'axis' : 'allies';
   const skill = SKILLS[b.level];
   const floor = ground.height(centre.x, centre.z) + b.altitude;

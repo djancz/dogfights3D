@@ -1,4 +1,4 @@
-import { AIRCRAFT, ERAS, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
+import { AIRCRAFT, ERAS, FIGHTER_IDS, flewIn, type AircraftId, type Year } from '@df3d/aircraft';
 import { LEVELS, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
 import { DAY_TIME_IDS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
@@ -60,7 +60,7 @@ export const DEFAULT_MATCH: MatchSetup = {
 
 /** Values the menu offers; nothing else is accepted from outside either. */
 export const CHOICES = {
-  year: [1918, 1940, 1944],
+  year: [1918, 1940, 1944, 1989, 2020],
   planes: {
     team: [1, 2, 3, 4, 5, 6, 8],
     free: [2, 3, 4, 6, 8, 10, 12],
@@ -146,6 +146,6 @@ export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
     ? [missionById(setup.mission)!.own.type]
     : FIGHTER_IDS.filter(
         (id) =>
-          AIRCRAFT[id].year === setup.year &&
+          flewIn(AIRCRAFT[id], setup.year) &&
           (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
       );

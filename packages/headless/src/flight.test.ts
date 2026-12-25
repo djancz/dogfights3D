@@ -38,10 +38,14 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
     const aim = direction(heading, pitch > 5 ? pitch * pace : pitch);
     let worst = 0;
     let stall = 0;
-    fly(t, 21, (time) => {
+    // Nothing turns round quickly at the speed of a jet, and without its afterburner it would lose that.
+    const jet = AIRCRAFT[id].engine.kind === 'jet';
+    const patience = jet ? 10 : 0;
+    t.cmd.boost = jet;
+    fly(t, 21 + patience, (time) => {
       t.cmd.aim = aim;
       stall = Math.max(stall, t.state.stall);
-      if (time > 17) worst = Math.max(worst, offTarget(t, aim));
+      if (time > 17 + patience) worst = Math.max(worst, offTarget(t, aim));
     });
     expect(stall).toBeLessThan(0.45);
     expect(worst).toBeLessThan(3);
@@ -60,7 +64,7 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
       top = Math.max(top, t.state.load);
     });
     expect(inverted).toBe(true);
-    expect(top).toBeLessThan(7.6);
+    expect(top).toBeLessThan((AIRCRAFT[id].limits.flown ?? 6.8) + 0.8);
   });
 });
 

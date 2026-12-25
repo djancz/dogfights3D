@@ -5,14 +5,19 @@ import { camel } from './camel.ts';
 import { dfw5 } from './dfw5.ts';
 import { dr1 } from './dr1.ts';
 import { ERAS, type Era } from './eras.ts';
+import { f16a } from './f16a.ts';
+import { f35a } from './f35a.ts';
 import { he111h3 } from './he111h3.ts';
+import { mig29 } from './mig29.ts';
 import { mustang3 } from './mustang3.ts';
 import { re8 } from './re8.ts';
 import { se5a } from './se5a.ts';
 import { spitfire1a } from './spitfire1a.ts';
+import { su27 } from './su27.ts';
 import type { AircraftId, AircraftSpec, Side, Year } from './types.ts';
 
 export * from './eras.ts';
+export * from './missiles.ts';
 export * from './targets.ts';
 export * from './types.ts';
 export * from './units.ts';
@@ -30,13 +35,19 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   albatros5a,
   re8,
   dfw5,
+  f16a,
+  mig29,
+  su27,
+  f35a,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
 /** Aircraft a player can fly. */
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');
+export const flewIn = (spec: AircraftSpec, year: Year): boolean =>
+  spec.year === year || (spec.also?.includes(year) ?? false);
 /** The fighters one side flew in a year, the usual one first. */
 export const fightersOf = (side: Side, year: Year): AircraftId[] =>
-  FIGHTER_IDS.filter((id) => AIRCRAFT[id].side === side && AIRCRAFT[id].year === year);
+  FIGHTER_IDS.filter((id) => AIRCRAFT[id].side === side && flewIn(AIRCRAFT[id], year));
 /** The n-th of them, so that a formation can mix its types. */
 export const fighterOf = (side: Side, year: Year, n = 0): AircraftId => {
   const all = fightersOf(side, year);
@@ -44,10 +55,11 @@ export const fighterOf = (side: Side, year: Year, n = 0): AircraftId => {
 };
 /** Some engines had no rating for emergencies: theirs repeats the one for combat. */
 export const hasEmergency = ({ engine: e }: AircraftSpec): boolean =>
+  e.kind === 'jet' ||
   e.emergency.power.some(
     ([h, kw], i) => kw !== e.combat.power[i]?.[1] || h !== e.combat.power[i]?.[0],
   );
 /** Engines that the air cools have no coolant to watch or to lose. */
 export const hasCoolant = ({ engine: e }: AircraftSpec): boolean =>
-  e.cooling !== 'air' && e.layout !== 'radial' && e.layout !== 'rotary';
+  e.kind !== 'jet' && e.cooling !== 'air' && e.layout !== 'radial' && e.layout !== 'rotary';
 export const eraOf = (id: AircraftId): Era => ERAS[AIRCRAFT[id].year];

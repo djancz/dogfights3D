@@ -3,7 +3,7 @@ import type { Owner } from './ground.ts';
 import type { DayTime } from './sun.ts';
 import type { Climate } from './weather.ts';
 
-export type MapId = 'dover' | 'guadalcanal' | 'somme';
+export type MapId = 'dover' | 'guadalcanal' | 'somme' | 'harz';
 
 /** Latitude and longitude. */
 export type Spot = readonly [number, number];
@@ -32,6 +32,8 @@ export interface MapSpec {
   fields: readonly FieldSpec[];
   /** Sides without an airfield here come from far away: the heading (degrees) of their way home. */
   homewardDeg?: Partial<Record<Owner, number>>;
+  /** Towns have the size they have today. */
+  modern?: true;
   /** The trenches between two armies, from one edge of the map to the other. */
   front?: {
     line: readonly Spot[];

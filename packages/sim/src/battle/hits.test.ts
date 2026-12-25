@@ -1,7 +1,7 @@
 import { AIRCRAFT, AIRCRAFT_IDS } from '@df3d/aircraft';
 import { vec } from '@df3d/shared';
 import { describe, expect, it } from 'vitest';
-import { intact } from '../flight/index.ts';
+import { intact, swept } from '../flight/index.ts';
 import { reach, strike } from './hits.ts';
 
 describe.each(AIRCRAFT_IDS)('bullets against the %s', (id) => {
@@ -15,12 +15,10 @@ describe.each(AIRCRAFT_IDS)('bullets against the %s', (id) => {
     const [px, , pz] = pilot.a;
     expect(shoot(px, 4, pz, px, -4, pz)).toBe('pilot');
     const half = spec.wing.span / 2;
-    expect(shoot(half * 0.7, -4, spec.wing.quarterZ, half * 0.7, 4, spec.wing.quarterZ)).toBe(
-      'rightWing',
-    );
-    expect(shoot(-half * 0.7, 4, spec.wing.quarterZ, -half * 0.7, -4, spec.wing.quarterZ)).toBe(
-      'leftWing',
-    );
+    const x = half * 0.7;
+    const z = spec.wing.quarterZ + swept(spec, x);
+    expect(shoot(x, -4, z, x, 4, z)).toBe('rightWing');
+    expect(shoot(-x, 4, z, -x, -4, z)).toBe('leftWing');
     const e = spec.hull.find((p) => p.module === 'engine')!;
     const out = half + 3;
     expect(shoot(-out, e.a[1] + 0.1, e.a[2] + 0.2, out, e.a[1] + 0.1, e.a[2] + 0.2)).toBe('engine');
@@ -44,4 +42,15 @@ describe.each(AIRCRAFT_IDS)('bullets against the %s', (id) => {
     }
     expect(found).toBeGreaterThan(0);
   });
+});
+
+it('a shot from the side meets one of two fins, however long the step of the bullet is', () => {
+  for (const id of AIRCRAFT_IDS.filter((a) => AIRCRAFT[a].fin.apart)) {
+    const spec = AIRCRAFT[id];
+    const { up, back } = spec.fin;
+    for (let start = -9; start < -spec.fin.apart!; start += 0.5) {
+      const hit = strike(spec, intact(2), vec(start, up, back), vec(start + 13, up, back), 0);
+      expect([id, start, hit?.module]).toEqual([id, start, 'fin']);
+    }
+  }
 });

@@ -26,6 +26,8 @@ export class PilotInput {
   private readonly keys: Keys;
   private readonly mouse: Mouse;
   private readonly pad: Pad;
+  /** Seconds for which the button that changes to another missile still counts as pressed. */
+  private changing = 0;
   private keyPitch = 0;
   private keyRoll = 0;
 
@@ -41,6 +43,11 @@ export class PilotInput {
     this.look = { x: 0, y: 0 };
     this.keys.clear();
     this.mouse.take();
+  }
+
+  /** Changes to the next kind of missile, from a button that does something else as well. */
+  nextMissile(): void {
+    this.changing = 0.06;
   }
 
   update(dt: number, aim: AimFrame, settings: Settings): PilotButton[] {
@@ -98,7 +105,11 @@ export class PilotInput {
     const fire = mouse.fire || keys.isHeld('fire') || (pad?.fire ?? false);
     command.firePrimary = fire;
     command.fireSecondary = fire;
-    command.dropBomb = keys.isHeld('bomb') || (pad?.bomb ?? false);
+    command.dropBomb = keys.isHeld('bomb') || mouse.release || (pad?.bomb ?? false);
+    command.launch = command.dropBomb;
+    command.cycle = keys.isHeld('cycle') || this.changing > 0;
+    this.changing = Math.max(0, this.changing - dt);
+    command.decoy = keys.isHeld('decoy') || (pad?.decoy ?? false);
     return buttons;
   }
 }

@@ -12,9 +12,9 @@ import {
   vec,
   type Vec3,
 } from '@df3d/shared';
-import { density, GRAVITY } from '@df3d/world';
+import { density, GRAVITY, speedOfSound } from '@df3d/world';
 import { authority, twistLoss, type Airframe } from './airframe.ts';
-import { FLAP_REACH } from './dynamics.ts';
+import { FLAP_REACH, liftLeft } from './dynamics.ts';
 import type { FlightState, PilotCommand } from './state.ts';
 
 /**
@@ -79,7 +79,8 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
     else if (phase === 'flare') flare(s, frame, cmd, speed, q);
     const { inertia } = spec.mass;
     // The tail also feels the slipstream.
-    const tailQ = q + 0.5 * rho * 0.7 * ((speed + 1.8 * s.inflow) ** 2 - speed ** 2);
+    const inflow = spec.engine.kind === 'jet' ? 0 : s.inflow;
+    const tailQ = q + 0.5 * rho * 0.7 * ((speed + 1.8 * inflow) ** 2 - speed ** 2);
     const elevator = Math.max(frame.elevatorPower * tailQ, 1) * Math.max(s.health.elevator, 0.15);
     const aileron =
       Math.max(frame.aileronPower * q * twistLoss(spec, q), 1) * Math.max(s.health.ailerons, 0.15);
@@ -97,7 +98,7 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
       // With the tail wheel on the ground the pedals steer directly.
       if (s.touch.wheels[2] > 0) yaw = steer(s, cmd, speed);
       // Without a stream of air the controls rest in the middle.
-      const flow = smoothstep(7, 15, speed + 0.4 * s.inflow * s.throttle);
+      const flow = smoothstep(7, 15, speed + 0.4 * inflow * s.throttle);
       pitch *= flow;
       roll *= flow;
       yaw *= smoothstep(5, 6.5, speed);
@@ -110,15 +111,20 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   k.yaw = moveTowards(k.yaw, clamp(yaw, -reach.yaw, reach.yaw) * grip, step);
   s.throttle = moveTowards(s.throttle, clamp(cmd.throttle, 0, 1), dt * 1.5);
   s.boost = cmd.boost;
-  s.flaps = moveTowards(s.flaps, cmd.flaps && speed < 90 ? 1 : 0, dt / 1.5);
+  // Fly-by-wire lowers the flaps together with the wheels.
+  const lowered = cmd.flaps || (spec.engine.kind === 'jet' && cmd.gear);
+  const slowly = speed < (spec.limits.flapsTo ?? 90);
+  s.flaps = moveTowards(s.flaps, lowered && slowly ? 1 : 0, dt / 1.5);
   // The lever is locked while the legs carry weight.
   const { wheels } = s.touch;
   if (wheels[0] + wheels[1] === 0 || cmd.gear)
     s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
   // With the throttle closed the instructor brakes once the wings no longer carry.
   const rolling = s.touch.clearance < frame.gear.standing + 0.5;
+  // Nobody tips over on three wheels with one of them in front.
+  const share = frame.gear.nose ? 1.3 : 0.7;
   const slow =
-    speed < (cmd.mode === 'assisted' ? 0.7 * stallSpeed(frame, rho, s.burden.mass) : 5.5);
+    speed < (cmd.mode === 'assisted' ? share * stallSpeed(frame, rho, s.burden.mass) : 5.5);
   const parked = cmd.throttle < 0.05 && rolling && slow;
   s.brakes = moveTowards(s.brakes, cmd.brakes || parked ? 1 : 0, dt * 3);
 }
@@ -185,20 +191,35 @@ function assist(
   const effort = clamp(cmd.effort, 0.1, 1);
   const angle = s.angle + s.flaps * frame.flapAngle;
   const stallAngle = usable(s, frame) * 0.93 * effort;
-  const most = Math.min(LOAD_LIMIT, 0.7 * spec.limits.loadPositive);
+  const pulled = spec.limits.flown ?? LOAD_LIMIT;
+  const most = Math.min(pulled, 0.7 * spec.limits.loadPositive);
   const largest = Math.min(stallAngle, (most * effort ** 1.5 * weight) / liftPerAngle);
-  const float = spec.engine.carburettor === 'float';
+  const float = spec.engine.kind !== 'jet' && spec.engine.carburettor === 'float';
   const smallest = Math.max(
     -0.5 * frame.stallAngle,
     ((float ? 0.12 : -1.2) * weight) / liftPerAngle,
   );
   // Rotation of the flight path; holding an angle of attack means turning with it.
   const path = ((s.load - up.y) * GRAVITY) / speed;
-  const pitchMost = path + ANGLE_RATE * (largest - angle);
+  const jet = spec.engine.kind === 'jet';
+  const room = largest - angle;
+  // Heavy and nearly without stability, a jet has to be stopped in time before the largest angle.
+  const stopping = (0.35 * frame.elevatorPower * q) / spec.mass.inertia.pitch;
+  const pitchMost =
+    path +
+    (jet && room > 0
+      ? Math.min(ANGLE_RATE * room, Math.sqrt(2 * stopping * room))
+      : ANGLE_RATE * room);
   const pitchLeast = path + ANGLE_RATE * (smallest - angle);
 
+  // A fast roll at a large angle would turn that angle into sideslip.
+  const calm = jet ? 1 - 0.65 * smoothstep(0.3, 1, Math.abs(angle) / frame.stallAngle) : 1;
   const rollMost =
-    frame.rollPerSpeed * speed * authority(spec.controls.fullAileronTo, q) * twistLoss(spec, q);
+    calm *
+    frame.rollPerSpeed *
+    speed *
+    authority(spec.controls.fullAileronTo, q) *
+    twistLoss(spec, q);
   const stickPitch = signed(cmd.pitch, 0.02);
   const stickRoll = signed(cmd.roll, 0.02);
   const stickYaw = signed(cmd.yaw, 0.02);
@@ -243,7 +264,7 @@ function assist(
     const eager = spec.controls.eager ?? EAGER;
     const urge = Math.min(eager, 2 * eager * rollMost);
     const miss = Math.sqrt(missRight * missRight + missAbove * missAbove);
-    const turn = Math.min(speed * urge * miss, LOAD_LIMIT * GRAVITY * 1.5);
+    const turn = Math.min(speed * urge * miss, pulled * GRAVITY * 1.5);
     let liftRight = up.x * GRAVITY + speed * aimRight;
     let liftUp = up.y * GRAVITY + speed * aimUp;
     if (miss > 1e-6) {
@@ -281,6 +302,8 @@ function assist(
   // Turn with the path and bring the sideslip to the wanted value.
   const sideways = (up.x * GRAVITY) / speed;
   want.yaw = sideways + 2.6 * (s.sideslip - slip);
+  // The computer of a jet rolls it about its path, not about its hull.
+  if (jet) want.yaw += clamp(rollRate, -rollMost, rollMost) * Math.tan(clamp(s.angle, -0.5, 0.5));
   return want;
 }
 
@@ -291,14 +314,22 @@ const weightOf = (s: FlightState, frame: Airframe): number =>
 type Phase = 'flight' | 'roll' | 'climb-out' | 'approach' | 'flare';
 
 /** Angle at which the first strip stalls, with the lift of the flaps counted as angle. */
-const usable = (s: FlightState, frame: Airframe): number =>
-  frame.stallAngle + (1 - 2 * (1 - FLAP_REACH)) * frame.flapAngle * s.flaps;
+function usable(s: FlightState, frame: Airframe): number {
+  const clean = frame.stallAngle + (1 - 2 * (1 - FLAP_REACH)) * frame.flapAngle * s.flaps;
+  // Pilots of propeller aircraft have to feel it coming; the computer of a jet knows.
+  if (frame.spec.engine.kind !== 'jet') return clean;
+  return clean * liftLeft(Math.sqrt(dot(s.velocity, s.velocity)) / speedOfSound(s.position.y));
+}
 
 /** Speed at which the wings just carry the aircraft with everything retracted. */
 export function stallSpeed(frame: Airframe, rho: number, burden = 0): number {
   const { mass, wing } = frame.spec;
   return Math.sqrt((2 * (mass.loaded + burden) * GRAVITY) / (rho * wing.area * wing.clMaxRoot));
 }
+
+/** How far (rad) the nose of a jet is raised to leave the runway. */
+const ROTATION = 0.2;
+const raisedNose = ({ gear }: Airframe): number => Math.min(ROTATION, gear.scrape - 0.045);
 
 /** Throttle above which a pilot near the ground wants to climb away. */
 const LEAVING = 0.62;
@@ -323,7 +354,10 @@ function nearGround(
       : 'flight';
   if (s.gear < 0.9 || cmd.pitch > 0.02) return 'flight';
   // The faster it sinks, the higher the round-out has to begin.
-  if (high < Math.max(13, -2.6 * s.velocity.y) && s.velocity.y < 0.5) return 'flare';
+  const jet = frame.gear.nose;
+  const low = jet ? 24 : 13;
+  // A gust or too much speed may lift a jet once more; it still wants to land.
+  if (high < Math.max(low, -2.6 * s.velocity.y) && s.velocity.y < (jet ? 4 : 0.5)) return 'flare';
   return s.flaps > 0.5 && up < 0.12 ? 'approach' : 'flight';
 }
 
@@ -378,6 +412,14 @@ function rollAlong(
   const nose = Math.asin(clamp(-up.z, -1, 1));
   const tailDown = frame.gear.standingPitch;
   let level = tailDown;
+  if (frame.gear.nose) {
+    // On three level wheels until the wings are ready to carry, then the nose comes up.
+    const rotate = cmd.throttle > LEAVING && share > 1.02;
+    want.pitch = clamp(1.4 * ((rotate ? raisedNose(frame) : level) - nose), -0.12, 0.14);
+    want.roll = 2.5 * Math.atan2(up.x, Math.max(up.y, 0.2));
+    want.yaw = clamp(1.6 * astray(s, cmd) + 0.5 * cmd.yaw, -0.5, 0.5);
+    return;
+  }
   if (cmd.throttle > LEAVING)
     level = share < 0.5 ? tailDown : share < 1.08 ? tailDown * 0.35 : tailDown * 0.85;
   // After a fast touchdown it runs on the main wheels: lowering the tail would lift it off again.
@@ -422,4 +464,6 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const angle = Math.min((load * weight) / liftPerAngle, usable(s, frame) * 0.97);
   const path = ((s.load - up.y) * GRAVITY) / speed;
   want.pitch = clamp(path + ANGLE_RATE * (angle - s.flaps * frame.flapAngle - s.angle), -0.3, 0.5);
+  // Higher than this a jet would strike the runway with its nozzles.
+  if (frame.gear.nose) want.pitch = Math.min(want.pitch, 2 * (raisedNose(frame) - noseOver(s)));
 }

@@ -12,7 +12,7 @@ const BRASS = 0x8c784b;
 export function rotary(id: AircraftId, shape: Shape, b: Bench): Trim[] {
   const { y, z } = AIRCRAFT[id].engine.mounts[0]!;
   const limit = id === 'camel' ? 2.82 : 2.48;
-  const front = shape.spinner.base + 0.055;
+  const front = shape.spinner!.base + 0.055;
   const back = shape.fuselage[0]!.z + 0.045;
   const radius = id === 'camel' ? 0.49 : 0.478;
   const cowl = (profile: readonly (readonly [number, number])[]) =>
@@ -62,12 +62,13 @@ export function rotary(id: AircraftId, shape: Shape, b: Bench): Trim[] {
     {
       geometry: new THREE.CylinderGeometry(0.167, 0.184, 0.16, 24)
         .rotateX(-Math.PI / 2)
-        .translate(0, 0, z - shape.spinner.base - 0.014),
+        .translate(0, 0, z - shape.spinner!.base - 0.014),
       colour: STEEL,
     },
   ];
-  const behind = z - shape.spinner.base + 0.008;
-  const cylinders = AIRCRAFT[id].engine.cylinders;
+  const behind = z - shape.spinner!.base + 0.008;
+  const { engine } = AIRCRAFT[id];
+  const cylinders = engine.kind === 'jet' ? 0 : engine.cylinders;
   for (let i = 0; i < cylinders; i++) {
     const turn = (i / cylinders) * 2 * Math.PI;
     const at = (g: THREE.BufferGeometry) => g.rotateZ(turn);

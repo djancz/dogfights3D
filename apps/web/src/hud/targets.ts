@@ -1,7 +1,7 @@
-import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, TARGETS } from '@df3d/aircraft';
 import { shownIn } from '@df3d/campaign';
 import { distance, rotate, sub, vec, type Vec3 } from '@df3d/shared';
-import { heartOf, leadPoint, type Plane, type Thing } from '@df3d/sim';
+import { heartOf, leadPoint, onRadar, type Plane, type Thing } from '@df3d/sim';
 import type * as THREE from 'three';
 import type { Session } from '../game/session.ts';
 
@@ -21,9 +21,10 @@ export function marks(session: Session, own: Plane, from: Vec3): Mark[] {
     if (p === own || p.status !== 'flying') continue;
     const away = distance(from, v.position);
     const friend = p.team === own.team;
-    const reach = friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000;
+    const far = eraOf(own.type).reach > 1 ? 2 : 1;
+    const reach = (friend ? 2500 : AIRCRAFT[p.type].role === 'bomber' ? 12_000 : 7000) * far;
     // Control tells where those are whom the mission is about.
-    if (away > reach && !shown?.has(p.group)) continue;
+    if (away > reach && !shown?.has(p.group) && !onRadar(own, p, session)) continue;
     out.push({ plane: p, at: v.position, distance: away, friend });
   }
   return out.sort((a, b) => b.distance - a.distance);
@@ -88,5 +89,6 @@ export function chooseTarget(
 
 /** Where to put the sight, shown only when the guns can reach. */
 export function sightPoint(own: Plane, target: Mark): Vec3 | null {
-  return target.distance < 750 ? leadPoint(own, target.plane.flight) : null;
+  const reach = 750 * Math.min(1.7, Math.max(1, eraOf(own.type).reach));
+  return target.distance < reach ? leadPoint(own, target.plane.flight) : null;
 }

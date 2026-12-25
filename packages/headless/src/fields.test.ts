@@ -1,5 +1,5 @@
-import { AIRCRAFT, AIRCRAFT_IDS, eraOf, FIGHTER_IDS } from '@df3d/aircraft';
-import { set, vec } from '@df3d/shared';
+import { AIRCRAFT, AIRCRAFT_IDS, eraOf, FIGHTER_IDS, type AircraftId } from '@df3d/aircraft';
+import { fromHeading, set, vec } from '@df3d/shared';
 import { idleCommand, World, type BattleEvent, type Entry } from '@df3d/sim';
 import { LEVEL_GROUND } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
@@ -7,14 +7,16 @@ import { loadLand } from './land.ts';
 import { landing, takeOff } from './field-tests.ts';
 
 const land = await loadLand('dover');
-const lands = [land, await loadLand('guadalcanal')];
+const harz = await loadLand('harz');
+const lands = [land, await loadLand('guadalcanal'), harz];
+const isJet = (id: AircraftId): boolean => AIRCRAFT[id].engine.kind === 'jet';
 
 describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   it('takes off straight and climbs away', () => {
     const t = takeOff(id, LEVEL_GROUND);
     expect(t.whole).toBe(true);
     expect(t.run).toBeGreaterThan(150 * eraOf(id).reach - 10);
-    expect(t.run).toBeLessThan(700 * eraOf(id).reach);
+    expect(t.run).toBeLessThan(isJet(id) ? 1100 : 700 * eraOf(id).reach);
     expect(t.aside).toBeLessThan(8);
     expect(t.height).toBeGreaterThan(20);
   });
@@ -22,8 +24,9 @@ describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   it('touches down gently and stops on the strip', () => {
     const l = landing(id, LEVEL_GROUND);
     expect(l.whole).toBe(true);
-    expect(l.sink).toBeLessThan(1.8);
-    expect(l.stopped).toBeLessThan(450);
+    expect(l.sink).toBeLessThan(isJet(id) ? 2.6 : 1.8);
+    // Half of the length of what it lands on.
+    expect(l.stopped).toBeLessThan(isJet(id) ? 1100 : 450);
     expect(l.aside).toBeLessThan(10);
   });
 });
@@ -31,12 +34,14 @@ describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
 const strips = lands.flatMap((on) => on.fields.map((field) => ({ name: field.name, field, on })));
 describe.each(strips)('from $name', ({ field, on }) => {
   const end = { ...field, heading: field.heading + Math.PI, along: -field.along };
-  it.each(FIGHTER_IDS)('the %s flies in both directions', (id) => {
+  // Jets need concrete, and nobody else is stationed there.
+  const flown = FIGHTER_IDS.filter((id) => isJet(id) === (field.surface === 'concrete'));
+  it.each(flown)('the %s flies in both directions', (id) => {
     for (const f of [field, { ...end, across: -field.across }]) {
       expect(takeOff(id, on, f).whole).toBe(true);
       const l = landing(id, on, f);
       expect(l.whole).toBe(true);
-      expect(Math.abs(l.stopped)).toBeLessThan(500);
+      expect(Math.abs(l.stopped)).toBeLessThan(field.length / 2);
     }
   });
 });
@@ -51,13 +56,14 @@ function until(world: World, seconds: number, done: () => boolean): BattleEvent[
 }
 
 it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (type) => {
-  const field = land.fields[0]!;
+  const on = isJet(type) ? harz : land;
+  const field = on.fields[0]!;
   const [sin, cos] = [Math.sin(field.heading), Math.cos(field.heading)];
-  const speed = { 1918: 30, 1940: 48, 1944: 56 }[AIRCRAFT[type].year];
+  const speed = { 1918: 30, 1940: 48, 1944: 56, 1989: 88, 2020: 88 }[AIRCRAFT[type].year];
   for (const rise of [0.03, -0.08, -0.3]) {
     const world = new World({
       seed: 1,
-      ground: land,
+      ground: on,
       entries: [
         {
           side: 'allies',
@@ -75,6 +81,9 @@ it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (ty
     set(p.flight.position, field.x - 330 * sin, field.y + 16, field.z + 330 * cos);
     set(p.flight.velocity, speed * sin, -2, -speed * cos);
     p.flight.flaps = 1;
+    p.flight.gear = 1;
+    // Without a propeller to hold it up a jet has to come with the angle it needs.
+    if (isJet(type)) fromHeading(p.flight.attitude, field.heading, 0.16);
     world.command(p.id, {
       ...idleCommand(),
       throttle: 0,

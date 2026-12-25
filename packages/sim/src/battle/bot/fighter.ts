@@ -17,8 +17,10 @@ import {
 import type { Ground } from '@df3d/world';
 import { barrel, leadDirection } from '../gunnery.ts';
 import { condition } from '../damage.ts';
+import type { Missile } from '../missiles.ts';
 import { headingVector, type Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
+import { escapes, useMissiles } from './jet.ts';
 import { leaderOf } from './lead.ts';
 import type { BotMind, BotMode, Contact } from './mind.ts';
 import { believed } from './perception.ts';
@@ -37,6 +39,7 @@ export interface Surroundings {
   ground: Ground;
   rng: Rng;
   things: readonly Thing[];
+  missiles: readonly Missile[];
 }
 
 const NOSE = vec(0, 0, -1);
@@ -54,7 +57,9 @@ function enter(mind: BotMind, mode: BotMode, now: number): void {
 function corner(p: Plane): number {
   const { mass, wing } = AIRCRAFT[p.type];
   const stall = Math.sqrt((2 * mass.loaded * 9.81) / (1.225 * wing.area * wing.clMaxRoot));
-  return stall * 1.75 * Math.exp(p.flight.position.y / 19_000);
+  // Jets carry less wing for their weight than the largest lift suggests: they need more speed.
+  const jet = AIRCRAFT[p.type].engine.kind === 'jet';
+  return stall * (jet ? 2.5 : 1.75) * Math.exp(p.flight.position.y / 19_000);
 }
 
 /** The enemy about to shoot at this plane, as far as its pilot knows. */
@@ -139,7 +144,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
     f.health.engines.every((h) => h < 0.72) ||
     f.coolant < 0.5 ||
     f.pilot < 0.55 ||
-    p.rounds.every((r) => r <= 0);
+    (p.rounds.every((r) => r <= 0) && !p.sensors?.left.some((n) => n > 0));
   if (threat && (mind.mode !== 'evade' || elapsed < 9) && rng.next() < 0.25 + 0.75 * skill)
     enter(mind, 'evade', now);
   else if (worn && (mind.mode !== 'evade' || !threat)) enter(mind, 'home', now);
@@ -165,12 +170,16 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   c.mode = 'assisted';
   c.pitch = c.roll = c.yaw = 0;
   c.throttle = 1;
-  c.boost = mind.mode !== 'cruise' && f.heat < 0.6 + 0.36 * skill;
+  // A piston engine must not get too hot; a jet has nothing to boil.
+  const cool = p.sensors !== null || f.heat < 0.6 + 0.36 * skill;
+  c.boost = mind.mode !== 'cruise' && cool;
   // Beginners pull unevenly and let go when it gets hard.
   const steady = 1 - (1 - skill) * 0.42 * (0.5 + 0.5 * Math.sin(now * 0.8 + p.id * 2.1));
   c.effort = (0.74 + 0.25 * skill) * steady;
   let fire = false;
   let aim: Vec3;
+  if (escapes(p, mind, s)) return;
+  if (p.sensors && target && mind.mode !== 'home') useMissiles(p, mind, target, s);
 
   if (mind.mode === 'evade' && threat) aim = evade(p, mind, threat, s, slow);
   else if (mind.mode === 'attack' && target) {
@@ -285,7 +294,8 @@ function attack(
 
   const off = between(nose, aim);
   const size = AIRCRAFT[p.type].wing.span / 2 / Math.max(away, 1);
-  const open = (260 + 330 * (1 - mind.skill) ** 0.7) * reach;
+  // Guns reach no farther because everything else does.
+  const open = (260 + 330 * (1 - mind.skill) ** 0.7) * Math.min(reach, 1.5);
   const good = off < size * 0.95 + 0.008 + 0.014 * (1 - mind.skill);
   if (off < 0.5 && away < 600 * reach) mind.chance = s.now;
 
@@ -357,7 +367,10 @@ function evade(p: Plane, mind: BotMind, threat: Contact, s: Surroundings, slow: 
   const height = f.position.y - s.ground.height(f.position.x, f.position.z);
   const { pace, reach } = eraOf(p.type);
   const other = s.planes.find((o) => o.id === threat.id);
-  const feed = (o: Plane): string => AIRCRAFT[o.type].engine.carburettor;
+  const feed = (o: Plane): string => {
+    const { engine } = AIRCRAFT[o.type];
+    return engine.kind === 'jet' ? 'injection' : engine.carburettor;
+  };
   // Whoever has to follow a push with a float carburettor loses his engine for a while.
   if (other && feed(other) === 'float' && feed(p) !== 'float')
     if (height > 1500 * reach && skill > 0.3 && mind.side > 0 && elapsed < 2.2)

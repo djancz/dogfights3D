@@ -15,7 +15,7 @@ import type { WorldSetup } from '@df3d/sim';
 import type { Conditions, Land, MapId } from '@df3d/world';
 import type { Scenery } from '../scene/stage.ts';
 import { sightIn } from './battlefield.ts';
-import { battleEntries, type QuickBattle } from './quick-battle.ts';
+import { battleEntries, yearOf, type QuickBattle } from './quick-battle.ts';
 
 /** What the player chose to fly. */
 export type Flight =
@@ -45,7 +45,7 @@ export function conditionsOf(f: Flight): Conditions {
 export function mapFor(f: Flight): MapId {
   if (f.kind === 'free') return f.map;
   if (f.kind === 'online') return mapOf(f.setup.year);
-  if (f.kind === 'battle') return mapOf(AIRCRAFT[f.battle.aircraft].year);
+  if (f.kind === 'battle') return mapOf(yearOf(f.battle));
   return landOfMission(missionById(f.id)!);
 }
 

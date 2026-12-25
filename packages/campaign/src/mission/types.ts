@@ -36,6 +36,8 @@ export interface FlightPlan {
   escorts?: string;
   orders?: Orders;
   bombs?: boolean;
+  /** Cameras hang where others have their missiles. */
+  unarmed?: boolean;
   prefer?: Role;
   /** Name of the leader when he is somebody special, and his skill at every level. */
   ace?: { name: string; skill: number };
@@ -67,6 +69,8 @@ export type Test =
   | { kind: 'after'; seconds: number }
   /** So many aircraft or things of a group are destroyed. */
   | { kind: 'destroyed'; group: string; count: Scaled }
+  /** The player has shot down so many himself; players of a crew count together. */
+  | { kind: 'victories'; count: Scaled }
   /** So many of a group got through: left the battlefield or reached the end of their way. */
   | { kind: 'through'; group: string; count: Scaled }
   /** Nobody of the group takes part any more: shot down, landed, on the way home, or gone. */

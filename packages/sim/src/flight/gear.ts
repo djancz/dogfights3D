@@ -44,6 +44,10 @@ export interface Undercarriage {
   /** Share of the load with which the tail holds back, and the wheels when braked. */
   tailDrag: number;
   brakes: number;
+  /** The third wheel is under the nose. */
+  nose: boolean;
+  /** Angle of the nose (rad) at which the tail would scrape the ground. */
+  scrape: number;
 }
 
 interface Wheel {
@@ -64,6 +68,7 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
   const { gear } = spec;
   const weight = spec.mass.loaded * GRAVITY;
   const { main, tail } = gear;
+  // The third wheel may stand under the nose as well: then both differences change their sign.
   const tailShare = -main.z / (tail.z - main.z);
   const wheel = (at: Vec3, load: number, stroke: number): Wheel => {
     const spring = load / (SAG * stroke);
@@ -79,7 +84,10 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     .flatMap((p) => [p.a, p.b].map(([x, y, z]) => vec(x, y - p.r, z)));
   for (const m of spec.engine.mounts) hull.push(vec(m.x, m.y - 0.45, m.z));
   hull.push(vec(half, tip, lowest.quarterZ), vec(-half, tip, lowest.quarterZ));
-  const pitch = Math.atan2(tail.y - main.y, tail.z - main.z);
+  const pitch = gear.nose
+    ? Math.atan2(main.y - tail.y, main.z - tail.z)
+    : Math.atan2(tail.y - main.y, tail.z - main.z);
+  const { engine } = spec;
   return {
     wheels: [
       wheel(vec(-main.x, main.y, main.z), each, gear.stroke),
@@ -87,9 +95,10 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
       wheel(vec(0, tail.y, tail.z), weight * tailShare, gear.stroke * 0.6),
     ],
     hull,
-    propellers: spec.engine.mounts.map((m) =>
-      vec(m.x, m.y - spec.engine.propeller.diameter / 2, m.z - 0.2),
-    ),
+    propellers:
+      engine.kind === 'jet'
+        ? []
+        : engine.mounts.map((m) => vec(m.x, m.y - engine.propeller.diameter / 2, m.z - 0.2)),
     hullSpring: weight * 5,
     hullDamping: spec.mass.loaded * 1.6,
     standing: -main.y * Math.cos(pitch) - main.z * Math.sin(pitch) - SAG * gear.stroke,
@@ -98,7 +107,13 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     strength: gear.sink * LEG_RESERVE,
     fixed: gear.fixed ?? false,
     tailDrag: gear.skid ? SKID : ROLLING,
-    brakes: gear.skid ? 0 : BRAKED,
+    brakes: gear.skid ? 0 : gear.nose ? DISCS : BRAKED,
+    nose: gear.nose ?? false,
+    scrape: Math.min(
+      ...hull
+        .filter((p) => p.z > main.z + 1)
+        .map((p) => Math.atan2(p.y - main.y - gear.stroke, p.z - main.z)),
+    ),
   };
 }
 
@@ -107,12 +122,16 @@ export const LOCKED = 0.95;
 /** Grip of tyres on grass: rolling, braked, and sideways. */
 const ROLLING = 0.045;
 const BRAKED = 0.3;
+/** Disc brakes that never lock; with three wheels nothing tips over. */
+const DISCS = 0.45;
 /** A skid ploughs through the grass. */
 const SKID = 0.45;
 const SIDEWAYS = 0.7;
 const SCRAPING = 0.5;
 /** Full swing of the steered tail wheel (rad). */
 const STEERING = 0.4;
+/** A nose wheel turns less: it steers at high speeds. */
+const NOSE_STEERING = 0.35;
 
 const normal = vec();
 const at = vec();
@@ -153,15 +172,17 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
     const w = u.wheels[i]!;
     const sound = i < 2 ? s.health.legs[i]! > 0 : true;
     const before = t.wheels[i]!;
-    const depth = sound && (down || i === 2) ? reachDown(s, ground, w.at) : 0;
+    // A tail wheel stays out; one under the nose folds with the others.
+    const out = down || (i === 2 && !u.nose);
+    const depth = sound && out ? reachDown(s, ground, w.at) : 0;
     t.wheels[i] = Math.max(0, depth);
     if (depth <= 0) continue;
     const sinking = -dot(motion, normal);
     if (before === 0) t.sink = Math.max(t.sink, sinking);
     const stop = Math.max(0, depth - w.stroke) * w.spring * 7;
     const load = Math.max(0, depth * w.spring + stop + sinking * w.damping);
-    const swing = i === 2 ? s.controls.yaw * STEERING : 0;
-    // Turning the nose right means that the tail runs out to the left.
+    // Turning the nose right means that the tail runs out to the left, or the nose to the right.
+    const swing = i === 2 ? s.controls.yaw * STEERING * (u.nose ? -NOSE_STEERING : 1) : 0;
     addScaled(ahead, scale(ahead, nose, Math.cos(swing)), right, -Math.sin(swing));
     cross(side, ahead, normal);
     const along = dot(motion, ahead);

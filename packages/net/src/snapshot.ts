@@ -2,6 +2,7 @@ import {
   AIRCRAFT,
   AIRCRAFT_IDS,
   BOMBS,
+  MISSILE_IDS,
   TARGETS,
   type AircraftId,
   type BombId,
@@ -15,8 +16,11 @@ import {
   type BattleEvent,
   type Bomb,
   type Damage,
+  sensorsFor,
   type FlightState,
+  type Missile,
   type Plane,
+  type Sensors,
   type Thing,
   type Track,
 } from '@df3d/sim';
@@ -44,6 +48,7 @@ export interface Self {
   grounded: boolean;
   shots: number;
   hits: number;
+  sensors: Sensors | null;
 }
 
 /** What changes rarely: sent when somebody appears, and when another pilot takes the controls. */
@@ -88,6 +93,9 @@ export interface Seen {
   petrol: boolean;
   fire: number;
   bombs: number;
+  /** The afterburner is lit, and how many missiles of each kind hang there. */
+  lit: boolean;
+  arms: number[];
 }
 
 export interface ThingState {
@@ -116,6 +124,7 @@ export interface Snapshot {
   planes: Seen[];
   things: ThingState[];
   bombs: Bomb[];
+  missiles: Missile[];
   events: BattleEvent[];
 }
 
@@ -128,6 +137,7 @@ export interface Parts {
   planes: readonly Uint8Array[];
   things: readonly Uint8Array[];
   bombs: readonly Uint8Array[];
+  missiles: readonly Uint8Array[];
   events: readonly Uint8Array[];
 }
 
@@ -142,7 +152,8 @@ export function writeSnapshot(
   w.u16(head.own);
   w.u8(parts.self ? 1 : 0);
   if (parts.self) w.bytes(parts.self);
-  for (const list of [parts.intros, parts.planes, parts.things, parts.bombs, parts.events]) {
+  const { intros, planes, things, bombs, missiles, events } = parts;
+  for (const list of [intros, planes, things, bombs, missiles, events]) {
     w.u16(list.length);
     for (const b of list) w.bytes(b);
   }
@@ -164,6 +175,7 @@ export function readSnapshot(bytes: Uint8Array): Snapshot {
     planes: list(readSeen),
     things: list(readThing),
     bombs: list(readBomb),
+    missiles: list(readMissile),
     events: list(readEvent),
   };
 }
@@ -198,6 +210,7 @@ export const packSelf = (p: Plane): Uint8Array =>
     w.flags(p.grounded);
     w.u16(p.shots);
     w.u16(p.hits);
+    if (p.sensors) writePlain(w, { ...sensorsFor(AIRCRAFT[p.type]) }, { ...p.sensors });
   });
 
 function readSelf(r: Reader): Self {
@@ -207,7 +220,7 @@ function readSelf(r: Reader): Self {
   const damage = noDamage(engines(type));
   readPlain(r, flight as unknown as Record<string, unknown>);
   readPlain(r, damage as unknown as Record<string, unknown>);
-  return {
+  const self = {
     id,
     type,
     flight,
@@ -220,6 +233,9 @@ function readSelf(r: Reader): Self {
     shots: r.u16(),
     hits: r.u16(),
   };
+  const sensors = sensorsFor(AIRCRAFT[type]);
+  if (sensors) readPlain(r, sensors as unknown as Record<string, unknown>);
+  return { ...self, sensors };
 }
 
 export const packIntro = (p: Plane): Uint8Array =>
@@ -244,9 +260,10 @@ const readIntro = (r: Reader): Intro => ({
 });
 
 /** Finest steps of speed (m/s), turning (rad/s) and load. */
-const V = 0.01;
+const V = 0.04;
 const W = 0.0005;
 const G = 0.002;
+const MISSILE_V = 0.06;
 const RPM = 20;
 const KILOWATT = 1000;
 
@@ -270,6 +287,7 @@ export const packSeen = (p: Plane): Uint8Array =>
       p.status === 'flying' && c.fireSecondary && loaded('secondary'),
       d.coolantLeak > 0 && s.coolant > 0.01,
       d.fuelLeak > 0.04 && s.fuel > 0,
+      AIRCRAFT[p.type].engine.kind === 'jet' && s.inflow > 0.5,
     );
     w.place(s.position);
     w.small(s.velocity, V);
@@ -289,6 +307,9 @@ export const packSeen = (p: Plane): Uint8Array =>
     w.u8(p.bombs);
     w.u8(h.engines.length);
     for (const e of h.engines) w.share(e);
+    const arms = p.sensors?.left ?? [];
+    w.u8(arms.length);
+    for (const a of arms) w.u8(a);
   });
 
 const PARTS = ['leftWing', 'rightWing', 'tailplane', 'fin', 'fuselage'] as const;
@@ -325,6 +346,8 @@ function readSeen(r: Reader): Seen {
     whole: [],
     fire: 0,
     bombs: 0,
+    lit: !bare && on(7),
+    arms: [],
   };
   if (bare) return seen;
   const side = (): number => r.share() * 2 - 1;
@@ -340,6 +363,7 @@ function readSeen(r: Reader): Seen {
   seen.fire = r.share();
   seen.bombs = r.u8();
   seen.engines = Array.from({ length: r.u8() }, () => r.share());
+  seen.arms = Array.from({ length: r.u8() }, () => r.u8());
   return seen;
 }
 
@@ -369,9 +393,13 @@ export function dress(p: Plane, o: Seen): void {
   s.health.engines = o.engines;
   PARTS.forEach((k, i) => (s.health[k] = o.whole[i] ? 1 : 0));
   s.health.legs = [o.whole[5] ? 1 : 0, o.whole[6] ? 1 : 0];
-  const wheel = o.grounded && o.gear > 0.5 ? 0.1 : 0;
+  const { engine, gear } = AIRCRAFT[p.type];
+  if (engine.kind === 'jet') s.inflow = o.lit ? 1 : 0;
+  if (p.sensors) p.sensors.left = o.arms;
+  const legs = gear.fixed || o.gear > 0.5;
+  const wheel = o.grounded && legs ? 0.1 : 0;
   s.touch.wheels = [wheel, wheel, wheel];
-  s.touch.belly = o.grounded && o.gear < 0.5;
+  s.touch.belly = o.grounded && !legs;
 }
 
 export const packThing = (t: Thing): Uint8Array =>
@@ -432,6 +460,32 @@ const readBomb = (r: Reader): Bomb => ({
   velocity: r.small(V),
   age: r.f32(),
   delay: r.f32(),
+});
+
+export const packMissile = (m: Missile): Uint8Array =>
+  bytesOf(40, (w) => {
+    w.u16(m.id);
+    w.u8(MISSILE_IDS.indexOf(m.kind));
+    w.u16(m.by);
+    w.u8(m.team);
+    w.u16(m.target);
+    w.place(m.at);
+    w.small(m.velocity, MISSILE_V);
+    w.f32(m.age);
+    w.flags(m.fooled > 0);
+  });
+
+const readMissile = (r: Reader): Missile => ({
+  id: r.u16(),
+  kind: MISSILE_IDS[r.u8()] ?? MISSILE_IDS[0]!,
+  by: r.u16(),
+  team: r.u8(),
+  target: r.u16(),
+  at: r.place(),
+  velocity: r.small(MISSILE_V),
+  age: r.f32(),
+  fooled: r.flags()(0) ? 1 : 0,
+  memory: null,
 });
 
 export const packEvent = (e: BattleEvent): Uint8Array => bytesOf(48, (w) => writeEvent(w, e));

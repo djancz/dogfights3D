@@ -4,6 +4,7 @@ import { fieldAt, type Field, type Ground } from '@df3d/world';
 import { intact } from '../flight/index.ts';
 import { burdenOf } from './bombs.ts';
 import { noDamage } from './damage.ts';
+import { sensorsFor } from './sensors.ts';
 import type { BattleEvent, Plane } from './types.ts';
 
 type Report = (e: BattleEvent) => void;
@@ -84,6 +85,7 @@ export function service(p: Plane, ground: Ground, report: Report, dt: number): v
   s.heat = Math.min(s.heat, 0.7);
   p.rounds = [...spec.guns, ...spec.turrets].map((g) => g.rounds);
   p.bombs = p.load;
+  p.sensors = sensorsFor(spec, p.unarmed);
   s.burden = burdenOf(p);
   report({ kind: 'serviced', plane: p.id, field: field.name });
 }

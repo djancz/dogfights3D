@@ -92,6 +92,8 @@ describe.each(AIRCRAFT_IDS)('%s', (id) => {
   it('fits on the sheet its livery is drawn on', () => {
     const { extent: e } = LIVERIES[id];
     const { tailplane, fin, finBase, fuselage } = shape;
+    // The side views lie across the same sheet as the wings.
+    expect(e.length).toBeLessThanOrEqual(e.width);
     for (const wing of wings) expect(wing.halfSpan * 2).toBeLessThan(e.width);
     const front = Math.min(...fuselage.map((s) => s.z));
     expect(front).toBeGreaterThan(e.front);

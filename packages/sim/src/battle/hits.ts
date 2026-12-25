@@ -1,6 +1,6 @@
 import type { AircraftSpec, HullPart, Module, TailSpec } from '@df3d/aircraft';
 import { clamp, degToRad, type Vec3 } from '@df3d/shared';
-import { chordAt, decksOf, WING_BREAK, type Health } from '../flight/index.ts';
+import { chordAt, decksOf, swept, WING_BREAK, type Health } from '../flight/index.ts';
 
 /** Where a bullet struck an aircraft. */
 export interface Hit {
@@ -121,7 +121,7 @@ export function strike(
             const x = p.x * side;
             if (x < 0.3 || x > outer) return false;
             const chord = chordAt(spec, x / span, w);
-            const back = p.z - w.quarterZ;
+            const back = p.z - w.quarterZ - swept(spec, x);
             return back > -0.25 * chord && back < 0.75 * chord;
           },
         ),
@@ -143,16 +143,17 @@ export function strike(
     );
   const f = spec.fin;
   if (health.fin > 0)
-    consider(
-      sheet(
-        a,
-        b,
-        (p) => p.x,
-        0.07,
-        (p) => p.y > 0 && p.y < f.up + f.span / 2 && Math.abs(p.z - f.back) < tailHalf(f) + 0.1,
-      ),
-      'fin',
-    );
+    for (const x of f.apart ? [-f.apart, f.apart] : [0])
+      consider(
+        sheet(
+          a,
+          b,
+          (p) => p.x - x,
+          0.07,
+          (p) => p.y > 0 && p.y < f.up + f.span / 2 && Math.abs(p.z - f.back) < tailHalf(f) + 0.1,
+        ),
+        'fin',
+      );
   for (const p of spec.hull) if (p.module === 'body') consider(capsule(a, b, p), 'body');
 
   // Behind the skin the bullet goes on for a while and may find something that matters.

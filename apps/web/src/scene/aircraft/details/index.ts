@@ -7,6 +7,7 @@ import { mercedes, rotary, viper } from './engines-1918.ts';
 import { tailWheel } from './gear.ts';
 import { armament } from './guns-1918.ts';
 import { buildHeinkel } from './he111.ts';
+import { jetDetails } from './jets.ts';
 import { buildMustang } from './mustang.ts';
 import { Bench, FRAME, pilot, type Trim } from './parts.ts';
 import { rigging } from './rigging.ts';
@@ -34,8 +35,9 @@ export function details(
   id: AircraftId,
   shape: Shape,
 ): Bench & { crew: Trim[]; screen?: ReturnType<typeof openCockpit>; rotor?: Trim[] } {
-  const b = new Bench();
   const { engine, gear } = AIRCRAFT[id];
+  if (engine.kind === 'jet') return jetDetails(id, shape);
+  const b = new Bench();
   if (shape.openCockpit) {
     rigging(id, shape, b);
     armament(id, b, shape);

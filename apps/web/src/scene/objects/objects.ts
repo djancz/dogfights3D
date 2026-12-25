@@ -1,5 +1,6 @@
-import { TARGETS, type TargetId } from '@df3d/aircraft';
+import { TARGETS, type TargetId, type Year } from '@df3d/aircraft';
 import { TICK, type Thing } from '@df3d/sim';
+import type { MapId } from '@df3d/world';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Session } from '../../game/session.ts';
@@ -17,6 +18,9 @@ const WAKES: Partial<Record<TargetId, { long: number; wide: number; stern: numbe
   steamer: { long: 420, wide: 70, stern: 185 },
   destroyer: { long: 620, wide: 95, stern: 280 },
 };
+
+/** The years of the maps that belong to one time only, the usual one first. */
+const YEARS: Partial<Record<MapId, readonly Year[]>> = { somme: [1918], harz: [1989, 2020] };
 
 const SOUND = new THREE.Color(1, 1, 1);
 const BURNT = new THREE.Color(0.16, 0.15, 0.14);
@@ -54,10 +58,12 @@ export class Objects {
     this.clear();
     this.things = things;
     this.count = things.length;
-    // A survey flight can bring a later aircraft to the Somme.
-    const year = ground.map === 'somme' ? 1918 : flown;
-    const variant = (t: Thing): number =>
-      year === 1918 && t.kind === 'parkedPlane' ? t.id % 2 : 0;
+    // A survey flight can bring a later aircraft to the Somme, or an old one to the Harz.
+    const own = ground.map && YEARS[ground.map];
+    const year = own && !own.includes(flown) ? own[0]! : flown;
+    // Where a side flew two fighters, both stand on its airfields.
+    const mixed = year === 1918 || year >= 1989;
+    const variant = (t: Thing): number => (mixed && t.kind === 'parkedPlane' ? t.id % 2 : 0);
     const byKind = new Map<string, Thing[]>();
     for (const t of things) {
       const key = `${t.kind} ${t.side} ${variant(t)}`;

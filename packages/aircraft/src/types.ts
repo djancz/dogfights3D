@@ -1,3 +1,4 @@
+import type { MissileLoad, SensorSpec } from './missiles.ts';
 import type { BombId } from './targets.ts';
 
 /**
@@ -16,11 +17,18 @@ export type AircraftId =
   | 'dr1'
   | 'albatros5a'
   | 're8'
-  | 'dfw5';
+  | 'dfw5'
+  | 'f16a'
+  | 'mig29'
+  | 'su27'
+  | 'f35a';
 export type Side = 'allies' | 'axis';
-export type Nation = 'GB' | 'DE';
-/** The spring over the Somme, and the two summers over the Channel. */
-export type Year = 1918 | 1940 | 1944;
+export type Nation = 'GB' | 'DE' | 'NL' | 'SU';
+/**
+ * The spring over the Somme, the two summers over the Channel, the last year of the divided Germany,
+ * and an exercise of our days.
+ */
+export type Year = 1918 | 1940 | 1944 | 1989 | 2020;
 
 /** How far a group of numbers can be trusted. */
 export type Provenance = 'verified' | 'derived' | 'estimated';
@@ -63,14 +71,21 @@ export interface WingSpec {
    * greater than 1 (Prandtl's theory of multiplanes).
    */
   efficiency: number;
+  /**
+   * Slender wings lift far beyond the angle of others, on vortices that cost much drag: how much at the
+   * largest lift.
+   */
+  vortexDrag?: number;
   /** Ailerons between these fractions of the half span. */
   aileron: { from: number; to: number };
   /** Flaps from the root to this fraction of the half span. */
   flap: { to: number; clGain: number; cdGain: number };
   /** Height of the wing root against the centre of gravity. */
   rootY: number;
-  /** Station z of the quarter-chord line, where the wing is drawn and hit. */
+  /** Station z of the quarter-chord line, where the wing is drawn and hit; at the root when it is swept. */
   quarterZ: number;
+  /** Angle by which the quarter-chord line runs back. */
+  sweepDeg?: number;
   /** Thickness over chord at the root and at the tip. */
   thickness: { root: number; tip: number };
   /** The wings of a biplane or triplane, the lowest one first; absent for a monoplane. */
@@ -84,6 +99,8 @@ export interface TailSpec {
   back: number;
   up: number;
   clMax: number;
+  /** Two fins stand this far (m) from the middle on each side; `area` counts both. */
+  apart?: number;
 }
 
 export interface EngineRating {
@@ -94,7 +111,22 @@ export interface EngineRating {
   heat: number;
 }
 
+/** A turbofan with an afterburner. Thrust is given for one engine standing still at sea level. */
+export interface JetSpec {
+  kind: 'jet';
+  name: string;
+  /** Middle of the nozzles in body axes. */
+  mounts: readonly { x: number; y: number; z: number }[];
+  /** Thrust (kN) at full power without and with the afterburner. */
+  dry: number;
+  wet: number;
+  /** Fuel (kg) for a newton of thrust and an hour. */
+  burnsDry: number;
+  burnsWet: number;
+}
+
 export interface EngineSpec {
+  kind?: 'piston';
   name: string;
   cylinders: number;
   /** The cylinders of a rotary turn with the propeller, and count in its moment of inertia. */
@@ -157,6 +189,8 @@ export interface GearSpec {
   main: { x: number; y: number; z: number; radius: number };
   tail: { y: number; z: number; radius: number };
   tailRetracts: boolean;
+  /** The third wheel stands under the nose, and steers there. */
+  nose?: true;
   /**
    * The legs do not fold; their drag counts in `cd0`. The lever then only tells the instructor that
    * the pilot wants to land.
@@ -237,6 +271,9 @@ export type WeaponId =
   | 'lewis'
   | 'lmg08'
   | 'parabellum'
+  | 'm61'
+  | 'gsh301'
+  | 'gau22'
   | 'browning303'
   | 'browning50'
   | 'mg17'
@@ -288,6 +325,8 @@ export interface AircraftSpec {
   role: Role;
   /** Battles of this year are its own. */
   year: Year;
+  /** Other years in which it still flew. */
+  also?: readonly Year[];
   length: number;
   height: number;
   mass: {
@@ -302,19 +341,36 @@ export interface AircraftSpec {
   fuselage: { sideArea: number; sideCentreBack: number };
   /** Stability: neutral point behind the centre of gravity, in mean chords. */
   staticMargin: number;
-  drag: { cd0: number; gear: number; machCritical: number };
+  drag: {
+    cd0: number;
+    gear: number;
+    machCritical: number;
+    /** Drag that shock waves add, over the Mach number; without it a steep rise past `machCritical`. */
+    waves?: readonly (readonly [number, number])[];
+    /** Air brakes, opened with the wheel brakes in flight. */
+    brakes?: number;
+  };
   gear: GearSpec;
-  engine: EngineSpec;
+  engine: EngineSpec | JetSpec;
   controls: ControlSpec;
   limits: {
     /** Indicated airspeed that must not be exceeded. */
     neverExceed: number;
     loadPositive: number;
     loadNegative: number;
+    /** Largest load that is flown on purpose; 6.8 when nothing is given. */
+    flown?: number;
+    /** Speed (m/s) up to which flaps may be out; 90 when nothing is given. */
+    flapsTo?: number;
   };
+  /** How much more load (g) the suit and the reclined seat let the pilot bear. */
+  suit?: number;
   guns: readonly GunSpec[];
   turrets: readonly TurretSpec[];
   bombs: BombLoad | null;
+  /** Guided missiles, those for close range first, and what finds targets for them. */
+  missiles?: readonly MissileLoad[];
+  sensors?: SensorSpec;
   hull: readonly HullPart[];
   toughness: Toughness;
   /** Its pilots had to fly without one. */

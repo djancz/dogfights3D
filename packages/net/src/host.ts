@@ -6,6 +6,7 @@ import {
   packBomb,
   packEvent,
   packIntro,
+  packMissile,
   packSeen,
   packSelf,
   packThing,
@@ -102,6 +103,7 @@ export class BattleHost {
     const out = new Map<number, Uint8Array>();
     const seen = new Map(world.planes.map((p) => [p.id, packSeen(p)]));
     const bombs = world.bombs.map(packBomb);
+    const missiles = world.missiles.map(packMissile);
     const events = this.events.map((e) => ({ at: placeOf(e), bytes: packEvent(e) }));
     this.events = [];
     for (const [id, c] of this.clients) {
@@ -128,6 +130,7 @@ export class BattleHost {
             planes: [...seen].filter(([p]) => !flies || p !== own.id).map(([, bytes]) => bytes),
             things: world.things.filter((t) => news(c, t)).map(packThing),
             bombs,
+            missiles,
             events: events
               .filter(({ at }) => !at || !from || distance(at, from) < EARSHOT)
               .map(({ bytes }) => bytes),
