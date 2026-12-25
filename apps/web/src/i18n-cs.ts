@@ -160,8 +160,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   'You are leaving the battlefield: turn back': 'Opouštíš bojiště: obrať se',
   'Too fast': 'Příliš rychle',
   Missions: 'Mise',
-  'The missions follow what happened over the Strait of Dover in those two summers. The squadron, its pilots and the enemy aces are fictional.':
-    'Mise vycházejí z toho, co se nad Doverským průlivem v těch dvou létech dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.',
+  'The missions follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional.':
+    'Mise vycházejí z toho, co se v těch letech dělo nad Sommou a nad Doverským průlivem. Letky, jejich piloti i nepřátelská esa jsou smyšlení.',
   'Map: your way in blue, the enemy in red': 'Mapa: tvoje cesta modře, nepřítel červeně',
   'for more points': 'body navíc',
   Difficulty: 'Obtížnost',

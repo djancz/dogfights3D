@@ -1,6 +1,6 @@
 import { clamp } from '@df3d/shared';
 import { LEVELS } from '../mission/types.ts';
-import { CAREER_MISSIONS } from '../missions/index.ts';
+import { CAMPAIGN_IDS, CAMPAIGNS } from './campaigns.ts';
 import {
   beginCareer,
   fillUp,
@@ -69,13 +69,17 @@ export function decodeCareer(json: string | null): Career | null {
     return null;
   }
   if (raw['version'] !== VERSION) return null;
+  // Careers from before there was a choice lead over the Strait.
+  const campaign = CAMPAIGN_IDS.find((id) => id === raw['campaign']) ?? 'channel';
+  const { missions, names } = CAMPAIGNS[campaign];
   const fresh = beginCareer(
     text(raw['pilot'], LONGEST_NAME) || 'Pilot',
     count(raw['seed'], 2 ** 31),
+    campaign,
   );
   const log: Sortie[] = [];
   for (const v of list(raw['log'])) {
-    const next = CAREER_MISSIONS[log.length];
+    const next = missions[log.length];
     const line = next && sortie(v, next.id);
     if (!line) break;
     log.push(line);
@@ -94,7 +98,7 @@ export function decodeCareer(json: string | null): Career | null {
     start: raw['start'] === 'field' ? 'field' : 'air',
     squadron:
       known.size > 0 || log.length > 0
-        ? fillUp([...known.values()], gone, fresh.seed)
+        ? fillUp([...known.values()], gone, fresh.seed, undefined, names)
         : fresh.squadron,
     wing: wing.filter((name) => known.has(name)),
     log,

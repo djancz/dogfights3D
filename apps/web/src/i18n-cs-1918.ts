@@ -1,6 +1,48 @@
 /** Czech texts of the missions of spring 1918. */
 export const CS_1918: Record<string, string> = {
   Signals: 'Signály',
+  'Number two': 'Dvojka',
+  'Number three': 'Trojka',
+  'Number four': 'Čtyřka',
+
+  'Over the Strait, 1940 and 1944': 'Nad průlivem, 1940 a 1944',
+  'The Somme 1918, Royal Air Force': 'Somma 1918, Královské letectvo',
+  'The Somme 1918, German Air Service': 'Somma 1918, německé letectvo',
+  'Not begun yet': 'Ještě nezačala',
+  'Missions flown: {k} of {m}': 'Splněné mise: {k} z {m}',
+  'April 1918. You come to Bertangles as a Second Lieutenant with thirty hours in the air. The Royal Air Force is a week old, the front is an hour’s walk from Amiens, and six missions lie ahead of you.':
+    'Duben 1918. Přicházíš do Bertangles v hodnosti Second Lieutenant a máš nalétáno třicet hodin. Královskému letectvu je týden, fronta je hodinu chůze od Amiensu a čeká tě šest misí.',
+  'The squadron across the field is short of pilots and lends you its S.E.5as. They are faster than the Camel and forgive more, but they will not turn on the spot for you.':
+    'Letka z druhé strany letiště nemá dost pilotů a půjčuje vám svoje S.E.5a. Jsou rychlejší než Camel a víc odpustí, ale na místě se s tebou neotočí.',
+  'Back to your own Camels. Word has come that the triplanes have moved up to Cappy.':
+    'Zpátky k vlastním Camelům. Přišla zpráva, že se trojplošníky přestěhovaly blíž, do Cappy.',
+  'The front holds, and Amiens is out of danger. You are sent home to rest and to teach. In August the armies attack from here, and this time the line does not stop.':
+    'Fronta drží a Amiens je z nejhoršího venku. Posílají tě domů odpočinout si a učit. V srpnu odtud armády zaútočí a tentokrát se už fronta nezastaví.',
+  'April 1918. You come to a fighter squadron on the Somme as a Leutnant. The great offensive has carried the front to the gates of Amiens, the aircraft live in tents, and six missions lie ahead of you.':
+    'Duben 1918. Přicházíš ke stíhací letce na Sommě v hodnosti Leutnant. Velká ofenziva posunula frontu až k branám Amiensu, letadla bydlí ve stanech a čeká tě šest misí.',
+  'The squadron has been given triplanes from the wing at Cappy. After the Albatros they climb like a lift, and stop like one.':
+    'Letka dostala od eskadry z Cappy trojplošníky. Po Albatrosu stoupají jako výtah a stejně tak i brzdí.',
+  'The triplanes are in the workshop: there is no oil fit for their engines. Until some comes, the old Albatros has to do.':
+    'Trojplošníky stojí v dílně, protože pro jejich motory není vhodný olej. Než nějaký přijde, musí stačit starý Albatros.',
+  'The oil has come, a single barrel of it. The triplanes fly again.':
+    'Olej dorazil, jediný sud. Trojplošníky zase létají.',
+  'There is hardly any petrol left, and for every aircraft you shoot down two new ones come. In summer the first Fokker D.VIIs arrive. You are one of the few who are still there to fly them.':
+    'Benzin skoro došel a za každé sestřelené letadlo přiletí dvě nová. V létě dorazí první Fokkery D.VII. Jsi jeden z mála, kdo je ještě může pilotovat.',
+  'for five missions from which the whole flight came back':
+    'za pět misí, ze kterých se vrátili všichni',
+  'Military Cross': 'Vojenský kříž',
+  'for three victories': 'za tři sestřely',
+  'Bar to the Military Cross': 'Druhý Vojenský kříž',
+  'for six victories': 'za šest sestřelů',
+  'British War Medal': 'Britská válečná medaile',
+  'for the spring of 1918': 'za jaro 1918',
+  'Pour le Mérite': 'Pour le Mérite',
+  'for eight victories and all six missions': 'za osm sestřelů a všech šest misí',
+  'Knight’s Cross of the House Order of Hohenzollern':
+    'Rytířský kříž Hohenzollernského domácího řádu',
+  'Iron Cross, first class': 'Železný kříž první třídy',
+  'Iron Cross, second class': 'Železný kříž druhé třídy',
+  'for the first mission': 'za první misi',
 
   'Offensive Patrol': 'Útočná hlídka',
   'The Royal Air Force is six days old, and our orders are the old ones: fly over the lines, find them and fight them over their own ground.':
