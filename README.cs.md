@@ -2,21 +2,25 @@
 
 [English](README.md) · **Čeština**
 
-Letecké souboje nad Doverským průlivem v létě 1940 a 1944, v prohlížeči a se skutečným letovým
-modelem.
+Letecké souboje nad Sommou na jaře 1918 a nad Doverským průlivem v létě 1940 a 1944, v prohlížeči a se
+skutečným letovým modelem.
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
-|                                                                        |                                                                     |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| ![Spitfire nad Doverem](docs/images/dover.jpg)                         | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)          |
-| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                          |
-| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)          | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg) |
+|                                                                        |                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Spitfire nad Doverem](docs/images/dover.jpg)                         | ![Kokpit s fungujícími přístroji](docs/images/cockpit.jpg)                      |
+| ![Bf 109 E se žlutým čumákem z konce léta 1940](docs/images/bf109.jpg) | ![Bombardér He 111](docs/images/he111.jpg)                                      |
+| ![Mustang III nad konvojem u Doveru](docs/images/mustang.jpg)          | ![Honba za létající pumou s pilotem letky](docs/images/mission.jpg)             |
+| ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)            | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
   z roku 1940 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí a stoupavosti naměřených při
   zkouškách a liší se tak, jak je popisovali piloti: raný Merlin při potlačení vynechá, Messerschmitt
   ne; Mustang je rychlejší a křidélka mu slouží i ve střemhlavém letu, Gustav mu ustoupá.
+- **Jaro 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I a Albatros D.Va se dvěma a třemi křídly, rotační motory,
+  které stáčejí čumák stranou, dřevěné vrtule, žádné klapky, žádné brzdy a Britové ani padák. Pod nimi
+  zákopy od Hébuterne po Hangard, pustina z roku 1916 a pozorovací balony.
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
 - **Vzlétni a přistaň** na travnatých letištích: odpružená kola, brzdy a ocas, který se chce stočit
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
@@ -27,7 +31,9 @@ modelem.
 - **Deset misí** sleduje obě léta nad průlivem, od osamělého průzkumníka v červenci 1940 po poslední
   letiště v srpnu 1944: konvoje, balony, radar, poplach, létající pumy i rampu, ze které startují.
   Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
-- **Kariéra** tě provede všemi: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
+- **Dalších dvanáct misí** nad Sommou, šest za každou stranu: hlídky, ochrana i lov dělostřeleckých
+  letounů, zapalování i obrana balonů, nálet na letiště v Cappy a trojplošníky nad hřebenem u Morlancourtu.
+- **Kariéra** tě provede deseti misemi nad průlivem: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
   jmény. Každým letem se učí, a kdo padne, už se nevrátí.
 - **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
   a útok nebo obrana konvoje, radaru, odpalovací základny či letiště. Pošli přátelům odkaz, nebo si
@@ -37,13 +43,13 @@ modelem.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
   věže ve Swingate. Ve volném letu se dostaneš i nad Guadalcanal s pralesem, holými hřebeny
   a kokosovými palmami, kde se odehrají další bitvy.
-- Všechno, co vidíš a slyšíš, vzniká v kódu. Na začátku se stáhnou asi dva megabajty; druhá mapa přijde,
-  až nad ni poprvé poletíš.
+- Všechno, co vidíš a slyšíš, vzniká v kódu. Na začátku se stáhnou asi dva megabajty; další mapy přijdou,
+  až nad ně poprvé poletíš.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
 > **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy;
-> vzniká Pacifik, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
+> vzniká Pacifik a kariéra v první světové válce, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
 > chce hrát online, spustí si vlastní.
 
 Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.

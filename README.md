@@ -2,22 +2,26 @@
 
 **English** · [Čeština](README.cs.md)
 
-Air combat over the Strait of Dover in the summers of 1940 and 1944, in the browser, with a real
-flight model.
+Air combat over the Somme in the spring of 1918 and over the Strait of Dover in the summers of 1940 and
+1944, in the browser, with a real flight model.
 
 ![Spitfires meet a formation of He 111 above evening clouds](docs/images/bombers.jpg)
 
-|                                                                               |                                                                                 |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg)                    |
-| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                                       |
-| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)             | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg) |
+|                                                                               |                                                                                   |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Spitfire over Dover](docs/images/dover.jpg)                                 | ![Cockpit with working instruments](docs/images/cockpit.jpg)                      |
+| ![A Bf 109 E with the yellow nose of late summer 1940](docs/images/bf109.jpg) | ![A He 111 bomber](docs/images/he111.jpg)                                         |
+| ![A Mustang III over a convoy off Dover](docs/images/mustang.jpg)             | ![Chasing a flying bomb, with a pilot of the squadron](docs/images/mission.jpg)   |
+| ![A Sopwith Camel over the trenches of the Somme](docs/images/camel.jpg)      | ![The open cockpit of a Camel with its ring sight](docs/images/camel-cockpit.jpg) |
 
 - **Flight** is computed for every strip of the wing, the tail, the propeller and the engine. The
   Spitfire Mk Ia and Bf 109 E of 1940 and the Mustang III and Bf 109 G-6 of 1944 reach the speeds
   and climb rates measured in their trials, and differ the way their pilots described: the early
   Merlin cuts out in a push, the Messerschmitt does not; the Mustang is faster and keeps its ailerons
   in a dive, the Gustav climbs away.
+- **Spring 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I and Albatros D.Va with two and three wings, rotary
+  engines that pull the nose aside, wooden propellers, no flaps, no brakes, and for the British no parachute.
+  Below them the trenches from Hébuterne to Hangard, the wasteland of 1916, and observation balloons.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
@@ -29,7 +33,9 @@ flight model.
   airfield in August 1944: convoys, balloons, radar, a scramble, flying bombs and the ramp they come
   from. Each has a briefing with a map, goals, radio and three levels of difficulty; begin in the air
   or on the airfield.
-- **A career** leads through all of them: four ranks, medals, a log book and a squadron of twelve
+- **Twelve more missions** over the Somme, six for each side: patrols, artillery fliers to guard and to hunt,
+  balloons to burn and to defend, a raid on the airfield at Cappy, and the triplanes over Morlancourt Ridge.
+- **A career** leads through the ten missions over the Strait: four ranks, medals, a log book and a squadron of twelve
   pilots with names. They learn with every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
   flown together, attack and defence of a convoy, a radar station, a launching site or an airfield. Send
@@ -39,13 +45,13 @@ flight model.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
   Dover and the radar masts at Swingate. Free flight also leads over Guadalcanal, with its rain forest,
   bare ridges and coconut palms, where the next battles will take place.
-- Everything you see and hear is made in code. The game starts with about two megabytes; the second map
-  comes when you fly there for the first time.
+- Everything you see and hear is made in code. The game starts with about two megabytes; the other maps
+  come when you fly there for the first time.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
 > **Status:** in development. The career, single missions, quick battles, free flight and online battles
-> are playable; the Pacific is in the making, see [docs/roadmap.md](docs/roadmap.md). There is no public server
+> are playable; the Pacific and a career in the First World War are in the making, see [docs/roadmap.md](docs/roadmap.md). There is no public server
 > yet: whoever wants to play online runs one.
 
 The missions are inspired by what happened. The squadron, its pilots and the enemy aces are

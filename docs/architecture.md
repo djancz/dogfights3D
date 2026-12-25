@@ -66,6 +66,15 @@ meet the same surface. `battle/landing.ts` judges every contact with the ground:
 landing, or a crash; at home it mends and reloads an aircraft that stands still.
 `battle/bot/airfield.ts` flies take-offs, circuits and landings with the same commands a player has.
 
+## Eras
+
+`packages/aircraft/src/eras.ts` says for every year how large its fights are against those of 1940: speeds,
+distances, how far one sees, the heights to choose from. Bots, starting places, circuits and missions multiply
+their numbers with it, and 1940 and 1944 have 1 everywhere. The flight model never looks at it.
+
+A side may have several fighters in a year: `fightersOf` lists them, and `fighterOf(side, year, n)` mixes them
+in a team. Pilots without a parachute (`parachute: false`) cannot jump; when the engine dies they glide.
+
 ## Things on the ground, bombs and flak
 
 What stands, sails, rolls or hangs in the air is a `Thing` (`battle/things.ts`): a kind from
@@ -103,6 +112,10 @@ each has a Czech entry in `apps/web/src/i18n-cs-missions.ts`.
 `pnpm mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]` flies missions
 with a bot in the seat of the player. At medium difficulty a bot of skill 0.75 should win at least
 half of its flights, and a player who does nothing none.
+
+The missions of spring 1918 (`spring18-raf.ts`, `spring18-german.ts`) come after the ten of the career in the
+list, so the numbers of the older ones stay. Nobody had a radio then: their lines are flares, bursts of
+anti-aircraft fire and what the wingman points at.
 
 ## Career
 
@@ -211,6 +224,10 @@ plan forms; fuselages are lofted through them and wings follow the plan form of 
 shader projects these drawings onto the model. A new aircraft needs its data with a year, an outline, its
 details, a livery and the fittings of its cockpit; quick battles then pair the fighters of one year.
 
+Aircraft of 1918 have an open cockpit (`openCockpit`), several wings (`wings`), wheels that never fold and
+sheets of their own for every wing, since drawings from above cannot tell one wing from the other. Struts and
+wires (`details/rigging.ts`) start from the spars, so they follow when the data of a wing change.
+
 ## Maps
 
 A battlefield is data: `packages/world/src/maps/` says where it lies, which airfields and places it has,
@@ -224,6 +241,10 @@ is a guess and says so.
   take place. `mapOf(year)` pairs a year with its map.
 - The climate decides about clouds (`WEATHERS`), the colours of land and sea (`scene/land/ground-glsl.ts`,
   `tropic-glsl.ts`) and what grows (`plants.ts`). What grows densely is thinned out with the distance.
+- A map with a `front` has trenches: the bake tears up the ground along that line and on the `wasteland` of
+  earlier battles (`terrain/front.ts`, land cover `waste`). The client turns the line into a small texture with
+  the distance to it (`scene/land/front-texture.ts`); the shader draws trenches, wire and craters from it
+  (`front-glsl.ts`). Other maps pay nothing for it.
 - A side without an airfield on a map has a `homewardDeg` instead: it flies in from there, and whoever
   goes home leaves over the edge of the map without a loss.
 - The client loads a map when it is needed for the first time (`game/battlefield.ts`). Snapshots of an

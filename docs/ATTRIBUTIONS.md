@@ -9,6 +9,8 @@ with a notice. Every item is listed here before it is committed.
 | Land cover in `packages/world/maps/dover.bin`       | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-24 |
 | Heights in `packages/world/maps/guadalcanal.bin`    | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Guadalcanal and Florida   | 2026-12-25 |
 | Land cover in `packages/world/maps/guadalcanal.bin` | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where forest, grass and palms stand | 2026-12-25 |
+| Heights in `packages/world/maps/somme.bin`          | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Picardy                   | 2026-12-25 |
+| Land cover in `packages/world/maps/somme.bin`       | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-25 |
 
 The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
 the terms below.
@@ -27,7 +29,8 @@ The heights were resampled to 42 m, smoothed and rounded to quarters of a metre.
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
 WorldCover consortium.
 
-The classes were resampled to 42 m, joined into seven, and the towns reduced towards their size in 1940.
+The classes were resampled to 42 m, joined into seven, and the towns reduced towards their size in 1940. On the
+Somme the ground along the front and on the battlefield of 1916 was turned into torn earth.
 On Guadalcanal the towns, fields and ponds of today were taken away; plantations by the sea and grass on
 the ridges were added from the relief.
 
@@ -43,6 +46,12 @@ Messerschmitt data sheet of the Bf 109 E. For 1944: A&AEE trials of Mustang III 
 flight tests of the Bf 109 G-6 W.Nr. 16476 and the comparison of the G variants, and RAF Middle East
 trials of the Bf 109 G, read from the transcriptions at wwiiaircraftperformance.org and kurfurst.org.
 Turn times from Soviet trials of the Bf 109 G are quoted from secondary sources.
+
+For 1918: Martlesham Heath trials of the Camel F.1/3, of S.E.5a B4862 and of the R.E.8 (M.108B), and German type
+tests of the Albatros D.Va and D.F.W. C.V, quoted from J. M. Bruce, J. Herris and others; the flight of a
+Fokker Dr.I on 9 April 1918 from _Technische Berichte_ III/5 in the translation NACA TN 147; a period weight
+sheet of the Camel. Airfields of April 1918 follow the atlas at anciens-aerodromes.com, the front follows unit
+histories, C. E. W. Bean and the reports of the British Fourth Army. Between the known places it is a guess.
 
 The notes "What really happened" in the missions follow battleofbritain1940.com (11, 12 and 15 August
 and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar
