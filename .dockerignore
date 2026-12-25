@@ -1,0 +1,16 @@
+# Only what the game and its server are made of goes into the image.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!LICENSE
+!docs/ATTRIBUTIONS.md
+!apps
+!packages
+**/node_modules
+**/dist
+**/.vite
+**/*.test.ts
+**/.env*
+**/*.log

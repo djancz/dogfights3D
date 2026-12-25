@@ -1,0 +1,25 @@
+# The game and its server for the local network: docker compose up -d --build
+# Settings and a way to HTTPS: docs/server.md
+services:
+  dogfights3d:
+    build: .
+    image: dogfights3d
+    ports:
+      - '${DF3D_BIND:-0.0.0.0}:${DF3D_PORT:-5188}:5188'
+    environment:
+      DF3D_ROOMS: ${DF3D_ROOMS:-6}
+      DF3D_LIST: ${DF3D_LIST:-1}
+      DF3D_PROXY: ${DF3D_PROXY:-0}
+      DF3D_ROOMS_EACH: ${DF3D_ROOMS_EACH:-2}
+      DF3D_PLAYERS_EACH: ${DF3D_PLAYERS_EACH:-12}
+    restart: unless-stopped
+    # The server writes nothing and needs no rights.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 100
+    mem_limit: 512m
+    logging:
+      options:
+        max-size: 1m
+        max-file: '3'
