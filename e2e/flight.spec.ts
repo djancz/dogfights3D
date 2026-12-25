@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, play } from './game.ts';
+import { open, play, ready } from './game.ts';
 
 test('starts a flight from the menu and flies with the keyboard', async ({ page }) => {
   await open(page);
@@ -88,4 +88,48 @@ test('runs by itself when nobody holds the clock', async ({ page }) => {
   const time = (): Promise<number> => play(page, (g) => g.session.time);
   const before = await time();
   await expect.poll(time).toBeGreaterThan(before + 0.3);
+});
+
+test('a second map comes when it is needed for the first time', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Free flight' }).click();
+  await page.getByText('Guadalcanal', { exact: true }).click();
+  await page.getByText('On the airfield', { exact: true }).click();
+  // Only the allies have airfields there.
+  await expect(page.getByRole('button', { name: /Bf 109 E/ })).toBeDisabled();
+  await page.getByRole('button', { name: /Spitfire/ }).click();
+  await ready(page, ['flying']);
+  const at = await play(page, (g) => {
+    g.run(1);
+    g.paint();
+    const { grounded, flight } = g.player().plane;
+    const [first] = g.session.ground.fields;
+    const { x, z } = flight.position;
+    return {
+      grounded,
+      fields: g.session.ground.fields.length,
+      away: Math.hypot(x - first!.x, z - first!.z),
+    };
+  });
+  expect(at).toMatchObject({ grounded: true, fields: 2 });
+  expect(at.away).toBeLessThan(700);
+});
+
+test('a map that does not arrive can be tried again', async ({ page }) => {
+  await open(page);
+  await page.route('**/guadalcanal*.bin', (route) => route.abort());
+  const failed = page.getByRole('heading', { name: 'The map could not be loaded' });
+  const fly = async (): Promise<void> => {
+    await page.getByText('Guadalcanal', { exact: true }).click();
+    await page.getByRole('button', { name: /Spitfire/ }).click();
+    await expect(failed).toBeVisible();
+  };
+  await page.getByRole('button', { name: 'Free flight' }).click();
+  await fly();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await ready(page);
+  await fly();
+  await page.unroute('**/guadalcanal*.bin');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await ready(page, ['flying']);
 });

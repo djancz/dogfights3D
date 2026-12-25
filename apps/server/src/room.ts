@@ -12,7 +12,9 @@ import {
   type RoomView,
   type ServerMessage,
 } from '@df3d/net';
-import { DOVER, skyOver, type Ground } from '@df3d/world';
+import { mapOf } from '@df3d/campaign';
+import { MAPS, skyOver } from '@df3d/world';
+import type { Lands } from './land.ts';
 
 /** One connection. */
 export interface Wire {
@@ -75,7 +77,7 @@ export interface RoomOptions {
   name: string;
   open: boolean;
   setup: MatchSetup;
-  ground: Ground;
+  lands: Lands;
   /** Address of whoever has opened it. */
   by: string;
 }
@@ -89,7 +91,7 @@ export class Room {
   /** Somebody has done something, or a battle has ended, since this was last set to false. */
   stirred = true;
   private setup: MatchSetup;
-  private readonly ground: Ground;
+  private readonly lands: Lands;
   private readonly people = new Map<number, Guest>();
   /** Addresses of players who were sent away. */
   private readonly unwanted = new Set<string>();
@@ -104,7 +106,7 @@ export class Room {
     this.by = o.by;
     this.open = o.open;
     this.setup = o.setup;
-    this.ground = o.ground;
+    this.lands = o.lands;
   }
 
   get size(): number {
@@ -284,9 +286,10 @@ export class Room {
   }
 
   private begin(): void {
-    const { clouds, sun } = skyOver(DOVER, this.setup);
+    const map = mapOf(this.setup.year);
+    const { clouds, sun } = skyOver(MAPS[map], this.setup);
     const seed = Math.floor(Math.random() * 1e9);
-    const match = new Match(this.setup, this.ground, seed, {
+    const match = new Match(this.setup, this.lands[map], seed, {
       sun,
       clear: (a, b) => clouds.clear(a, b),
     });

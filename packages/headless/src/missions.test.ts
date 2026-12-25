@@ -3,10 +3,10 @@ import { fateOf, LEVELS, MISSIONS, MissionRun, resultOf, type Test } from '@df3d
 import { World } from '@df3d/sim';
 import { COVER } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 import { flyMission } from './mission.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 
 /** Groups and goals a test speaks of. */

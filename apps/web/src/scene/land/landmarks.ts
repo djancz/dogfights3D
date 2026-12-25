@@ -1,4 +1,4 @@
-import { DOVER, toWorld, type Land } from '@df3d/world';
+import { toWorld, type Land } from '@df3d/world';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Air } from '../air/air.ts';
@@ -14,10 +14,10 @@ export class Landmarks {
 
   constructor(land: Land, air: Air, clouds: CloudLayer) {
     const fixed: Part[] = [];
-    for (const p of DOVER.places) {
+    for (const p of land.spec.places) {
       if (p.kind !== 'radar') continue;
       // The four lower masts of the receivers stand apart from the high ones.
-      const { x, z } = toWorld(DOVER, p.latitude, p.longitude);
+      const { x, z } = toWorld(land.spec, p.latitude, p.longitude);
       for (let i = 0; i < 4; i++) {
         const at = { x: x - 170 + (i % 2) * 60, z: z - 130 - (i >> 1) * 60 };
         for (const g of mast(73, 9))

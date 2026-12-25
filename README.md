@@ -37,13 +37,15 @@ flight model.
 - **Bots** fly the same aircraft by the same rules and see only what a pilot could see. Clouds hide
   you from them, and them from you.
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
-  Dover and the radar masts at Swingate.
-- Everything you see and hear is made in code. The whole game is under two megabytes.
+  Dover and the radar masts at Swingate. Free flight also leads over Guadalcanal, with its rain forest,
+  bare ridges and coconut palms, where the next battles will take place.
+- Everything you see and hear is made in code. The game starts with about two megabytes; the second map
+  comes when you fly there for the first time.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
 > **Status:** in development. The career, single missions, quick battles, free flight and online battles
-> are playable; the Pacific is next, see [docs/roadmap.md](docs/roadmap.md). There is no public server
+> are playable; the Pacific is in the making, see [docs/roadmap.md](docs/roadmap.md). There is no public server
 > yet: whoever wants to play online runs one.
 
 The missions are inspired by what happened. The squadron, its pilots and the enemy aces are

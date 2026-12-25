@@ -1,5 +1,5 @@
 import { clamp, degToRad, smoothstep } from '@df3d/shared';
-import { onField, type Field, type Owner } from './ground.ts';
+import { onField, type Field, type Owner, type Surface } from './ground.ts';
 import { COVER, toWorld, type MapSpec } from './map-spec.ts';
 
 export interface FieldSpec {
@@ -10,6 +10,7 @@ export interface FieldSpec {
   headingDeg: number;
   length: number;
   width: number;
+  surface?: Surface;
 }
 
 /** Ground crews levelled this far around a strip; from here to there it fades into the land. */
@@ -60,6 +61,7 @@ export function layFields(
     const f: Field = {
       name: s.name,
       side: s.side,
+      surface: s.surface ?? 'grass',
       ...at,
       y: 0,
       heading: degToRad(s.headingDeg),

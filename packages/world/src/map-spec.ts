@@ -1,9 +1,18 @@
 import type { FieldSpec } from './fields.ts';
+import type { Owner } from './ground.ts';
+import type { DayTime } from './sun.ts';
+import type { Climate } from './weather.ts';
+
+export type MapId = 'dover' | 'guadalcanal';
 
 /** A real piece of land; its heights and land cover come from a baked file. */
 export interface MapSpec {
-  id: string;
+  id: MapId;
   name: string;
+  /** Decides what grows there, what the coast looks like, and how clouds build up. */
+  climate: Climate;
+  /** Day of the year when the battles were fought, and the solar hours of the times of day. */
+  season: { day: number; hours: Readonly<Record<DayTime, number>> };
   /** Centre of the map, which is the origin of the world. */
   latitude: number;
   longitude: number;
@@ -13,14 +22,16 @@ export interface MapSpec {
   rows: number;
   places: readonly {
     name: string;
-    kind: 'town' | 'radar';
+    kind: 'town' | 'radar' | 'landmark';
     latitude: number;
     longitude: number;
   }[];
   fields: readonly FieldSpec[];
+  /** Sides without an airfield here come from far away: the heading (degrees) of their way home. */
+  homewardDeg?: Partial<Record<Owner, number>>;
 }
 
-/** What grows or stands on a sample. */
+/** What grows or stands on a sample. In the tropics `crops` are plantations of coconut palms. */
 export const COVER = {
   water: 0,
   grass: 1,

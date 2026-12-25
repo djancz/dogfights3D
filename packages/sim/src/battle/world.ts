@@ -31,6 +31,7 @@ import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
 import { createMind, takeOrders, type Orders } from './bot/mind.ts';
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
+import { nearEdge } from './bot/safety.ts';
 import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
 import {
   applyBlast,
@@ -344,7 +345,11 @@ export class World {
     if (turn % LOOK_EVERY === 0) lookAround(p, mind, this.planes, this.sight, this.rng, s.now);
     if (turn % THINK_EVERY !== 0) return;
     followWithEyes(p, mind, this.planes, this.sight, s.now);
-    if (mind.mode === 'home') mind.task ??= headHome(p, this.ground);
+    if (mind.mode === 'home') {
+      mind.task ??= headHome(p, this.ground);
+      // Those without an airfield here fly on beyond the edge of the map.
+      if (!mind.task && nearEdge(this.ground, p.flight.position)) return this.retire(p);
+    }
     if (useField(p, mind, s, this.frame(p))) return;
     tremble(mind, this.rng, THINK_EVERY * TICK);
     if (flyAttack(p, mind, s)) return;

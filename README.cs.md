@@ -35,13 +35,15 @@ modelem.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
-  věže ve Swingate.
-- Všechno, co vidíš a slyšíš, vzniká v kódu. Celá hra má pod dva megabajty.
+  věže ve Swingate. Ve volném letu se dostaneš i nad Guadalcanal s pralesem, holými hřebeny
+  a kokosovými palmami, kde se odehrají další bitvy.
+- Všechno, co vidíš a slyšíš, vzniká v kódu. Na začátku se stáhnou asi dva megabajty; druhá mapa přijde,
+  až nad ni poprvé poletíš.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
-> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy; další
-> na řadě je Pacifik, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
+> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy;
+> vzniká Pacifik, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
 > chce hrát online, spustí si vlastní.
 
 Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.

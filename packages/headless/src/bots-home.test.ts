@@ -1,9 +1,9 @@
 import { createRng, distance, vec } from '@df3d/shared';
 import { World, type BattleEvent, type Entry } from '@df3d/sim';
 import { expect, describe, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
 const own = (side: string) => land.fields.filter((f) => f.side === side);
 
 function until(world: World, seconds: number, done: () => boolean): BattleEvent[] {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HAZE_GLSL, type Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
 import type { PlaneView } from '../../game/session.ts';
-import { GROUND_GLSL, STRIPS } from './ground-glsl.ts';
+import { groundGlsl, STRIPS } from './ground-glsl.ts';
 import { landTextures, waveTexture } from './land-textures.ts';
 import { Shades, SHADES_GLSL } from './shades.ts';
 
@@ -83,7 +83,7 @@ export class Terrain {
           #include <logdepthbuf_pars_fragment>
           ${HAZE_GLSL}
           ${clouds.glsl}
-          ${GROUND_GLSL}
+          ${groundGlsl(spec.climate)}
           ${SHADES_GLSL}
           ${FRAGMENT}`,
       }),
@@ -157,8 +157,15 @@ function strips(land: Land): Record<string, THREE.IUniform> {
           : new THREE.Vector4(1e7, 1e7, 0, 1);
       }),
     },
-    uStripHalf: {
-      value: new THREE.Vector2((fields[0]?.width ?? 1) / 2, (fields[0]?.length ?? 1) / 2),
+    uStripSize: {
+      value: Array.from({ length: STRIPS }, (_, i) => {
+        const f = fields[i];
+        return new THREE.Vector3(
+          (f?.width ?? 1) / 2,
+          (f?.length ?? 1) / 2,
+          f?.surface === 'gravel' ? 1 : 0,
+        );
+      }),
     },
   };
 }
@@ -236,7 +243,7 @@ vec2 waves(vec2 p) {
     * (0.75 + 0.5 * vnoise(p / 700.0 + uTime * 0.01));
 }
 
-vec3 sea(vec3 v, float shallow, float shade) {
+vec3 sea(vec3 v, float shallow, float river, float shade) {
   /* Waves too small to be seen one by one make the surface rough instead. */
   float far_ = smoothstep(300.0, 9000.0, vDistance);
   vec2 s = waves(vWorld.xz) * mix(0.42, 0.1, far_);
@@ -247,7 +254,7 @@ vec3 sea(vec3 v, float shallow, float shade) {
   vec3 r = reflect(-v, n);
   r.y = abs(r.y) + rough * 0.25;
   vec3 mirrored = skyLight(normalize(r));
-  vec3 deep = mix(vec3(0.0045, 0.022, 0.034), vec3(0.055, 0.13, 0.125), shallow);
+  vec3 deep = mix(mix(SEA_DEEP, SEA_SHALLOW, shallow), RIVER, river);
   vec3 body = deep * (uSunLight * max(uSunDir.y, 0.0) * shade * 0.6 + uSkyAmbient * 2.2);
   /* sun glitter */
   vec3 h = normalize(v + uSunDir);
@@ -280,11 +287,12 @@ void main() {
   }
   if (wet > 0.001) {
     float shallow = 1.0 - smoothstep(0.55, 0.98, shape.w);
-    vec3 s = sea(v, shallow * 0.75, shade);
+    float river = RIVERS * (1.0 - smoothstep(0.1, 0.34, shape.w));
+    vec3 s = sea(v, shallow * 0.75, river, shade);
     /* surf */
     float line = shape.z + ragged * 0.6 + 0.025 * sin(uTime * 0.6 + vWorld.x * 0.02);
     float foam = smoothstep(0.62, 0.55, line) * (0.45 + 0.55 * vnoise(vWorld.xz / 5.0 + uTime * 0.2));
-    s = mix(s, vec3(0.75) * (uSunLight * max(uSunDir.y, 0.0) * shade * 0.3183 + uSkyAmbient), foam * 0.8 * (1.0 - smoothstep(30.0, 110.0, px)));
+    s = mix(s, vec3(0.75) * (uSunLight * max(uSunDir.y, 0.0) * shade * 0.3183 + uSkyAmbient), foam * 0.8 * (1.0 - river) * (1.0 - smoothstep(30.0, 110.0, px)));
     c = mix(c, s, wet);
   }
   vec4 air = hazeAt(gl_FragCoord.xy * uPixel, vDistance);

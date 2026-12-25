@@ -6,10 +6,10 @@ import { DEFAULT_MATCH } from '@df3d/match';
 import { Mirror, VERSION, type ServerMessage } from '@df3d/net';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { loadLand } from './land.ts';
+import { loadLands } from './land.ts';
 import { startServer } from './server.ts';
 
-const land = await loadLand();
+const lands = await loadLands();
 let server: Awaited<ReturnType<typeof startServer>>;
 let web: string;
 
@@ -17,7 +17,7 @@ beforeAll(async () => {
   web = await mkdtemp(join(tmpdir(), 'df3d-'));
   await writeFile(join(web, 'index.html'), '<p>game</p>');
   server = await startServer({
-    ground: land,
+    lands,
     port: 0,
     bind: '127.0.0.1',
     web,
@@ -47,7 +47,7 @@ async function connect(name: string, address = '192.0.2.1') {
     headers: { 'x-forwarded-for': address },
   });
   const mail: ServerMessage[] = [];
-  const mirror = new Mirror(land);
+  const mirror = new Mirror(lands.dover);
   let snapshots = 0;
   socket.on('message', (data: Buffer, binary) => {
     if (!binary) return void mail.push(JSON.parse(data.toString()) as ServerMessage);

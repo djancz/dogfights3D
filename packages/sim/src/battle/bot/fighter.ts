@@ -17,7 +17,7 @@ import {
 import type { Ground } from '@df3d/world';
 import { barrel, leadDirection } from '../gunnery.ts';
 import { condition } from '../damage.ts';
-import type { Thing } from '../things.ts';
+import { headingVector, type Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
 import { leaderOf } from './lead.ts';
 import type { BotMind, BotMode, Contact } from './mind.ts';
@@ -176,7 +176,11 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
     fire = a.fire;
   } else if (mind.mode === 'extend') aim = extend(p, target, s, slow);
   else if (mind.mode === 'home') {
-    const home = vec(p.side === 'allies' ? -0.4 : 0.4, 0, p.side === 'allies' ? -1 : 1);
+    const heading = s.ground.homeward?.[p.side];
+    const home =
+      heading === undefined
+        ? vec(p.side === 'allies' ? -0.4 : 0.4, 0, p.side === 'allies' ? -1 : 1)
+        : headingVector(heading);
     aim = normalize(
       vec(),
       addScaled(vec(), normalize(home, home), UP, f.position.y > 700 ? -0.12 : 0),

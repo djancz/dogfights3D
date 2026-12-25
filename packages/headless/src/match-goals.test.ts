@@ -14,9 +14,9 @@ import {
 import { SKILLS, TEAM, type Plane } from '@df3d/sim';
 import { COVER } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 
-const land = await loadDover();
+const land = await loadLand('dover');
 
 const battle = (over: Partial<MatchSetup>, seed = 3): Match =>
   new Match(readSetup({ ...DEFAULT_MATCH, ...over }), land, seed);

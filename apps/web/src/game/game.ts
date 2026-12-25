@@ -1,10 +1,10 @@
 import type { AircraftId } from '@df3d/aircraft';
-import type { Level, Wingman } from '@df3d/campaign';
+import { mapOf, type Level, type Wingman } from '@df3d/campaign';
 import { fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
 import type { MatchSetup } from '@df3d/match';
 import { homeField, impactPoint, type PilotCommand, type Plane } from '@df3d/sim';
-import type { Land } from '@df3d/world';
+import type { Land, MapId } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
 import { CALL_TEXTS } from '../hud/calls.ts';
 import { Hud } from '../hud/hud.ts';
@@ -18,8 +18,8 @@ import { placeCamera, type CameraPose, type View } from '../scene/camera.ts';
 import { Stage } from '../scene/stage.ts';
 import { QUALITIES } from '../scene/graphics.ts';
 import { AimFrame } from './aim-frame.ts';
-import { loadDover, scenery } from './battlefield.ts';
-import { conditionsOf, prepare, type Flight } from './flights.ts';
+import { landOf, loadLand, scenery } from './battlefield.ts';
+import { conditionsOf, mapFor, prepare, type Flight } from './flights.ts';
 import { BattleLog } from './log.ts';
 import { BENCH_SCENES, cardName, rate, type BenchReport } from './bench.ts';
 import { invitation, Line } from '../net/line.ts';
@@ -76,13 +76,17 @@ export class Game {
   private flight: Flight = {
     kind: 'free',
     aircraft: 'spitfire1a',
+    map: 'dover',
     parked: false,
     bombs: false,
   };
   private target = 0;
   private ending = 0;
   private flights = 0;
-  land: Land | null = null;
+  /** What could not be done because a map did not arrive. */
+  private retry: () => void = () => undefined;
+  /** Snapshots of a battle whose map is still on its way. */
+  private early: Uint8Array[] = [];
   /** Time runs faster while the player asks for it and nobody is near. */
   private hurry = false;
 
@@ -103,11 +107,14 @@ export class Game {
     this.line.onChange = () => {
       const { room } = this.line;
       if (this.session?.online && room?.stage !== 'battle') this.background();
+      // The map comes while the players still choose; a failure shows when it is needed.
+      if (room) loadLand(mapOf(room.setup.year)).catch(() => undefined);
       this.onLine();
     };
     this.line.onBattle = (setup, seat) => this.online(setup, seat);
     this.line.onSnapshot = (bytes) => {
-      if (this.session instanceof RemoteSession) this.session.receive(bytes);
+      if (this.phase === 'loading') this.early.push(bytes);
+      else if (this.session instanceof RemoteSession) this.session.receive(bytes);
     };
     this.line.onCall = (seat, call) => {
       const from = this.line.match?.seats.find((s) => s.id === seat);
@@ -117,23 +124,46 @@ export class Game {
     };
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
-    void this.load();
+    this.within('dover', () => {
+      this.background();
+      requestAnimationFrame((now) => this.frame(now));
+      this.line.recall(invitation());
+      if (new URLSearchParams(location.search).has('bench')) void this.bench();
+    });
   }
 
-  /** Gets the map; can be tried again after a failure. */
-  async load(): Promise<void> {
+  /** Tries again to get a map that did not arrive. */
+  load(): void {
+    this.retry();
+  }
+
+  /** Does something on a map, at once if it is there, else as soon as it has arrived. */
+  private within(id: MapId, then: (land: Land, late: boolean) => void): void {
+    const land = landOf(id);
+    if (land) return then(land, false);
+    const { flight } = this;
     this.setPhase('loading');
-    try {
-      this.land = await loadDover();
-    } catch (e) {
-      console.error(e);
-      this.setPhase('failed');
-      return;
-    }
-    this.background();
-    requestAnimationFrame((now) => this.frame(now));
-    this.line.recall(invitation());
-    if (new URLSearchParams(location.search).has('bench')) void this.bench();
+    loadLand(id).then(
+      (l) => {
+        // The player may have gone somewhere else meanwhile.
+        if (this.flight === flight && this.phase === 'loading') then(l, true);
+      },
+      (e: unknown) => {
+        console.error(e);
+        this.retry = () => this.within(id, then);
+        if (this.flight === flight) this.setPhase('failed');
+      },
+    );
+  }
+
+  /** Nobody flies: there is only the picture behind the menu. */
+  private get idle(): boolean {
+    return this.phase === 'menu' || this.phase === 'loading' || this.phase === 'failed';
+  }
+
+  /** There is a flight in the background to go back to. */
+  get ready(): boolean {
+    return this.session !== null;
   }
 
   /** Takes over changed settings; a new level of quality rebuilds the picture. */
@@ -146,8 +176,8 @@ export class Game {
     this.stage.setQuality(QUALITIES[s.quality]);
   }
 
-  freeFlight(aircraft: AircraftId, parked = false, bombs = false): void {
-    this.flight = { kind: 'free', aircraft, parked, bombs };
+  freeFlight(aircraft: AircraftId, parked = false, bombs = false, map: MapId = 'dover'): void {
+    this.flight = { kind: 'free', aircraft, map, parked, bombs };
     this.start();
   }
 
@@ -171,14 +201,22 @@ export class Game {
   private online(setup: MatchSetup, seat: number): void {
     this.flight = { kind: 'online', setup };
     this.sorties.reset();
-    this.begin(new RemoteSession(this.land!, setup, seat, this.line));
-    this.setPhase('flying');
-    this.grab();
-    // Browsers give the mouse away only shortly after a click.
-    setTimeout(() => {
-      if (this.session?.online && this.phase === 'flying' && !this.mouse.locked)
-        this.setPhase('paused');
-    }, 400);
+    this.early = [];
+    this.within(mapFor(this.flight), (land, late) => {
+      // The battle may have ended while the map came.
+      if (late && this.line.room?.stage !== 'battle') return this.background();
+      const session = new RemoteSession(land, setup, seat, this.line);
+      this.begin(session, land);
+      for (const bytes of this.early) session.receive(bytes);
+      this.early = [];
+      this.setPhase('flying');
+      this.grab();
+      // Browsers give the mouse away only shortly after a click.
+      setTimeout(() => {
+        if (this.session?.online && this.phase === 'flying' && !this.mouse.locked)
+          this.setPhase('paused');
+      }, 400);
+    });
   }
 
   /** The player wants to fly again, with what he has chosen. */
@@ -201,19 +239,23 @@ export class Game {
   }
 
   private start(): void {
-    if (this.flight.kind === 'online') return;
-    const ground = this.land!;
-    const seed = 1 + ++this.flights * 97 + (this.held ? 0 : Math.floor(Math.random() * 1e6));
-    const sky = scenery(ground, conditionsOf(this.flight));
-    const { setup, run } = prepare(this.flight, ground, sky, seed);
-    this.begin(new LocalSession(setup, run));
-    this.takeControls(this.player()!.plane);
-    this.setPhase('flying');
+    const { flight } = this;
+    if (flight.kind === 'online') return;
+    this.within(mapFor(flight), (ground, late) => {
+      const seed = 1 + ++this.flights * 97 + (this.held ? 0 : Math.floor(Math.random() * 1e6));
+      const sky = scenery(ground, conditionsOf(flight));
+      const { setup, run } = prepare(flight, ground, sky, seed);
+      this.begin(new LocalSession(setup, run), ground);
+      this.takeControls(this.player()!.plane);
+      this.setPhase('flying');
+      // Whoever has let go of the mouse while the map came is not ready yet.
+      if (late && !this.held && !this.mouse.locked) this.setPhase('paused');
+    });
   }
 
-  private begin(session: Session): void {
+  private begin(session: Session, land: Land): void {
     this.session = session;
-    this.stage.setScenery(scenery(this.land!, conditionsOf(this.flight)));
+    this.stage.setScenery(scenery(land, conditionsOf(this.flight)));
     this.log.clear();
     this.target = 0;
     this.ending = 0;
@@ -282,8 +324,9 @@ export class Game {
   }
 
   leave(): void {
-    if (this.session?.online) this.line.quit();
-    else this.setPhase('menu');
+    // The way out of a room leads back to the menu by itself, unless the map never came.
+    if (this.flight.kind === 'online') this.line.quit();
+    if (!this.session?.online) this.setPhase('menu');
   }
 
   player(): PlaneView | undefined {
@@ -340,7 +383,7 @@ export class Game {
       this.sound.rest();
       return;
     }
-    if (this.phase === 'menu' && own) {
+    if (this.idle && own) {
       // A wide circle at a steady height behind the menu.
       const turn = -0.75 + session.time * 0.055;
       const climb = Math.max(-0.12, Math.min(0.12, (900 - own.position.y) * 0.0006));
@@ -356,7 +399,7 @@ export class Game {
     this.stage.advance(session, this.hurry ? dt * FAST : dt);
     this.log.handle(events, session);
     this.sound.volume = this.settings.volume;
-    if (this.phase === 'menu' || this.phase === 'bench') this.sound.rest();
+    if (this.idle || this.phase === 'bench') this.sound.rest();
     else {
       const ear = this.ear();
       this.sound.handle(events, session, ear);
@@ -433,12 +476,11 @@ export class Game {
         position: own.position,
         attitude: own.attitude,
         aim: this.aim.attitude,
-        look:
-          this.phase === 'menu'
-            ? { x: 2.5, y: -0.1 }
-            : input.tracking && target
-              ? this.lookAt(own, target, view)
-              : input.look,
+        look: this.idle
+          ? { x: 2.5, y: -0.1 }
+          : input.tracking && target
+            ? this.lookAt(own, target, view)
+            : input.look,
         studio: this.studio,
         zoom: input.zoom,
         buffet: s.stall,
@@ -448,7 +490,7 @@ export class Game {
       dt,
     );
     this.stage.render(session, this.pose, view, dt, own.plane.id);
-    if (this.phase === 'menu' || this.phase === 'bench' || this.studio !== null) {
+    if (this.idle || this.phase === 'bench' || this.studio !== null) {
       this.hud.clear();
       return;
     }

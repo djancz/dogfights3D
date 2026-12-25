@@ -4,7 +4,7 @@ import { vec } from '@df3d/shared';
 import { World, type BattleEvent, type Entry, type Placement } from '@df3d/sim';
 import { COVER, LEVEL_GROUND, type Ground } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
-import { loadDover } from './dover.ts';
+import { loadLand } from './land.ts';
 
 const PLAIN: Ground = { ...LEVEL_GROUND, halfWidth: 40_000, halfDepth: 40_000 };
 const SEA: Ground = { ...PLAIN, isWater: () => true };
@@ -250,7 +250,7 @@ describe('a flying bomb', () => {
 
 describe('the theatre', () => {
   it('stands where it belongs', async () => {
-    const land = await loadDover();
+    const land = await loadLand('dover');
     const all = theatre(land, { guns: true, convoy: true });
     const world = new World({ seed: 1, ground: land, entries: [], things: all });
     for (const t of world.things) {
@@ -273,7 +273,7 @@ describe('the theatre', () => {
   });
 
   it('repeats exactly from the same seed', async () => {
-    const land = await loadDover();
+    const land = await loadLand('dover');
     const run = (): unknown => {
       const world = new World({
         seed: 9,

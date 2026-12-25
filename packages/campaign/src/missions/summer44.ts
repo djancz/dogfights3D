@@ -1,7 +1,8 @@
 import { msg } from '@df3d/shared';
 import { trackLength, type Placement, type Track } from '@df3d/sim';
 import { scaled, type Mission } from '../mission/types.ts';
-import { lineUp, RAMP, rampSite } from '../theatre.ts';
+import { lineUp } from '../theatres/common.ts';
+import { RAMP, rampSite } from '../theatres/dover.ts';
 import {
   BLUE_THREE,
   BLUE_TWO,

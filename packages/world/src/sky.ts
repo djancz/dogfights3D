@@ -1,6 +1,6 @@
 import type { Vec3 } from '@df3d/shared';
 import type { MapSpec } from './map-spec.ts';
-import { AUGUST_15, DAY_TIMES, sunDirection, type DayTime } from './sun.ts';
+import { sunDirection, type DayTime } from './sun.ts';
 import { CloudField, WEATHERS, type WeatherId } from './weather.ts';
 
 export interface Conditions {
@@ -22,8 +22,8 @@ export function skyOver(map: MapSpec, { weather, time }: Conditions): Sky {
   let s = known.get(key);
   if (!s) {
     s = {
-      clouds: new CloudField(WEATHERS[weather], 1940),
-      sun: sunDirection(AUGUST_15, DAY_TIMES[time], map.latitude),
+      clouds: new CloudField(WEATHERS[map.climate][weather], 1940),
+      sun: sunDirection(map.season.day, map.season.hours[time], map.latitude),
     };
     known.set(key, s);
   }

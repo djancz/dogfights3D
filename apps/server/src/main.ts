@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { loadLand } from './land.ts';
+import { loadLands } from './land.ts';
 import { startServer } from './server.ts';
 
 /**
@@ -22,7 +22,7 @@ function number(name: string, usual: number): number {
 }
 
 const { port, close } = await startServer({
-  ground: await loadLand(),
+  lands: await loadLands(),
   port: number('DF3D_PORT', 5188),
   bind: env['DF3D_BIND'] || '0.0.0.0',
   web: env['DF3D_WEB'] || fileURLToPath(new URL('../../web/dist', import.meta.url)),

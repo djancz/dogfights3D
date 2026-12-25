@@ -1,6 +1,6 @@
 import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
-import { CONVOY } from '../theatre.ts';
+import { CONVOY } from '../theatres/dover.ts';
 import {
   BLUE_TWO,
   CONTROL,

@@ -1,24 +1,12 @@
 import type { Side, TargetId } from '@df3d/aircraft';
 import { vec } from '@df3d/shared';
 import type { Placement } from '@df3d/sim';
-import { DOVER, fromField, toWorld, type Field, type Ground } from '@df3d/world';
-
-/** What stands and sails around the Strait of Dover in every battle. */
-export interface TheatreOptions {
-  /** Anti-aircraft guns, on land and on the escorts of the convoy. */
-  guns: boolean;
-  convoy: boolean;
-}
-
-/** Over the harbour of Dover, where most battles are fought. */
-export const DOVER_ROADS = { x: -7500, z: -7500 };
+import { DOVER, type Ground } from '@df3d/world';
+import { airfield, battery, fieldGuns, placeOn, type Theatre } from './common.ts';
 
 export const CONVOY = { x: -3600, z: -4200, heading: 0.95, speed: 4.6 };
 
-const place = (name: string): { x: number; z: number } => {
-  const p = DOVER.places.find((q) => q.name === name)!;
-  return toWorld(DOVER, p.latitude, p.longitude);
-};
+const place = (name: string): { x: number; z: number } => placeOn(DOVER, name);
 
 /** Two columns of steamers, a destroyer ahead and one behind. */
 export function convoy(side: Side = 'allies', ships = 8): Placement[] {
@@ -78,44 +66,6 @@ export function balloons(count = 12): Placement[] {
   });
 }
 
-/** Hangars, stores, vehicles and aircraft around a strip. */
-export function airfield(f: Field, planes = 6): Placement[] {
-  const edge = f.width / 2;
-  const at = (kind: TargetId, along: number, across: number, turn = 0): Placement => {
-    const p = fromField(f, along, across);
-    return {
-      kind,
-      side: f.side,
-      group: `field ${f.name}`,
-      position: vec(p.x, 0, p.z),
-      heading: f.heading + turn,
-    };
-  };
-  const hangars = f.side === 'allies' ? [-190, -120, 130, 200] : [170];
-  return [
-    ...hangars.map((a) => at('hangar', a, edge + 46, Math.PI)),
-    at('fuelStore', 30, edge + 52, Math.PI / 2),
-    at('truck', -20, edge + 14, 0.4),
-    at('truck', -90, -edge - 14, 1.2),
-    // They stand in the pens, nose to the strip.
-    ...PENS.slice(0, planes).map((a) => at('parkedPlane', a, -edge - 26, Math.PI / 2)),
-  ];
-}
-
-/** Aircraft lined up beside a strip, ready to go. */
-export function lineUp(f: Field, planes: number): Placement[] {
-  return Array.from({ length: planes }, (_, i) => {
-    const p = fromField(f, 40 + i * 26, f.width / 2 + 12);
-    return {
-      kind: 'parkedPlane',
-      side: f.side,
-      group: 'line',
-      position: { x: p.x, y: 0, z: p.z },
-      heading: f.heading + Math.PI / 2,
-    };
-  });
-}
-
 /** A field at the edge of the woods between Calais and Saint-Omer. */
 export const RAMP = { x: 30_100, z: 24_600 };
 
@@ -156,29 +106,6 @@ export function rampSite(guns: number): Placement[] {
   ];
 }
 
-/** Places of the pens along a strip. */
-export const PENS = [-250, 150, -205, 195, -160, 240] as const;
-
-function battery(
-  side: Side,
-  x: number,
-  z: number,
-  guns: readonly ('heavyGun' | 'mediumGun' | 'lightGun')[],
-  group = 'guns',
-): Placement[] {
-  return guns.map((kind, i) => {
-    const a = (i / guns.length) * Math.PI * 2 + x;
-    const r = kind === 'heavyGun' ? 42 : 90;
-    return {
-      kind,
-      side,
-      group,
-      position: vec(x + Math.cos(a) * r, 0, z + Math.sin(a) * r),
-      heading: a,
-    };
-  });
-}
-
 /** Guns around harbours, towns and airfields on both sides of the Strait. */
 export function defences(ground: Ground): Placement[] {
   const dover = place('Dover');
@@ -193,24 +120,22 @@ export function defences(ground: Ground): Placement[] {
     ...battery('axis', calais.x + 700, calais.z + 1500, heavy),
     ...battery('axis', calais.x - 2300, calais.z + 900, heavy),
     ...battery('axis', calais.x + 200, calais.z + 600, ['mediumGun', 'mediumGun', 'lightGun']),
-    ...ground.fields.flatMap((f) => {
-      const a = fromField(f, -f.length / 2 - 40, f.width / 2 + 60);
-      const b = fromField(f, f.length / 2 + 40, -f.width / 2 - 60);
-      return [
-        ...battery(f.side, a.x, a.z, ['mediumGun', 'lightGun'], `guns ${f.name}`),
-        ...battery(f.side, b.x, b.z, ['mediumGun', 'lightGun'], `guns ${f.name}`),
-      ];
-    }),
+    ...ground.fields.flatMap(fieldGuns),
   ];
 }
 
-export function theatre(ground: Ground, o: TheatreOptions): Placement[] {
-  const all = [
+export const STRAIT: Theatre = {
+  // Over the harbour of Dover.
+  centre: { x: -7500, z: -7500 },
+  // Out at sea, flying towards the cliffs.
+  tour: { x: -4200, y: 900, z: -5200, heading: -0.75 },
+  things: (ground, o) => [
     ...(o.convoy ? convoy() : []),
     ...radarStation(),
     ...balloons(),
-    ...ground.fields.flatMap((f) => airfield(f)),
+    ...ground.fields.flatMap((f) =>
+      airfield(f, { hangars: f.side === 'allies' ? [-190, -120, 130, 200] : [170] }),
+    ),
     ...(o.guns ? defences(ground) : []),
-  ];
-  return all;
-}
+  ],
+};

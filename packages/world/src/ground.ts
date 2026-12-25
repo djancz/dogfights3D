@@ -1,10 +1,16 @@
+import type { MapId } from './map-spec.ts';
+
 /** Which side flies from an airfield. */
 export type Owner = 'allies' | 'axis';
 
-/** A grass strip, level enough to fly from. */
+/** Turf, or a runway of rolled gravel and steel mats in the middle of the strip. */
+export type Surface = 'grass' | 'gravel';
+
+/** A strip level enough to fly from. */
 export interface Field {
   name: string;
   side: Owner;
+  surface: Surface;
   /** Middle of the strip, and the direction it runs in (0 = north, π/2 = east). */
   x: number;
   y: number;
@@ -19,12 +25,16 @@ export interface Field {
 
 /** What the simulation needs to know about the land. */
 export interface Ground {
+  /** The map it belongs to; none for the level land of tests. */
+  readonly map?: MapId;
   /** Height of land or water in metres; never below 0. */
   height(x: number, z: number): number;
   isWater(x: number, z: number): boolean;
   /** Woods and houses: nothing rolls through them. */
   isBlocked(x: number, z: number): boolean;
   fields: readonly Field[];
+  /** Heading (rad) in which a side without an airfield leaves the battlefield. */
+  readonly homeward?: Partial<Record<Owner, number>>;
   /** Half size of the playable area, centred on the origin. */
   halfWidth: number;
   halfDepth: number;

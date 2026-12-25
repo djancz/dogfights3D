@@ -1,8 +1,8 @@
 import { AIRCRAFT, fighterOf, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { useState } from 'react';
-import type { Conditions } from '@df3d/world';
+import { MAP_IDS, MAPS, type Conditions, type MapId } from '@df3d/world';
 import type { QuickBattle } from '../game/quick-battle.ts';
-import { t } from '../i18n.ts';
+import { msg, t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
 
 const counts = (from: number, to: number): [number, string][] =>
@@ -16,6 +16,11 @@ export const years = (): [Year, string][] => [
   [1940, t('Summer 1940')],
   [1944, t('Summer 1944')],
 ];
+
+const MAP_NAMES: Readonly<Record<MapId, string>> = {
+  dover: msg('Strait of Dover'),
+  guadalcanal: msg('Guadalcanal'),
+};
 
 export type Load = 'none' | 'bombs';
 export const loads = (): [Load, string][] => [
@@ -167,14 +172,24 @@ export function BattlePage(p: {
 }
 
 export function FreeFlightPage(p: {
-  start(id: AircraftId, parked: boolean, bombs: boolean): void;
+  start(id: AircraftId, parked: boolean, bombs: boolean, map: MapId): void;
   back(): void;
 }) {
   const [start, setStart] = useState<'air' | 'field'>('air');
   const [load, setLoad] = useState<Load>('none');
+  const [map, setMap] = useState<MapId>('dover');
+  /** Not every side has an airfield on every map. */
+  const parks = (id: AircraftId): boolean =>
+    MAPS[map].fields.some((f) => f.side === AIRCRAFT[id].side);
   return (
     <>
       <h2>{t('Free flight')}</h2>
+      <Choice
+        label={t('Where')}
+        value={map}
+        options={MAP_IDS.map((id) => [id, t(MAP_NAMES[id])] as const)}
+        change={(v) => setMap(v)}
+      />
       <Choice
         label={t('Start')}
         value={start}
@@ -188,8 +203,8 @@ export function FreeFlightPage(p: {
       {FIGHTER_IDS.map((id) => (
         <button
           key={id}
-          disabled={load === 'bombs' && !AIRCRAFT[id].bombs}
-          onClick={() => p.start(id, start === 'field', load === 'bombs')}
+          disabled={(load === 'bombs' && !AIRCRAFT[id].bombs) || (start === 'field' && !parks(id))}
+          onClick={() => p.start(id, start === 'field', load === 'bombs', map)}
         >
           {AIRCRAFT[id].name}
         </button>

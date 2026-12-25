@@ -132,7 +132,8 @@ may start again, and what decides.
 - In a battle of teams every loss takes an aircraft from the stock. When none is left on the ground, a
   player gets one that a bot flies.
 - An aircraft far from every enemy may be flown home: that costs a pause, but no aircraft.
-- The arena lies half way between the nearest airfields of both sides, or around a target.
+- The arena lies half way between the nearest airfields of both sides, or around a target. When a side
+  has no airfield on the map, it lies where the theatre puts it.
 
 Two kinds have goals, and everything a display needs to know about them is a `Story`
 (`packages/campaign/src/mission/story.ts`): goals, radio, the way. In the page `MissionRun` makes it, from
@@ -212,9 +213,21 @@ details, a livery and the fittings of its cockpit; quick battles then pair the f
 
 ## Maps
 
-`packages/headless/src/terrain/bake.ts` samples open elevation and land cover data once and writes a
-file of less than a megabyte; the game never asks a map service. The simulation and the picture read
-the same heights.
+A battlefield is data: `packages/world/src/maps/` says where it lies, which airfields and places it has,
+its climate, and the season and hours of its battles. `packages/headless/src/terrain/bake.ts` samples open
+elevation and land cover data once and writes a file of about a megabyte; the game never asks a map
+service. The simulation and the picture read the same heights. On Guadalcanal the bake also takes away
+what was built after 1942, and plants palms and bares ridges where descriptions have them; that part
+is a guess and says so.
+
+- `packages/campaign/src/theatres/` puts guns, ships and stores on each map and says where its battles
+  take place. `mapOf(year)` pairs a year with its map.
+- The climate decides about clouds (`WEATHERS`), the colours of land and sea (`scene/land/ground-glsl.ts`,
+  `tropic-glsl.ts`) and what grows (`plants.ts`). What grows densely is thinned out with the distance.
+- A side without an airfield on a map has a `homewardDeg` instead: it flies in from there, and whoever
+  goes home leaves over the edge of the map without a loss.
+- The client loads a map when it is needed for the first time (`game/battlefield.ts`). Snapshots of an
+  online battle wait for it. A server reads all maps when it starts.
 
 ## Decisions
 

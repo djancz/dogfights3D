@@ -3,10 +3,12 @@
 Accepted: things made in code, CC0 or public domain, and open data that may be adapted and passed on
 with a notice. Every item is listed here before it is committed.
 
-| Item                                          | Source                                                             | Licence                                   | Used for                            | Added      |
-| --------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- | ----------------------------------- | ---------- |
-| Heights in `packages/world/maps/dover.bin`    | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Kent and the French coast | 2026-12-24 |
-| Land cover in `packages/world/maps/dover.bin` | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-24 |
+| Item                                                | Source                                                             | Licence                                   | Used for                            | Added      |
+| --------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- | ----------------------------------- | ---------- |
+| Heights in `packages/world/maps/dover.bin`          | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Kent and the French coast | 2026-12-24 |
+| Land cover in `packages/world/maps/dover.bin`       | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand | 2026-12-24 |
+| Heights in `packages/world/maps/guadalcanal.bin`    | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Guadalcanal and Florida   | 2026-12-25 |
+| Land cover in `packages/world/maps/guadalcanal.bin` | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where forest, grass and palms stand | 2026-12-25 |
 
 The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
 the terms below.
@@ -26,8 +28,14 @@ The heights were resampled to 42 m, smoothed and rounded to quarters of a metre.
 WorldCover consortium.
 
 The classes were resampled to 42 m, joined into seven, and the towns reduced towards their size in 1940.
+On Guadalcanal the towns, fields and ponds of today were taken away; plantations by the sea and grass on
+the ridges were added from the relief.
 
 ## Historical figures
+
+The direction of Henderson Field is that of the runway on the same place today, looked up in OpenStreetMap;
+its position and the length of both strips on Guadalcanal follow the articles on Henderson Field and the
+Cactus Air Force in Wikipedia.
 
 Figures of aircraft performance are facts taken from period documents: A&AEE trials of Spitfire I
 N.3171 and K.9787, RAE Reports and Memoranda No. 2361, NACA wartime report L-334, and the

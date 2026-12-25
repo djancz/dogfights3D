@@ -2,12 +2,12 @@ import { DEFAULT_MATCH, type MatchSetup } from '@df3d/match';
 import { VERSION, type RoomView, type ServerMessage } from '@df3d/net';
 import { expect, it } from 'vitest';
 import { Rooms, type Limits } from './rooms.ts';
-import { loadLand } from './land.ts';
+import { loadLands } from './land.ts';
 
-const land = await loadLand();
+const lands = await loadLands();
 
 const open = (limits: Partial<Limits> = {}): Rooms =>
-  new Rooms(land, { rooms: 3, roomsEach: 2, playersEach: 12, lists: true, ...limits });
+  new Rooms(lands, { rooms: 3, roomsEach: 2, playersEach: 12, lists: true, ...limits });
 
 /** `back` is the key of a place somebody had with another connection. */
 function player(

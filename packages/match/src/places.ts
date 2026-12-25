@@ -1,4 +1,5 @@
 import type { Side } from '@df3d/aircraft';
+import { THEATRES } from '@df3d/campaign';
 import { clamp, distance, vec, type Vec3 } from '@df3d/shared';
 import { parkingPlace, type Plane, type World } from '@df3d/sim';
 import { fromField, type Field, type Ground } from '@df3d/world';
@@ -9,7 +10,8 @@ export interface Arena {
   z: number;
   /** Direction from the allies to the axis, seen from above. */
   way: { x: number; z: number };
-  home: Readonly<Record<Side, Field>>;
+  /** Null when a side has no airfield on this map. */
+  home: Readonly<Record<Side, Field | null>>;
 }
 
 export function arenaOf(ground: Ground): Arena {
@@ -27,8 +29,23 @@ export function arenaOf(ground: Ground): Arena {
         home: { allies: a, axis: b },
       };
     }
-  if (!best) throw new Error('a battle needs an airfield of each side');
-  return best;
+  return best ?? farFrom(ground);
+}
+
+/** Only the allies have airfields here: the battle is over the usual place, the axis flies in. */
+function farFrom(ground: Ground): Arena {
+  const heading = ground.homeward?.axis;
+  if (heading === undefined || !ground.map)
+    throw new Error('a battle needs a way in for each side');
+  const { x, z } = THEATRES[ground.map].centre;
+  const away = (f: Field): number => Math.hypot(f.x - x, f.z - z);
+  const allies = [...ground.fields].sort((a, b) => away(a) - away(b))[0] ?? null;
+  return {
+    x,
+    z,
+    way: { x: Math.sin(heading), z: -Math.cos(heading) },
+    home: { allies, axis: null },
+  };
 }
 
 /** The same between the same airfields, but around another place. */

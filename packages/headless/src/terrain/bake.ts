@@ -1,8 +1,9 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
-import { COVER, DOVER, mapHeader, packMap, toPlace, type MapSpec } from '@df3d/world';
-import { Raster } from './raster.ts';
+import { fractal2 } from '@df3d/shared';
+import { COVER, mapHeader, MAP_IDS, MAPS, packMap, toPlace, type MapSpec } from '@df3d/world';
+import { CACHE, Raster } from './raster.ts';
 
 /**
  * Bakes heights and land cover of a battlefield into one small file:
@@ -12,7 +13,6 @@ import { Raster } from './raster.ts';
  * Needs network access once; the result is committed and the game never asks a map service.
  */
 const OUT = join(import.meta.dirname, '../../../world/maps');
-const MAPS: Record<string, MapSpec> = { dover: DOVER };
 
 const pad = (v: number, digits: number): string => String(Math.abs(v)).padStart(digits, '0');
 
@@ -53,10 +53,18 @@ const CLASS: Record<number, number> = {
   95: COVER.marsh,
 };
 
-async function bake(spec: MapSpec): Promise<void> {
-  const { columns, rows, spacing } = spec;
-  const heights = new Float32Array(columns * rows);
-  const classes = new Uint8Array(columns * rows);
+/** Samples both data sets once; the result is kept, so that the steps after it can be tried out. */
+async function sample(spec: MapSpec): Promise<{ heights: Float32Array; classes: Uint8Array }> {
+  const { columns, rows, spacing, latitude, longitude } = spec;
+  const n = columns * rows;
+  const file = join(CACHE, `${[spec.id, latitude, longitude, spacing, columns, rows].join('_')}`);
+  if (existsSync(file)) {
+    const raw = readFileSync(file);
+    const bytes = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) as ArrayBuffer;
+    return { heights: new Float32Array(bytes, 0, n), classes: new Uint8Array(bytes, n * 4) };
+  }
+  const heights = new Float32Array(n);
+  const classes = new Uint8Array(n);
   const x0 = (-(columns - 1) * spacing) / 2;
   const z0 = (-(rows - 1) * spacing) / 2;
   for (let j = 0; j < rows; j++) {
@@ -82,7 +90,14 @@ async function bake(spec: MapSpec): Promise<void> {
     );
     if (j % 256 === 255) console.log(`${spec.id}: row ${j + 1} of ${rows}`);
   }
+  writeFileSync(file, Buffer.concat([Buffer.from(heights.buffer), classes]));
+  return { heights, classes };
+}
+
+async function bake(spec: MapSpec): Promise<void> {
+  const { heights, classes } = await sample(spec);
   tidy(spec, heights, classes);
+  if (spec.climate === 'tropical') settle(spec, heights, classes);
   const packed = packMap(spec, heights, classes);
   const a = deflateRawSync(packed.planes, { level: 9 });
   const b = deflateRawSync(packed.cover, { level: 9 });
@@ -144,9 +159,107 @@ function tidy(spec: MapSpec, heights: Float32Array, classes: Uint8Array): void {
     }
 }
 
+/** Ridges between these heights, and this much (m) over the land around them, were bare of trees. */
+const BARE = { from: 22, to: 420, over: 9 };
+
+/**
+ * The hills behind the airfield carried tall grass on their backs and jungle in the ravines, which
+ * is how the battles on the ridges got their names. Most of them have grown over since.
+ */
+function ridges(columns: number, rows: number, heights: Float32Array): (k: number) => boolean {
+  const sums = new Float64Array((columns + 1) * (rows + 1));
+  const at = (i: number, j: number): number => sums[j * (columns + 1) + i]!;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < columns; i++)
+      sums[(j + 1) * (columns + 1) + i + 1] =
+        heights[j * columns + i]! + at(i, j + 1) + at(i + 1, j) - at(i, j);
+  const reach = 6;
+  return (k) => {
+    const h = heights[k]!;
+    if (h < BARE.from || h > BARE.to) return false;
+    const i = k % columns;
+    const j = Math.floor(k / columns);
+    const [x0, x1] = [Math.max(0, i - reach), Math.min(columns, i + reach + 1)];
+    const [y0, y1] = [Math.max(0, j - reach), Math.min(rows, j + reach + 1)];
+    const sum = at(x1, y1) - at(x0, y1) - at(x1, y0) + at(x0, y0);
+    return h - sum / ((x1 - x0) * (y1 - y0)) > BARE.over + h * 0.045;
+  };
+}
+
+/** Most ponds near the capital were dug since: water that does not reach the sea is filled in. */
+function ponds(columns: number, rows: number, classes: Uint8Array): Uint8Array {
+  const n = columns * rows;
+  const lake = Uint8Array.from(classes, (c) => (c === COVER.water ? 1 : 0));
+  // From the open sea in the middle of the map outwards.
+  const next = [Math.floor(rows / 2) * columns + Math.floor(columns / 2)];
+  lake[next[0]!] = 0;
+  for (let k = next.pop(); k !== undefined; k = next.pop())
+    for (const m of [k - 1, k + 1, k - columns, k + columns]) {
+      if (m < 0 || m >= n || Math.abs((m % columns) - (k % columns)) > 1 || !lake[m]) continue;
+      lake[m] = 0;
+      next.push(m);
+    }
+  return lake;
+}
+
+/** Plantations of 1942 lay on the plain along the north coast, this close to the sea and this low. */
+const PLANTED = { from: 90, to: 1500, height: 14 };
+
+/**
+ * Takes an island of today back to 1942: the capital and its suburbs had not been built, and most of
+ * the woods on the plain by the sea were coconut palms in rows. Where exactly they stood is a guess
+ * from the relief.
+ */
+function settle(spec: MapSpec, heights: Float32Array, classes: Uint8Array): void {
+  const { columns, rows, spacing } = spec;
+  const n = columns * rows;
+  // Distance to the open sea in samples, by rings.
+  const away = new Uint16Array(n).fill(65_535);
+  let ring: number[] = [];
+  for (let k = 0; k < n; k++)
+    if (classes[k] === COVER.water && heights[k] === 0) {
+      away[k] = 0;
+      ring.push(k);
+    }
+  for (let d = 1; d * spacing < PLANTED.to; d++) {
+    const next: number[] = [];
+    for (const k of ring)
+      for (const m of [k - 1, k + 1, k - columns, k + columns]) {
+        if (m < 0 || m >= n || Math.abs((m % columns) - (k % columns)) > 1) continue;
+        if (away[m]! > d) {
+          away[m] = d;
+          next.push(m);
+        }
+      }
+    ring = next;
+  }
+  const ridge = ridges(columns, rows, heights);
+  const lake = ponds(columns, rows, classes);
+  for (let k = 0; k < n; k++) {
+    if (lake[k]) {
+      classes[k] = COVER.grass;
+      heights[k] = Math.max(heights[k]!, 0.75);
+    }
+    const c = classes[k];
+    // Tulagi and Florida, in the north, were hardly planted.
+    const south = k / columns > rows * 0.45;
+    const metres = away[k]! * spacing;
+    const plain = metres > PLANTED.from && metres < PLANTED.to && heights[k]! < PLANTED.height;
+    // Quarries came with the roads; bare ground is sand, and lies by the sea.
+    if (c === COVER.crops || (c === COVER.bare && metres > 170)) classes[k] = COVER.grass;
+    // Gardens and suburbs of today were palms by the sea, and farther in woods with open grass.
+    const patch = fractal2(17, (k % columns) / 11, Math.floor(k / columns) / 11, 3);
+    const open = c !== COVER.trees && c !== COVER.water && c !== COVER.marsh;
+    if (south && plain && (c === COVER.trees || (open && patch > -0.2))) classes[k] = COVER.crops;
+    else if (c === COVER.trees && south && ridge(k)) classes[k] = COVER.grass;
+    else if (open && south && heights[k]! < 45 && patch > 0.02) classes[k] = COVER.trees;
+    else if (c === COVER.town) classes[k] = COVER.grass;
+  }
+}
+
 const wanted = process.argv.slice(2);
-for (const id of wanted.length > 0 ? wanted : Object.keys(MAPS)) {
-  const spec = MAPS[id];
+for (const id of wanted.length > 0 ? wanted : MAP_IDS) {
+  const spec = MAP_IDS.find((m) => m === id);
   if (!spec) throw new Error(`no map ${id}`);
-  await bake(spec);
+  await bake(MAPS[spec]);
 }
