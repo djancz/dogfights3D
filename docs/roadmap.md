@@ -14,7 +14,8 @@
   himself, missions flown together, attack and defence; public rooms, and a server in Docker.
 - `[~]` **6 Pacific** — Guadalcanal, Wildcat and Zero, Betty and Dauntless, a career on either side, and
   aircraft carriers. Done: the map; Wildcat, Zero and Dauntless in quick battles,
-  free flight and online; Betty as an enemy; attack and defence of Henderson Field and of a convoy.
+  free flight and online; Betty as an enemy; attack and defence of Henderson Field and of a convoy;
+  eight missions and a career with the marines.
 - `[x]` **7 First World War** — the Somme in April 1918; Camel, S.E.5a, Dr.I and Albatros D.Va, two-seaters
   and observation balloons, six missions for each side, a career. Built beside phase 6.
 - `[ ]` **8 Modern jets** — F-16, F-35, MiG-29, Su-27, missiles and countermeasures.

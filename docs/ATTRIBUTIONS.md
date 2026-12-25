@@ -65,6 +65,14 @@ and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage record
 station, the British statement of November 1944 on flying bombs shot down, and accounts of Operation
 Undergo. The missions themselves are invented.
 
+Those of Guadalcanal follow the Marine Corps histories "The Guadalcanal Campaign" (J. L. Zimmerman) and "Time of
+the Aces" (P. B. Mersky), the US Navy combat narrative of the air attacks of 13 and 14 November 1942, all at
+ibiblio.org/hyperwar, and the Wikipedia articles on the Cactus Air Force, the Battle of the Eastern Solomons, the
+Battle for Henderson Field, the Naval Battle of Guadalcanal and the battleship Hiei. Where they disagree, on losses
+of 21 August or on the day when the transports of October were attacked, the text says only what most of them
+share. In the game Zeros fly in place of the reconnaissance aircraft of 13 September, and the bombers of the Ryujo
+are only spoken of: there are no such models.
+
 The careers of 1918 use the ranks and orders of the Royal Air Force and of Prussia at that time. Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
-the colours of the real ones. What they are given for is a rule of the game. The names of the pilots
+the colours of the real ones. The marines have the ranks and medals of the United States. What they are given for is a rule of the game. The names of the pilots
 are invented and were compared with the list of airmen of the Battle of Britain.

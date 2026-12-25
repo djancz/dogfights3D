@@ -41,8 +41,10 @@ over Guadalcanal in the autumn of 1942, in the browser, with a real flight model
   or on the airfield.
 - **Twelve more missions** over the Somme, six for each side: patrols, artillery fliers to guard and to hunt,
   balloons to burn and to defend, a raid on the airfield at Cappy, and the triplanes over Morlancourt Ridge.
-- **Three careers** lead through them, over the Strait and on either side of the Somme: four ranks, medals, a log book and a squadron of twelve
-  pilots with names. They learn with every flight; those who fall are gone for good.
+- **Eight missions** with the marines on Guadalcanal, August to November 1942: the first Zeros, the bombers at
+  noon, a morning in a borrowed Dauntless after the battleships, the crippled Hiei and the last big convoy.
+- **Four careers** lead through them, over the Strait, on either side of the Somme and on Guadalcanal: ranks,
+  medals, a log book and a squadron of twelve pilots with names. They learn with every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
   flown together, attack and defence of a convoy, a radar station, a launching site or an airfield, over
   the Strait and over Guadalcanal. Send a link to your friends or find a room in the public list. No account, and the server stores nothing.
