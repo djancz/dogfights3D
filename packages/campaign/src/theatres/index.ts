@@ -12,7 +12,11 @@ export * from './dover.ts';
 export const THEATRES: Readonly<Record<MapId, Theatre>> = { dover: STRAIT, guadalcanal: LUNGA };
 
 /** Where the battles of a year were fought. */
-const MAP_OF: Readonly<Record<Year, MapId>> = { 1940: 'dover', 1944: 'dover' };
+const MAP_OF: Readonly<Record<Year, MapId>> = {
+  1940: 'dover',
+  1942: 'guadalcanal',
+  1944: 'dover',
+};
 export const mapOf = (year: Year): MapId => MAP_OF[year];
 export const landOfMission = (m: Mission): MapId => mapOf(AIRCRAFT[m.own.type].year);
 

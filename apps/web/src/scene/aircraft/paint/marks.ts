@@ -45,6 +45,23 @@ export function rings(d: Drawing, at: Point, list: readonly (readonly [number, s
   for (const [r, c] of list) d.disc(at, r, c);
 }
 
+/** White star with five points that touch the edge of its blue disc; `up` is where one of them looks. */
+export function star(d: Drawing, at: Point, radius: number, up: Point, blue: string): void {
+  d.disc(at, radius, blue);
+  const inner = 0.382 * radius;
+  d.fill(
+    Array.from({ length: 10 }, (_, i): Point => {
+      const a = (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? radius : inner;
+      return [
+        at[0] + r * (Math.cos(a) * up[0] - Math.sin(a) * up[1]),
+        at[1] + r * (Math.cos(a) * up[1] + Math.sin(a) * up[0]),
+      ];
+    }),
+    '#d6d5ca',
+  );
+}
+
 /** Black cross with white edges along its arms and a thin black line around them. */
 export function cross(d: Drawing, at: Point, size: number, arm: number, edge: number): void {
   const [a, b] = at;

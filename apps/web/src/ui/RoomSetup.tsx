@@ -31,10 +31,10 @@ const attacks = (s: MatchSetup, team: number): boolean =>
 /** A team, and what it does when one attacks and the other defends. */
 export const sideName = (s: MatchSetup, team: number): string =>
   s.mode !== 'assault'
-    ? teamName(team)
+    ? teamName(team, s.year)
     : attacks(s, team)
-      ? t('{team} (attacks)', { team: teamName(team) })
-      : t('{team} (defends)', { team: teamName(team) });
+      ? t('{team} (attacks)', { team: teamName(team, s.year) })
+      : t('{team} (defends)', { team: teamName(team, s.year) });
 
 type Change = (next: Partial<MatchSetup>) => void;
 
@@ -208,7 +208,7 @@ export function Orders(p: { setup: MatchSetup }) {
   const o = SCENARIOS[s.scenario];
   const n = o.need[s.planes as keyof typeof o.need];
   const side = (team: number): string =>
-    `${teamName(team)}: ${attacks(s, team) ? `${t(o.attack)} (${n})` : t(o.defend)}`;
+    `${teamName(team, s.year)}: ${attacks(s, team) ? `${t(o.attack)} (${n})` : t(o.defend)}`;
   return (
     <ul className="goals">
       <li>{side(TEAM.allies)}</li>

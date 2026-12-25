@@ -14,6 +14,7 @@ const facesBombers = (id: AircraftId): boolean =>
 
 export const years = (): [Year, string][] => [
   [1940, t('Summer 1940')],
+  [1942, t('Autumn 1942')],
   [1944, t('Summer 1944')],
 ];
 

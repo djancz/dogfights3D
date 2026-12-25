@@ -1,11 +1,11 @@
 import { AIRCRAFT, FIGHTER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
-import { LEVELS, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
+import { LEVELS, mapOf, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
-import { DAY_TIME_IDS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
+import { DAY_TIME_IDS, MAPS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
 import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scenarios.ts';
 
 /**
- * `team`: the RAF against the Luftwaffe; `free`: everybody for himself; `mission`: one flight of
+ * `team`: the allies against the axis; `free`: everybody for himself; `mission`: one flight of
  * a mission together; `assault`: one side attacks something, the other one defends it.
  */
 export const MODES = ['team', 'free', 'mission', 'assault'] as const;
@@ -60,7 +60,7 @@ export const DEFAULT_MATCH: MatchSetup = {
 
 /** Values the menu offers; nothing else is accepted from outside either. */
 export const CHOICES = {
-  year: [1940, 1944],
+  year: [1940, 1942, 1944],
   planes: {
     team: [1, 2, 3, 4, 5, 6, 8],
     free: [2, 3, 4, 6, 8, 10, 12],
@@ -133,10 +133,12 @@ export const placesOf = (s: MatchSetup): number =>
 export const hasSides = (s: MatchSetup): boolean => s.mode === 'team' || s.mode === 'assault';
 
 /**
- * Players may start from an airfield if they like. A mission begins where it begins, and most
- * targets of an attack are too far from home.
+ * Players may start from an airfield if they like and their side has one on the map. A mission
+ * begins where it begins, and most targets of an attack are too far from home.
  */
-export const fromFields = (s: MatchSetup): boolean => s.mode === 'team' || s.mode === 'free';
+export const fromFields = (s: MatchSetup, type: AircraftId): boolean =>
+  (s.mode === 'team' || s.mode === 'free') &&
+  MAPS[mapOf(s.year)].fields.some((f) => f.side === AIRCRAFT[type].side);
 
 /** Aircraft a member of a team may choose. */
 export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>

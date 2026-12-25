@@ -1,7 +1,7 @@
 import type { Source, WeaponId } from './types.ts';
 
 /** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
-export type BombId = 'gp500' | 'sc250' | 'sc50';
+export type BombId = 'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -55,6 +55,26 @@ export const BOMBS: Record<BombId, BombSpec> = {
     diameter: 0.2,
     drag: 0.0001,
     blast: { damage: 330, radius: 26 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  gp100: {
+    id: 'gp100',
+    name: '100 lb GP',
+    mass: 52,
+    length: 0.98,
+    diameter: 0.21,
+    drag: 0.0001,
+    blast: { damage: 340, radius: 26 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  no6: {
+    id: 'no6',
+    name: '60 kg',
+    mass: 60,
+    length: 1.1,
+    diameter: 0.24,
+    drag: 0.0001,
+    blast: { damage: 360, radius: 27 },
     source: { provenance: 'derived', note: GAME },
   },
 };

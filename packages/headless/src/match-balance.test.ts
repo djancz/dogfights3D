@@ -2,7 +2,7 @@ import { DEFAULT_MATCH } from '@df3d/match';
 import { expect, it } from 'vitest';
 import { flyMatches } from './match.ts';
 
-it.concurrent.each([1940, 1944] as const)(
+it.concurrent.each([1940, 1942, 1944] as const)(
   'bots of both teams have a chance in %i',
   async (year) => {
     const setup = { ...DEFAULT_MATCH, year, minutes: 5 } as const;

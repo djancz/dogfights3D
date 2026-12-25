@@ -1,8 +1,9 @@
-import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
+import { AIRCRAFT, type AircraftId, type Nation } from '@df3d/aircraft';
 import { rotate, vec } from '@df3d/shared';
 import type { FlightState } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
+import { airCooled, engineCelsius } from '../../readings.ts';
 import type { Air } from '../air/air.ts';
 import { inAir, type Veil } from '../air/in-air.ts';
 import type { Shape } from './plans.ts';
@@ -31,6 +32,67 @@ const FITTINGS: Record<
     speeds: [100, 200, 300, 400, 500, 600, 700],
   },
   he111h3: { wall: 0x4a5054, grip: 'pistol', boost: '1.4', speeds: [100, 200, 300, 400, 500, 600] },
+  f4f4: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
+  a6m2: { wall: 0x5f7560, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
+};
+
+/** Units and titles on the instruments of a nation, and the look of its panel. */
+interface Panel {
+  speed: { title: string; per: number };
+  height: { title: string; per: number };
+  climb: string;
+  turn: string;
+  pressure: string;
+  fuel: string;
+  back: string;
+  /** The flying instruments sit on a plate of their own. */
+  plate: string | null;
+}
+
+const KNOTS = 1.94384;
+const FEET = 3.28084;
+const PANELS: Record<Nation, Panel> = {
+  GB: {
+    speed: { title: 'M.P.H.', per: 2.23694 },
+    height: { title: 'FEET', per: FEET },
+    climb: 'CLIMB',
+    turn: 'TURN',
+    pressure: 'BOOST',
+    fuel: 'GALLS',
+    back: '#26271f',
+    plate: '#191a18',
+  },
+  DE: {
+    speed: { title: 'km/h', per: 3.6 },
+    height: { title: 'm', per: 1 },
+    climb: 'm/s',
+    turn: '',
+    pressure: 'ata',
+    fuel: 'l',
+    back: '#2f3436',
+    plate: null,
+  },
+  US: {
+    speed: { title: 'KNOTS', per: KNOTS },
+    height: { title: 'FEET', per: FEET },
+    climb: 'CLIMB',
+    turn: 'TURN',
+    pressure: 'IN. HG',
+    fuel: 'U.S. GAL',
+    back: '#1f2120',
+    plate: '#171818',
+  },
+  // The Navy of Japan counted speed in knots and height in metres.
+  JP: {
+    speed: { title: 'kt', per: KNOTS },
+    height: { title: 'm', per: 1 },
+    climb: 'm/s',
+    turn: '',
+    pressure: 'cm Hg',
+    fuel: 'l',
+    back: '#23262a',
+    plate: null,
+  },
 };
 
 interface Dial {
@@ -54,12 +116,12 @@ function ring(from: number, to: number, values: readonly number[], max: number) 
 
 /** The panel in front of the pilot: six flying instruments and those of the engine. */
 function dials(s0: FlightState): Dial[] {
-  const british = AIRCRAFT[s0.type].nation === 'GB';
-  const speed = british ? 2.23694 : 3.6;
+  const spec = AIRCRAFT[s0.type];
+  const { speed, height, climb, turn, pressure, fuel } = PANELS[spec.nation];
   const { speeds, boost } = FITTINGS[s0.type];
   const most = speeds.at(-1)! + speeds[0]!;
-  const feet = british ? 3.28084 : 1;
-  const spec = AIRCRAFT[s0.type].engine;
+  // The gauge of the engine begins at 40 °C for its coolant, at 0 °C for its cylinders.
+  const [coldest, hottest] = airCooled(spec) ? [0, 300] : [40, 140];
   const heading = (s: FlightState): number => {
     const n = rotate(vec(), s.attitude, vec(0, 0, -1));
     return Math.atan2(n.x, -n.z) / (2 * Math.PI);
@@ -69,17 +131,17 @@ function dials(s0: FlightState): Dial[] {
       x: 330,
       y: 150,
       r: 84,
-      title: british ? 'M.P.H.' : 'km/h',
-      needle: (s) => 0.04 + 0.9 * Math.min(1, (speedOf(s) * speed) / most),
+      title: speed.title,
+      needle: (s) => 0.04 + 0.9 * Math.min(1, (speedOf(s) * speed.per) / most),
       marks: ring(0.04, 0.94, speeds, most),
     },
     {
       x: 330,
       y: 340,
       r: 84,
-      title: british ? 'FEET' : 'm',
-      needle: (s) => ((s.position.y * feet) / 1000) % 1,
-      second: (s) => ((s.position.y * feet) / 10000) % 1,
+      title: height.title,
+      needle: (s) => ((s.position.y * height.per) / 1000) % 1,
+      second: (s) => ((s.position.y * height.per) / 10000) % 1,
       marks: Array.from({ length: 10 }, (_, i) => [i / 10, String(i)] as const),
     },
     {
@@ -95,7 +157,7 @@ function dials(s0: FlightState): Dial[] {
       x: 694,
       y: 150,
       r: 84,
-      title: british ? 'CLIMB' : 'm/s',
+      title: climb,
       needle: (s) => 0.75 + Math.max(-0.42, Math.min(0.42, s.velocity.y / 48)),
       marks: [
         [0.75, '0'],
@@ -111,7 +173,7 @@ function dials(s0: FlightState): Dial[] {
       x: 694,
       y: 340,
       r: 84,
-      title: british ? 'TURN' : '',
+      title: turn,
       needle: (s) => 0.5 + Math.max(-0.12, Math.min(0.12, -s.rate.y * 0.35)),
       second: (s) => Math.max(-0.1, Math.min(0.1, s.sideslip * 0.8)),
       marks: [[0.5, '|']],
@@ -128,8 +190,9 @@ function dials(s0: FlightState): Dial[] {
       x: 866,
       y: 256,
       r: 62,
-      title: british ? 'BOOST' : 'ata',
-      needle: (s) => 0.62 + 0.76 * Math.min(1.1, s.power / (spec.combat.power[1]![1] * 1000)),
+      title: pressure,
+      needle: (s) =>
+        0.62 + 0.76 * Math.min(1.1, s.power / (spec.engine.combat.power[1]![1] * 1000)),
       marks: [
         [0.62, '0'],
         [0.81, ''],
@@ -142,18 +205,21 @@ function dials(s0: FlightState): Dial[] {
       x: 866,
       y: 402,
       r: 62,
-      title: 'RAD °C',
-      needle: (s) => 0.62 + 0.76 * Math.max(0, Math.min(1, (40 + s.heat * 75 - 40) / 100)),
-      marks: ring(0.62, 1.38, [0, 50, 100], 100).map(
-        ([a, t]) => [a, String(40 + Number(t))] as const,
+      title: airCooled(spec) ? 'CYL °C' : 'RAD °C',
+      needle: (s) =>
+        0.62 +
+        0.76 *
+          Math.max(0, Math.min(1, (engineCelsius(spec, s.heat) - coldest) / (hottest - coldest))),
+      marks: [0, 0.5, 1].map(
+        (k) => [0.62 + 0.76 * k, String(coldest + k * (hottest - coldest))] as const,
       ),
     },
     {
       x: 158,
       y: 402,
       r: 62,
-      title: british ? 'GALLS' : 'l',
-      needle: (s) => 0.62 + (0.76 * s.fuel) / AIRCRAFT[s.type].mass.fuel,
+      title: fuel,
+      needle: (s) => 0.62 + (0.76 * s.fuel) / spec.mass.fuel,
       marks: [
         [0.62, '0'],
         [1, '½'],
@@ -188,7 +254,7 @@ export class Cockpit {
 
   constructor(s: FlightState, shape: Shape, air: Air, veil: Veil) {
     this.list = dials(s);
-    this.base = drawBase(this.list, AIRCRAFT[s.type].nation === 'GB');
+    this.base = drawBase(this.list, PANELS[AIRCRAFT[s.type].nation]);
     const canvas = document.createElement('canvas');
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -423,20 +489,19 @@ function glare(g: CanvasRenderingContext2D, x: number, y: number, r: number): vo
 }
 
 /** Everything on the panel that never moves. */
-function drawBase(list: readonly Dial[], british: boolean): HTMLCanvasElement {
+function drawBase(list: readonly Dial[], { back, plate }: Panel): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = WIDTH;
   c.height = HEIGHT;
   const g = c.getContext('2d')!;
-  g.fillStyle = british ? '#26271f' : '#2f3436';
+  g.fillStyle = back;
   g.fillRect(0, 0, WIDTH, HEIGHT);
   for (let i = 0; i < 2600; i++) {
     g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '200,200,180'},${Math.random() * 0.05})`;
     g.fillRect(Math.random() * WIDTH, Math.random() * HEIGHT, 2 + Math.random() * 5, 1.5);
   }
-  if (british) {
-    // The blind flying panel is a plate of its own.
-    g.fillStyle = '#191a18';
+  if (plate) {
+    g.fillStyle = plate;
     g.fillRect(232, 52, 560, 390);
     g.strokeStyle = '#0c0c0b';
     g.lineWidth = 3;
