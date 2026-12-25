@@ -21,6 +21,11 @@ const SPARK = colour(0xffb050, 12);
 const STILL = vec();
 
 const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
+  // The burning phosphorus of 1918 left thin, pale threads.
+  vickers: colour(0xffe2b8, 8),
+  lewis: colour(0xffe2b8, 8),
+  lmg08: colour(0xfff0c0, 8),
+  parabellum: colour(0xfff0c0, 8),
   browning303: colour(0xffcf8a, 11),
   browning50: colour(0xffb27a, 14),
   mg17: colour(0xffe9a0, 11),
@@ -31,14 +36,9 @@ const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
   flak38: colour(0xffb060, 15),
   type97: colour(0xffe2a0, 11),
   type99: colour(0xff9040, 16),
-  browning30: colour(0xffcf8a, 10),
-  type92: colour(0xffe2a0, 10),
+  browning30: colour(0xffcf8a, 11),
+  type92: colour(0xffe2a0, 11),
   bofors: colour(0xff7040, 20),
-  // The burning phosphorus of 1918 left thin, pale threads.
-  vickers: colour(0xffe2b8, 8),
-  lewis: colour(0xffe2b8, 8),
-  lmg08: colour(0xfff0c0, 8),
-  parabellum: colour(0xfff0c0, 8),
 };
 
 /** Turns events and the state of damaged aircraft into smoke, fire and flying pieces. */
