@@ -58,6 +58,6 @@ and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage record
 station, the British statement of November 1944 on flying bombs shot down, and accounts of Operation
 Undergo. The missions themselves are invented.
 
-Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
+The careers of 1918 use the ranks and orders of the Royal Air Force and of Prussia at that time. Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
 the colours of the real ones. What they are given for is a rule of the game. The names of the pilots
 are invented and were compared with the list of airmen of the Battle of Britain.

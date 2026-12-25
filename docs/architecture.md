@@ -119,6 +119,10 @@ anti-aircraft fire and what the wingman points at.
 
 ## Career
 
+A career leads through a campaign (`career/campaigns.ts`): its missions, ranks, awards, names of pilots and the
+texts between the missions are data. There are three, one over the Strait and one on each side of the Somme, and
+the player may have a career in each. A new campaign is one more entry there.
+
 `packages/campaign/src/career/` holds the rules, without a browser. A `Career` is the squadron, the
 wing the player prefers and the log book; rank, awards and totals are worked out from the log book,
 so they cannot contradict it. `enterFlight` turns a `MissionResult` into the next career and the news

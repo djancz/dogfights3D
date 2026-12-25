@@ -35,7 +35,7 @@ Air combat over the Somme in the spring of 1918 and over the Strait of Dover in 
   or on the airfield.
 - **Twelve more missions** over the Somme, six for each side: patrols, artillery fliers to guard and to hunt,
   balloons to burn and to defend, a raid on the airfield at Cappy, and the triplanes over Morlancourt Ridge.
-- **A career** leads through the ten missions over the Strait: four ranks, medals, a log book and a squadron of twelve
+- **Three careers** lead through them, over the Strait and on either side of the Somme: four ranks, medals, a log book and a squadron of twelve
   pilots with names. They learn with every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
   flown together, attack and defence of a convoy, a radar station, a launching site or an airfield. Send
@@ -51,7 +51,7 @@ Air combat over the Somme in the spring of 1918 and over the Strait of Dover in 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
 > **Status:** in development. The career, single missions, quick battles, free flight and online battles
-> are playable; the Pacific and a career in the First World War are in the making, see [docs/roadmap.md](docs/roadmap.md). There is no public server
+> are playable; the Pacific is in the making, see [docs/roadmap.md](docs/roadmap.md). There is no public server
 > yet: whoever wants to play online runs one.
 
 The missions are inspired by what happened. The squadron, its pilots and the enemy aces are

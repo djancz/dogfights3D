@@ -33,7 +33,7 @@ skutečným letovým modelem.
   Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
 - **Dalších dvanáct misí** nad Sommou, šest za každou stranu: hlídky, ochrana i lov dělostřeleckých
   letounů, zapalování i obrana balonů, nálet na letiště v Cappy a trojplošníky nad hřebenem u Morlancourtu.
-- **Kariéra** tě provede deseti misemi nad průlivem: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
+- **Tři kariéry** tě misemi provedou, jedna nad průlivem a jedna na každé straně Sommy: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
   jmény. Každým letem se učí, a kdo padne, už se nevrátí.
 - **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
   a útok nebo obrana konvoje, radaru, odpalovací základny či letiště. Pošli přátelům odkaz, nebo si
@@ -49,7 +49,7 @@ skutečným letovým modelem.
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
 > **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy;
-> vzniká Pacifik a kariéra v první světové válce, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
+> vzniká Pacifik, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
 > chce hrát online, spustí si vlastní.
 
 Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.
