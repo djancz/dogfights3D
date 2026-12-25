@@ -28,6 +28,14 @@ side at that moment.
 - WebSocket with the package `ws`. Browsers offer WebTransport as well, Node has no server for it yet.
   `packages/net` knows nothing of the connection, so it can be exchanged.
 - The server also hands out the files of the game: one port, one address, one certificate.
+- There are no accounts. When a player is let in, the server gives him a random key that only he knows.
+  A new connection that shows it takes over his place, also when the server has not yet noticed that the
+  old one is dead. The place is kept for a minute, and a bot flies meanwhile.
+- The public list is a plain request (`GET /rooms`), so nobody has to connect or to give a name to look
+  at it. The server makes up the names of rooms. The only text players can send to others is their name.
+- Limits count by address, for IPv6 by the first half of it. Behind a proxy only the last address in
+  `X-Forwarded-For` counts, and only if the owner says that there is a proxy.
+- Names and addresses stay in memory. Nothing is stored or written to a log.
 
 ## Consequences
 
@@ -37,5 +45,8 @@ side at that moment.
   aircraft may jump.
 - A changed client cannot fly or hit better than the rules allow, but it knows where everybody is, also
   behind clouds.
+- Whoever is sent away can come back from another address or, if somebody else in the room shares his
+  address, under another name. More would need accounts.
+- A restart of the server ends all battles.
 - A battle with 16 aircraft and 8 players takes about 7 % of a processor core and 17–22 kB/s for each
   player.

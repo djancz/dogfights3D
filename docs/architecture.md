@@ -166,17 +166,22 @@ The decision and its reasons stand in `docs/adr/0004-online.md`.
   `BattleEvent` needs a line in `events.ts`; the compiler asks for it.
 - `messages.ts`: everything about rooms, as JSON. Whatever comes from outside is read item by item.
   Raise `VERSION` when client and server would no longer understand each other.
-- `apps/server`: `server.ts` has sockets, limits and the clock, `rooms.ts` and `room.ts` the players, and
-  `files.ts` hands out the built client. `GET /health` tells how many rooms and players there are.
-
+- `apps/server`: `server.ts` has sockets, limits and the clock, `rooms.ts` and `room.ts` the players,
+  `names.ts` the filter for their names, `address.ts` where they come from, and `files.ts` hands out the
+  built client. `GET /health` tells how many rooms and players there are, `GET /rooms` is the public list.
+- A `Person` outlives his connection (`Wire`): when it breaks, `Rooms` keeps the place in the room, and
+  whoever says `hello` with the right key gets it back. Time in `Rooms` is counted in steps, so tests
+  need not wait.
 - In the client, `net/line.ts` is the connection and `net/remote-session.ts` a `Session` around a `Mirror`,
   so picture, sound and display do not know where a battle runs. `Session.online` holds what only such
   a battle has. `game/sorties.ts` follows the player from one flight to the next: a last look, the
   choice, and the aircraft of a friend to watch meanwhile. With a menu open the aircraft flies straight
   on; after some seconds the client falls silent, and the server lets a bot fly.
+- When a connection breaks or falls silent, `Line` looks for the way back by itself, also after the page was
+  loaded again. The copy of the battle stands still after two seconds without news.
 
-`pnpm server` starts it on port 5188; `pnpm dev` passes connections on to it. `DF3D_PORT`, `DF3D_BIND`, `DF3D_WEB` and `DF3D_ROOMS` change port,
-address, folder of the client, and the number of rooms.
+`pnpm server` starts it on port 5188; `pnpm dev` passes connections on to it. `docs/server.md` lists its
+settings and shows how to run it in Docker and behind HTTPS.
 
 `pnpm net [seconds]` lets eight players fight on lines of different quality and prints how far they see
 others from where they are, how well they hit, and what the line has to carry.
