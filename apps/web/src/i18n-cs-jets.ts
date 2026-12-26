@@ -82,7 +82,7 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'On 9 November 1989 the border was opened, without a shot. A year later Germany was one country again, and by the end of August 1994 the last Russian soldiers had left it. The aircraft that had waited for each other here for so long never met in earnest.':
     '9. listopadu 1989 se hranice otevřela, bez jediného výstřelu. Za rok bylo Německo zase jedna země a do konce srpna 1994 z něj odešli poslední ruští vojáci. Letadla, která tu na sebe tak dlouho čekala, se doopravdy nikdy nestřetla.',
   'Win the sky over the border': 'Vybojuj nebe nad hranicí',
-  'Shoot down at least one yourself': 'Sestřel aspoň jednoho sám',
+  'Shoot down at least one yourself': 'Sestřel aspoň jednoho vlastní rukou',
   'Shoot down one of the second wave': 'Sestřel někoho z druhé vlny',
   'A large group from Hildesheim. All of them at once.':
     'Velká skupina od Hildesheimu. Všichni naráz.',
