@@ -46,8 +46,11 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 - **Dalších dvanáct misí** nad Sommou, šest za každou stranu: hlídky, ochrana i lov dělostřeleckých
   letounů, zapalování i obrana balonů, nálet na letiště v Cappy a trojplošníky nad hřebenem u Morlancourtu.
 - **Sedm misí s proudovými letadly**, tři za každou stranu války, která nepřišla, a jedno cvičení.
-- **Tři kariéry** tě provedou misemi obou světových válek, jedna nad průlivem a jedna na každé straně Sommy: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
-  jmény. Každým letem se učí, a kdo padne, už se nevrátí.
+- **Osm misí** s námořní pěchotou na Guadalcanalu, od srpna do listopadu 1942: první Zera, polední bombardéry,
+  ráno po ostřelování ve vypůjčeném Dauntlessu, ochromená bitevní loď Hiei a poslední velký konvoj.
+- **Čtyři kariéry** tě provedou misemi obou světových válek, jedna nad průlivem, jedna na každé straně Sommy
+  a jedna na Guadalcanalu: hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se jmény. Každým letem se
+  učí, a kdo padne, už se nevrátí.
 - **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
   a útok nebo obrana konvoje, radaru, odpalovací základny či letiště, nad průlivem i u Guadalcanalu. Pošli přátelům odkaz, nebo si
   najdi místnost ve veřejném seznamu. Bez účtu, a server si nic neukládá.

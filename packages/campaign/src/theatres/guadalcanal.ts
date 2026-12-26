@@ -105,6 +105,18 @@ export const LUNGA: Theatre = {
   tour: { x: -3500, y: 900, z: 1500, heading: 2.5 },
   // The Japanese came for the airfield, the Americans for whoever brought men and food.
   prey: { axis: 'field Henderson Field', allies: 'convoy' },
+  // Boats from Lunga and Tulagi, and islanders who hid airmen; the west was held by the Japanese.
+  havens: {
+    allies: [
+      { ...HENDERSON, within: 17_000 },
+      { ...place('Tulagi'), within: 13_000 },
+      { ...place('Savo'), within: 6000 },
+    ],
+    axis: [
+      { ...place('Tassafaronga'), within: 8500 },
+      { ...place('Cape Esperance'), within: 13_000 },
+    ],
+  },
   things: (ground, o) => [
     ...(o.convoy ? transports() : []),
     ...ground.fields.flatMap(dispersal),

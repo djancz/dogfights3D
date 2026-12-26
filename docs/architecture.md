@@ -122,28 +122,30 @@ of that group is near this place" (`mission/types.ts`).
 `MissionRun` (`mission/run.ts`) puts everybody in place and looks at the battle ten times a second. It
 only reads the world and uses the same few calls as anybody else (`enter`, `place`, `order`, `halt`),
 so a mission repeats exactly like a battle. After a take-off the enemy waits until the player is near
-the meeting point. `mission/result.ts` adds up the points.
+the meeting point, and where the height matters (`own.high`) until he has most of it. `mission/result.ts` adds up the points.
 
 The sentences of a mission stand in its file in English, marked with `msg()`; a test makes sure that
-each has a Czech entry in `apps/web/src/i18n-cs-missions.ts`.
+each has a Czech entry in one of the dictionaries `apps/web/src/i18n-cs-*.ts`.
 
 `pnpm mission <number|all> [easy|medium|hard] [flights] [first seed] [skill|idle]` flies missions
 with a bot in the seat of the player. At medium difficulty a bot of skill 0.75 should win at least
-half of its flights, and a player who does nothing none.
+half of its flights, and a player who does nothing none. Where a good wing would do all the work, a goal asks
+for something the player did himself (`victories`, `hits`), or the wing is sent `against` one group only.
 
 The missions of spring 1918 (`spring18-raf.ts`, `spring18-german.ts`) come after the ten of the career in the
 list, so the numbers of the older ones stay. Nobody had a radio then: their lines are flares, bursts of
-anti-aircraft fire and what the wingman points at.
+anti-aircraft fire and what the wingman points at. Those of the marines (`cactus-august.ts`,
+`cactus-october.ts`) stand at the end, after the jets.
 
 Those of 1989 and of our days (`autumn89.ts`) belong to no career; `SERIES` lists them. That war never came, and their texts say
-so. `FlightPlan.unarmed` leaves the missiles at home, and the test `victories` counts what the player has shot down himself, because
-wingmen with missiles would win some missions without him.
+so. `FlightPlan.unarmed` leaves the missiles at home. Wingmen with missiles would win some of them alone, so these ask
+for a victory of the player as well. When a mission is flown together, `victories` and `hits` count for the whole crew.
 
 ## Career
 
 A career leads through a campaign (`career/campaigns.ts`): its missions, ranks, awards, names of pilots and the
-texts between the missions are data. There are three, one over the Strait and one on each side of the Somme, and
-the player may have a career in each. A new campaign is one more entry there.
+texts between the missions are data. There are four, one over the Strait, one on each side of the Somme and one with
+the marines on Guadalcanal, and the player may have a career in each. A new campaign is one more entry there.
 
 `packages/campaign/src/career/` holds the rules, without a browser. A `Career` is the squadron, the
 wing the player prefers and the log book; rank, awards and totals are worked out from the log book,
@@ -152,7 +154,8 @@ about it. It accepts only the next mission, and only when it was won, so a lost 
 
 Pilots of the wing enter a mission with their names and skills. `fateOf` decides what became of those
 who were lost: who jumped or came down in one piece is back when the nearest airfield is his own, and
-a prisoner when it is not.
+a prisoner when it is not. Where only one side has airfields, the theatre says where each side picks up its
+pilots (`havens`); whoever comes down elsewhere is missing.
 
 `saved.ts` reads a saved career item by item and makes anew what is damaged. A change that old
 records cannot follow needs a new version number there. The client keeps the record in the storage of

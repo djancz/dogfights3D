@@ -1,4 +1,4 @@
-import { AIRCRAFT, eraOf, TARGETS, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, TARGETS, type Role, type Side } from '@df3d/aircraft';
 import { clamp, createRng, msg, vec, type Rng } from '@df3d/shared';
 import {
   besideLeader,
@@ -27,11 +27,18 @@ import {
 /** How much better or worse than planned enemies are at each level. */
 const ENEMY_SKILL = [-0.27, 0, 0.18] as const;
 const GUNNERS = [0.25, 0.5, 0.75] as const;
+/** Indicated speed (m/s) at which each kind enters, for the pace of 1940. */
+const ENTERS: Readonly<Record<Role, number>> = { fighter: 100, diveBomber: 82, bomber: 82 };
 /** The run looks at the battle every so many steps. */
 const EVERY = 12;
 /** After a take-off the action begins this close (m) to the meeting point, or after this time (s). */
 const MEETING = 5500;
 const LONGEST_CLIMB = 260;
+/** Share of the height that is enough where it matters, and how long that may take (s). */
+const HIGH_ENOUGH = 0.65;
+const LONGEST_HIGH_CLIMB = 600;
+/** Radius (m) of the circle they climb in. */
+const HOLDING = 3200;
 
 export interface Wingman {
   name: string;
@@ -84,9 +91,9 @@ export class MissionRun {
   private readonly first = new Map<string, number>();
   private readonly parked = new Map<string, number>();
   private airborne = Infinity;
-  /** Victories of the players of a crew, and those already looked at by aircraft. */
-  private byHand = 0;
-  private readonly credited = new Map<number, number>();
+  /** Victories and hits of the players of a crew, and those already looked at by aircraft. */
+  private readonly byHand = { victories: 0, hits: 0 };
+  private readonly credited = new Map<number, { victories: number; hits: number }>();
   /** Time from which the own side goes home. */
   private recalled = Infinity;
 
@@ -151,7 +158,21 @@ export class MissionRun {
     const { own } = this.mission;
     const { bot, wing = [] } = this.options;
     const count = this.size;
-    const speed = indicatedToTrue(105 * eraOf(own.type).pace, own.at.y);
+    const { role } = AIRCRAFT[own.type];
+    const usual = role === 'fighter' ? 105 : ENTERS[role];
+    const speed = indicatedToTrue(usual * eraOf(own.type).pace, own.at.y);
+    // Nobody can climb on the spot: round and round until everybody is high enough.
+    const route =
+      own.high && this.waitsForPlayer()
+        ? [1, 2, 3, 4].map((k) => {
+            const a = own.heading + (k * Math.PI) / 2;
+            return vec(
+              own.at.x + Math.sin(a) * HOLDING,
+              own.at.y,
+              own.at.z - Math.cos(a) * HOLDING,
+            );
+          })
+        : [vec(own.at.x, own.at.y, own.at.z)];
     this.first.set('player', 0).set('wing', 1);
     if (this.onField) this.parked.set(own.field, count);
     return Array.from({ length: count }, (_, i) => {
@@ -167,7 +188,7 @@ export class MissionRun {
         position: besideLeader(own.at, own.heading, i, false),
         heading: own.heading,
         speed,
-        route: [vec(own.at.x, own.at.y, own.at.z)],
+        route,
         ...(i > 0 ? { leader: 0 } : {}),
         // What they are sent against may not be there yet.
         ...(plan?.orders && !this.waitsForPlayer() ? { orders: plan.orders } : {}),
@@ -182,7 +203,8 @@ export class MissionRun {
   private entriesOf(f: FlightPlan, index: number): Entry[] {
     const { level } = this.options;
     const enemy = f.side !== this.side;
-    const bomber = AIRCRAFT[f.type].role === 'bomber';
+    const { role } = AIRCRAFT[f.type];
+    const bomber = role === 'bomber';
     const to = f.route[0] ?? { ...f.at, x: 0, z: 0 };
     const heading = Math.atan2(to.x - f.at.x, -(to.z - f.at.z));
     const charge = f.escorts === undefined ? undefined : this.first.get(f.escorts);
@@ -203,7 +225,7 @@ export class MissionRun {
         skill: clamp(ace ? ace.skill + ENEMY_SKILL[level] * 0.6 : usual, 0.06, 1),
         position: besideLeader(vec(f.at.x, f.at.y, f.at.z), heading, i, bomber),
         heading,
-        speed: f.speed ?? indicatedToTrue((bomber ? 82 : 100) * eraOf(f.type).pace, f.at.y),
+        speed: f.speed ?? indicatedToTrue(ENTERS[role] * eraOf(f.type).pace, f.at.y),
         route: f.route.map((p) => vec(p.x, p.y, p.z)),
         ...(f.leaves ? { leaves: true } : {}),
         ...(leader === undefined ? {} : { leader }),
@@ -235,20 +257,26 @@ export class MissionRun {
     if (this.stage === 'return' && !this.landed && this.test({ kind: 'landed' }, world))
       this.landed = true;
     const shown = this.shown();
+    const { against } = this.mission.own.wing ?? {};
+    const theirs = against === undefined ? shown : new Set([against]);
     for (const p of world.planes)
-      if (p.mind && (p.group === 'player' || p.group === 'wing')) p.mind.focus = shown;
+      if (p.mind && (p.group === 'player' || p.group === 'wing'))
+        p.mind.focus = p.group === 'wing' ? theirs : shown;
     if (this.recalled === Infinity)
       for (const p of this.planes('player', world)) guide(world, p, shown);
     // Those who still have something to do may finish it.
     if (world.time > this.recalled + (shown.size > 0 ? 150 : 12)) this.sendHome(world);
   }
 
-  /** Players and bots take turns in the aircraft of a crew: a victory belongs to whoever flies. */
+  /** Players and bots take turns in the aircraft of a crew: what is hit belongs to whoever flies. */
   private credit(world: World): void {
     for (const p of world.planes.slice(0, this.size)) {
-      const more = p.victories - (this.credited.get(p.id) ?? 0);
-      if (p.pilot === 'player') this.byHand += more;
-      this.credited.set(p.id, p.victories);
+      const seen = this.credited.get(p.id);
+      if (p.pilot === 'player') {
+        this.byHand.victories += p.victories - (seen?.victories ?? 0);
+        this.byHand.hits += p.hits - (seen?.hits ?? 0);
+      }
+      this.credited.set(p.id, { victories: p.victories, hits: p.hits });
     }
   }
 
@@ -269,11 +297,13 @@ export class MissionRun {
     const leading = this.leading(world);
     if (this.airborne === Infinity && leading.some((p) => !p.grounded)) this.airborne = world.time;
     const near = ({ flight: { position: q } }: Plane): boolean =>
-      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING * eraOf(own.type).reach;
+      Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING * eraOf(own.type).reach &&
+      (!own.high || q.y > own.at.y * HIGH_ENOUGH);
+    const longest = own.high ? LONGEST_HIGH_CLIMB : LONGEST_CLIMB;
     const there =
       !this.waitsForPlayer() ||
       leading.some(near) ||
-      world.time - this.airborne > LONGEST_CLIMB / eraOf(own.type).pace;
+      world.time - this.airborne > longest / eraOf(own.type).pace;
     if (!there) return;
     this.stage = 'action';
     this.began = world.time;
@@ -449,10 +479,13 @@ export class MissionRun {
         return world.time - this.began >= t.seconds;
       case 'destroyed':
         return this.gone(t.group, world) >= scaled(t.count, level);
-      case 'victories': {
+      case 'victories':
+      case 'hits': {
         const own = this.planes('player', world);
-        const won = this.options.crew ? this.byHand : own.reduce((n, p) => n + p.victories, 0);
-        return won >= scaled(t.count, level);
+        const sum = this.options.crew
+          ? this.byHand[t.kind]
+          : own.reduce((n, p) => n + p[t.kind], 0);
+        return sum >= scaled(t.count, level);
       }
       case 'through': {
         const planes = this.planes(t.group, world).filter((p) => p.status === 'gone' && !p.lost);

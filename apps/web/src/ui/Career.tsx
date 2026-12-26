@@ -33,6 +33,7 @@ const experienceOf = (skill: number): string => t(EXPERIENCE.find(([to]) => skil
 
 const FATES = {
   captured: msg('{name} is a prisoner of war'),
+  missing: msg('{name} is missing'),
   killed: msg('{name} was killed'),
 } as const;
 

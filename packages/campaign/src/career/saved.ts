@@ -4,6 +4,7 @@ import { CAMPAIGN_IDS, CAMPAIGNS } from './campaigns.ts';
 import {
   beginCareer,
   fillUp,
+  LOSSES,
   SQUADRON,
   totals,
   type Career,
@@ -38,9 +39,7 @@ function sortie(v: unknown, mission: string): Sortie | null {
     full: r['full'] === true,
     gone: list(r['gone']).flatMap((g) => {
       const name = text(record(g)['name']);
-      return name
-        ? [{ name, fate: record(g)['fate'] === 'captured' ? 'captured' : 'killed' } as const]
-        : [];
+      return name ? [{ name, fate: LOSSES.find((l) => l === record(g)['fate']) ?? 'killed' }] : [];
     }),
   };
 }
