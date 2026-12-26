@@ -39,6 +39,10 @@ test('takes off from a carrier and lands on it again, caught by a wire', async (
     const s = plane.flight;
     s.position = { x: f.x - 175 * sin, y: f.y + 9, z: f.z + 175 * cos };
     s.velocity = { x: 41 * sin, y: -2.4, z: -41 * cos };
+    // Nose and aim along the deck, wherever both pointed after the take-off.
+    const half = f.heading / 2;
+    Object.assign(s.attitude, { x: 0, y: -Math.sin(half), z: 0, w: Math.cos(half) });
+    g.aim.reset(s.attitude);
     s.flaps = 1;
     s.gear = 1;
     let held = 0;
