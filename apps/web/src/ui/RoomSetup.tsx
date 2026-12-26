@@ -32,7 +32,7 @@ const attacks = (s: MatchSetup, team: number): boolean =>
 /** A team, and what it does when one attacks and the other defends. */
 export const sideName = (s: MatchSetup, team: number): string =>
   s.mode !== 'assault'
-    ? teamName(team, s.year)
+    ? teamName(team, s.year, s.mode)
     : attacks(s, team)
       ? t('{team} (attacks)', { team: teamName(team, s.year) })
       : t('{team} (defends)', { team: teamName(team, s.year) });
@@ -137,6 +137,7 @@ export function SetupChoice(p: { setup: MatchSetup; change: Change }) {
         ['free', t('Everybody for himself')],
         ['mission', t('Mission together')],
         ['assault', t('Attack and defence')],
+        ['carriers', t('Battle of the carriers')],
       ]}
       change={(mode) => change({ mode, planes: mode === 'free' ? 6 : 4 })}
     />
@@ -164,7 +165,16 @@ export function SetupChoice(p: { setup: MatchSetup; change: Change }) {
         options={levels()}
         change={(n) => change({ bots: n < 0 ? null : (n as BotLevel) })}
       />
-      {s.mode !== 'assault' && <BattleChoice setup={s} change={change} />}
+      {s.mode === 'carriers' ? (
+        <Choice
+          label={t('Longest time')}
+          value={s.minutes}
+          options={same<number>(CHOICES.minutes, ' min')}
+          change={(minutes) => change({ minutes })}
+        />
+      ) : (
+        s.mode !== 'assault' && <BattleChoice setup={s} change={change} />
+      )}
       <SkyChoice weather={s.weather} time={s.time} change={change} />
     </>
   );
@@ -177,6 +187,8 @@ export function setupText(s: MatchSetup): string {
       return `${t('Mission together')}: ${t(missionById(s.mission)!.title)}, ${t(LEVEL_NAMES[s.level])}`;
     case 'assault':
       return `${t('Attack and defence')}: ${t(SCENARIOS[s.scenario].title)}, ${s.year}, ${s.minutes} min`;
+    case 'carriers':
+      return `${t('Battle of the carriers')}: ${t('teams of {n}', { n: s.planes })}, ${s.year}, ${s.minutes} min`;
     case 'free':
     case 'team': {
       const what =
@@ -205,6 +217,20 @@ export function Orders(p: { setup: MatchSetup }) {
       </>
     );
   }
+  if (s.mode === 'carriers')
+    return (
+      <ul className="goals">
+        <li>{t('Each side has a carrier under way. Sink the other one and protect your own.')}</li>
+        <li className="extra">
+          {t(
+            'Aircraft with a hook start from the deck and land on it; there they are mended and loaded again.',
+          )}
+        </li>
+        <li className="extra">
+          {t('When time runs out, the side whose ship has taken less damage wins.')}
+        </li>
+      </ul>
+    );
   if (s.mode !== 'assault') return null;
   const o = SCENARIOS[s.scenario];
   const n = o.need[s.planes as keyof typeof o.need];

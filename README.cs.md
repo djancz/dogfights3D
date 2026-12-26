@@ -2,7 +2,7 @@
 
 [English](README.md) · **Čeština**
 
-Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 1940 a 1944, nad Guadalcanalem na podzim 1942
+Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 1940 a 1944, nad Guadalcanalem i z palub letadlových lodí v roce 1942
 a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným letovým modelem.
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
@@ -15,6 +15,7 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 | ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)                           | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
 | ![Zero uhýbá Wildcatu nad průlivem u Guadalcanalu](docs/images/zero.jpg)              | ![Wildcat námořní pěchoty u Guadalcanalu](docs/images/wildcat.jpg)              |
 | ![Dauntless padá s otevřenými klapkami na transportní loď](docs/images/dauntless.jpg) | ![Bombardér Betty pod ochranou dvou Zer](docs/images/betty.jpg)                 |
+| ![Wildcat přistává na Enterprise](docs/images/carrier.jpg)                            | ![Avenger na cestě k hořící Šókaku](docs/images/torpedo.jpg)                    |
 | ![F-16A se zapálenou forsáží nad poli severně od Harzu](docs/images/f16.jpg)          | ![Kokpit MiGu-29 s cílem, který drží hlava rakety](docs/images/jet-cockpit.jpg) |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
@@ -35,6 +36,10 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
 - **Střemhlav na lodě v Dauntlessu**: děrované brzdicí klapky ho při sklonu sedmdesáti stupňů udrží na
   240 uzlech, pod trupem visí puma o tisíci librách a záda ti kryje střelec.
+- **Létej z letadlové lodi**: Enterprise a Šókaku plují třiceti uzly u Stewartových ostrovů. Vzlétneš přes příď a zpátky
+  přiletíš od zádi; důstojník se dvěma terči ukazuje, jestli jsi moc vysoko, nízko nebo rychle, a zastaví tě lano.
+- **Torpéda a střemhlavé bombardéry**: Avenger a Kate nesou torpédo nízko nad vodou, Val a Dauntless shodí pumu shora.
+  Zaměřovač ukazuje, kde se torpédo potká s lodí.
 - **Zbraně** se skutečnou balistikou a poškození po částech: únik chladicí kapaliny, požár, ulomená
   křídla.
 - **Lodě, stožáry radaru, balony, letiště a děla** stojí na obou stranách průlivu; u Guadalcanalu
@@ -51,8 +56,8 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 - **Čtyři kariéry** tě provedou misemi obou světových válek, jedna nad průlivem, jedna na každé straně Sommy
   a jedna na Guadalcanalu: hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se jmény. Každým letem se
   učí, a kdo padne, už se nevrátí.
-- **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
-  a útok nebo obrana konvoje, radaru, odpalovací základny či letiště, nad průlivem i u Guadalcanalu. Pošli přátelům odkaz, nebo si
+- **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise,
+  bitva dvou letadlových lodí a útok nebo obrana konvoje, radaru, odpalovací základny či letiště, nad průlivem i u Guadalcanalu. Pošli přátelům odkaz, nebo si
   najdi místnost ve veřejném seznamu. Bez účtu, a server si nic neukládá.
 - **Boti** létají na stejných letadlech podle stejných pravidel a vidí jen to, co by viděl pilot. Mraky
   tě schovají před nimi a je před tebou.

@@ -3,6 +3,7 @@ import { DOVER } from './dover.ts';
 import { GUADALCANAL } from './guadalcanal.ts';
 import { HARZ } from './harz.ts';
 import { SOMME } from './somme.ts';
+import { STEWART } from './stewart.ts';
 
 /** Every battlefield the game knows. */
 export const MAPS: Readonly<Record<MapId, MapSpec>> = {
@@ -10,5 +11,6 @@ export const MAPS: Readonly<Record<MapId, MapSpec>> = {
   guadalcanal: GUADALCANAL,
   somme: SOMME,
   harz: HARZ,
+  stewart: STEWART,
 };
 export const MAP_IDS = Object.keys(MAPS) as MapId[];

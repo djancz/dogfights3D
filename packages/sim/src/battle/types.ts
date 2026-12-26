@@ -104,6 +104,8 @@ export type BattleEvent =
   | { kind: 'strike'; thing: number; by: number; weapon: WeaponId; at: Vec3 }
   | { kind: 'gunfire'; thing: number; at: Vec3 }
   | { kind: 'bomb'; plane: number; at: Vec3 }
+  /** A torpedo meets the water: it runs, or it has broken up. */
+  | { kind: 'plunge'; by: number; runs: boolean; at: Vec3 }
   | { kind: 'launch'; plane: number; missile: MissileId; target: number; at: Vec3 }
   | { kind: 'decoy'; plane: number; decoy: Decoy['kind']; at: Vec3; velocity: Vec3 }
   /** Something went up: a bomb, a flak shell, or what was hit. */

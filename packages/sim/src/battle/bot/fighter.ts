@@ -87,6 +87,8 @@ export function findThreat(p: Plane, mind: BotMind, s: Surroundings): Contact | 
 }
 
 function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null {
+  // Without a gun that looks ahead there is nothing to attack with.
+  if (AIRCRAFT[p.type].guns.length === 0) return null;
   const nose = rotate(vec(), p.flight.attitude, NOSE);
   const leader = s.planes.find((o) => o.id === mind.leader && o.status === 'flying');
   const { reach } = eraOf(p.type);
@@ -398,7 +400,12 @@ function lag(p: Plane, s: Surroundings): number {
 }
 
 /** Steepest climb on the way: with a heavy bomb the speed falls and the engine boils in anything more. */
-const STEEPEST: Readonly<Record<Role, number>> = { fighter: 0.18, diveBomber: 0.085, bomber: 0.18 };
+const STEEPEST: Readonly<Record<Role, number>> = {
+  fighter: 0.18,
+  diveBomber: 0.085,
+  torpedoBomber: 0.085,
+  bomber: 0.18,
+};
 
 function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   const f = p.flight;

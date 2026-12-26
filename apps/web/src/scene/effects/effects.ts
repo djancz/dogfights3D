@@ -1,6 +1,6 @@
 import { AIRCRAFT, TARGETS, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { distance, rotate, vec, type Vec3 } from '@df3d/shared';
-import type { BattleEvent, Plane, Thing } from '@df3d/sim';
+import type { BattleEvent, Bomb, Plane, Thing } from '@df3d/sim';
 import * as THREE from 'three';
 import type { PlaneView, Session } from '../../game/session.ts';
 import { airCooled } from '../../readings.ts';
@@ -124,7 +124,16 @@ export class Effects {
       case 'blast':
         this.explosion(now, e.at, e.radius, e.cause, e.surface);
         break;
+      case 'plunge':
+        // A torpedo makes a tall splash; one that breaks up more than that.
+        for (let i = 0; i < (e.runs ? 16 : 34); i++) {
+          const up = vec(0, 8 + Math.random() * (e.runs ? 7 : 13), 0);
+          this.puff(now, e.at, burst(up, 2.4), 0.5, 3.6, 1.6, SPRAY, 0.75, 0.7, -9);
+        }
+        break;
       case 'touchdown':
+        // Planks give no dust.
+        if (session.ground.deckAt?.(e.at.x, e.at.z)) break;
         for (let i = 0; i < (e.belly ? 14 : 5); i++)
           this.puff(now, e.at, burst(scaled(own, 0.25), 2.5), 0.5, 3.6, 1.8, DUST, 0.42);
         break;
@@ -147,6 +156,7 @@ export class Effects {
   advance(session: Session, dt: number): void {
     for (const v of session.views()) this.trail(v, session.time, dt);
     for (const t of session.things) this.smoulder(t, session.time, dt);
+    for (const b of session.bombs) if (b.run >= 0) this.bubbles(b, session.time, dt);
     this.jets.advance(session.missiles, session.time, dt, this.eye);
     this.chutes.update(dt, session.ground);
   }
@@ -252,6 +262,9 @@ export class Effects {
     const steams = t.kind === 'steamer' || t.kind === 'locomotive' || t.kind === 'destroyer';
     const age = now - t.since;
     const burning = t.status === 'destroyed' && spec.burns && age < 200;
+    // A carrier burns long before it goes down.
+    const hurt = spec.deck && t.status === 'whole' ? t.damage / spec.toughness : 0;
+    if (hurt > 0.25) return this.shipFire(t, hurt, now, dt);
     if (!burning && !(steams && t.status === 'whole' && t.speed > 0)) return;
     const near = distance(p, this.eye);
     if (near > (burning ? 14_000 : 5000)) return;
@@ -278,6 +291,39 @@ export class Effects {
     const at = vec(p.x + wander(), p.y + 2 * size - falling, p.z + wander());
     this.puff(now, at, vec(1.6, 5.5, 0.4), 2.2 * size, 13 * size, 11, SMOKE, 0.55, 0.25, 0.1);
     if (age < 130) this.fire(now, at, vec(0, 3, 0), 3.4 * size, 0.5, FLAME, 0.9);
+  }
+
+  /** The white trail of a torpedo; it lies on the water behind it for a while. */
+  private bubbles(b: Bomb, now: number, dt: number): void {
+    const key = -b.id;
+    const due = (this.due.get(key) ?? 0) + dt;
+    if (due < 0.14 || distance(b.at, this.eye) > 7000) return void this.due.set(key, due);
+    this.due.set(key, 0);
+    const at = vec(b.at.x + (Math.random() - 0.5) * 0.8, 0.7, b.at.z + (Math.random() - 0.5) * 0.8);
+    this.puff(now, at, STILL, 0.9, 2.6, 15, SPRAY, 0.5, 0, 0);
+  }
+
+  /** Fires on the deck of a ship that sails on, the more the worse it is hit. */
+  private shipFire(t: Thing, hurt: number, now: number, dt: number): void {
+    const { position: p, velocity: v } = t;
+    const due = (this.due.get(t.id) ?? 0) + dt;
+    if (due < 0.16 || distance(p, this.eye) > 16_000) return void this.due.set(t.id, due);
+    this.due.set(t.id, 0);
+    const { y, length } = TARGETS[t.kind].deck!;
+    const long = length * 0.32;
+    const fires = hurt > 0.65 ? 3 : hurt > 0.45 ? 2 : 1;
+    for (let i = 0; i < fires; i++) {
+      // Always at the same places of the ship: ahead, astern, amidships.
+      const along = [0.7, -0.75, 0.1][i]! * long;
+      const at = vec(
+        p.x + Math.sin(t.heading) * along + (Math.random() - 0.5) * 9,
+        y + 1.5,
+        p.z - Math.cos(t.heading) * along + (Math.random() - 0.5) * 9,
+      );
+      const drift = vec(v.x * 0.35, 6.5, v.z * 0.35);
+      this.puff(now, at, drift, 4, 22, 12, SMOKE, 0.5, 0.2, 0.1);
+      this.fire(now, at, vec(v.x, 3, v.z), 5.5 * (0.6 + hurt), 0.55, FLAME, 0.85);
+    }
   }
 
   private explosion(
@@ -320,9 +366,10 @@ export class Effects {
     const { touch, velocity } = plane.flight;
     const speed = Math.hypot(velocity.x, velocity.z);
     const { main } = AIRCRAFT[plane.type].gear;
-    if (touch.belly && speed > 4) this.puff(now, at(0, -0.6, 1.5), slow, 0.7, 5.5, 2.6, DUST, 0.5);
+    if (touch.belly && speed > 4 && !touch.deck)
+      this.puff(now, at(0, -0.6, 1.5), slow, 0.7, 5.5, 2.6, DUST, 0.5);
     // Jets roll on concrete: nothing but their hull raises dust there.
-    if (speed < 11 || AIRCRAFT[plane.type].engine.kind === 'jet') return;
+    if (speed < 11 || AIRCRAFT[plane.type].engine.kind === 'jet' || touch.deck) return;
     for (const [i, side] of [-1, 1].entries())
       if (touch.wheels[i]! > 0 && Math.random() < 0.55)
         this.puff(now, at(side * main.x, main.y, main.z + 0.6), slow, 0.25, 2.1, 1.3, DUST, 0.2);

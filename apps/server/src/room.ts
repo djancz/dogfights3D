@@ -1,5 +1,13 @@
 import { TEAM, TICK_RATE } from '@df3d/sim';
-import { hasSides, Match, placesOf, typesFor, type MatchSetup, type Seat } from '@df3d/match';
+import {
+  hasSides,
+  mapOfMatch,
+  Match,
+  placesOf,
+  typesFor,
+  type MatchSetup,
+  type Seat,
+} from '@df3d/match';
 import {
   BattleHost,
   MOST_PLAYERS,
@@ -12,7 +20,6 @@ import {
   type RoomView,
   type ServerMessage,
 } from '@df3d/net';
-import { mapOf } from '@df3d/campaign';
 import { MAPS, skyOver } from '@df3d/world';
 import type { Lands } from './land.ts';
 
@@ -286,7 +293,7 @@ export class Room {
   }
 
   private begin(): void {
-    const map = mapOf(this.setup.year);
+    const map = mapOfMatch(this.setup);
     const { clouds, sun } = skyOver(MAPS[map], this.setup);
     const seed = Math.floor(Math.random() * 1e9);
     const match = new Match(this.setup, this.lands[map], seed, {

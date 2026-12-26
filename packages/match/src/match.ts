@@ -11,8 +11,9 @@ import {
   type Plane,
   type WorldSetup,
 } from '@df3d/sim';
-import { indicatedToTrue, type Ground } from '@df3d/world';
+import { indicatedToTrue, type Field, type Ground } from '@df3d/world';
 import { Assault } from './modes/assault.ts';
+import { Carriers } from './modes/carriers.ts';
 import { free } from './modes/free.ts';
 import { team } from './modes/team.ts';
 import { Together } from './modes/together.ts';
@@ -85,6 +86,8 @@ export interface Mode {
   watch?(m: Match): void;
   /** Aircraft stay in the list after their end, and bots fly all the way home. */
   keeps?: boolean;
+  /** Bots fly all the way home and land there. */
+  lands?: boolean;
   /** Seconds until the end; left out: the time of the setup. */
   left?(m: Match): number;
   /** Whether a flight may end here without a loss; left out: far from everybody. */
@@ -99,6 +102,7 @@ const MODE: Record<ModeId, (setup: MatchSetup, seed: number) => Mode> = {
   free: () => free,
   mission: (setup, seed) => new Together(setup, seed),
   assault: (setup) => new Assault(setup),
+  carriers: (setup) => new Carriers(setup),
 };
 
 /** The battle is looked at every so many steps. */
@@ -335,7 +339,7 @@ export class Match {
   private follow(s: Seat): void {
     const p = this.planeOf(s);
     if (p?.status === 'flying') {
-      const home = p.mind?.mode === 'home' && !this.mode.keeps;
+      const home = p.mind?.mode === 'home' && !this.mode.keeps && !this.mode.lands;
       if (home && !this.hunted(p) && outOfBattle(p, this.world.planes, this.arena))
         this.world.retire(p);
       else return;
@@ -356,7 +360,7 @@ export class Match {
     const place = this.mode.place(this, s, first);
     const leader = first ? this.mode.leader?.(this, s) : null;
     const index = leader ? this.world.planes.findIndex((p) => p.id === leader.plane) : -1;
-    const field = this.arena.home[spec.side];
+    const field = this.arena.home[spec.side] ?? this.deckOf(s);
     // Bots start in the air: nobody waits for them to climb.
     const slot =
       field && s.start === 'field' && this.byHand(s) ? freeSlot(field, this.world) : null;
@@ -384,6 +388,13 @@ export class Match {
     s.flying = true;
     s.ready = false;
     this.owner.set(p.id, s);
+  }
+
+  /** The ship of a side, for whoever can come back to it. */
+  private deckOf(s: Seat): Field | null {
+    const { gear, side } = AIRCRAFT[s.type];
+    const { fields } = this.world.ground;
+    return (gear.hook && fields.find((f) => f.deck && f.side === side && f.length > 0)) || null;
   }
 
   /** When no aircraft is left in stock, a player gets one that a bot of his team flies. */
@@ -417,6 +428,7 @@ export class Match {
       if (this.time - since < (p.status === 'gone' ? REMAINS : WRECKS)) continue;
       // It may still win from the grave.
       if (this.world.missiles.some((m) => m.by === p.id)) continue;
+      if (this.world.bombs.some((b) => b.by === p.id && b.run >= 0)) continue;
       this.world.clearAway(p);
       this.ended.delete(p.id);
       this.owner.delete(p.id);

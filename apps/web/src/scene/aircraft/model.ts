@@ -10,6 +10,7 @@ import { loftBody } from './body.ts';
 import { JetCockpit } from './cockpit-jet.ts';
 import { Cockpit } from './cockpit.ts';
 import { woodenBlades, woodColour } from './details/airscrew.ts';
+import { hangDiveBrakes, spattedLeg } from './details/carrier.ts';
 import { fixedLeg, fixedTravel, skidLeg } from './details/gear-1918.ts';
 import { jetGear } from './details/gear-jet.ts';
 import { mainLeg, tailLeg, type Leg } from './details/gear.ts';
@@ -105,6 +106,7 @@ export class AircraftModel {
     if (shape.jet) jetTail(shape, this.joints, this.loose, skin);
     else this.tail(shape, skin);
     this.group.add(...Object.values(this.loose));
+    hangDiveBrakes(shape, this.joints, [this.loose.leftWing, this.loose.rightWing], plain);
     if (shape.nacelle)
       for (const x of shape.nacelle.at) {
         const y = spec.engine.mounts[0]!.y;
@@ -136,7 +138,7 @@ export class AircraftModel {
       this.bays = part(wells);
       this.burners = new Burners(id, shape, air, this.veil, this.group);
     } else {
-      const buildLeg = spec.gear.fixed ? fixedLeg : mainLeg;
+      const buildLeg = shape.leg.spat ? spattedLeg : spec.gear.fixed ? fixedLeg : mainLeg;
       const legs = [buildLeg(id, shape, -1), buildLeg(id, shape, 1)];
       if (spec.gear.skid) legs.push(skidLeg(id, shape));
       else if (spec.gear.tailRetracts) legs.push(tailLeg(id));
@@ -184,7 +186,7 @@ export class AircraftModel {
     this.group.add(this.crew);
 
     this.canopy = new THREE.Mesh(
-      extra.screen ?? loftBody(shape.canopy, 24, 24),
+      extra.screen ?? canopyGlass(shape),
       inAir(
         new THREE.MeshStandardMaterial({
           color: shape.jet?.glass ?? 0xb4c4c8,
@@ -556,4 +558,14 @@ function tipped(g: THREE.BufferGeometry, radius: number): THREE.BufferGeometry {
     if (Math.hypot(at.getX(i), at.getY(i)) > radius * 0.95)
       colour.setXYZ(i, yellow.r, yellow.g, yellow.b);
   return g;
+}
+
+function canopyGlass(shape: Shape): THREE.BufferGeometry {
+  const glass = loftBody(shape.canopy, 24, 24);
+  if (!shape.turretDome) return glass;
+  const { y, z, radius } = shape.turretDome;
+  const dome = new THREE.SphereGeometry(radius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+  dome.translate(0, y, z);
+  dome.deleteAttribute('uv');
+  return mergeGeometries([glass, dome]);
 }

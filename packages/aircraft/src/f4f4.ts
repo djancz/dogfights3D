@@ -53,6 +53,7 @@ export const f4f4: AircraftSpec = {
   staticMargin: 0.07,
   drag: { cd0: 0.0245, gear: 0.022, machCritical: 0.72 },
   gear: {
+    hook: true,
     main: { x: 0.98, y: -1.62, z: -0.72, radius: 0.33 },
     tail: { y: -0.35, z: 5, radius: 0.13 },
     tailRetracts: false,

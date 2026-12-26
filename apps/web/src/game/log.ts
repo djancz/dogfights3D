@@ -67,6 +67,8 @@ export class BattleLog {
           });
       } else if (e.kind === 'strike') {
         if (e.by === own?.id) this.scored = 0;
+      } else if (e.kind === 'plunge') {
+        if (e.by === own?.id && !e.runs) this.add(t('Your torpedo has broken up'), false);
       } else if (e.kind === 'serviced') {
         if (e.plane === own?.id)
           this.messages.unshift({ text: t('Repaired, refuelled and rearmed'), good: true, age: 0 });

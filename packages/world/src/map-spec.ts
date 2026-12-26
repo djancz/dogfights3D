@@ -3,7 +3,7 @@ import type { Owner } from './ground.ts';
 import type { DayTime } from './sun.ts';
 import type { Climate } from './weather.ts';
 
-export type MapId = 'dover' | 'guadalcanal' | 'somme' | 'harz';
+export type MapId = 'dover' | 'guadalcanal' | 'somme' | 'harz' | 'stewart';
 
 /** Latitude and longitude. */
 export type Spot = readonly [number, number];

@@ -1,14 +1,22 @@
 import { AIRCRAFT, ERAS, flewIn, PLAYER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
 import { LEVELS, mapOf, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
-import { DAY_TIME_IDS, MAPS, WEATHER_IDS, type DayTime, type WeatherId } from '@df3d/world';
+import {
+  DAY_TIME_IDS,
+  MAPS,
+  WEATHER_IDS,
+  type DayTime,
+  type MapId,
+  type WeatherId,
+} from '@df3d/world';
 import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scenarios.ts';
 
 /**
  * `team`: the allies against the axis; `free`: everybody for himself; `mission`: one flight of
- * a mission together; `assault`: one side attacks something, the other one defends it.
+ * a mission together; `assault`: one side attacks something, the other one defends it; `carriers`:
+ * each side has a carrier, and tries to sink the other one.
  */
-export const MODES = ['team', 'free', 'mission', 'assault'] as const;
+export const MODES = ['team', 'free', 'mission', 'assault', 'carriers'] as const;
 export type ModeId = (typeof MODES)[number];
 
 export type BotLevel = 0 | 1 | 2 | 3;
@@ -67,6 +75,8 @@ export const CHOICES = {
     // The mission decides.
     mission: [4],
     assault: ASSAULT_PLANES,
+    // With fewer nobody would sink a carrier in time.
+    carriers: [4, 6, 8],
   },
   bots: [null, 0, 1, 2, 3],
   stock: [4, 6, 8, 12, 16, 24, 32],
@@ -111,6 +121,7 @@ function settled(s: MatchSetup): MatchSetup {
     const { year, minutes } = SCENARIOS[s.scenario];
     return { ...s, year, minutes, guns: true };
   }
+  if (s.mode === 'carriers') return { ...s, year: 1942, guns: true };
   if (s.mode !== 'mission') return s;
   const m = missionById(s.mission)!;
   return {
@@ -132,15 +143,22 @@ export const placesOf = (s: MatchSetup): number =>
   s.mode === 'free' || s.mode === 'mission' ? s.planes : s.planes * 2;
 
 /** Players choose between the two sides. */
-export const hasSides = (s: MatchSetup): boolean => s.mode === 'team' || s.mode === 'assault';
+export const hasSides = (s: MatchSetup): boolean => s.mode !== 'free' && s.mode !== 'mission';
+
+/** The map a battle is fought on. */
+export const mapOfMatch = (s: Pick<MatchSetup, 'mode' | 'year'>): MapId =>
+  s.mode === 'carriers' ? 'stewart' : mapOf(s.year);
 
 /**
- * Players may start from an airfield if they like and their side has one on the map. A mission
- * begins where it begins, and most targets of an attack are too far from home.
+ * Players may start from an airfield if they like and their side has one on the map, and from the
+ * deck of a carrier with a hook to come back. A mission begins where it begins, and most targets of an
+ * attack are too far from home.
  */
 export const fromFields = (s: MatchSetup, type: AircraftId): boolean =>
-  (s.mode === 'team' || s.mode === 'free') &&
-  MAPS[mapOf(s.year)].fields.some((f) => f.side === AIRCRAFT[type].side);
+  s.mode === 'carriers'
+    ? AIRCRAFT[type].gear.hook === true
+    : (s.mode === 'team' || s.mode === 'free') &&
+      MAPS[mapOf(s.year)].fields.some((f) => f.side === AIRCRAFT[type].side);
 
 /** Aircraft a member of a team may choose. */
 export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
@@ -149,5 +167,7 @@ export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
     : PLAYER_IDS.filter(
         (id) =>
           flewIn(AIRCRAFT[id], setup.year) &&
+          // Only there is something afloat for the torpedoes of both sides.
+          (AIRCRAFT[id].role !== 'torpedoBomber' || setup.mode === 'carriers') &&
           (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
       );

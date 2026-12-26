@@ -29,4 +29,8 @@ export const THING_NAMES: Record<TargetId, string> = {
   battleship: msg('Battleship'),
   tent: msg('Tent'),
   supplies: msg('Supplies'),
+  enterprise: 'Enterprise',
+  shokaku: 'Shokaku',
+  lightCruiser: msg('Cruiser'),
+  usDestroyer: msg('Destroyer'),
 };

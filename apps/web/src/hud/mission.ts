@@ -16,8 +16,9 @@ const LOST = '#ff7a5c';
 const QUIET = 'rgba(244,240,226,0.78)';
 
 /** How far a goal is: what is still missing, or what may still be lost. */
-function progress({ guards, now, of }: GoalView): string {
+function progress({ guards, now, of, share }: GoalView): string {
   if (of === 0) return '';
+  if (share) return `${now} %`;
   return guards ? t('lost {n}, at most {m}', { n: now, m: of - 1 }) : `${Math.min(now, of)}/${of}`;
 }
 

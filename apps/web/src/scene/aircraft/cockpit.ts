@@ -49,6 +49,9 @@ export const FITTINGS: Record<
   f4f4: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   sbd3: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   g4m1: { wall: 0x5f7560, grip: 'ring', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
+  d3a1: { wall: 0x646e50, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
+  b5n2: { wall: 0x5d6b57, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
+  tbf1: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   a6m2: { wall: 0x5f7560, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
 };
 

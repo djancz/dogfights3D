@@ -98,7 +98,8 @@ async function sample(spec: MapSpec): Promise<{ heights: Float32Array; classes: 
 async function bake(spec: MapSpec): Promise<void> {
   const { heights, classes } = await sample(spec);
   tidy(spec, heights, classes);
-  if (spec.climate === 'tropical') settle(spec, heights, classes);
+  // The lagoon of an atoll is no pond, and nobody has built there since.
+  if (spec.climate === 'tropical' && spec.fields.length > 0) settle(spec, heights, classes);
   if (spec.front) layWaste(spec, heights, classes);
   const packed = packMap(spec, heights, classes);
   const a = deflateRawSync(packed.planes, { level: 9 });

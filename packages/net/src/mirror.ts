@@ -19,19 +19,25 @@ import {
 } from '@df3d/shared';
 import {
   buildAirframe,
+  carry,
   createFlight,
   fall,
+  hasDeck,
   idleCommand,
   LONGEST_FLIGHT,
   moveThing,
   stepMissile,
   newPlane,
   placeThing,
+  plunge,
   Projectiles,
+  runOn,
+  Sea,
   stepControls,
   stepFlight,
   stepGuns,
   TICK,
+  torpedoOf,
   WEAPON_LIST,
   type Airframe,
   type BattleEvent,
@@ -96,7 +102,9 @@ export function coast(s: FlightState, dt: number): void {
  * their load and turn. So everybody sees the others where they will be when his shots count.
  */
 export class Mirror {
-  readonly ground: Ground;
+  ground: Ground;
+  /** The ground once more, when there are ships to land on. */
+  private sea: Sea | null = null;
   readonly planes: Plane[] = [];
   readonly things: Thing[] = [];
   bombs: Bomb[] = [];
@@ -158,6 +166,7 @@ export class Mirror {
     if (s.tick <= this.latest) return;
     this.latest = s.tick;
     this.setClock(s);
+    this.takeThings(s);
     this.own = s.own;
     const present = new Set(s.planes.map((p) => p.id));
     if (s.self) present.add(s.self.id);
@@ -176,7 +185,6 @@ export class Mirror {
     for (const o of s.planes) this.follow(o, s.tick);
     this.flies = s.self !== null;
     if (s.self) this.correct(s.self, s.tick);
-    this.takeThings(s);
     this.takeBombs(s);
     this.takeMissiles(s);
     for (const e of s.events) this.happen(e);
@@ -198,6 +206,7 @@ export class Mirror {
       const p = t.plane;
       copy(t.before.position, p.flight.position);
       copyQuat(t.before.attitude, p.flight.attitude);
+      if (p.status === 'down') carry(p, this.ground, TICK);
       if (p.status === 'gone' || p.status === 'down') continue;
       if (p.id === this.own && this.flies) {
         Object.assign(p.command, this.command);
@@ -209,6 +218,7 @@ export class Mirror {
       slerp(t.twist, STILL, t.twist, k);
     }
     for (const t of this.things) moveThing(t, this.ground, TICK);
+    this.sea?.sail();
     for (const b of this.bombs) this.drop(b, TICK);
     for (const m of this.missiles) this.pursue(m, TICK);
     this.shots.move(TICK);
@@ -304,6 +314,7 @@ export class Mirror {
     if (o.status !== 'down')
       for (let left = (this.tick - tick) * TICK; left > 1e-6; left -= STRIDE)
         coast(s, Math.min(left, STRIDE));
+    else carry(p, this.ground, (this.tick - tick) * TICK);
     s.touch.clearance = s.position.y - this.ground.height(s.position.x, s.position.z);
     this.smooth(t, old);
   }
@@ -334,8 +345,11 @@ export class Mirror {
     let i = 0;
     for (let k = tick + 1; k <= this.tick; k++) {
       while (i + 1 < this.history.length && this.history[i + 1]!.tick <= k) i++;
+      // The deck below was there where it was, not where it is by now.
+      this.sea?.sail((k - 1 - this.tick) * TICK);
       this.fly(p, this.history[i]?.command ?? this.command);
     }
+    this.sea?.sail();
     this.correction = this.smooth(t, old);
   }
 
@@ -366,14 +380,22 @@ export class Mirror {
       if (!t) {
         t = placeThing(o.id, { ...o, track: undefined } as never, this.ground);
         this.things.push(t);
+        if (hasDeck(t.kind)) {
+          this.ground = this.sea ??= new Sea(this.ground);
+          this.sea.launch(t);
+        }
       }
       const { position, velocity, ...rest } = o;
       Object.assign(t, rest);
       copy(t.position, position);
       copy(t.velocity, velocity);
+      // The way of a deck has to be exact: aircraft stand on it.
+      if (hasDeck(t.kind))
+        set(t.velocity, Math.sin(t.heading) * t.speed, 0, -Math.cos(t.heading) * t.speed);
       // Whatever hangs or stands has nothing to catch up with.
       for (let k = s.tick; k < this.tick && t.speed > 0; k++) moveThing(t, this.ground, TICK);
     }
+    this.sea?.sail();
   }
 
   private takeBombs(s: Snapshot): void {
@@ -399,11 +421,16 @@ export class Mirror {
   private drop(b: Bomb, dt: number): void {
     if (b.landed) return;
     b.age += dt;
+    if (b.run >= 0) {
+      runOn(b, this.ground, dt);
+      return;
+    }
     fall(b.kind, b.at, b.velocity, dt);
     const h = this.ground.height(b.at.x, b.at.z);
     if (b.at.y > h) return;
     b.at.y = h;
-    b.landed = true;
+    if (torpedoOf(b.kind) && this.ground.isWater(b.at.x, b.at.z)) plunge(b);
+    else b.landed = true;
   }
 
   private happen(e: BattleEvent): void {

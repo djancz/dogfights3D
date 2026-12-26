@@ -437,8 +437,14 @@ function rollAlong(
   want.yaw = clamp(1.6 * astray(s, cmd) + 0.5 * cmd.yaw, -0.5, 0.5);
 }
 
+/** Whoever stands farther (rad) from the way of a deck than this does not want to take off. */
+const ALONG = 0.9;
+
 /** Angle from the nose to the direction the pilot wants to roll in; right is positive. */
 function astray(s: FlightState, cmd: PilotCommand): number {
+  // A deck is too narrow to look around during the take-off: the instructor keeps to its middle.
+  const { deck, lead } = s.touch;
+  if (deck && cmd.throttle > LEAVING && Math.abs(lead) < ALONG) return lead;
   if (!cmd.aim) return 0;
   unrotate(aim, s.attitude, cmd.aim);
   return Math.atan2(aim.x, -aim.z);
@@ -453,6 +459,9 @@ function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
   return clamp((3.2 * astray(s, cmd)) / quick - 2.4 * turning * quick, -1, 1);
 }
 
+/** Vertical speed (m/s) between which an aircraft is set down on a ship. */
+const ONTO_DECK = [-3.2, -2.3] as const;
+
 /**
  * Holds off over the runway: the closer the ground, the more gently it may come up. The aim only
  * gives the direction; banking after a point below the nose would put a wing tip into the ground.
@@ -461,8 +470,10 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const { spec } = frame;
   const weight = weightOf(s, frame);
   const high = Math.max(0, s.touch.clearance - frame.gear.standing);
-  // As the pilot points, but never faster than the height left allows, and never away again.
-  const climb = clamp(speed * Math.sin(riseOf(cmd)), -0.5 - 0.36 * high, -0.5 - 0.3 * high);
+  // As the pilot points, but never faster than the height left allows, and never away again. A deck
+  // is too short to hold off over it: the aircraft is flown down onto the wires.
+  const [fast, slow] = s.touch.deck ? ONTO_DECK : [-0.5 - 0.36 * high, -0.5 - 0.3 * high];
+  const climb = clamp(speed * Math.sin(riseOf(cmd)), fast, slow);
   unrotate(up, s.attitude, gravityUp);
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
   const liftPerAngle = q * spec.wing.area * frame.wingSlope * wing;

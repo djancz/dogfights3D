@@ -123,7 +123,7 @@ export function freeSlot(f: Field, world: World): number | null {
     const { x, z } = fromField(f, along, across);
     const taken = world.planes.some(
       ({ status, flight: { position: q } }) =>
-        status !== 'gone' && Math.hypot(q.x - x, q.z - z) < 30 && q.y < f.y + 60,
+        status !== 'gone' && Math.hypot(q.x - x, q.z - z) < (f.deck ? 7 : 30) && q.y < f.y + 60,
     );
     if (!taken) return slot;
   }

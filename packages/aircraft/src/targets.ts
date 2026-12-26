@@ -1,7 +1,9 @@
 import type { Source, WeaponId } from './types.ts';
+import { knots } from './units.ts';
 
 /** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
-export type BombId = 'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper' | 'gp1000';
+export type BombId =
+  'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper' | 'gp1000' | 'no25' | 'mk13' | 'type91';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -21,6 +23,16 @@ export interface BombSpec {
   /** Drag: dv/dt = −k·ρ·v². */
   drag: number;
   blast: BlastSpec;
+  /** A torpedo: it runs through the water towards where it was pointing. */
+  torpedo?: {
+    /** Speed (m/s) in the water and how far (m) it runs, and from which distance on it goes off. */
+    speed: number;
+    range: number;
+    arms: number;
+    /** Dropped higher (m) or faster (m/s, over the ground) than this it breaks up or goes astray. */
+    height: number;
+    fastest: number;
+  };
   source: Source;
 }
 
@@ -96,6 +108,52 @@ export const BOMBS: Record<BombId, BombSpec> = {
     drag: 0.00005,
     blast: { damage: 3000, radius: 60 },
     source: { provenance: 'derived', note: GAME },
+  },
+  no25: {
+    id: 'no25',
+    name: 'Type 99 No. 25',
+    mass: 250,
+    length: 1.81,
+    diameter: 0.29,
+    drag: 0.00006,
+    blast: { damage: 1500, radius: 40 },
+    source: {
+      provenance: 'derived',
+      note: 'US Naval Technical Mission to Japan O-23, Model 1 Ordinary, rounded. Drag and blast are game values.',
+    },
+  },
+  mk13: {
+    id: 'mk13',
+    name: 'Mk 13 torpedo',
+    mass: 884,
+    length: 4.09,
+    diameter: 0.57,
+    drag: 0.00003,
+    blast: { damage: 5200, radius: 22 },
+    torpedo: { speed: knots(33.5), range: 5700, arms: 250, height: 40, fastest: knots(150) },
+    source: {
+      provenance: 'derived',
+      note:
+        'Early size and mass from NavWeaps and the TBF handbook. USAF museum gives 33.5 knots and ' +
+        '6300 yd for the Mk XIII; NavWeaps gives different runs by mod. The early 50 ft / 110 kt drop ' +
+        'limits are relaxed for play. Arming distance, air drag and blast are game values.',
+    },
+  },
+  type91: {
+    id: 'type91',
+    name: 'Type 91 Mod 2 torpedo',
+    mass: 838,
+    length: 5.47,
+    diameter: 0.45,
+    drag: 0.000025,
+    blast: { damage: 5200, radius: 22 },
+    torpedo: { speed: knots(42), range: 2000, arms: 200, height: 100, fastest: knots(180) },
+    source: {
+      provenance: 'derived',
+      note:
+        'Australian Naval Institute, Type 91 Rev. 2 table. US Navy OP 1507 gives 3300 yd instead. ' +
+        'The drop limits are rounded game values for the improved Type 91; arming distance, air drag and blast are estimates.',
+    },
   },
 };
 
@@ -212,12 +270,30 @@ export type TargetId =
   | 'fleetDestroyer'
   | 'battleship'
   | 'tent'
-  | 'supplies';
+  | 'supplies'
+  | 'enterprise'
+  | 'shokaku'
+  | 'lightCruiser'
+  | 'usDestroyer';
 
 /** Box in local axes (x right, y up, z back): middle and half sizes. */
 export interface TargetBox {
   at: readonly [number, number, number];
   half: readonly [number, number, number];
+}
+
+/** The flight deck of a carrier, in the axes of the ship. */
+export interface FlightDeck {
+  /** Height over the water, and how far behind the middle of the ship its middle is. */
+  y: number;
+  z: number;
+  length: number;
+  width: number;
+  /** Wires across it: metres from its after end. */
+  wires: readonly number[];
+  /** The island: metres ahead of the middle of the deck and to its right, half sizes, height. */
+  island: { along: number; across: number; long: number; wide: number; top: number };
+  source: Source;
 }
 
 export interface TargetSpec {
@@ -235,6 +311,8 @@ export interface TargetSpec {
   burns: boolean;
   /** Held by a cable that cuts wings. */
   tethered?: boolean;
+  /** Aircraft take off from it and land on it. */
+  deck?: FlightDeck;
   guns: readonly { flak: FlakId; at: readonly [number, number, number] }[];
 }
 
@@ -512,6 +590,111 @@ export const TARGETS: Record<TargetId, TargetSpec> = {
     takes: { bullet: 0.4, shell: 1, blast: 1 },
     burns: true,
     guns: [],
+  },
+  // Atlanta class: 165 m long, 16.2 m wide, eight twin turrets of 5 inch guns against aircraft.
+  lightCruiser: {
+    id: 'lightCruiser',
+    name: 'Cruiser',
+    on: 'sea',
+    boxes: [box([0, 3, 0], [7.8, 4.4, 80]), box([0, 13, 0], [5, 6.5, 26])],
+    toughness: 6500,
+    takes: { bullet: 0.004, shell: 0.04, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [0, 11, -54] },
+      { flak: 'heavy', at: [0, 13.5, -45] },
+      { flak: 'heavy', at: [0, 13.5, 45] },
+      { flak: 'heavy', at: [0, 11, 54] },
+      { flak: 'medium', at: [5.5, 13, 2] },
+      { flak: 'light', at: [-4, 15, -22] },
+      { flak: 'light', at: [0, 10, 70] },
+    ],
+  },
+  // Sims and Benson classes: 106 m long, 11 m wide, four or five single 5 inch guns.
+  usDestroyer: {
+    id: 'usDestroyer',
+    name: 'Destroyer',
+    on: 'sea',
+    boxes: [box([0, 2.6, 0], [5.3, 3.4, 52]), box([0, 10, -21], [3.4, 5, 6])],
+    toughness: 2600,
+    takes: { bullet: 0.01, shell: 0.08, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [0, 9.5, -38] },
+      { flak: 'heavy', at: [0, 9, 28] },
+      { flak: 'heavy', at: [0, 6.5, 40] },
+      { flak: 'medium', at: [0, 9, 16] },
+      { flak: 'light', at: [3, 11, -16] },
+      { flak: 'light', at: [-3, 11, -16] },
+    ],
+  },
+  // Yorktown class: 246.7 m long, flight deck of 244 by 26 m; bridge and funnel in one island on the right.
+  enterprise: {
+    id: 'enterprise',
+    name: 'Enterprise',
+    on: 'sea',
+    boxes: [
+      box([0, 8.5, 0], [14, 9, 118]),
+      box([14.6, 26, -8], [3.4, 9.5, 22]),
+      box([0, 1, 0], [12.6, 4, 116]),
+    ],
+    toughness: 16_000,
+    takes: { bullet: 0.001, shell: 0.01, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [15, 15, -88] },
+      { flak: 'heavy', at: [-15, 15, 88] },
+      { flak: 'medium', at: [15, 20, -36] },
+      { flak: 'medium', at: [-14.5, 17, 20] },
+      { flak: 'light', at: [-14.5, 17, -40] },
+      { flak: 'light', at: [14.5, 17, 50] },
+    ],
+    deck: {
+      y: 17.6,
+      z: 1,
+      length: 244,
+      width: 26,
+      wires: [18, 28, 38, 48, 58, 68, 78, 88],
+      island: { along: 9, across: 14.6, long: 22, wide: 3.4, top: 18 },
+      source: {
+        provenance: 'derived',
+        note: 'published length and width of the flight deck; height, wires and island read from drawings',
+      },
+    },
+  },
+  // Shokaku class: 257.5 m long, flight deck of 242 by 29 m; a small island, funnels under the deck.
+  shokaku: {
+    id: 'shokaku',
+    name: 'Shokaku',
+    on: 'sea',
+    boxes: [
+      box([0, 7.5, 0], [14, 8, 122]),
+      box([15, 21, -38], [3, 6, 9]),
+      box([0, 1, 0], [12.4, 4, 120]),
+    ],
+    toughness: 22_000,
+    takes: { bullet: 0.001, shell: 0.01, blast: 1 },
+    burns: true,
+    guns: [
+      { flak: 'heavy', at: [16, 12, -70] },
+      { flak: 'heavy', at: [-16, 12, 76] },
+      { flak: 'medium', at: [15.5, 13.5, -18] },
+      { flak: 'medium', at: [-15.5, 13.5, 6] },
+      { flak: 'light', at: [-15.5, 14, -40] },
+      { flak: 'light', at: [15.5, 14, 56] },
+    ],
+    deck: {
+      y: 15.6,
+      z: 2,
+      length: 242,
+      width: 29,
+      wires: [18, 28, 38, 48, 58, 68, 78, 88, 98],
+      island: { along: 40, across: 15, long: 9, wide: 3, top: 12 },
+      source: {
+        provenance: 'derived',
+        note: 'published length and width of the flight deck; height, wires and island read from drawings',
+      },
+    },
   },
   // Crates and sacks under tarpaulins between the palms.
   supplies: {

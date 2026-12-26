@@ -10,6 +10,7 @@ import { archie, fuel1918, gunPost, lorry1918, tentHangar } from './field-1918.t
 import { gun1989, lorry1989, shelter, tankFarm } from './field-1989.ts';
 import { kiteBalloon } from './kite-balloon.ts';
 import { parked1918 } from './parked-1918.ts';
+import { enterprise, lightCruiser, shokaku, usDestroyer } from './carriers.ts';
 import { battleship, fleetDestroyer, transport } from './fleet.ts';
 import { parkedJet } from './parked-jets.ts';
 import { destroyer, steamer } from './ships.ts';
@@ -353,6 +354,10 @@ const MODELS: Record<TargetId, (side: Side, year: Year, n: number) => Part[]> = 
   battleship,
   tent,
   supplies,
+  enterprise,
+  shokaku,
+  lightCruiser,
+  usDestroyer,
 };
 
 /** Parts of a kind around its own origin: x right, y up, z back. */

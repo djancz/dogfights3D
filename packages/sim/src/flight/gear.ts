@@ -10,11 +10,12 @@ import {
   rotate,
   scale,
   set,
+  sub,
   unrotate,
   vec,
   type Vec3,
 } from '@df3d/shared';
-import { GRAVITY, type Ground } from '@df3d/world';
+import { covers, deckMotion, GRAVITY, onField, type Field, type Ground } from '@df3d/world';
 import { decksOf, swept } from './airframe.ts';
 import type { FlightState } from './state.ts';
 
@@ -48,6 +49,9 @@ export interface Undercarriage {
   nose: boolean;
   /** Angle of the nose (rad) at which the tail would scrape the ground. */
   scrape: number;
+  /** Where the hook hangs from; null without one. */
+  hook: Vec3 | null;
+  mass: number;
 }
 
 interface Wheel {
@@ -118,6 +122,8 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
         .filter((p) => p.z > main.z + 1)
         .map((p) => Math.atan2(p.y - main.y - gear.stroke, p.z - main.z)),
     ),
+    hook: gear.hook ? vec(0, tail.y, tail.z) : null,
+    mass: spec.mass.loaded,
   };
 }
 
@@ -132,6 +138,11 @@ const DISCS = 0.45;
 const SKID = 0.45;
 const SIDEWAYS = 0.7;
 const SCRAPING = 0.5;
+/** Tyres roll more easily on planks. */
+const PLANKS = 0.022;
+/** Deeper (m) than this in a deck: the aircraft has struck the end or the side of the ship. */
+const STRUCK = 0.9;
+const RUIN = 100;
 /** Full swing of the steered tail wheel (rad). */
 const STEERING = 0.4;
 /** A nose wheel turns less: it steers at high speeds. */
@@ -146,30 +157,49 @@ const side = vec();
 const arm = vec();
 const nose = vec();
 const right = vec();
+/** The deck below, whose planks move; null on land. */
+let planks: Field | null = null;
+const under = vec();
 
 /** Adds the forces of the ground (body axes) to those of the air. */
-export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, sum: Sum): void {
+export function touchGround(
+  s: FlightState,
+  ground: Ground,
+  u: Undercarriage,
+  sum: Sum,
+  dt: number,
+): void {
   const { position: o, touch: t } = s;
   t.clearance = o.y - ground.height(o.x, o.z);
   t.sink = t.blow = 0;
   t.belly = false;
-  if (t.clearance > u.reach) {
+  // Wheels and wings reach the deck before the middle of the aircraft does.
+  const deck = ground.deckAt?.(o.x, o.z, u.reach) ?? null;
+  t.deck = deck !== null && covers(deck, o.x, o.z);
+  if (u.hook) lowerHook(s, u, deck);
+  if (Math.min(t.clearance, deck ? o.y - deck.y : Infinity) > u.reach) {
     t.wheels[0] = t.wheels[1] = t.wheels[2] = 0;
     return;
   }
-  const d = 5;
-  set(
-    normal,
-    (ground.height(o.x - d, o.z) - ground.height(o.x + d, o.z)) / (2 * d),
-    1,
-    (ground.height(o.x, o.z - d) - ground.height(o.x, o.z + d)) / (2 * d),
-  );
-  normalize(normal, normal);
+  if (deck) {
+    set(normal, 0, 1, 0);
+  } else {
+    const d = 5;
+    set(
+      normal,
+      (ground.height(o.x - d, o.z) - ground.height(o.x + d, o.z)) / (2 * d),
+      1,
+      (ground.height(o.x, o.z - d) - ground.height(o.x, o.z + d)) / (2 * d),
+    );
+    normalize(normal, normal);
+  }
+  planks = deck;
   // The way the aircraft points along the ground.
   rotate(nose, s.attitude, set(nose, 0, 0, -1));
   addScaled(nose, nose, normal, -dot(nose, normal));
   normalize(nose, nose);
   cross(right, nose, normal);
+  t.lead = deck ? leadAlong(deck, o) : 0;
 
   const down = u.fixed || s.gear >= LOCKED;
   for (let i = 0; i < 3; i++) {
@@ -181,6 +211,7 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
     const depth = sound && out ? reachDown(s, ground, w.at) : 0;
     t.wheels[i] = Math.max(0, depth);
     if (depth <= 0) continue;
+    if (deck && depth > STRUCK) return strike(s);
     const sinking = -dot(motion, normal);
     if (before === 0) t.sink = Math.max(t.sink, sinking);
     const stop = Math.max(0, depth - w.stroke) * w.spring * 7;
@@ -197,9 +228,11 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
       continue;
     }
     const uneven = i === 0 ? 1 - s.controls.yaw : i === 1 ? 1 + s.controls.yaw : 0;
-    const grip = (i === 2 ? u.tailDrag : ROLLING) + u.brakes * clamp(s.brakes * uneven, 0, 1);
+    const free = deck ? PLANKS : i === 2 ? u.tailDrag : ROLLING;
+    const grip = free + u.brakes * clamp(s.brakes * uneven, 0, 1);
     rub(sum, s, w.at, load, [
-      [ahead, grip * clamp(along / 0.4, -1, 1)],
+      // On a deck with the wind of the ship over it brakes have to hold firmly.
+      [ahead, grip * clamp(along / (deck ? 0.06 : 0.4), -1, 1)],
       [side, SIDEWAYS * clamp(across / Math.max(0.4, 0.12 * Math.abs(along)), -1, 1)],
     ]);
   }
@@ -207,6 +240,7 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
   for (const p of u.hull) {
     const depth = reachDown(s, ground, p);
     if (depth <= 0) continue;
+    if (deck && depth > STRUCK) return strike(s);
     const sinking = -dot(motion, normal);
     t.belly = true;
     t.blow = Math.max(t.blow, sinking);
@@ -219,6 +253,69 @@ export function touchGround(s: FlightState, ground: Ground, u: Undercarriage, su
   u.propellers.forEach((p, i) => {
     if (s.health.engines[i]! > 0 && reachDown(s, ground, p) > 0.04) s.health.engines[i] = 0;
   });
+  if (deck) holdBack(s, u, deck, sum, dt);
+}
+
+/** From the way of `nose` to the one that leads onto the middle of a deck and along it. */
+function leadAlong(deck: Field, o: Vec3): number {
+  const { across } = onField(deck, o.x, o.z);
+  const off = deck.heading - clamp(across * 0.03, -0.2, 0.2) - Math.atan2(nose.x, -nose.z);
+  return Math.atan2(Math.sin(off), Math.cos(off));
+}
+
+/** Nothing is left of an aircraft that flies against a ship. */
+function strike({ touch: t }: FlightState): void {
+  t.belly = true;
+  t.blow = RUIN;
+}
+
+/** The hook comes down with the wheels once the aircraft flies, and goes up when it has stopped. */
+function lowerHook(s: FlightState, u: Undercarriage, deck: Field | null): void {
+  if (s.gear < LOCKED) {
+    s.hook = false;
+    s.held = 0;
+  } else if (!s.hook) {
+    const high = deck ? s.position.y - deck.y : s.touch.clearance;
+    s.hook = high > u.standing + HOOK_DOWN;
+  }
+  if (!deck) s.held = 0;
+}
+
+/** Height (m) over the wheels at which the hook comes down, and how far it hangs below the tail. */
+const HOOK_DOWN = 1.5;
+const HANGS = 1.25;
+/** Metres in which a wire stops an aircraft, whatever its speed. */
+const PAID_OUT = 32;
+/** Slower than this (m/s) over the deck no wire holds, and below the other one it lets go. */
+const CATCHES = 5;
+const LETS_GO = 0.5;
+
+/** The wires across a deck: one that the hook meets stops the aircraft in a few lengths. */
+function holdBack(s: FlightState, u: Undercarriage, deck: Field, sum: Sum, dt: number): void {
+  if (!s.hook || !u.hook) return;
+  rotate(at, s.attitude, u.hook);
+  add(at, at, s.position);
+  deckMotion(under, deck, at.x, at.z);
+  sub(motion, s.velocity, under);
+  const { along, across } = onField(deck, at.x, at.z);
+  const speed = motion.x * Math.sin(deck.heading) - motion.z * Math.cos(deck.heading);
+  if (s.held === 0) {
+    if (speed < CATCHES || at.y - deck.y > HANGS || Math.abs(across) > deck.width / 2) return;
+    const before = along - speed * dt;
+    if (!deck.deck!.wires.some((w) => before < w && along >= w)) return;
+    s.held = speed ** 2 / (2 * PAID_OUT);
+  }
+  if (speed < LETS_GO) {
+    s.held = 0;
+    s.hook = false;
+    return;
+  }
+  // It pulls at the tail against the way over the deck, and so keeps the nose straight.
+  const flat = Math.max(Math.hypot(motion.x, motion.z), 1e-3);
+  const pull = ((u.mass + s.burden.mass) * s.held) / flat;
+  unrotate(push, s.attitude, set(push, -motion.x * pull, 0, -motion.z * pull));
+  add(sum.force, sum.force, push);
+  add(sum.moment, sum.moment, cross(arm, set(at, 0, 0, u.hook.z), push));
 }
 
 /** Force and moment in body axes that a step adds up. */
@@ -227,13 +324,17 @@ export interface Sum {
   moment: Vec3;
 }
 
-/** How deep a place of the aircraft is in the ground; sets `motion` to its speed in the world. */
+/** How deep a place of the aircraft is in the ground; sets `motion` to its speed over it. */
 function reachDown(s: FlightState, ground: Ground, place: Vec3): number {
   rotate(at, s.attitude, place);
   add(at, at, s.position);
   const depth = (ground.height(at.x, at.z) - at.y) * normal.y;
   if (depth <= 0) return depth;
   add(motion, s.velocity, rotate(motion, s.attitude, cross(motion, s.rate, place)));
+  if (planks) {
+    deckMotion(under, planks, at.x, at.z);
+    sub(motion, motion, under);
+  }
   return depth;
 }
 

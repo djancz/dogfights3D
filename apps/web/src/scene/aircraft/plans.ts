@@ -35,6 +35,8 @@ export interface JetShape {
 export interface Shape {
   fuselage: readonly Station[];
   canopy: readonly Station[];
+  /** Glass dome over a powered turret behind the canopy. */
+  turretDome?: { y: number; z: number; radius: number };
   jet?: JetShape;
   openCockpit?: Opening;
   /** Where the observer stands: the middle of his ring, and its radius. */
@@ -59,6 +61,8 @@ export interface Shape {
   wings?: readonly { plan: Plan; ailerons: boolean; root: number }[];
   /** Flaps in two halves: the lower one lands, both together are the air brakes. */
   splitFlaps?: true;
+  /** A separate brake on the lower face of each wing. */
+  underwingBrake?: { from: number; to: number; chord: number };
   /** Share of the half span where the wing begins, for one that passes beside the cockpit. */
   wingFrom?: number;
   tailplane: Plan;
@@ -82,6 +86,7 @@ export interface Shape {
     folds: 'outward' | 'inward' | 'back' | 'up';
     door: number;
     wheelWidth: number;
+    spat?: true;
   };
 }
 

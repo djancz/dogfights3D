@@ -1,5 +1,6 @@
 import { CS_1918 } from './i18n-cs-1918.ts';
 import { CS_1942 } from './i18n-cs-1942.ts';
+import { CS_CARRIERS } from './i18n-cs-carriers.ts';
 import { CS_JETS } from './i18n-cs-jets.ts';
 import { CS as GAME } from './i18n-cs.ts';
 import { CS_MISSIONS } from './i18n-cs-missions.ts';
@@ -12,6 +13,7 @@ export const CS = {
   ...CS_1942,
   ...CS_JETS,
   ...CS_ONLINE,
+  ...CS_CARRIERS,
 };
 
 /**

@@ -252,6 +252,44 @@ test('a Dauntless with its bomb and its gunner joins the attack on the transport
   });
 });
 
+test('a battle of the carriers begins on the deck', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const page = await player(browser, '/?test', 'en');
+  await page.getByRole('button', { name: 'Online battle' }).click();
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByRole('button', { name: 'Open a room for friends' }).click();
+  await page.getByText('Battle of the carriers', { exact: true }).click();
+  await page.getByText('US Navy', { exact: true }).click();
+  await page.getByText('Avenger', { exact: true }).click();
+  await page.getByText('On the deck of the carrier', { exact: true }).click();
+  await page.getByRole('button', { name: 'Begin the battle' }).click();
+  await expect
+    .poll(() => ask(page, (g) => g.player()?.plane.type), { timeout: 90_000 })
+    .toBe('tbf1');
+  const seen = await ask(page, (g) => ({
+    map: g.session.ground.map,
+    bombs: g.player()!.plane.bombs,
+    grounded: g.player()!.plane.grounded,
+    goals: g.session.story?.goals.map((o) => [o.team, o.guards]),
+    types: [...new Set(g.session.views().map((v) => v.plane.type))].sort(),
+  }));
+  expect(seen).toEqual({
+    map: 'stewart',
+    bombs: 1,
+    grounded: true,
+    goals: [
+      [1, false],
+      [1, true],
+      [2, false],
+      [2, true],
+    ],
+    types: ['a6m2', 'b5n2', 'd3a1', 'f4f4', 'sbd3', 'tbf1'],
+  });
+  // The ship sails on, and the aircraft on its deck with it.
+  await page.waitForTimeout(4000);
+  expect(await ask(page, (g) => g.player()!.plane.flight.position.y)).toBeGreaterThan(17);
+});
+
 test('a public room is found in the list, and its founder may send somebody away', async ({
   browser,
 }) => {

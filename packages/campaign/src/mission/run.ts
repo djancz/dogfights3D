@@ -28,7 +28,12 @@ import {
 const ENEMY_SKILL = [-0.27, 0, 0.18] as const;
 const GUNNERS = [0.25, 0.5, 0.75] as const;
 /** Indicated speed (m/s) at which each kind enters, for the pace of 1940. */
-const ENTERS: Readonly<Record<Role, number>> = { fighter: 100, diveBomber: 82, bomber: 82 };
+const ENTERS: Readonly<Record<Role, number>> = {
+  fighter: 100,
+  diveBomber: 82,
+  torpedoBomber: 82,
+  bomber: 82,
+};
 /** The run looks at the battle every so many steps. */
 const EVERY = 12;
 /** After a take-off the action begins this close (m) to the meeting point, or after this time (s). */

@@ -10,8 +10,7 @@ import {
   type RoomList,
 } from '@df3d/net';
 import { TICK_RATE } from '@df3d/sim';
-import { mapOf } from '@df3d/campaign';
-import type { MatchSetup } from '@df3d/match';
+import { mapOfMatch, type MatchSetup } from '@df3d/match';
 import { MAPS } from '@df3d/world';
 import type { Lands } from './land.ts';
 import { rude } from './names.ts';
@@ -35,8 +34,8 @@ const USELESS = 20 * TICK_RATE;
 const FORGOTTEN = 20 * 60 * TICK_RATE;
 
 /** Rooms are named after places of the map they were opened for. */
-function placesOf({ year }: MatchSetup): string[] {
-  const map = MAPS[mapOf(year)];
+function placesOf(setup: MatchSetup): string[] {
+  const map = MAPS[mapOfMatch(setup)];
   return [...map.fields, ...map.places].map((p) => p.name);
 }
 

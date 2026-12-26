@@ -34,8 +34,13 @@ it('lets the members of a team fly only its aircraft', () => {
 it('offers a start from an airfield only to a side that has one', () => {
   const island = { ...DEFAULT_MATCH, year: 1942 } as const;
   expect(readSetup(island)).toEqual(island);
+  // Torpedo planes need ships to attack.
   expect(typesFor(island, 1)).toEqual(['f4f4', 'sbd3']);
-  expect(typesFor(island, 2)).toEqual(['a6m2']);
+  expect(typesFor(island, 2)).toEqual(['a6m2', 'd3a1']);
+  const sea = readSetup({ ...DEFAULT_MATCH, mode: 'carriers' });
+  expect(typesFor(sea, 1)).toEqual(['f4f4', 'sbd3', 'tbf1']);
+  expect(typesFor(sea, 2)).toEqual(['a6m2', 'd3a1', 'b5n2']);
+  expect(fromFields(sea, 'b5n2')).toBe(true);
   expect(fromFields(island, 'f4f4')).toBe(true);
   expect(fromFields(island, 'a6m2')).toBe(false);
   expect(fromFields(DEFAULT_MATCH, 'bf109e4')).toBe(true);

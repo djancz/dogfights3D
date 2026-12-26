@@ -22,6 +22,10 @@ const WAKES: Partial<Record<TargetId, { long: number; wide: number; stern: numbe
   transport: { long: 560, wide: 95, stern: 250 },
   fleetDestroyer: { long: 760, wide: 110, stern: 340 },
   battleship: { long: 1100, wide: 190, stern: 480 },
+  enterprise: { long: 1500, wide: 140, stern: 770 },
+  shokaku: { long: 1500, wide: 140, stern: 775 },
+  lightCruiser: { long: 1050, wide: 125, stern: 515 },
+  usDestroyer: { long: 760, wide: 100, stern: 368 },
 };
 
 /** The years of the maps that belong to one time only, the usual one first. */
@@ -175,15 +179,19 @@ function pose(t: Thing, time: number, late: number): boolean {
   size.set(1, 1, 1);
   tilt.set(0, 0, 0);
   if (sea) {
-    // A slow swell; a ship that was hit goes down by the stern.
+    // A slow swell; a ship that was hit goes down by the stern. A carrier hardly feels it, and its
+    // deck has to be where the aircraft on it stand.
+    const deck = TARGETS[t.kind].deck;
+    const k = deck ? 0 : 1;
     const swell = t.id * 1.7;
-    place.y += 0.35 * Math.sin(time * 0.5 + swell) - 0.6 - Math.min(old * 0.17, 22);
+    place.y +=
+      k * (0.35 * Math.sin(time * 0.5 + swell) - 0.6) - Math.min(old * 0.17, deck ? 40 : 22);
     tilt.set(
-      0.012 * Math.sin(time * 0.55 + swell) + Math.min(old * 0.004, 0.3),
+      k * 0.012 * Math.sin(time * 0.55 + swell) + Math.min(old * 0.004, 0.3),
       0,
-      0.02 * Math.sin(time * 0.42 + swell) + Math.min(old * 0.006, 0.45) * (t.id % 2 ? 1 : -1),
+      k * 0.02 * Math.sin(time * 0.42 + swell) + Math.min(old * 0.006, 0.45) * (t.id % 2 ? 1 : -1),
     );
-    gone ||= old > 130;
+    gone ||= old > (deck ? 240 : 130);
   } else if (TARGETS[t.kind].tethered) {
     place.y -= Math.min(old * 13, p.y);
     if (old > 0) size.set(0.75, Math.max(0.3, 1 - old * 0.05), 0.85);

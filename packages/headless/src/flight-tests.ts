@@ -22,13 +22,26 @@ export interface TestAircraft {
   cmd: PilotCommand;
 }
 
-export function airborne(id: AircraftId, altitude: number, speed: number, pitch = 0): TestAircraft {
+export function airborne(
+  id: AircraftId,
+  altitude: number,
+  speed: number,
+  pitch = 0,
+  withStores = false,
+): TestAircraft {
   const spec = AIRCRAFT[id];
   const attitude = fromHeading(quat(), 0, pitch);
   const velocity = rotate(vec(), attitude, vec(0, 0, -speed));
+  const state = createFlight(id, vec(0, altitude, 0), velocity, attitude, spec.mass.fuel);
+  const load = spec.bombs;
+  if (withStores && load)
+    state.burden = {
+      mass: load.counted ? 0 : BOMBS[load.bomb].mass * load.places.length,
+      cd: load.cd,
+    };
   return {
     frame: buildAirframe(spec),
-    state: createFlight(id, vec(0, altitude, 0), velocity, attitude, spec.mass.fuel),
+    state,
     cmd: idleCommand(),
   };
 }
@@ -59,11 +72,22 @@ function holder(t: TestAircraft, altitude: number): () => void {
   };
 }
 
-export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'): number {
+export function levelSpeed(
+  id: AircraftId,
+  altitude: number,
+  rating = 'combat',
+  withStores = false,
+): number {
   // Jets start close to what they are expected to reach: the last bit takes minutes.
   const known = AIRCRAFT[id].references.find((r) => r.kind === 'speed' && r.altitude === altitude);
   const jet = AIRCRAFT[id].engine.kind === 'jet';
-  const t = airborne(id, altitude, jet && known ? 0.93 * known.value : 150 * eraOf(id).pace);
+  const t = airborne(
+    id,
+    altitude,
+    jet && known ? 0.93 * known.value : 150 * eraOf(id).pace,
+    0,
+    withStores,
+  );
   t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
   t.cmd.boost = rating === 'emergency';
   // Clean aircraft need minutes to gain the last few metres per second.
@@ -78,13 +102,18 @@ export function levelSpeed(id: AircraftId, altitude: number, rating = 'combat'):
 }
 
 /** Rate of climb at one altitude for the best of a few climbing speeds. */
-export function climbRate(id: AircraftId, altitude: number, rating = 'climb'): number {
+export function climbRate(
+  id: AircraftId,
+  altitude: number,
+  rating = 'climb',
+  withStores = false,
+): number {
   if (AIRCRAFT[id].engine.kind === 'jet') return zoomRate(id, altitude, rating);
   let best = -Infinity;
   const { pace } = eraOf(id);
   for (const indicated of [62, 68, 74, 80]) {
     const speed = indicated * pace * Math.sqrt(1.225 / density(altitude));
-    const t = airborne(id, altitude - 350 * pace, speed, 0.2);
+    const t = airborne(id, altitude - 350 * pace, speed, 0.2, withStores);
     t.cmd.throttle = rating === 'climb' ? CLIMB_THROTTLE : 1;
     t.cmd.boost = rating === 'emergency';
     let pitch = 0.2;
@@ -235,12 +264,12 @@ export interface Check {
 }
 
 export function checkReference(id: AircraftId, reference: Reference): Check {
-  const { kind, altitude, rating } = reference;
+  const { kind, altitude, rating, withStores } = reference;
   const measured =
     kind === 'speed'
-      ? levelSpeed(id, altitude, rating)
+      ? levelSpeed(id, altitude, rating, withStores)
       : kind === 'climb'
-        ? climbRate(id, altitude, rating)
+        ? climbRate(id, altitude, rating, withStores)
         : kind === 'turnTime'
           ? bestTurn(id, altitude).time
           : kind === 'turnRadius'

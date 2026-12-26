@@ -1,9 +1,11 @@
+import { TARGETS } from '@df3d/aircraft';
 import { missionById } from '@df3d/campaign';
 import { Match, DEFAULT_MATCH, readSetup, type MatchSetup } from '@df3d/match';
 import { BattleHost, Mirror, viewOf, writeCommands } from '@df3d/net';
 import { distance, vec } from '@df3d/shared';
-import { idleCommand } from '@df3d/sim';
+import { idleCommand, TICK } from '@df3d/sim';
 import { describe, expect, it } from 'vitest';
+import { onField } from '@df3d/world';
 import { loadLand } from './land.ts';
 import { compareLines, EIGHT, type NetReport } from './net.ts';
 
@@ -35,6 +37,73 @@ describe('eight players on a slow and uneven line', () => {
     const share = (r: NetReport): number => r.hits / Math.max(1, r.shots);
     expect(near!.hits).toBeGreaterThan(50);
     expect(share(far!)).toBeGreaterThan(share(near!) * 0.7);
+  });
+});
+
+describe('a carrier in the copy of a player', async () => {
+  const sea = await loadLand('stewart');
+
+  it('is where the server has it, with the aircraft on its deck', () => {
+    const setup = readSetup({ ...DEFAULT_MATCH, mode: 'carriers', planes: 4 });
+    const match = new Match(setup, sea, 3);
+    const seat = match.join('Ada', { team: 1, start: 'field' })!;
+    const host = new BattleHost(match);
+    host.connect(1, seat);
+    match.begin();
+    const mirror = new Mirror(sea);
+    // A tenth of a second each way, and twenty seconds on the brakes before the take-off.
+    const down: { due: number; bytes: Uint8Array }[] = [];
+    const up: typeof down = [];
+    let worst = 0;
+    let off = 0;
+    for (let i = 0; i < 50 * 120; i++) {
+      while (up.length > 0 && up[0]!.due <= i) host.receive(1, up.shift()!.bytes);
+      host.step();
+      if (match.world.tick % 6 === 0) down.push({ due: i + 12, bytes: host.snapshots().get(1)! });
+      while (down.length > 0 && down[0]!.due <= i) mirror.receive(down.shift()!.bytes);
+      if (mirror.tick < 0) continue;
+      const go = i > 20 * 120;
+      const heading = match.world.things[0]!.heading;
+      mirror.step({
+        ...idleCommand(),
+        throttle: go ? 1 : 0,
+        gear: mirror.plane(mirror.own)?.grounded ?? true,
+        aim: vec(Math.sin(heading), go ? 0.15 : 0, -Math.cos(heading)),
+      });
+      const out = mirror.takeCommands();
+      if (out) up.push({ due: i + 12, bytes: out });
+      if (i < 3 * 120) continue;
+      if (mirror.flying) worst = Math.max(worst, mirror.correction);
+      for (const kind of ['enterprise', 'shokaku']) {
+        const a = match.world.things.find((t) => t.kind === kind)!;
+        const b = mirror.things.find((t) => t.kind === kind)!;
+        const ahead = (mirror.tick - match.world.tick) * TICK;
+        const x = b.position.x - b.velocity.x * ahead - a.position.x;
+        const z = b.position.z - b.velocity.z * ahead - a.position.z;
+        off = Math.max(off, Math.hypot(x, z));
+      }
+      if (i !== 18 * 120) continue;
+      // Standing on the deck in both worlds, on the same planks.
+      const [here, there] = [match.world, mirror].map((w) => {
+        const p = w.plane(seat.plane)!.flight.position;
+        const f = w.ground.fields.find((o) => o.name === 'Enterprise')!;
+        return onField(f, p.x, p.z);
+      });
+      expect(Math.abs(here!.along - there!.along)).toBeLessThan(0.3);
+      expect(Math.abs(here!.across - there!.across)).toBeLessThan(0.1);
+      expect(mirror.plane(mirror.own)!.grounded).toBe(true);
+    }
+    expect(off).toBeLessThan(0.05);
+    // The fires of a ship that was hit burn for everybody.
+    const ship = match.world.things.find((t) => t.kind === 'shokaku')!;
+    ship.damage = TARGETS.shokaku.toughness * 0.55;
+    host.step();
+    while (match.world.tick % 6 !== 0) host.step();
+    mirror.receive(host.snapshots().get(1)!);
+    expect(mirror.things.find((t) => t.id === ship.id)!.damage).toBeCloseTo(ship.damage, 0);
+    expect(worst).toBeLessThan(0.05);
+    expect(match.planeOf(seat)!).toMatchObject({ status: 'flying', grounded: false, lost: false });
+    expect(match.planeOf(seat)!.flight.position.y).toBeGreaterThan(40);
   });
 });
 

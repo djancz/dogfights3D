@@ -1,6 +1,7 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import type { Shape } from '../plans.ts';
 import { buildBetty } from './betty.ts';
+import { buildAvenger, buildKate, buildVal } from './carrier.ts';
 import { buildMesserschmitt } from './bf109.ts';
 import { buildGustav } from './bf109g.ts';
 import { flyer, openCockpit, sight } from './cockpit-1918.ts';
@@ -28,6 +29,9 @@ const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = 
   a6m2: buildZero,
   sbd3: buildDauntless,
   g4m1: buildBetty,
+  d3a1: buildVal,
+  b5n2: buildKate,
+  tbf1: buildAvenger,
 };
 
 /** Engines that show outside of the hull, except the rotaries under their cowlings. */

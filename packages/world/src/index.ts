@@ -8,6 +8,7 @@ export * from './maps/guadalcanal.ts';
 export * from './maps/harz.ts';
 export * from './maps/index.ts';
 export * from './maps/somme.ts';
+export * from './maps/stewart.ts';
 export * from './sky.ts';
 export * from './sun.ts';
 export * from './weather.ts';

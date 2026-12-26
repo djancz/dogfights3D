@@ -29,6 +29,7 @@ export interface TestPlane {
     gear: number;
     flaps: number;
     airBrakes: number;
+    held: number;
     throttle: number;
     touch: { clearance: number };
     health: { legs: number[]; leftWing: number };
@@ -52,9 +53,20 @@ export interface TestGame {
     world: {
       planes: TestPlane[];
       missiles: { target: number }[];
-      things: { kind: string; status: string; position: Vec; damage: number }[];
+      bombs: { run: number }[];
+      things: {
+        kind: string;
+        status: string;
+        position: Vec;
+        heading: number;
+        damage: number;
+        crews: object[];
+      }[];
     };
-    ground: { map: string; fields: { x: number; y: number; z: number; heading: number }[] };
+    ground: {
+      map: string;
+      fields: { x: number; y: number; z: number; heading: number; side: string; deck?: object }[];
+    };
   };
   view: 'outside' | 'cockpit';
   aim: { turn(right: number, up: number): void; reset(q: object): void };

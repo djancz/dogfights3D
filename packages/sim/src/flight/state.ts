@@ -93,6 +93,10 @@ export interface Touch {
   blow: number;
   /** The hull lies on the ground. */
   belly: boolean;
+  /** What is below is the deck of a ship. */
+  deck: boolean;
+  /** Angle (rad) the nose has to turn to the right to run down the middle of that deck. */
+  lead: number;
 }
 
 /** Everything the next step of flight depends on; plain data, safe to copy and send. */
@@ -111,6 +115,9 @@ export interface FlightState {
   brakes: number;
   /** Air brakes: 0 = closed, 1 = open. */
   airBrakes: number;
+  /** The hook is down, and how hard (m/s²) a wire on a deck holds it; 0 = none has caught it. */
+  hook: boolean;
+  held: number;
   touch: Touch;
   throttle: number;
   boost: boolean;
@@ -169,7 +176,17 @@ export function createFlight(
     gear: 0,
     brakes: 0,
     airBrakes: 0,
-    touch: { clearance: Infinity, wheels: [0, 0, 0], sink: 0, blow: 0, belly: false },
+    hook: false,
+    held: 0,
+    touch: {
+      clearance: Infinity,
+      wheels: [0, 0, 0],
+      sink: 0,
+      blow: 0,
+      belly: false,
+      deck: false,
+      lead: 0,
+    },
     throttle: 1,
     boost: false,
     inflow: engine.kind === 'jet' ? 0 : 5,
