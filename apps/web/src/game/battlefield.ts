@@ -10,9 +10,14 @@ import {
 } from '@df3d/world';
 import doverFile from '@df3d/world/maps/dover.bin?url';
 import guadalcanalFile from '@df3d/world/maps/guadalcanal.bin?url';
+import sommeFile from '@df3d/world/maps/somme.bin?url';
 import type { Scenery } from '../scene/stage.ts';
 
-const FILES: Record<MapId, string> = { dover: doverFile, guadalcanal: guadalcanalFile };
+const FILES: Record<MapId, string> = {
+  dover: doverFile,
+  guadalcanal: guadalcanalFile,
+  somme: sommeFile,
+};
 
 const lands = new Map<MapId, Land>();
 const coming = new Map<MapId, Promise<Land>>();

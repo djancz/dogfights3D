@@ -1,4 +1,4 @@
-import { AIRCRAFT, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, hasCoolant, hasEmergency, WEAPONS } from '@df3d/aircraft';
 import { addScaled, clamp, rotate, smoothstep, vec, type Vec3 } from '@df3d/shared';
 import { LOCKED, serviceDone, type FlightState, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
@@ -61,12 +61,17 @@ export interface HudFrame {
 function groundNotes(f: HudFrame): string[] {
   const { flight: s, plane } = f;
   const out: string[] = [];
+  const fixed = AIRCRAFT[s.type].gear.fixed ?? false;
   if (s.health.legs.some((l) => l <= 0)) out.push(t('Undercarriage broken: land on the belly'));
-  else if (s.gear > 0 && s.gear < LOCKED) out.push(t('Wheels moving'));
-  else if (s.gear >= LOCKED && !plane.grounded)
+  else if (!fixed && s.gear > 0 && s.gear < LOCKED) out.push(t('Wheels moving'));
+  else if (s.gear >= LOCKED && !plane.grounded) {
+    const m = Math.max(0, Math.round(f.clearance - 1.8));
     out.push(
-      t('Wheels down, {m} m to the ground', { m: Math.max(0, Math.round(f.clearance - 1.8)) }),
+      fixed
+        ? t('Landing, {m} m to the ground', { m })
+        : t('Wheels down, {m} m to the ground', { m }),
     );
+  }
   if (!plane.grounded) return out;
   if (plane.still > 1 && f.home) {
     const done = serviceDone(plane);
@@ -388,6 +393,7 @@ export class Hud {
     const spec = AIRCRAFT[s.type];
     const speed = Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z);
     const indicated = trueToIndicated(speed, s.position.y);
+    const boost = s.boost && hasEmergency(spec);
     const rows: [string, string, string][] = [
       [
         t('Speed'),
@@ -401,11 +407,15 @@ export class Hud {
       ],
       [
         t('Throttle'),
-        s.boost && s.throttle > 0.97 ? t('EMERGENCY') : `${Math.round(s.throttle * 100)} %`,
-        s.boost ? WARN : INK,
+        boost && s.throttle > 0.97 ? t('EMERGENCY') : `${Math.round(s.throttle * 100)} %`,
+        boost ? WARN : INK,
       ],
       [
-        airCooled(spec) ? t('Cylinders') : t('Coolant'),
+        airCooled(spec)
+          ? t('Cylinders')
+          : hasCoolant(spec)
+            ? t('Coolant')
+            : t('Engine|temperature'),
         `${Math.round(engineCelsius(spec, s.heat))} °C`,
         s.heat > 1 ? DANGER : s.heat > 0.93 ? WARN : INK,
       ],
@@ -438,7 +448,9 @@ export class Hud {
     }
     const warnings: string[] = [];
     const { damage } = f.plane;
-    if (damage.fire > 0) warnings.push(t('Fire! Dive to put it out, or jump'));
+    const jumps = spec.parachute ?? true;
+    if (damage.fire > 0)
+      warnings.push(jumps ? t('Fire! Dive to put it out, or jump') : t('Fire! Dive to put it out'));
     if (damage.coolantLeak > 0)
       warnings.push(airCooled(spec) ? t('Oil is leaking') : t('Coolant is leaking'));
     if (damage.fuelLeak > 0.04) warnings.push(t('Fuel is leaking'));
@@ -448,7 +460,7 @@ export class Hud {
     if (s.starved > 0.35) warnings.push(t('Engine starved: stop pushing'));
     if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
     warnings.push(...groundNotes(f));
-    if (s.flaps > 0.02) warnings.push(t('Flaps'));
+    if (s.flaps > 0.02 && spec.wing.flap.to > 0) warnings.push(t('Flaps'));
     if (s.airBrakes > 0.02) warnings.push(t('Dive brakes'));
     if (f.hurry) warnings.push(t('Time runs four times faster'));
     if (f.edge) warnings.push(t('You are leaving the battlefield: turn back'));

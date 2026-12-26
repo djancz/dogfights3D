@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf } from '@df3d/aircraft';
 import {
   addScaled,
   clamp,
@@ -141,6 +141,7 @@ const level = (v: Vec3): Vec3 => normalize(vec(), vec(v.x, 0, v.z));
 
 function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
   const { position, velocity } = p.flight;
+  const { reach } = eraOf(p.type);
   const c = p.command;
   const d = AIRCRAFT[p.type].airBrakes ? STEEP : SLANTING;
   const at = heartOf(t);
@@ -152,13 +153,13 @@ function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
   }
   if (a.stage === 'approach') {
     // A target below the nose, not under it.
-    if (height > d.least && flat < height * d.far && flat > height * d.near) {
+    if (height > d.least * reach && flat < height * d.far && flat > height * d.near) {
       a.stage = 'dive';
       a.since = s.now;
       a.last = Infinity;
       a.walked = { x: 0, z: 0 };
     } else {
-      const rise = clamp(d.from - height, -500, 900);
+      const rise = clamp(d.from * reach - height, -500, 900);
       const away = flat < height * d.near;
       const to = away ? level(velocity) : level(sub(vec(), at, position));
       return normalize(vec(), vec(to.x, clamp(rise / 2500, -0.12, 0.16), to.z));
@@ -177,7 +178,7 @@ function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
   // It goes when the impact is on the target, or as close as it will get.
   const best = off < 5 || (off < 45 && off > a.last + 0.3);
   a.last = off;
-  if ((best && height < d.sure) || height < d.letGo) {
+  if ((best && height < d.sure * reach) || height < d.letGo * reach) {
     if (off < 130) c.dropBomb = true;
     c.brakes = false;
     a.stage = 'away';
@@ -199,6 +200,9 @@ function bombRun(p: Plane, a: Attack, t: Thing, s: Surroundings): Vec3 {
 
 function gunRun(p: Plane, mind: BotMind, a: Attack, t: Thing, s: Surroundings): Vec3 {
   const { position, velocity, attitude } = p.flight;
+  const { reach } = eraOf(p.type);
+  const far = RUN_LENGTH * reach;
+  const high = RUN_FROM * reach;
   const c = p.command;
   const at = heartOf(t);
   const to = sub(vec(), at, position);
@@ -206,18 +210,19 @@ function gunRun(p: Plane, mind: BotMind, a: Attack, t: Thing, s: Surroundings): 
   const flat = Math.hypot(to.x, to.z);
   const height = position.y - at.y;
   if (a.stage === 'away') {
-    if (flat > RUN_LENGTH || s.now - a.since > 26) a.stage = 'approach';
+    if (flat > far || s.now - a.since > 26) a.stage = 'approach';
     const out = level(velocity);
-    return normalize(vec(), vec(out.x, clamp((RUN_FROM - height) / 1500, -0.05, 0.25), out.z));
+    return normalize(vec(), vec(out.x, clamp((high - height) / 1500, -0.05, 0.25), out.z));
   }
   if (a.stage === 'approach') {
-    if (flat < RUN_LENGTH * 0.9 && flat > 900 && height > 150 && height < flat * 0.7) {
+    const near = 900 * reach;
+    if (flat < far * 0.9 && flat > near && height > 150 * reach && height < flat * 0.7) {
       a.stage = 'dive';
       a.since = s.now;
     } else {
       const dir = level(to);
-      const steep = clamp((RUN_FROM - height) / Math.max(flat * 0.6, 900), -0.35, 0.2);
-      if (flat < 900) a.stage = 'away';
+      const steep = clamp((high - height) / Math.max(flat * 0.6, near), -0.35, 0.2);
+      if (flat < near) a.stage = 'away';
       return normalize(vec(), vec(dir.x, steep, dir.z));
     }
   }
@@ -235,11 +240,11 @@ function gunRun(p: Plane, mind: BotMind, a: Attack, t: Thing, s: Surroundings): 
   const off = Math.acos(clamp(dot(nose, aim), -1, 1));
   c.throttle = 0.8;
   c.effort = 0.9;
-  c.firePrimary = away < 620 && off < 0.02 + 5 / Math.max(away, 1);
-  c.fireSecondary = c.firePrimary && away < 480;
+  c.firePrimary = away < 620 * reach && off < 0.02 + 5 / Math.max(away, 1);
+  c.fireSecondary = c.firePrimary && away < 480 * reach;
   const floor = position.y - s.ground.height(position.x, position.z);
   const sink = Math.max(0, -velocity.y);
-  if (away < 190 + sink * 2.2 || floor < 28 + sink * 1.9) {
+  if (away < 190 * reach + sink * 2.2 || floor < 28 + sink * 1.9) {
     a.stage = 'away';
     a.since = s.now;
     a.runs--;

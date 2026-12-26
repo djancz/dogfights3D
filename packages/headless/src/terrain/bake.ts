@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { fractal2 } from '@df3d/shared';
 import { COVER, mapHeader, MAP_IDS, MAPS, packMap, toPlace, type MapSpec } from '@df3d/world';
+import { layWaste } from './front.ts';
 import { CACHE, Raster } from './raster.ts';
 
 /**
@@ -98,6 +99,7 @@ async function bake(spec: MapSpec): Promise<void> {
   const { heights, classes } = await sample(spec);
   tidy(spec, heights, classes);
   if (spec.climate === 'tropical') settle(spec, heights, classes);
+  if (spec.front) layWaste(spec, heights, classes);
   const packed = packMap(spec, heights, classes);
   const a = deflateRawSync(packed.planes, { level: 9 });
   const b = deflateRawSync(packed.cover, { level: 9 });

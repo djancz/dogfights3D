@@ -1,3 +1,4 @@
+import type { WeaponId } from '@df3d/aircraft';
 import type { Projectiles } from '@df3d/sim';
 import { WEAPON_LIST } from '@df3d/sim';
 import * as THREE from 'three';
@@ -78,7 +79,11 @@ export class Tracers {
   }
 
   /** `ahead` = how far the picture is past the last step of the simulation (s). */
-  update(shots: Projectiles, ahead: number, colours: Record<string, THREE.Color>): void {
+  update(
+    shots: Projectiles,
+    ahead: number,
+    colours: Readonly<Record<WeaponId, THREE.Color>>,
+  ): void {
     let n = 0;
     for (let i = 0; i < shots.count && n < CAPACITY; i++) {
       if (!shots.tracer[i]) continue;
@@ -93,7 +98,7 @@ export class Tracers {
         y - shots.vy[i]! * back,
         z - shots.vz[i]! * back,
       );
-      const c = colours[WEAPON_LIST[shots.weapon[i]!]!]!;
+      const c = colours[WEAPON_LIST[shots.weapon[i]!]!];
       this.colour.setXYZ(n, c.r, c.g, c.b);
       n++;
     }

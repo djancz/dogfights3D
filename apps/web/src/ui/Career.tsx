@@ -1,15 +1,18 @@
 import {
   awardsOf,
+  CAMPAIGN_IDS,
+  campaignOf,
+  CAMPAIGNS,
   chooseWingman,
   LONGEST_NAME,
   missionById,
-  MISSIONS,
   nextMission,
   rankAfter,
   rankOf,
   totals,
   wingFor,
   type Award,
+  type CampaignId,
   type Career,
   type CareerNews,
   type Mission,
@@ -49,7 +52,40 @@ function Awards(p: { list: readonly Award[] }) {
   );
 }
 
-function Beginning(p: { begin(pilot: string): void; back(): void }) {
+/** Which career: each campaign has one of its own. */
+function Campaigns(p: {
+  all: ReadonlyMap<CampaignId, Career>;
+  open(id: CampaignId): void;
+  back(): void;
+}) {
+  return (
+    <>
+      <h2>{t('Career')}</h2>
+      {CAMPAIGN_IDS.map((id) => {
+        const c = p.all.get(id);
+        const { title, missions, ranks } = CAMPAIGNS[id];
+        return (
+          <button key={id} className="next" onClick={() => p.open(id)}>
+            {t(title)}
+            <small>
+              {c
+                ? `${rankOf(totals(c.log).points, ranks).name} ${c.pilot} · ${t(
+                    'Missions flown: {k} of {m}',
+                    { k: c.log.length, m: missions.length },
+                  )}`
+                : t('Not begun yet')}
+            </small>
+          </button>
+        );
+      })}
+      <button className="quiet" onClick={p.back}>
+        {t('Back')}
+      </button>
+    </>
+  );
+}
+
+function Beginning(p: { campaign: CampaignId; begin(pilot: string): void; back(): void }) {
   const [name, setName] = useState('');
   return (
     <form
@@ -59,11 +95,7 @@ function Beginning(p: { begin(pilot: string): void; back(): void }) {
       }}
     >
       <h2>{t('Career')}</h2>
-      <p>
-        {t(
-          'July 1940. You come to a fighter squadron at Hawkinge as a Pilot Officer. Ten missions lie ahead of you, six this summer and four in the summer of 1944.',
-        )}
-      </p>
+      <p>{t(CAMPAIGNS[p.campaign].opening)}</p>
       <p>
         {t(
           'Twelve pilots fly with you. They learn with every flight, but those who fall are gone for good and novices take their places. If you are shot down before a mission is done, you fly it again and nothing of it counts.',
@@ -169,19 +201,16 @@ function Anew(p: { drop(): void }) {
   );
 }
 
-/** The first mission of a new summer. */
-const newSummer = (m: Mission): boolean =>
-  MISSIONS[MISSIONS.indexOf(m) - 1]?.date.slice(0, 4) !== m.date.slice(0, 4);
-
 function Overview(p: { career: Career; fly(): void; drop(): void; back(): void }) {
   const { career: c } = p;
   const sum = totals(c.log);
   const next = nextMission(c);
-  const higher = rankAfter(sum.points);
+  const { ranks, awards, missions, meanwhile, ending } = campaignOf(c);
+  const higher = rankAfter(sum.points, ranks);
   return (
     <>
-      <h2>{`${rankOf(sum.points).name} ${c.pilot}`}</h2>
-      <Awards list={awardsOf(c.log)} />
+      <h2>{`${rankOf(sum.points, ranks).name} ${c.pilot}`}</h2>
+      <Awards list={awardsOf(c.log, awards)} />
       <table>
         <tbody>
           <tr>
@@ -205,26 +234,16 @@ function Overview(p: { career: Career; fly(): void; drop(): void; back(): void }
       </table>
       {next ? (
         <>
-          {c.log.length > 0 && newSummer(next) && (
-            <p>
-              {t(
-                'Four years later. The squadron has given up its Spitfires for Mustangs and is back at Hawkinge. This time the front lies on the other side of the Strait.',
-              )}
-            </p>
-          )}
+          {meanwhile[next.id] && <p>{t(meanwhile[next.id]!)}</p>}
           <button className="next" onClick={p.fly}>
             {t(next.title)}
             <small>
-              {t('Mission {k} of {m}', { k: c.log.length + 1, m: MISSIONS.length })} · {dayOf(next)}
+              {t('Mission {k} of {m}', { k: c.log.length + 1, m: missions.length })} · {dayOf(next)}
             </small>
           </button>
         </>
       ) : (
-        <p>
-          {t(
-            'The war moves on to the east and the squadron follows it. After ten missions you stay behind to teach others what kept you alive.',
-          )}
-        </p>
+        <p>{t(ending)}</p>
       )}
       <Squadron career={c} />
       {c.log.length > 0 && <LogBook career={c} />}
@@ -237,37 +256,42 @@ function Overview(p: { career: Career; fly(): void; drop(): void; back(): void }
 }
 
 export function CareerPage(p: {
-  career: Career | null;
+  campaign: CampaignId | null;
+  all: ReadonlyMap<CampaignId, Career>;
+  open(id: CampaignId | null): void;
   begin(pilot: string): void;
   fly(): void;
   back(): void;
 }) {
   const [anew, setAnew] = useState(false);
-  if (!p.career || anew)
+  if (!p.campaign) return <Campaigns all={p.all} open={p.open} back={p.back} />;
+  const career = p.all.get(p.campaign);
+  const leave = (): void => p.open(null);
+  if (!career || anew)
     return (
       <Beginning
+        campaign={p.campaign}
         begin={(pilot) => {
           setAnew(false);
           p.begin(pilot);
         }}
-        back={anew ? () => setAnew(false) : p.back}
+        back={anew ? () => setAnew(false) : leave}
       />
     );
-  return <Overview career={p.career} fly={p.fly} drop={() => setAnew(true)} back={p.back} />;
+  return <Overview career={career} fly={p.fly} drop={() => setAnew(true)} back={leave} />;
 }
-
-const CALLS = [msg('Blue Two'), msg('Blue Three'), msg('Blue Four')] as const;
 
 /** Who flies along; choosing somebody who already does makes the two change places. */
 export function WingChoice(p: { career: Career; mission: Mission; change(c: Career): void }) {
   const { career: c, mission } = p;
   const best = [...c.squadron].sort((a, b) => b.skill - a.skill);
+  const { calls } = campaignOf(c);
   return (
     <fieldset className="wing">
       <legend>{t('Your wing')}</legend>
       {wingFor(c, mission).map((mate, i) => (
-        <label key={CALLS[i]}>
-          {t(CALLS[i]!)}
+        <label key={calls[i]}>
+          {t(calls[i]!)}
           <select
             value={mate.name}
             onChange={(e) => p.change(chooseWingman(c, mission, i, e.target.value))}

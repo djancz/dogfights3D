@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf } from '@df3d/aircraft';
 import { copy, distance, dot, rotate, scale, sub, vec, type Rng, type Vec3 } from '@df3d/shared';
 import type { Plane } from '../types.ts';
 import type { Contact, Lookout } from './mind.ts';
@@ -22,7 +22,7 @@ const up = vec();
 export function noticing(p: Plane, q: Plane, skill: number, sight: Sight): number {
   sub(toOther, q.flight.position, p.flight.position);
   const away = Math.sqrt(dot(toOther, toOther));
-  const range = RANGE[AIRCRAFT[q.type].role] * (0.65 + 0.35 * skill);
+  const range = RANGE[AIRCRAFT[q.type].role] * eraOf(q.type).sight * (0.65 + 0.35 * skill);
   if (away > range) return 0;
   if (away < 1) return 1;
   scale(toOther, toOther, 1 / away);
@@ -68,7 +68,8 @@ export function lookAround(
 ): void {
   // Whoever closes in on a target sees little else, the beginner nothing at all.
   const chased = mind.mode === 'attack' && mind.contacts.find((c) => c.id === mind.target);
-  const near = chased && distance(p.flight.position, believed(chased, now)) < FIXED;
+  const near =
+    chased && distance(p.flight.position, believed(chased, now)) < FIXED * eraOf(p.type).reach;
   const others = near ? 0.12 + 0.4 * mind.skill : 1;
   for (const q of planes) {
     if (q.team === p.team) continue;
@@ -84,7 +85,8 @@ export function lookAround(
       (known ? 2.2 : 0.3 + 0.4 * mind.skill) *
       (q.id === mind.target ? 1 : others);
     const felt =
-      p.damage.lastHitBy === q.id && distance(p.flight.position, q.flight.position) < 700;
+      p.damage.lastHitBy === q.id &&
+      distance(p.flight.position, q.flight.position) < 700 * eraOf(p.type).reach;
     if (!felt && rng.next() > chance) continue;
     if (known) refresh(known, q, now);
     else

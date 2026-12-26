@@ -3,7 +3,7 @@ import { COVER, fieldAt, type Land } from '@df3d/world';
 import * as THREE from 'three';
 import type { Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
-import { PLANTS, type Plant } from './plants.ts';
+import { PLANTS, SPRING_PLANTS, type Plant } from './plants.ts';
 import { standing } from './standing.ts';
 
 /** Side of the squares that are filled and emptied as the camera moves (m). */
@@ -44,7 +44,8 @@ export class Scatter {
     const squares = this.side ** 2;
     this.filled = Array.from({ length: squares }, () => null);
     const material = standing(air, clouds, distance);
-    this.kinds = PLANTS[land.spec.climate].map((plant) => {
+    const plants = land.spec.front ? SPRING_PLANTS : PLANTS[land.spec.climate];
+    this.kinds = plants.map((plant) => {
       const mesh = new THREE.InstancedMesh(plant.model(), material, MOST);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;

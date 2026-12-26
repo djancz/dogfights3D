@@ -1,6 +1,7 @@
+import { AIRCRAFT } from '@df3d/aircraft';
 import { describe, expect, it } from 'vitest';
 import type { MissionResult } from '../mission/result.ts';
-import { MISSIONS } from '../missions/index.ts';
+import { CAREER_MISSIONS } from '../missions/index.ts';
 import {
   beginCareer,
   chooseWingman,
@@ -12,6 +13,7 @@ import {
   wingFor,
   type Career,
 } from './career.ts';
+import { CAMPAIGN_IDS, CAMPAIGNS } from './campaigns.ts';
 import { NAMES } from './names.ts';
 import { rankAfter, rankOf } from './ranks.ts';
 import { decodeCareer, encodeCareer, LONGEST_NAME } from './saved.ts';
@@ -54,12 +56,12 @@ describe('the squadron', () => {
     expect(names(beginCareer('Novák', 7))).toEqual(names(c));
     expect(names(beginCareer('Novák', 8))).not.toEqual(names(c));
     // Enough names even if nobody ever comes back.
-    expect(new Set(NAMES).size).toBeGreaterThanOrEqual(SQUADRON + 3 * MISSIONS.length);
+    expect(new Set(NAMES).size).toBeGreaterThanOrEqual(SQUADRON + 3 * CAREER_MISSIONS.length);
   });
 
   it('sends the most experienced unless the player chooses, and lets two change places', () => {
     let c = beginCareer('Novák', 7);
-    const convoy = MISSIONS[1]!;
+    const convoy = CAREER_MISSIONS[1]!;
     const [a, b, third] = names(c);
     expect(wingFor(c, convoy).map((p) => p.name)).toEqual([a, b, third]);
     c = chooseWingman(c, convoy, 0, third!);
@@ -68,8 +70,8 @@ describe('the squadron', () => {
     c = chooseWingman(c, convoy, 1, last);
     expect(wingFor(c, convoy).map((p) => p.name)).toEqual([third, last, a]);
     // A mission for two takes the first of them and does not forget the others.
-    c = chooseWingman(c, MISSIONS[0]!, 0, last);
-    expect(wingFor(c, MISSIONS[0]!).map((p) => p.name)).toEqual([last]);
+    c = chooseWingman(c, CAREER_MISSIONS[0]!, 0, last);
+    expect(wingFor(c, CAREER_MISSIONS[0]!).map((p) => p.name)).toEqual([last]);
     expect(wingFor(c, convoy).map((p) => p.name)).toEqual([last, third, a]);
   });
 });
@@ -152,6 +154,46 @@ describe('a flight', () => {
     expect(rankOf(totals(c.log).points).name).toBe('Squadron Leader');
     expect(rankAfter(totals(c.log).points)).toBeUndefined();
   });
+});
+
+describe.each(CAMPAIGN_IDS)('the campaign %s', (id) => {
+  const { side, missions, names: known, ranks, awards, calls, meanwhile } = CAMPAIGNS[id];
+
+  it('has names, ranks and calls enough for its missions', () => {
+    expect(new Set(known).size).toBe(known.length);
+    const most = Math.max(
+      ...missions.map((m) => Math.max(...[m.own.wingmen].flat().map((n) => Number(n)))),
+    );
+    expect(calls.length).toBeGreaterThanOrEqual(most);
+    expect(known.length).toBeGreaterThanOrEqual(SQUADRON + most * missions.length);
+    expect(ranks[0]!.from).toBe(0);
+    for (const m of missions) expect(AIRCRAFT[m.own.type].side).toBe(side);
+    expect(Object.keys(meanwhile).filter((k) => !missions.some((m) => m.id === k))).toEqual([]);
+  });
+
+  it('can be flown to its end, saved and read again', () => {
+    let c = beginCareer('Novák', 3, id);
+    const got = new Set<string>();
+    while (nextMission(c)) {
+      const r = flight(c, { victories: 2 });
+      r.goals.forEach((g) => (g.state = 'done'));
+      const news = enterFlight(c, r)!;
+      news.awards.forEach((a) => got.add(a.id));
+      c = news.career;
+      expect(c.squadron.every((p) => known.includes(p.name))).toBe(true);
+    }
+    expect(c.log).toHaveLength(missions.length);
+    // Everything can be earned, and nobody ends where he began.
+    expect([...got].sort()).toEqual(awards.map((a) => a.id).sort());
+    expect(rankOf(totals(c.log).points, ranks)).not.toBe(ranks[0]);
+    expect(decodeCareer(encodeCareer(c))).toEqual(c);
+  });
+});
+
+it('reads a career from the time when there was only one', () => {
+  const old = JSON.parse(encodeCareer(beginCareer('Novák', 7)));
+  delete old.campaign;
+  expect(decodeCareer(JSON.stringify(old))).toEqual(beginCareer('Novák', 7));
 });
 
 describe('a saved career', () => {

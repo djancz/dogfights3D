@@ -1,3 +1,4 @@
+import { eraOf } from '@df3d/aircraft';
 import { vec } from '@df3d/shared';
 import type { Plane, World } from '@df3d/sim';
 
@@ -14,8 +15,9 @@ export function guide(world: World, p: Plane, shown: ReadonlySet<string>): void 
     if (away > least) continue;
     least = away;
     // Meets them on their way, a little higher.
-    const time = away / 280;
-    mind.route = [vec(at.x + v.x * time, at.y + 300, at.z + v.z * time)];
+    const { pace, reach } = eraOf(p.type);
+    const time = away / (280 * pace);
+    mind.route = [vec(at.x + v.x * time, at.y + 300 * reach, at.z + v.z * time)];
     mind.leg = 0;
   }
 }

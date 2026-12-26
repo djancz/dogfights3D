@@ -13,6 +13,7 @@ const PAPER: Record<number, readonly [number, number, number]> = {
   [COVER.town]: [206, 176, 152],
   [COVER.bare]: [226, 216, 190],
   [COVER.marsh]: [202, 211, 184],
+  [COVER.waste]: [201, 188, 163],
 };
 const INK = '#26313a';
 const OURS = '#1d4f91';

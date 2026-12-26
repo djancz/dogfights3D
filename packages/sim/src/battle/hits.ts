@@ -1,6 +1,6 @@
 import type { AircraftSpec, HullPart, Module, TailSpec } from '@df3d/aircraft';
 import { clamp, degToRad, type Vec3 } from '@df3d/shared';
-import { chordAt, WING_BREAK, type Health } from '../flight/index.ts';
+import { chordAt, decksOf, WING_BREAK, type Health } from '../flight/index.ts';
 
 /** Where a bullet struck an aircraft. */
 export interface Hit {
@@ -80,6 +80,15 @@ function sheet(
   return -1;
 }
 
+/** Highest place of the hull at this distance along it. */
+const topOf = (spec: AircraftSpec, z: number): number =>
+  Math.max(
+    0,
+    ...spec.hull
+      .filter((p) => p.module === 'body' && p.a[2] <= z && p.b[2] >= z)
+      .map((p) => Math.max(p.a[1], p.b[1]) + p.r),
+  );
+
 const tailHalf = (s: TailSpec): number => s.area / s.span / 2;
 
 /**
@@ -104,29 +113,34 @@ export function strike(
     }
   };
 
-  const w = spec.wing;
-  const slope = Math.tan(degToRad(w.dihedralDeg));
-  const span = w.span / 2;
-  const thick = (0.8 * w.thickness.root * w.area) / w.span / 2 + 0.02;
-  for (const side of [1, -1] as const) {
-    const name = side > 0 ? 'rightWing' : 'leftWing';
-    const outer = health[name] > 0 ? span : span * WING_BREAK;
-    consider(
-      sheet(
-        a,
-        b,
-        (p) => p.y - w.rootY - Math.abs(p.x) * slope,
-        thick,
-        (p) => {
-          const x = p.x * side;
-          if (x < 0.3 || x > outer) return false;
-          const chord = chordAt(spec, x / span);
-          const back = p.z - w.quarterZ;
-          return back > -0.25 * chord && back < 0.75 * chord;
-        },
-      ),
-      name,
-    );
+  const decks = decksOf(spec);
+  for (const w of decks) {
+    // The root lies inside the hull, unless the wing stands above it.
+    const root = decks.length > 1 && w.rootY > topOf(spec, w.quarterZ) ? 0 : 0.3;
+    const slope = Math.tan(degToRad(w.dihedralDeg));
+    const span = w.span / 2;
+    const thick = (0.8 * spec.wing.thickness.root * w.area) / w.span / 2 + 0.02;
+    for (const side of [1, -1] as const) {
+      const name = side > 0 ? 'rightWing' : 'leftWing';
+      const outer = health[name] > 0 ? span : (spec.wing.span / 2) * WING_BREAK;
+      consider(
+        sheet(
+          a,
+          b,
+          (p) => p.y - w.rootY - Math.abs(p.x) * slope,
+          thick,
+          (p) => {
+            const x = p.x * side;
+            if (x < root || x > outer) return false;
+            const chord = chordAt(spec, x / span, w);
+            const back = p.z - w.quarterZ;
+            // Over the pilot the trailing edge is cut away.
+            return back > -0.25 * chord && back < (x < 0.3 ? 0.4 : 0.75) * chord;
+          },
+        ),
+        name,
+      );
+    }
   }
   const h = spec.tailplane;
   if (health.tailplane > 0)

@@ -272,6 +272,26 @@ describe('the theatre', () => {
       expect(land.isWater(q.x + v.x * 900, q.z + v.z * 900)).toBe(true);
   });
 
+  it('hangs balloons and digs in guns on both sides of the Somme', async () => {
+    const land = await loadLand('somme');
+    const world = new World({
+      seed: 1,
+      ground: land,
+      entries: [],
+      things: theatre(land, { guns: true, convoy: false }),
+    });
+    for (const t of world.things) {
+      const { x, y, z } = t.position;
+      expect(land.coverAt(x, z), `${t.kind} ${t.group}`).not.toBe(COVER.water);
+      if (TARGETS[t.kind].on === 'air') expect(y - land.height(x, z)).toBeGreaterThan(700);
+    }
+    for (const side of ['allies', 'axis'] as const) {
+      const own = world.things.filter((t) => t.side === side);
+      expect(own.filter((t) => t.kind === 'kiteBalloon').length).toBe(4);
+      expect(own.filter((t) => t.kind === 'gunPost').length).toBeGreaterThan(20);
+    }
+  });
+
   it('repeats exactly from the same seed', async () => {
     const land = await loadLand('dover');
     const run = (): unknown => {

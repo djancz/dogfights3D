@@ -1,4 +1,4 @@
-import type { Side } from '@df3d/aircraft';
+import { eraOf, type Side } from '@df3d/aircraft';
 import { THEATRES } from '@df3d/campaign';
 import { clamp, distance, vec, type Vec3 } from '@df3d/shared';
 import { parkingPlace, type Plane, type World } from '@df3d/sim';
@@ -88,7 +88,13 @@ const FROM_FRIENDS = 260;
  * The first of some places that is far from every enemy. When there is none, the one where the
  * nearest enemy is farthest.
  */
-export function quietest(places: readonly Vec3[], world: World, team: number): Vec3 {
+export function quietest(
+  places: readonly Vec3[],
+  world: World,
+  team: number,
+  /** Size of the battle against one of 1940. */
+  reach = 1,
+): Vec3 {
   let best = places[0]!;
   let most = -Infinity;
   for (const at of places) {
@@ -101,7 +107,7 @@ export function quietest(places: readonly Vec3[], world: World, team: number): V
       else enemy = Math.min(enemy, away);
     }
     if (friend < FROM_FRIENDS) continue;
-    if (enemy >= FROM_ENEMIES) return at;
+    if (enemy >= FROM_ENEMIES * reach) return at;
     if (enemy > most) {
       most = enemy;
       best = at;
@@ -131,11 +137,15 @@ const UNSEEN = 4500;
 /** An aircraft is so far away that its flight can end without a loss. */
 export function outOfBattle(p: Plane, planes: readonly Plane[], a: Arena): boolean {
   const at = p.flight.position;
+  const { reach } = eraOf(p.type);
   return (
     p.status === 'flying' &&
-    Math.hypot(at.x - a.x, at.z - a.z) > OUT &&
+    Math.hypot(at.x - a.x, at.z - a.z) > OUT * reach &&
     planes.every(
-      (o) => o.team === p.team || o.status !== 'flying' || distance(o.flight.position, at) > UNSEEN,
+      (o) =>
+        o.team === p.team ||
+        o.status !== 'flying' ||
+        distance(o.flight.position, at) > UNSEEN * reach,
     )
   );
 }

@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId, type Side } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftId, type Side } from '@df3d/aircraft';
 import { createRng, distance, vec } from '@df3d/shared';
 import { TICK_RATE, World, type BattleEvent, type Entry } from '@df3d/sim';
 import { LEVEL_GROUND } from '@df3d/world';
@@ -51,7 +51,7 @@ export function duel(a: Team, b: Team, seed: number, limit = 300): DuelResult {
           place * 1500 + i * 40 * place,
         ),
         heading: place > 0 ? 0 : Math.PI,
-        speed: AIRCRAFT[team.type].role === 'bomber' ? 85 : 115,
+        speed: (AIRCRAFT[team.type].role === 'bomber' ? 85 : 115) * eraOf(team.type).pace,
         route: [
           vec(0, altitude, 0),
           vec(0, altitude, -place * 9000),

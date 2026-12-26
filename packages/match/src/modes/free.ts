@@ -1,4 +1,4 @@
-import { FIGHTER_IDS, AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, ERAS, FIGHTER_IDS } from '@df3d/aircraft';
 import { theatre } from '@df3d/campaign';
 import type { Mode } from '../match.ts';
 import { inArena, quietest, towardsMiddle } from '../places.ts';
@@ -24,10 +24,11 @@ export const free: Mode = {
   things: (ground) => theatre(ground, { guns: false, convoy: true }),
 
   place(m, seat, first) {
+    const wide = RING * ERAS[m.setup.year].reach;
     const ring = (n: number, of: number): ReturnType<typeof inArena> => {
       const a = (n / of) * 2 * Math.PI;
       const height = m.setup.altitude + (n % 3) * 90;
-      return inArena(m.arena, Math.cos(a) * RING, Math.sin(a) * RING, height);
+      return inArena(m.arena, Math.cos(a) * wide, Math.sin(a) * wide, height);
     };
     const position = first
       ? ring(seat.id - 1, m.seats.length)
@@ -35,6 +36,7 @@ export const free: Mode = {
           Array.from({ length: PLACES }, (_, n) => ring((n * 5 + seat.id) % PLACES, PLACES)),
           m.world,
           seat.team,
+          ERAS[m.setup.year].reach,
         );
     return { position, heading: towardsMiddle(m.arena, position) };
   },
@@ -42,7 +44,8 @@ export const free: Mode = {
   route: (m) =>
     [0, 1, 2].map((n) => {
       const a = (n / 3) * 2 * Math.PI;
-      return inArena(m.arena, Math.cos(a) * 1500, Math.sin(a) * 1500, m.setup.altitude);
+      const wide = 1500 * ERAS[m.setup.year].reach;
+      return inArena(m.arena, Math.cos(a) * wide, Math.sin(a) * wide, m.setup.altitude);
     }),
 
   mayStart: () => true,

@@ -176,6 +176,7 @@ export const wheel = (x: number, y: number, z: number, r: number): THREE.BufferG
 export class Bench {
   readonly skinned: THREE.BufferGeometry[] = [];
   readonly plain: Trim[] = [];
+  readonly wingTrim: Record<'leftWing' | 'rightWing', Trim[]> = { leftWing: [], rightWing: [] };
 
   add(colour: number, ...parts: THREE.BufferGeometry[]): void {
     for (const geometry of parts) this.plain.push({ geometry, colour });

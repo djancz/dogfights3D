@@ -1,13 +1,16 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { degToRad, lerp } from '@df3d/shared';
 import { chordAt } from '@df3d/sim';
-import type { Station } from './body.ts';
+import type { Opening, Station } from './body.ts';
 import type { Plan } from './surface.ts';
 
 /** The look of an aircraft: outlines read from three-view drawings, in metres. */
 export interface Shape {
   fuselage: readonly Station[];
   canopy: readonly Station[];
+  openCockpit?: Opening;
+  /** Where the observer stands: the middle of his ring, and its radius. */
+  observer?: { z: number; ring: number };
   /** Ring of sheet metal around a radial engine; the hull begins behind the cylinders. */
   cowl?: { front: number; back: number; lip: number; radius: number };
   /** Engines outside of the fuselage: body of one nacelle around x = 0, and where they sit. */
@@ -18,10 +21,14 @@ export interface Shape {
     base: number;
     radius: number;
     colour: number;
+    /** A bare propeller hub in place of a spinner. */
+    hubOnly?: boolean;
     /** Colour of a painted spiral. */
     spiral?: number;
   };
   wing: Plan;
+  /** Lowest deck first. The main wing is still available as `wing`. */
+  wings?: readonly { plan: Plan; ailerons: boolean; root: number }[];
   /** Flaps in two halves: the lower one lands, both together are the air brakes. */
   splitFlaps?: true;
   /** Share of the half span where the wing begins, for one that passes beside the cockpit. */
@@ -30,6 +37,8 @@ export interface Shape {
   /** The fin stands on edge: its span runs up from `finBase`. */
   fin: Plan;
   finBase: number;
+  /** For an all-moving rudder, the z of its post. */
+  rudderPost?: number;
   /** Chord fraction where the control surfaces are hinged. */
   hinge: { aileron: number; elevator: number; rudder: number; flap: number };
   aileron: { from: number; to: number };

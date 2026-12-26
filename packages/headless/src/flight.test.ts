@@ -1,4 +1,4 @@
-import { AIRCRAFT, AIRCRAFT_IDS, FIGHTER_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, eraOf, FIGHTER_IDS } from '@df3d/aircraft';
 import { createRng, dot, fromHeading, length, quat, rotate, vec } from '@df3d/shared';
 import {
   buildAirframe,
@@ -22,6 +22,8 @@ function offTarget(t: TestAircraft, aim: { x: number; y: number; z: number }): n
 }
 
 describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
+  // Speeds of the Second World War; older aircraft fly in proportion.
+  const { pace } = eraOf(id);
   it.each([
     [80, 20, 0],
     [120, 90, 0],
@@ -31,8 +33,9 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
     [180, 20, 0],
     [180, 60, -20],
   ])('at %i m/s brings the nose %i° round and %i° up', (speed, heading, pitch) => {
-    const t = airborne(id, 3500, speed);
-    const aim = direction(heading, pitch);
+    const t = airborne(id, 3500, speed * pace);
+    // Nor has their power enough for a long climb as steep.
+    const aim = direction(heading, pitch > 5 ? pitch * pace : pitch);
     let worst = 0;
     let stall = 0;
     fly(t, 21, (time) => {
@@ -45,7 +48,7 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
   });
 
   it('holds a loop without stalling and keeps the load within limits', () => {
-    const t = airborne(id, 2500, 150);
+    const t = airborne(id, 2500, 150 * pace);
     let top = 0;
     let inverted = false;
     fly(t, 22, () => {

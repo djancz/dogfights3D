@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { HAZE_GLSL, type Air } from '../air/air.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
 import type { PlaneView } from '../../game/session.ts';
+import { craterTexture } from './craters.ts';
+import { frontTexture } from './front-texture.ts';
 import { groundGlsl, STRIPS } from './ground-glsl.ts';
 import { landTextures, waveTexture } from './land-textures.ts';
 import { Shades, SHADES_GLSL } from './shades.ts';
@@ -45,6 +47,10 @@ export class Terrain {
       ...clouds.uniforms,
       ...this.shades.uniforms,
       ...strips(land),
+      ...(spec.front && {
+        ...frontTexture(spec, spec.front),
+        uCraters: { value: craterTexture() },
+      }),
       uHeights: { value: t.heights },
       uShape: { value: t.shape },
       uCover: { value: t.cover },
@@ -83,7 +89,7 @@ export class Terrain {
           #include <logdepthbuf_pars_fragment>
           ${HAZE_GLSL}
           ${clouds.glsl}
-          ${groundGlsl(spec.climate)}
+          ${groundGlsl(spec)}
           ${SHADES_GLSL}
           ${FRAGMENT}`,
       }),
@@ -110,8 +116,8 @@ export class Terrain {
   }
 
   dispose(): void {
-    for (const name of ['uHeights', 'uShape', 'uCover', 'uWaves'])
-      (this.uniforms[name]!.value as THREE.Texture).dispose();
+    for (const name of ['uHeights', 'uShape', 'uCover', 'uWaves', 'uFront', 'uCraters'])
+      (this.uniforms[name]?.value as THREE.Texture | undefined)?.dispose();
     this.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
   }
@@ -284,6 +290,14 @@ void main() {
     vec3 m = normalize(vec3(n.x + g.bump.x, n.y, n.z + g.bump.y));
     float sun = max(dot(m, uSunDir), 0.0);
     c = g.albedo * (uSunLight * sun * shade * 0.3183 + uSkyAmbient * (0.55 + 0.45 * m.y));
+#ifdef FRONT
+    if (g.pool > 0.01) {
+      vec3 half_ = normalize(v + uSunDir);
+      float glint = pow(max(dot(n, half_), 0.0), 110.0);
+      float sky = 0.2 + 0.8 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+      c += g.pool * (uSkyAmbient * sky * 0.16 + uSunLight * shade * glint * 0.055);
+    }
+#endif
   }
   if (wet > 0.001) {
     float shallow = 1.0 - smoothstep(0.55, 0.98, shape.w);

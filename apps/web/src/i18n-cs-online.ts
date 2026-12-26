@@ -1,6 +1,7 @@
 /** Czech for battles against others. */
 export const CS_ONLINE: Record<string, string | readonly [string, string, string]> = {
   RAF: 'RAF',
+  'German Air Service': 'Německé letectvo',
   Luftwaffe: 'Luftwaffe',
   'Marine Corps': 'Námořní pěchota',
   'Japanese Navy': 'Japonské námořnictvo',

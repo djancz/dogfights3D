@@ -1,4 +1,4 @@
-import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, TARGETS } from '@df3d/aircraft';
 import {
   addScaled,
   clamp,
@@ -37,6 +37,10 @@ export function respectLimits(p: Plane, aim: Vec3): Vec3 {
   if (share < 0.85) return aim;
   p.command.boost = false;
   p.command.throttle = Math.min(p.command.throttle, share < 0.92 ? 0.5 : 0);
+  // Pulling through towards something behind only makes the dive longer: straight out of it first.
+  const falls = -velocity.y / Math.max(length(velocity), 1);
+  if (share > (eraOf(p.type).dive ?? Infinity) && falls > 0.35)
+    return normalize(vec(), vec(velocity.x, 0.12 * Math.hypot(velocity.x, velocity.z), velocity.z));
   if (aim.y >= 0.05) return aim;
   const k = clamp((share - 0.88) / 0.09, 0, 1);
   return normalize(vec(), vec(aim.x, aim.y + (0.05 - aim.y) * k, aim.z));

@@ -5,15 +5,22 @@ import type { Mission } from '../mission/types.ts';
 import type { Theatre, TheatreOptions } from './common.ts';
 import { STRAIT } from './dover.ts';
 import { LUNGA } from './guadalcanal.ts';
+import { FRONT } from './somme.ts';
 
 export * from './common.ts';
 export * from './dover.ts';
+export * from './somme.ts';
 export * from './guadalcanal.ts';
 
-export const THEATRES: Readonly<Record<MapId, Theatre>> = { dover: STRAIT, guadalcanal: LUNGA };
+export const THEATRES: Readonly<Record<MapId, Theatre>> = {
+  dover: STRAIT,
+  guadalcanal: LUNGA,
+  somme: FRONT,
+};
 
 /** Where the battles of a year were fought. */
 const MAP_OF: Readonly<Record<Year, MapId>> = {
+  1918: 'somme',
   1940: 'dover',
   1942: 'guadalcanal',
   1944: 'dover',

@@ -4,7 +4,8 @@ import { expect, describe, it } from 'vitest';
 import { loadLand } from './land.ts';
 
 const land = await loadLand('dover');
-const own = (side: string) => land.fields.filter((f) => f.side === side);
+const somme = await loadLand('somme');
+const own = (side: string, on = land) => on.fields.filter((f) => f.side === side);
 
 function until(world: World, seconds: number, done: () => boolean): BattleEvent[] {
   const events: BattleEvent[] = [];
@@ -46,6 +47,38 @@ describe('bots', () => {
     expect(world.planes.map((p) => [p.status, p.lost])).toEqual(
       Array.from({ length: 4 }, () => ['down', false]),
     );
+  });
+
+  it.each([
+    ['camel', 'allies'],
+    ['se5a', 'allies'],
+    ['dr1', 'axis'],
+    ['albatros5a', 'axis'],
+  ] as const)('land the %s without flaps and brakes', (type, side) => {
+    for (const seed of [1, 2, 3]) {
+      const rng = createRng(seed);
+      const f = own(side, somme)[seed % 2]!;
+      const x = f.x + rng.range(-4000, 4000);
+      const z = f.z + rng.range(-4000, 4000);
+      const world = new World({
+        seed,
+        ground: somme,
+        entries: [
+          {
+            side,
+            type,
+            pilot: 'bot',
+            position: vec(x, somme.height(x, z) + 900, z),
+            heading: rng.range(-3, 3),
+            speed: 45,
+          },
+        ],
+      });
+      const p = world.planes[0]!;
+      p.mind!.mode = 'home';
+      until(world, 700, () => p.status !== 'flying');
+      expect([seed, p.status, p.lost]).toEqual([seed, 'down', false]);
+    }
   });
 
   it('find home from anywhere', () => {

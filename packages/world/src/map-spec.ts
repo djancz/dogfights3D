@@ -3,7 +3,10 @@ import type { Owner } from './ground.ts';
 import type { DayTime } from './sun.ts';
 import type { Climate } from './weather.ts';
 
-export type MapId = 'dover' | 'guadalcanal';
+export type MapId = 'dover' | 'guadalcanal' | 'somme';
+
+/** Latitude and longitude. */
+export type Spot = readonly [number, number];
 
 /** A real piece of land; its heights and land cover come from a baked file. */
 export interface MapSpec {
@@ -29,6 +32,14 @@ export interface MapSpec {
   fields: readonly FieldSpec[];
   /** Sides without an airfield here come from far away: the heading (degrees) of their way home. */
   homewardDeg?: Partial<Record<Owner, number>>;
+  /** The trenches between two armies, from one edge of the map to the other. */
+  front?: {
+    line: readonly Spot[];
+    /** Metres on each side where shells have torn up the ground. */
+    torn: number;
+  };
+  /** Outline of a battlefield of earlier years: craters under grass, villages gone, woods dead. */
+  wasteland?: readonly Spot[];
 }
 
 /** What grows or stands on a sample. In the tropics `crops` are plantations of coconut palms. */
@@ -40,6 +51,8 @@ export const COVER = {
   town: 4,
   bare: 5,
   marsh: 6,
+  /** Torn up by shells. */
+  waste: 7,
 } as const;
 
 const METRES_PER_DEGREE = 111_250;

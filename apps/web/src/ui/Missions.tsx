@@ -1,5 +1,13 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { landOfMission, missionById, MISSIONS, type Level, type Mission } from '@df3d/campaign';
+import {
+  landOfMission,
+  missionById,
+  MISSIONS,
+  type Level,
+  type Mission,
+  CAMPAIGN_IDS,
+  CAMPAIGNS,
+} from '@df3d/campaign';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { getLang, msg, t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
@@ -19,22 +27,27 @@ export function MissionsPage(p: { choose(id: string): void; back(): void }) {
   return (
     <>
       <h2>{t('Missions')}</h2>
-      <ol className="missions">
-        {MISSIONS.map((m, i) => (
-          <li key={m.id}>
-            <button onClick={() => p.choose(m.id)}>
-              <span className="number">{i + 1}</span>
-              <span>
-                {t(m.title)}
-                <small>{`${dayOf(m)} · ${AIRCRAFT[m.own.type].shortName}`}</small>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      {CAMPAIGN_IDS.map((id) => (
+        <section key={id}>
+          <h3>{t(CAMPAIGNS[id].title)}</h3>
+          <ol className="missions">
+            {CAMPAIGNS[id].missions.map((m) => (
+              <li key={m.id}>
+                <button onClick={() => p.choose(m.id)}>
+                  <span className="number">{MISSIONS.indexOf(m) + 1}</span>
+                  <span>
+                    {t(m.title)}
+                    <small>{`${dayOf(m)} · ${AIRCRAFT[m.own.type].shortName}`}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
       <p className="small">
         {t(
-          'The missions follow what happened over the Strait of Dover in those two summers. The squadron, its pilots and the enemy aces are fictional.',
+          'The missions follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional.',
         )}
       </p>
       <button className="quiet" onClick={p.back}>

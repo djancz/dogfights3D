@@ -1,4 +1,4 @@
-import { AIRCRAFT, TARGETS, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { distance, rotate, vec, type Vec3 } from '@df3d/shared';
 import type { BattleEvent, Plane, Thing } from '@df3d/sim';
 import * as THREE from 'three';
@@ -20,7 +20,12 @@ const FLASH = colour(0xffc873, 16);
 const SPARK = colour(0xffb050, 12);
 const STILL = vec();
 
-const TRACER = {
+const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
+  // The burning phosphorus of 1918 left thin, pale threads.
+  vickers: colour(0xffe2b8, 8),
+  lewis: colour(0xffe2b8, 8),
+  lmg08: colour(0xfff0c0, 8),
+  parabellum: colour(0xfff0c0, 8),
   browning303: colour(0xffcf8a, 11),
   browning50: colour(0xffb27a, 14),
   mg17: colour(0xffe9a0, 11),
@@ -29,6 +34,10 @@ const TRACER = {
   mg151: colour(0xff9444, 17),
   mg15: colour(0xb8ffa8, 9),
   flak38: colour(0xffb060, 15),
+  type97: colour(0xffe2a0, 11),
+  type99: colour(0xff9040, 16),
+  browning30: colour(0xffcf8a, 11),
+  type92: colour(0xffe2a0, 11),
   bofors: colour(0xff7040, 20),
 };
 
@@ -246,8 +255,8 @@ export class Effects {
       return;
     }
     const size = Math.min(2.4, 0.6 + spec.toughness / 700);
-    const falling = t.kind === 'balloon' ? Math.min(age * 13, p.y) : 0;
-    if (t.kind === 'balloon' && falling >= p.y) return;
+    const falling = spec.tethered ? Math.min(age * 13, p.y) : 0;
+    if (spec.tethered && falling >= p.y) return;
     const wander = (): number => (Math.random() - 0.5) * 6 * size;
     const at = vec(p.x + wander(), p.y + 2 * size - falling, p.z + wander());
     this.puff(now, at, vec(1.6, 5.5, 0.4), 2.2 * size, 13 * size, 11, SMOKE, 0.55, 0.25, 0.1);

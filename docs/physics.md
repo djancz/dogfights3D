@@ -11,6 +11,13 @@ A surface has a lift slope for its finite span, a largest lift coefficient, and 
 the stall it turns smoothly into a flat plate. The tail flies in the downwash of the wing. The inner
 wing and the tail partly stand in the slipstream.
 
+## Several wings
+
+A biplane or triplane lists its wings (`wing.decks`). Each is cut into strips at its own height and
+station, so gap, stagger and dihedral act where they are. What the wings do to each other is counted as a
+whole: the span efficiency of the cell follows Prandtl's theory of multiplanes and may be greater than 1.
+Wires, struts and wheels that never fold belong to the parasite drag.
+
 ## Engine and propeller
 
 Power depends on the pressure altitude including ram pressure, for three ratings: climb, combat and
@@ -19,6 +26,12 @@ with one efficiency for blade losses. Torque rolls the aircraft against the prop
 the slipstream pushes the fin, and the propeller acts as a gyroscope. The coolant heats up with
 power and cools with airspeed; above the limit the engine wears out. A float carburettor starves
 under negative load, fuel injection does not.
+
+The cylinders of a rotary engine turn with the propeller. They count in its moment of inertia, so the nose
+of a Camel or a triplane rises on one side and falls on the other as soon as it yaws. An engine without a
+supercharger loses power with the density of the air after the rule of Gagg and Ferrar. A wooden propeller
+of fixed pitch suits one speed: slower than that it holds the engine back, and with the throttle closed it
+is a brake.
 
 ## Controls
 
@@ -34,6 +47,9 @@ which the type settled in a dive of seventy degrees. A change of trim or shaking
 modelled. They open in the air only, with the wheels up.
 
 ## On the ground
+
+Aircraft of 1918 have a skid instead of a tail wheel, and no brakes: the skid ploughs through the grass and
+stops them. Their legs never fold, so the lever only tells the instructor that the pilot wants to land.
 
 Three wheels on sprung and damped legs push along the normal of the ground, roll, brake and grip
 sideways. They act where the wheels are, so an aircraft bounces, swings round its main wheels and
@@ -103,6 +119,43 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 | SBD-3          | dive at 70°, brakes open      | 123.5 m/s | 5 %       | US Naval Institute          |
 | G4M1           | speed at 4200 m               | 118.9 m/s | 5 %       | published, 9500 kg          |
 | G4M1           | climb at 300 m, climb rating  | 9.2 m/s   | 10 %      | published, 9500 kg          |
+
+For 1918 the figures come from times to a height, so climbs are means between two heights. They are flown
+at full throttle.
+
+| Aircraft      | Figure             | Reference | Tolerance | Source                          |
+| ------------- | ------------------ | --------- | --------- | ------------------------------- |
+| Sopwith Camel | speed at 3048 m    | 50.5 m/s  | 5 %       | Martlesham Heath, F.1/3         |
+| Sopwith Camel | speed at 4572 m    | 47.6 m/s  | 5 %       | Martlesham Heath, F.1/3         |
+| Sopwith Camel | climb at 991 m     | 5.5 m/s   | 10 %      | Martlesham Heath, F.1/3         |
+| Sopwith Camel | climb at 2515 m    | 3.9 m/s   | 12 %      | Martlesham Heath, F.1/3         |
+| Sopwith Camel | climb at 3810 m    | 2.5 m/s   | 15 %      | Martlesham Heath, F.1/3         |
+| Sopwith Camel | stall              | 21.5 m/s  | 6 %       | later specification             |
+| S.E.5a        | speed at 3048 m    | 58.1 m/s  | 5 %       | Martlesham Heath, B4862         |
+| S.E.5a        | speed at 4572 m    | 53.6 m/s  | 5 %       | 200 hp Viper, after J. M. Bruce |
+| S.E.5a        | climb at 991 m     | 5.2 m/s   | 10 %      | 200 hp Viper, after J. M. Bruce |
+| S.E.5a        | climb at 2515 m    | 4.0 m/s   | 12 %      | 200 hp Viper, after J. M. Bruce |
+| S.E.5a        | climb at 3810 m    | 2.5 m/s   | 15 %      | 200 hp Viper, after J. M. Bruce |
+| Fokker Dr.I   | speed at 2800 m    | 43.3 m/s  | 5 %       | flight of 9 April 1918, TN 147  |
+| Fokker Dr.I   | speed at 4300 m    | 38.3 m/s  | 10 %      | flight of 9 April 1918, TN 147  |
+| Fokker Dr.I   | climb at 2780 m    | 4.0 m/s   | 12 %      | flight of 9 April 1918, TN 147  |
+| Fokker Dr.I   | climb at 4180 m    | 2.2 m/s   | 25 %      | flight of 9 April 1918, TN 147  |
+| Albatros D.Va | speed, height open | 47.8 m/s  | 5 %       | type test, after Herris         |
+| Albatros D.Va | climb at 500 m     | 4.2 m/s   | 10 %      | type test, after Herris         |
+| Albatros D.Va | climb at 1500 m    | 3.5 m/s   | 10 %      | type test, after Herris         |
+| Albatros D.Va | climb at 2500 m    | 2.8 m/s   | 12 %      | type test, after Herris         |
+| Albatros D.Va | climb at 3500 m    | 2.1 m/s   | 20 %      | type test, after Herris         |
+| R.E.8         | speed at 1524 m    | 46.0 m/s  | 5 %       | Martlesham Heath, M.108B        |
+| R.E.8         | speed at 3048 m    | 43.1 m/s  | 5 %       | Martlesham Heath, M.108B        |
+| R.E.8         | climb at 762 m     | 2.2 m/s   | 12 %      | Martlesham Heath, M.108B        |
+| R.E.8         | climb at 2515 m    | 1.3 m/s   | 20 %      | Martlesham Heath, M.108B        |
+| D.F.W. C.V    | speed, height open | 43.1 m/s  | 5 %       | after Herris and Jane's of 1919 |
+| D.F.W. C.V    | climb at 1500 m    | 3.3 m/s   | 15 %      | after Herris                    |
+| D.F.W. C.V    | climb at 3500 m    | 1.7 m/s   | 25 %      | after Herris                    |
+
+Only the report on the triplane was read itself, in the translation of the NACA; the others are quoted from
+later authors. Measured turns, rolls and dives of these types are not known. How they compare follows from
+the model and agrees with what pilots wrote: the rotaries turn tighter, the S.E.5a is the fastest.
 
 Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
 figures and the Messerschmitt turn time were calculated by their authors from measured performance.
