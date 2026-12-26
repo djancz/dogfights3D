@@ -84,6 +84,22 @@ instructor holds off, the more gently the closer the ground is.
 `pnpm flight` also measures the take-off run and the landing on level grass. No historical figures
 are claimed for them: strength, height and springs of the legs are estimates.
 
+### On a deck
+
+There is no wind in the game, so the 30 knots a carrier makes are all the wind over its deck. That is enough for every
+aircraft with a hook to leave it with its bomb or torpedo, from the last place as well. Wheels and brakes work against
+the deck, the wings against the air.
+
+A wire stops an aircraft with the same force all the way, on 32 m, whatever its weight and speed: at a landing 23 m/s faster than the ship
+that is 0.8 g. The hook hangs 1.25 m below the tail. Both numbers are estimates. The instructor does not hold off over a deck; he sets the
+aircraft down at 2.3 to 3.2 m/s, which its legs are made for.
+
+### Torpedoes
+
+A torpedo that enters the water runs at its own speed in the direction in which it fell, at the right depth from the start. Dropped higher or
+faster than its limits it breaks up; closer than its arming distance it does nothing. Depth, spread and failures of the early Mark 13, of which there
+were many, are left out.
+
 ## Pilot
 
 Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints within seconds.
@@ -240,7 +256,7 @@ Navy's blue-grey over light grey with plain star discs, as used after Coral Sea.
 
 The Type 99 No. 25 uses the Naval Technical Mission's Model 1 dimensions. The Mk 13 uses the
 USAF museum's 33.5-knot run and the early size and mass reported by NavWeaps. Its range is rounded
-to 5700 m and its game drop limits are 25 m and 130 knots, above the early 50 ft and 110 knots.
+to 5700 m and its game drop limits are 40 m and 150 knots, well above the early 50 ft and 110 knots.
 The Type 91 Mod 2 follows the Australian Naval Institute's 42 knots and 2000 m. US Navy OP 1507
 gives 3300 yd. Its 100 m and 180 knot drop limits are game values. Both torpedoes have estimated
 arming distances, air drag and blast. Store mass is added only while carried.

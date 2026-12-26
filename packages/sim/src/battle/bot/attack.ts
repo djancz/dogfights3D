@@ -17,6 +17,7 @@ import type { Plane } from '../types.ts';
 import { findThreat, type Surroundings } from './fighter.ts';
 import type { Attack, BotMind } from './mind.ts';
 import { avoidOthers, clearGround, respectLimits, stayInside } from './safety.ts';
+import { torpedoRun } from './torpedo.ts';
 
 const NOSE = vec(0, 0, -1);
 
@@ -69,15 +70,17 @@ const RUN_LENGTH = 2700;
 export function flyAttack(p: Plane, mind: BotMind, s: Surroundings): boolean {
   const a = mind.attack;
   if (!a || a.how === 'level') return false;
-  const guns = p.rounds.some((r) => r > 0);
+  const guns = AIRCRAFT[p.type].guns.length > 0 && p.rounds.some((r) => r > 0);
   const target = pick(p, a, s);
   // The next one may still be on its way.
   if (!target && a.how === 'chase' && guns) return false;
-  if (!target || (p.bombs === 0 && (a.runs <= 0 || !guns))) return finish(mind, a);
+  // Whoever has let his torpedo go still has to get away from the ship.
+  const leaving = a.how === 'torpedo' && a.stage === 'away' && a.runs >= 0;
+  if (!target || (p.bombs === 0 && !leaving && (a.runs <= 0 || !guns))) return finish(mind, a);
 
   // Attacked from behind, the bomb goes and the fight comes first.
   const { role } = AIRCRAFT[p.type];
-  const threat = role === 'diveBomber' ? null : findThreat(p, mind, s);
+  const threat = role === 'diveBomber' || role === 'torpedoBomber' ? null : findThreat(p, mind, s);
   if (threat && a.stage !== 'dive' && s.rng.next() < 0.05) {
     p.command.dropBomb = p.bombs > 0;
     if (p.bombs === 0) return finish(mind, { ...a, thenHome: false });
@@ -93,11 +96,14 @@ export function flyAttack(p: Plane, mind: BotMind, s: Surroundings): boolean {
   const aim =
     a.how === 'chase'
       ? respectLimits(p, chase(p, mind, a, target, s))
-      : a.how === 'dive' && p.bombs > 0
-        ? bombRun(p, a, target, s)
-        : gunRun(p, mind, a, target, s);
-  if (a.stage === 'dive') {
-    c.aim = aim;
+      : a.how === 'torpedo'
+        ? torpedoRun(p, a, target, s)
+        : a.how === 'dive' && p.bombs > 0
+          ? bombRun(p, a, target, s)
+          : gunRun(p, mind, a, target, s);
+  // Low over the water a torpedo plane looks after its height itself.
+  if (a.stage === 'dive' || (a.how === 'torpedo' && p.flight.velocity.y > -12)) {
+    c.aim = a.stage === 'dive' ? aim : avoidOthers(p, s, stayInside(p, s, aim));
     return true;
   }
   c.aim = clearGround(p, s, avoidOthers(p, s, stayInside(p, s, aim)), mind.skill);

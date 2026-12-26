@@ -24,6 +24,8 @@ export interface GoalView {
   /** Losses so far and the number that decides; 0 = nothing to count. */
   now: number;
   of: number;
+  /** The numbers are a share of the damage, in hundredths. */
+  share?: true;
   /** What is counted must not be lost. */
   guards: boolean;
   /** Groups worth a mark on the display while the goal is open. */

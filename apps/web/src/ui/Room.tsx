@@ -86,7 +86,7 @@ export function WishChoice(p: {
           value={wish.type}
           options={types.map((id) => [id, AIRCRAFT[id].shortName] as const)}
           change={(id) =>
-            change({ type: id, ...(AIRCRAFT[id].role === 'diveBomber' ? { bombs: true } : {}) })
+            change({ type: id, ...(AIRCRAFT[id].role !== 'fighter' ? { bombs: true } : {}) })
           }
         />
       )}
@@ -96,7 +96,10 @@ export function WishChoice(p: {
           value={wish.start}
           options={[
             ['air', t('In the air')],
-            ['field', t('On the airfield')],
+            [
+              'field',
+              setup.mode === 'carriers' ? t('On the deck of the carrier') : t('On the airfield'),
+            ],
           ]}
           change={(start) => change({ start })}
         />

@@ -35,6 +35,7 @@ import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
 import { nearEdge } from './bot/safety.ts';
 import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
 import { Arsenal } from './arsenal.ts';
+import { carry, hasDeck, Sea } from './decks.ts';
 import {
   applyBlast,
   applyHit,
@@ -53,6 +54,7 @@ import type { Missile } from './missiles.ts';
 import { sensorsFor } from './sensors.ts';
 import { homeField, mayJump, meetGround, running, service } from './landing.ts';
 import { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
+import { plunge, runIntoShips, survives, torpedoOf } from './torpedo.ts';
 import {
   enterThing,
   FIRST_THING,
@@ -87,6 +89,9 @@ const GUNNER = 0.6;
 
 /** No railway of a map climbs higher (m). */
 const HILLS = 400;
+
+/** Seconds after which an aircraft that has landed on a ship is taken below. */
+const LIFT = 9;
 
 /** Aircraft suffer this share of the damage of an explosion; they are light and move with it. */
 const BLAST_ON_PLANES = 0.25;
@@ -155,9 +160,12 @@ export class World {
   private roof = 0;
   private readonly flak: FlakScene;
   private readonly report = (e: BattleEvent): void => void this.events.push(e);
+  /** The ground once more, when there are ships to land on. */
+  private readonly sea: Sea | null;
 
   constructor(setup: WorldSetup) {
-    this.ground = setup.ground;
+    this.sea = setup.things?.some((t) => hasDeck(t.kind)) ? new Sea(setup.ground) : null;
+    this.ground = this.sea ?? setup.ground;
     this.sight = { ...(setup.sight ?? CLEAR_DAY), ground: this.ground };
     this.rng = createRng(setup.seed);
     this.flak = {
@@ -287,6 +295,10 @@ export class World {
   place(p: Placement): Thing {
     const t = placeThing(FIRST_THING + this.things.length, p, this.ground);
     this.things.push(t);
+    if (hasDeck(t.kind)) {
+      if (!this.sea) throw new Error('a ship with a deck has to be there from the beginning');
+      this.sea.launch(t);
+    }
     if (TARGETS[t.kind].on === 'air') this.aloft.push(t);
     else this.roof = Math.max(this.roof, (t.track ? HILLS : t.position.y) + thingReach(t.kind) + 8);
     return t;
@@ -306,7 +318,7 @@ export class World {
     const s = p.flight;
     const at = fromField(f, along, across);
     set(s.position, at.x, at.y + standing, at.z);
-    set(s.velocity, 0, 0, 0);
+    set(s.velocity, f.deck?.velocity.x ?? 0, 0, f.deck?.velocity.z ?? 0);
     fromHeading(s.attitude, f.heading, standingPitch + Math.atan(f.along));
     s.gear = 1;
     s.throttle = 0;
@@ -345,6 +357,7 @@ export class World {
     };
     if (this.tick % SENSE_EVERY === 0) this.arsenal.sense(SENSE_EVERY * TICK);
     for (const p of this.planes) {
+      if (p.status === 'down' && this.sea) this.stow(p);
       if (p.status === 'gone' || p.status === 'down') continue;
       if (p.status === 'flying') {
         if (p.mind) this.think(p, around);
@@ -366,6 +379,7 @@ export class World {
       if (p.still > 0) service(p, this.ground, this.report, TICK);
     }
     this.stepThings();
+    this.sea?.sail();
     this.stepBombs();
     this.arsenal.step(this.tick, TICK);
     this.meetEachOther();
@@ -453,6 +467,15 @@ export class World {
       const home = !mayJump(p) && !running(p) && homeField(p, this.ground) !== null;
       if (home || p.mind.task?.stage === 'rolling') this.rest(p);
     }
+  }
+
+  /** An aircraft that has landed on a ship stays there until it is taken below. */
+  private stow(p: Plane): void {
+    const { x, z } = p.flight.position;
+    if (carry(p, this.ground, TICK)) p.still += TICK;
+    // Without a deck it goes down with the ship.
+    else if (this.ground.isWater(x, z)) p.still = Infinity;
+    if (p.still > LIFT) p.status = 'gone';
   }
 
   /** The aircraft stays where it stands and takes no further part. */
@@ -584,6 +607,12 @@ export class World {
     for (let i = this.bombs.length - 1; i >= 0; i--) {
       const m = this.bombs[i]!;
       m.age += TICK;
+      if (m.run >= 0) {
+        const end = runIntoShips(m, this.things, this.ground, TICK);
+        if (end !== 'runs') this.bombs.splice(i, 1);
+        if (end === 'hits') this.explode(m.at, BOMBS[m.kind].blast, m.by, 'bomb');
+        continue;
+      }
       if (m.landed) m.delay -= TICK;
       else {
         const { x, y, z } = m.at;
@@ -604,6 +633,14 @@ export class World {
         if (m.at.y <= h) {
           m.at.y = h;
           m.landed = true;
+          if (torpedoOf(m.kind) && this.ground.isWater(m.at.x, m.at.z)) {
+            const runs = survives(m.kind, m.velocity);
+            this.report({ kind: 'plunge', by: m.by, runs, at: { ...m.at } });
+            m.landed = false;
+            if (runs) plunge(m);
+            else this.bombs.splice(i, 1);
+            continue;
+          }
         }
       }
       if (!m.landed || m.delay > 0) continue;

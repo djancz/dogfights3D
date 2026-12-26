@@ -20,8 +20,8 @@ export interface Contact {
 /** An attack on things: `group` names them, see `Placement`. */
 export interface Orders {
   group: string;
-  /** `chase` is for things that fly. */
-  how: 'dive' | 'level' | 'strafe' | 'chase';
+  /** `chase` is for things that fly, `torpedo` for ships. */
+  how: 'dive' | 'level' | 'strafe' | 'chase' | 'torpedo';
   /** Runs against it after the bombs are gone. */
   runs?: number;
   /** Flies home when it is done, instead of joining the fight. */

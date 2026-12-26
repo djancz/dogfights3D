@@ -1,5 +1,5 @@
 import { AIRCRAFT, type Year } from '@df3d/aircraft';
-import { hasSides, type MatchSetup } from '@df3d/match';
+import { hasSides, type MatchSetup, type ModeId } from '@df3d/match';
 import type { SeatView } from '@df3d/net';
 import { condition, TEAM, type Plane } from '@df3d/sim';
 import { t } from '../i18n.ts';
@@ -37,8 +37,9 @@ export interface MatchHud {
 }
 
 /** Who fought on each side in a year. The Royal Air Force was three weeks old in April 1918. */
-export function teamName(team: number, year: Year): string {
+export function teamName(team: number, year: Year, mode?: ModeId): string {
   const allies = team === TEAM.allies;
+  if (mode === 'carriers' && allies) return t('US Navy');
   if (year === 1942) return allies ? t('Marine Corps') : t('Japanese Navy');
   if (allies) return t('RAF');
   return year === 1918 ? t('German Air Service') : t('Luftwaffe');
@@ -52,7 +53,7 @@ export const clockOf = (seconds: number): string => {
 export const nameOf = (s: SeatView): string => s.player ?? t('Bot {id}', { id: s.id });
 
 /** There is something to attack besides aircraft. */
-const hasTargets = ({ mode }: MatchSetup): boolean => mode === 'assault' || mode === 'mission';
+const hasTargets = ({ mode }: MatchSetup): boolean => mode !== 'team' && mode !== 'free';
 
 /** Best first; teams stay together, the own one on top. */
 export function rowsOf(o: Pick<Online, 'table' | 'seatId' | 'setup'>): TableRow[] {
@@ -91,7 +92,7 @@ export function resultOfMatch(o: Pick<Online, 'table' | 'setup'>): string | null
     return end.team === 0 ? t('The mission has failed') : t('Mission accomplished');
   if (end.team === 0) return t('Nobody has won');
   if (o.setup.mode !== 'free')
-    return t('{team} has won', { team: teamName(end.team, o.setup.year) });
+    return t('{team} has won', { team: teamName(end.team, o.setup.year, o.setup.mode) });
   const best = o.table!.seats.find((s) => s.team === end.team)!;
   return t('{name} has won', { name: nameOf(best) });
 }
@@ -129,7 +130,7 @@ export function matchHud(
     hasSides(setup) && table
       ? table.stock
           .map(([team, left]) => ({
-            name: teamName(team, setup.year),
+            name: teamName(team, setup.year, setup.mode),
             left,
             friend: team === seat?.team,
           }))

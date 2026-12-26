@@ -51,6 +51,8 @@ export function wakeMaterial(air: Air): THREE.ShaderMaterial {
           float trail = smoothstep(0.17 + 0.1 * back, 0.0, side) * pow(1.0 - back, 0.7);
           float rough = n(vec2(vUv.x * 26.0, vUv.y * 90.0 - uTime * 0.6)) * 0.6 + n(vec2(vUv.x * 70.0, vUv.y * 240.0 - uTime)) * 0.4;
           float a = clamp((arms * 0.75 + trail) * (0.25 + 1.1 * rough), 0.0, 0.92);
+          // It rises out of the water beside the hull, without an edge.
+          a *= smoothstep(0.0, 0.03, back);
           vec3 c = vec3(0.8) * (uSunLight * max(uSunDir.y, 0.0) * 0.3183 + uSkyAmbient);
           vec4 air = hazeAt(gl_FragCoord.xy * uPixel, vAway);
           gl_FragColor = vec4(c * air.a + air.rgb, a);

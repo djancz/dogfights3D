@@ -8,15 +8,24 @@ import {
   type Side,
   type Year,
 } from '@df3d/aircraft';
-import { THEATRES } from '@df3d/campaign';
+import { atSea, mapsOf, THEATRES } from '@df3d/campaign';
 import { createRng, vec } from '@df3d/shared';
 import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
-import { indicatedToTrue, type DayTime, type Ground, type WeatherId } from '@df3d/world';
+import {
+  indicatedToTrue,
+  type DayTime,
+  type Ground,
+  type MapId,
+  type WeatherId,
+} from '@df3d/world';
+import { strikersOf } from './quick-carriers.ts';
 
 /** Choices for a battle flown right away. */
 export interface QuickBattle {
   /** Some aircraft flew for many years; without it the battle is of the year of the own one. */
   year?: Year;
+  /** One of the places where that year was fought over; without it the usual one. */
+  map?: MapId;
   aircraft: AircraftId;
   /** Other aircraft on the own side, and fighters and bombers against it. */
   friends: number;
@@ -26,7 +35,8 @@ export interface QuickBattle {
   level: 0 | 1 | 2 | 3;
   /** One of the heights of its era. */
   altitude: number;
-  start: 'even' | 'advantage' | 'bounced';
+  /** `deck`: on the own carrier, where there is one. */
+  start: 'even' | 'advantage' | 'bounced' | 'deck';
   weather: WeatherId;
   time: DayTime;
   /** Takes off with bombs, when the type can carry any. */
@@ -50,9 +60,11 @@ export const DEFAULT_BATTLE: QuickBattle = {
 };
 
 /** The bombers an aircraft may meet in its own year; null = none came against its side. */
-export function bombersAgainst(id: AircraftId): AircraftId | null {
+export function bombersAgainst(id: AircraftId, map?: MapId): AircraftId | null {
   const { side, year } = AIRCRAFT[id];
-  const type = typeOf('bomber', side === 'allies' ? 'axis' : 'allies', year);
+  const other = side === 'allies' ? 'axis' : 'allies';
+  if (map && atSea(map)) return strikersOf(other)[0] ?? null;
+  const type = typeOf('bomber', other, year);
   // The two-seaters of 1918 direct guns and take photographs.
   return type && AIRCRAFT[type].bombs ? type : null;
 }
@@ -61,6 +73,18 @@ export function bombersAgainst(id: AircraftId): AircraftId | null {
 export function yearOf({ year, aircraft }: Pick<QuickBattle, 'year' | 'aircraft'>): Year {
   const spec = AIRCRAFT[aircraft];
   return year !== undefined && flewIn(spec, year) ? year : spec.year;
+}
+
+/** Where an aircraft may fight its battle; a torpedo needs the ships of the enemy. */
+export const mapsOfBattle = (b: Pick<QuickBattle, 'year' | 'aircraft'>): readonly MapId[] => {
+  const maps = mapsOf(yearOf(b));
+  return AIRCRAFT[b.aircraft].role === 'torpedoBomber' ? maps.filter(atSea) : maps;
+};
+
+/** The map of a battle: the chosen one, if that year was fought over it. */
+export function mapOfBattle(b: Pick<QuickBattle, 'map' | 'year' | 'aircraft'>): MapId {
+  const maps = mapsOfBattle(b);
+  return maps.find((m) => m === b.map) ?? maps[0]!;
 }
 
 /** Places both sides around a point of the map. */

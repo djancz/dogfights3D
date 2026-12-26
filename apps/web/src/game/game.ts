@@ -1,9 +1,10 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { mapOf, type Level, type Wingman } from '@df3d/campaign';
+import type { Level, Wingman } from '@df3d/campaign';
 import { fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
-import type { MatchSetup } from '@df3d/match';
+import { mapOfMatch, type MatchSetup } from '@df3d/match';
 import { homeField, impactPoint, type PilotCommand, type Plane } from '@df3d/sim';
+import { deckView } from './deck-view.ts';
 import type { Land, MapId } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
 import { CALL_TEXTS } from '../hud/calls.ts';
@@ -108,7 +109,7 @@ export class Game {
       const { room } = this.line;
       if (this.session?.online && room?.stage !== 'battle') this.background();
       // The map comes while the players still choose; a failure shows when it is needed.
-      if (room) loadLand(mapOf(room.setup.year)).catch(() => undefined);
+      if (room) loadLand(mapOfMatch(room.setup)).catch(() => undefined);
       this.onLine();
     };
     this.line.onBattle = (setup, seat) => this.online(setup, seat);
@@ -527,6 +528,7 @@ export class Game {
       inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,
+      deck: deckView(session, own.plane, own.position),
       mission,
       match,
       hurry: this.hurry,

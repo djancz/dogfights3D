@@ -1,7 +1,8 @@
 import { AIRCRAFT, eraOf, type AircraftId } from '@df3d/aircraft';
 import {
+  atSea,
+  FLEET,
   landOfMission,
-  mapOf,
   missionById,
   MissionRun,
   theatre,
@@ -10,13 +11,14 @@ import {
   type Theatre,
   type Wingman,
 } from '@df3d/campaign';
-import type { MatchSetup } from '@df3d/match';
+import { mapOfMatch, type MatchSetup } from '@df3d/match';
 import { vec } from '@df3d/shared';
 import type { Placement, WorldSetup } from '@df3d/sim';
 import type { Conditions, Land, MapId } from '@df3d/world';
 import type { Scenery } from '../scene/stage.ts';
 import { sightIn } from './battlefield.ts';
-import { battleEntries, yearOf, type QuickBattle } from './quick-battle.ts';
+import { battleEntries, mapOfBattle, type QuickBattle } from './quick-battle.ts';
+import { carrierEntries, deckName } from './quick-carriers.ts';
 
 /** What the player chose to fly. */
 export type Flight =
@@ -45,14 +47,25 @@ export function conditionsOf(f: Flight): Conditions {
 /** The map a flight takes place on. */
 export function mapFor(f: Flight): MapId {
   if (f.kind === 'free') return f.map;
-  if (f.kind === 'online') return mapOf(f.setup.year);
-  if (f.kind === 'battle') return mapOf(yearOf(f.battle));
+  if (f.kind === 'online') return mapOfMatch(f.setup);
+  if (f.kind === 'battle') return mapOfBattle(f.battle);
   return landOfMission(missionById(f.id)!);
 }
 
-/** The first airfield of the side an aircraft belongs to. */
-const homeOf = (land: Land, id: AircraftId): string | undefined =>
-  land.fields.find((f) => f.side === AIRCRAFT[id].side)?.name;
+/** The first airfield of the side an aircraft belongs to, or its ship. */
+function homeOf(land: Land, id: AircraftId): string | undefined {
+  const { side, gear } = AIRCRAFT[id];
+  if (atSea(land.map)) return gear.hook ? deckName(side) : undefined;
+  return land.fields.find((f) => f.side === side)?.name;
+}
+
+/** A free flight over the sea begins astern of the own ship, ready to try a landing. */
+function tourOf(map: MapId, id: AircraftId): Theatre['tour'] {
+  if (!atSea(map)) return THEATRES[map].tour;
+  const { x, z, heading } = FLEET[AIRCRAFT[id].side];
+  const back = 5000;
+  return { x: x - Math.sin(heading) * back, y: 500, z: z + Math.cos(heading) * back, heading };
+}
 
 /** How far (m) south of its target the battle of a dive bomber has its middle. */
 const BEFORE = 4600;
@@ -82,7 +95,8 @@ export function prepare(
     return { setup: { ...base, ...run.setup(ground) }, run };
   }
   const guns = f.kind === 'free' || f.battle.guns;
-  const { centre, tour, prey } = THEATRES[ground.map];
+  const { centre, prey } = THEATRES[ground.map];
+  const tour = f.kind === 'free' ? tourOf(ground.map, f.aircraft) : THEATRES[ground.map].tour;
   const things = theatre(ground, { convoy: true, guns });
   const field = f.kind === 'free' && f.parked ? homeOf(ground, f.aircraft) : undefined;
   return {
@@ -92,12 +106,14 @@ export function prepare(
       things,
       entries:
         f.kind === 'battle'
-          ? battleEntries(
-              f.battle,
-              ground,
-              seed,
-              placeOf(f.battle.aircraft, things, prey) ?? centre,
-            )
+          ? atSea(ground.map)
+            ? carrierEntries(f.battle, seed)
+            : battleEntries(
+                f.battle,
+                ground,
+                seed,
+                placeOf(f.battle.aircraft, things, prey) ?? centre,
+              )
           : [
               {
                 side: AIRCRAFT[f.aircraft].side,

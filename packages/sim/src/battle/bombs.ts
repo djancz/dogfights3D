@@ -15,6 +15,8 @@ export interface Bomb {
   /** Seconds from the impact to the explosion, and whether it lies there already. */
   delay: number;
   landed: boolean;
+  /** Metres a torpedo has run through the water; −1 as long as it falls. */
+  run: number;
 }
 
 /** Dropped lower than this (m), a bomb waits after the impact, so that the aircraft gets away. */
@@ -47,8 +49,12 @@ export function dropBomb(p: Plane, id: number, ground: Ground): Bomb | null {
     at: placeOn(p, vec(x, y, z)),
     velocity: addScaled(vec(), velocity, push, 1),
     age: 0,
-    delay: position.y - ground.height(position.x, position.z) < LOW ? LOW_DELAY : 0,
+    delay:
+      !BOMBS[load.bomb].torpedo && position.y - ground.height(position.x, position.z) < LOW
+        ? LOW_DELAY
+        : 0,
     landed: false,
+    run: -1,
   };
 }
 

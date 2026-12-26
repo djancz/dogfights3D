@@ -1,4 +1,4 @@
-import { AIRCRAFT } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
 import type { MissionResult } from '@df3d/campaign';
 import type { Plane } from '@df3d/sim';
 import type { Flight } from './flights.ts';
@@ -22,11 +22,23 @@ export interface Outcome {
 const EPILOGUE = 5;
 const CRASHED = 2.5;
 
-/** No enemy is left in the air, and a dive bomber has brought its bomb to somebody. */
-const beaten = (session: Session, own: Plane): boolean =>
-  session.views().every(({ plane: o }) => o.team === own.team || o.status !== 'flying') &&
-  (AIRCRAFT[own.type].role !== 'diveBomber' ||
-    (own.bombs === 0 && session.bombs.every((b) => b.by !== own.id)));
+/** The team whose carrier has gone down; 0 = both are afloat, or there is none. */
+const sunk = (session: Session): number =>
+  session.things.find((t) => t.status === 'destroyed' && TARGETS[t.kind].deck)?.team ?? 0;
+
+/**
+ * No enemy is left in the air, and whoever attacks ships has brought his bomb to somebody; or the
+ * carrier of the enemy has gone down, but not the own one.
+ */
+function beaten(session: Session, own: Plane): boolean {
+  const lost = sunk(session);
+  if (lost !== 0) return lost !== own.team;
+  return (
+    session.views().every(({ plane: o }) => o.team === own.team || o.status !== 'flying') &&
+    (AIRCRAFT[own.type].role === 'fighter' ||
+      (own.bombs === 0 && session.bombs.every((b) => b.by !== own.id)))
+  );
+}
 
 /** Seconds to wait before the end of the flight is shown; null = it goes on. */
 export function epilogue(flight: Flight, session: Session, own: Plane): number | null {
@@ -34,7 +46,8 @@ export function epilogue(flight: Flight, session: Session, own: Plane): number |
   const { story } = session;
   if (story)
     return story.outcome === 'lost' || (story.outcome === 'won' && story.landed) ? EPILOGUE : null;
-  return flight.kind === 'battle' && beaten(session, own) ? EPILOGUE : null;
+  if (flight.kind !== 'battle') return null;
+  return beaten(session, own) || sunk(session) === own.team ? EPILOGUE : null;
 }
 
 export function outcomeOf(flight: Flight, session: Session, own: Plane): Outcome {

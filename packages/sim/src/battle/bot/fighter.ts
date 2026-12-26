@@ -87,6 +87,8 @@ export function findThreat(p: Plane, mind: BotMind, s: Surroundings): Contact | 
 }
 
 function chooseTarget(p: Plane, mind: BotMind, s: Surroundings): Contact | null {
+  // Without a gun that looks ahead there is nothing to attack with.
+  if (AIRCRAFT[p.type].guns.length === 0) return null;
   const nose = rotate(vec(), p.flight.attitude, NOSE);
   const leader = s.planes.find((o) => o.id === mind.leader && o.status === 'flying');
   const { reach } = eraOf(p.type);

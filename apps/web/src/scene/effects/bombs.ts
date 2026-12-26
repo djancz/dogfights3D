@@ -73,6 +73,8 @@ export class FallingBombs {
   update(bombs: readonly Bomb[], late: number): void {
     for (const m of this.kinds.values()) m.count = 0;
     for (const b of bombs) {
+      // In the water only the trail of bubbles shows where it is.
+      if (b.run >= 0) continue;
       let m = this.kinds.get(b.kind);
       if (!m) {
         m = new THREE.InstancedMesh(bombShape(b.kind), this.material, MOST);

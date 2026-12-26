@@ -298,6 +298,9 @@ export class Sound {
         const loud = flak ? 1.6 : 2 + e.radius / 14;
         this.burst(e.at, ear, loud, flak ? 0.5 : 2.4, flak ? 330 : 150, P.delayOf(far));
         this.thump(e.at, ear, loud * 0.6, flak ? 70 : 42, flak ? 0.25 : 0.9, P.delayOf(far));
+      } else if (e.kind === 'plunge') {
+        const far = distance(e.at, ear.position);
+        if (far < 2500) this.burst(e.at, ear, 1.1, 0.7, 900, P.delayOf(far));
       } else if (e.kind === 'gunfire') {
         const far = distance(e.at, ear.position);
         if (far < 2500) this.thump(e.at, ear, 1.1, 64, 0.3, P.delayOf(far));

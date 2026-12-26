@@ -10,7 +10,14 @@ import {
 } from '@df3d/aircraft';
 import { useState } from 'react';
 import { MAP_IDS, MAPS, type Conditions, type MapId } from '@df3d/world';
-import { bombersAgainst, yearOf, type QuickBattle } from '../game/quick-battle.ts';
+import { atSea } from '@df3d/campaign';
+import {
+  bombersAgainst,
+  mapOfBattle,
+  mapsOfBattle,
+  yearOf,
+  type QuickBattle,
+} from '../game/quick-battle.ts';
 import { msg, t } from '../i18n.ts';
 import { Choice } from './Choice.tsx';
 
@@ -31,6 +38,7 @@ const MAP_NAMES: Readonly<Record<MapId, string>> = {
   guadalcanal: msg('Guadalcanal'),
   somme: msg('The Somme'),
   harz: msg('The Harz'),
+  stewart: msg('Carriers near the Stewart Islands'),
 };
 
 export type Load = 'none' | 'bombs';
@@ -78,17 +86,24 @@ export function BattlePage(p: {
   const { battle: b, change } = p;
   const { side, role } = AIRCRAFT[b.aircraft];
   const year = yearOf(b);
+  const map = mapOfBattle(b);
+  const sea = atSea(map);
+  const maps = mapsOfBattle(b);
   // A dive bomber has ships to attack, whoever else is there.
   const empty = b.fighters + b.bombers === 0 && role === 'fighter';
   const fly = (aircraft: AircraftId, to = year): void => {
     const { bombs, role: next } = AIRCRAFT[aircraft];
+    // Another year or a torpedo may lead to another place, and only ships have a deck to start from.
+    const there = mapOfBattle({ aircraft, year: to, ...(b.map ? { map: b.map } : {}) });
+    const ashore = b.start === 'deck' ? 'even' : b.start;
     change({
       aircraft,
       year: to,
+      start: !atSea(there) ? ashore : sea ? b.start : 'deck',
       altitude: altitudeIn(to, year, b.altitude),
-      bombers: bombersAgainst(aircraft) ? b.bombers : 0,
+      bombers: bombersAgainst(aircraft, there) ? b.bombers : 0,
       // It always carries its bomb; a fighter only when somebody asks for it.
-      bombs: next === 'diveBomber' || (b.bombs && role !== 'diveBomber' && bombs !== null),
+      bombs: next !== 'fighter' || (b.bombs && role === 'fighter' && bombs !== null),
     });
   };
   return (
@@ -100,6 +115,20 @@ export function BattlePage(p: {
         options={years()}
         change={(y) => fly(fighterOf(side, y), y)}
       />
+      {maps.length > 1 && (
+        <Choice
+          label={t('Where')}
+          value={map}
+          options={maps.map((id) => [id, t(MAP_NAMES[id])] as const)}
+          change={(next) =>
+            change({
+              map: next,
+              start: atSea(next) ? 'deck' : b.start === 'deck' ? 'even' : b.start,
+              bombers: bombersAgainst(b.aircraft, next) ? b.bombers : 0,
+            })
+          }
+        />
+      )}
       <Choice
         label={t('Your aircraft')}
         value={b.aircraft}
@@ -120,7 +149,7 @@ export function BattlePage(p: {
         options={counts(0, 6)}
         change={(fighters) => change({ fighters })}
       />
-      {bombersAgainst(b.aircraft) && (
+      {bombersAgainst(b.aircraft, map) && (
         <Choice
           label={t('Enemy bombers')}
           value={b.bombers}
@@ -157,9 +186,14 @@ export function BattlePage(p: {
         label={t('Start')}
         value={b.start}
         options={[
-          ['even', t('Head on')],
-          ['advantage', t('You are higher')],
-          ['bounced', t('They are behind you')],
+          ...(sea ? [['deck', t('On the deck of the carrier')] as const] : []),
+          ['even', sea && role !== 'fighter' ? t('In the air') : t('Head on')],
+          ...(sea && role !== 'fighter'
+            ? []
+            : [
+                ['advantage', t('You are higher')] as const,
+                ['bounced', t('They are behind you')] as const,
+              ]),
         ]}
         change={(start) => change({ start })}
       />
@@ -192,8 +226,9 @@ export function FreeFlightPage(p: {
   const [start, setStart] = useState<'air' | 'field'>('air');
   const [load, setLoad] = useState<Load>('none');
   const [map, setMap] = useState<MapId>('dover');
-  /** Not every side has an airfield on every map, and jets need concrete. */
+  /** Not every side has an airfield on every map, jets need concrete, and a deck asks for a hook. */
   const parks = (id: AircraftId): boolean =>
+    (atSea(map) && AIRCRAFT[id].gear.hook === true) ||
     MAPS[map].fields.some(
       (f) =>
         f.side === AIRCRAFT[id].side &&
@@ -213,7 +248,7 @@ export function FreeFlightPage(p: {
         value={start}
         options={[
           ['air', t('In the air')],
-          ['field', t('On the airfield')],
+          ['field', atSea(map) ? t('On the deck of the carrier') : t('On the airfield')],
         ]}
         change={(v) => setStart(v)}
       />

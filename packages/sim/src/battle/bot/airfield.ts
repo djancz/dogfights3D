@@ -1,11 +1,13 @@
 import { AIRCRAFT, eraOf } from '@df3d/aircraft';
 import { clamp, length, normalize, rotate, sub, vec, type Vec3 } from '@df3d/shared';
 import { density, fromField, onField, type Field, type Ground } from '@df3d/world';
+import { usable } from '../decks.ts';
 import { stallSpeed, type Airframe } from '../../flight/index.ts';
 import type { Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
 import { escapes } from './jet.ts';
 import type { BotMind } from './mind.ts';
+import { landOnDeck, spotOnDeck } from './deck.ts';
 import { avoidOthers, clearGround } from './safety.ts';
 
 /** A bot's business with a strip: leaving it, or coming home to it. */
@@ -32,6 +34,7 @@ export function parkingPlace(
   f: Field,
   slot: number,
 ): { along: number; across: number; from: number } {
+  if (f.deck) return spotOnDeck(f, slot);
   // Side by side on the runway, two in each row.
   if (f.surface === 'concrete') {
     const pair = Math.floor(slot / 2);
@@ -78,13 +81,14 @@ export function headHome(p: Plane, ground: Ground): FieldTask | null {
   let least = Infinity;
   ground.fields.forEach((f, i) => {
     const away = Math.hypot(f.x - at.x, f.z - at.z);
-    if (f.side === p.side && away < least) {
+    if (f.side === p.side && away < least && usable(f)) {
       least = away;
       best = i;
     }
   });
   const f = ground.fields[best];
   if (!f) return null;
+  if (f.deck) return { field: best, reversed: false, stage: 'outbound', lane: 0, from: 0 };
   const final = FINAL * eraOf(p.type).reach;
   const glide = glideOf(p);
   const cost = (g: Field): number => {
@@ -107,8 +111,9 @@ export function headHome(p: Plane, ground: Ground): FieldTask | null {
   };
 }
 
-/** Metres of the strip a take-off needs. */
+/** Metres of the strip a take-off needs, and of a deck, into the wind of the ship's own speed. */
 const RUN = 380;
+const DECK_RUN = 110;
 
 /** Takes off from where the aircraft is on a strip of its side; null when there is no room. */
 export function leaveFrom(p: Plane, ground: Ground, now: number): FieldTask | null {
@@ -121,7 +126,7 @@ export function leaveFrom(p: Plane, ground: Ground, now: number): FieldTask | nu
   if (!f) return null;
   const reversed = dotHeading(f, rotate(vec(), attitude, vec(0, 0, -1))) < 0;
   const { along, across } = onField(reversed ? turned(f) : f, position.x, position.z);
-  if (along > f.length / 2 - RUN * eraOf(p.type).reach) return null;
+  if (along > f.length / 2 - (f.deck ? DECK_RUN : RUN * eraOf(p.type).reach)) return null;
   return { field, reversed, stage: 'waiting', lane: across, from: now + 2 };
 }
 
@@ -145,8 +150,14 @@ export function useField(p: Plane, mind: BotMind, s: Surroundings, frame: Airfra
     // Too low to turn away: it lands, and trusts in its decoys.
     c.boost = false;
   }
+  // The ship may have gone down in the meantime.
+  if (!usable(used(s.ground, t))) {
+    mind.task = null;
+    return false;
+  }
   if (t.stage === 'waiting' || t.stage === 'leaving') return leave(p, mind, t, s, frame);
-  comeHome(p, mind, t, s, frame);
+  if (used(s.ground, t).deck) landOnDeck(p, t, used(s.ground, t), s, frame, mind.skill);
+  else comeHome(p, mind, t, s, frame);
   return true;
 }
 

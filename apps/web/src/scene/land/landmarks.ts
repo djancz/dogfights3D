@@ -31,7 +31,10 @@ export class Landmarks {
     if (land.spec.modern) fixed.push(...landmarks1989(land));
     for (const f of land.fields)
       fixed.push(...(f.surface === 'concrete' ? airbaseParts(land, f) : airfieldParts(land, f)));
-    this.mesh = new THREE.Mesh(mergeGeometries(fixed), standing(air, clouds));
+    // On the open sea nothing stands.
+    const all = fixed.length > 0 ? mergeGeometries(fixed) : new THREE.BufferGeometry();
+    this.mesh = new THREE.Mesh(all, standing(air, clouds));
+    this.mesh.visible = fixed.length > 0;
   }
 
   dispose(): void {

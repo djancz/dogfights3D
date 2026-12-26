@@ -13,6 +13,8 @@ with a notice. Every item is listed here before it is committed.
 | Land cover in `packages/world/maps/somme.bin`       | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand  | 2026-12-25 |
 | Heights in `packages/world/maps/harz.bin`           | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of the Harz and its forelands | 2026-12-25 |
 | Land cover in `packages/world/maps/harz.bin`        | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand  | 2026-12-25 |
+| Heights in `packages/world/maps/stewart.bin`        | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | The atoll of the Stewart Islands     | 2026-12-26 |
+| Land cover in `packages/world/maps/stewart.bin`     | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where its palms and beaches are      | 2026-12-26 |
 
 The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
 the terms below.
@@ -56,6 +58,11 @@ published by the National Naval Aviation Museum, its dive with open brakes those
 and the Pearl Harbor Aviation Museum; the G4M1 follows Wikipedia and airpages.ru (engine, propeller and
 magazines). Sizes and guns of the Japanese ships are from the Wikipedia articles on the Kagero class, the
 battleship Hiei and the transports Kinugawa Maru and Hirokawa Maru.
+
+For the carriers: length, width and flight decks of the Yorktown and Shokaku classes and the sizes and guns of the Atlanta,
+Sims and Benson classes are published figures; heights, wires, islands and what stands on them are estimates. The numbers of the Val, the Kate, the Avenger, their bombs and torpedoes have their sources in
+`docs/physics.md`. The battle takes its place and its ships from the articles on the battles of the Eastern Solomons and of the Santa Cruz
+Islands in Wikipedia; its course is invented.
 
 For 1918: Martlesham Heath trials of the Camel F.1/3, of S.E.5a B4862 and of the R.E.8 (M.108B), and German type
 tests of the Albatros D.Va and D.F.W. C.V, quoted from J. M. Bruce, J. Herris and others; the flight of a

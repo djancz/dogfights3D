@@ -53,7 +53,7 @@ it('gives a dive bomber an escort of fighters, and its bomb', () => {
 });
 
 it('sends the bombers of the year against the target of their side', () => {
-  expect(FIGHTER_IDS.map(bombersAgainst)).toEqual(
+  expect(FIGHTER_IDS.map((id) => bombersAgainst(id))).toEqual(
     FIGHTER_IDS.map((id) => ({ spitfire1a: 'he111h3', f4f4: 'g4m1' })[id as string] ?? null),
   );
   const goal = (aircraft: 'spitfire1a' | 'f4f4', map: 'dover' | 'guadalcanal') =>

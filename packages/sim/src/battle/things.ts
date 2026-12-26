@@ -156,10 +156,25 @@ export function moveThing(t: Thing, ground: Ground, dt: number): boolean {
     }
     return false;
   }
+  if (TARGETS[t.kind].deck) comeAbout(t, ground, dt);
   p.x += v.x * dt;
   p.z += v.z * dt;
   if (Math.abs(p.x) > ground.halfWidth || Math.abs(p.z) > ground.halfDepth) t.status = 'away';
   return false;
+}
+
+/** Share of the map after which a carrier turns back, and how fast (rad/s). */
+const TURNS = 0.88;
+const RUDDER = 0.011;
+
+/** A carrier does not leave the battle: it comes about in a wide circle before the edge. */
+function comeAbout(t: Thing, ground: Ground, dt: number): void {
+  const { position: p, velocity: v } = t;
+  const out = (at: number, way: number, half: number): boolean =>
+    Math.abs(at) > half * TURNS && at * way > 0;
+  if (!out(p.x, v.x, ground.halfWidth) && !out(p.z, v.z, ground.halfDepth)) return;
+  t.heading += RUDDER * dt;
+  set(v, Math.sin(t.heading) * t.speed, 0, -Math.cos(t.heading) * t.speed);
 }
 
 /** World point → axes of the thing: x right, y up, z back. */

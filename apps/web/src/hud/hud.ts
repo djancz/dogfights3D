@@ -1,6 +1,15 @@
-import { AIRCRAFT, hasCoolant, hasEmergency, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, BOMBS, hasCoolant, hasEmergency, TARGETS, WEAPONS } from '@df3d/aircraft';
 import { addScaled, clamp, rotate, smoothstep, vec, type Vec3 } from '@df3d/shared';
-import { LOCKED, serviceDone, type FlightState, type Missile, type Plane } from '@df3d/sim';
+import {
+  hasTorpedo,
+  LOCKED,
+  meetingPoint,
+  serviceDone,
+  type FlightState,
+  type Missile,
+  type Plane,
+  type Signal,
+} from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
@@ -11,6 +20,7 @@ import { drawJet, jetWarnings, machOf, throttleText, weaponRows } from './jet.ts
 import { drawMatch } from './match.ts';
 import { drawMission, lastName, type Pen } from './mission.ts';
 import { THING_NAMES } from './names.ts';
+import { drawPaddles } from './paddles.ts';
 import { sightOnThing, sightPoint, type GroundMark, type Mark } from './targets.ts';
 
 const INK = '#f4f0e2';
@@ -18,6 +28,7 @@ const WARN = '#ffb03a';
 const DANGER = '#ff5a3c';
 const ENEMY = '#ff7a5c';
 const FRIEND = '#9fd0ff';
+const GOOD = '#a9e08a';
 /** Closer than this (m) players and pilots of the own squadron have their names beside them. */
 const NAMED = 1200;
 
@@ -47,6 +58,8 @@ export interface HudFrame {
   /** Aids the player switched on. */
   showMarks: boolean;
   showLead: boolean;
+  /** The own carrier when it is some way off, and what its landing officer shows. */
+  deck: { pointer: Pointer | null; signal: Signal | null; wheels: boolean } | null;
   /** Goals, radio and the way, when a mission is flown. */
   mission: MissionView | null;
   /** Score, time and table of a battle against others. */
@@ -74,7 +87,19 @@ function groundNotes(f: HudFrame): string[] {
         : t('Wheels down, {m} m to the ground', { m }),
     );
   }
-  if (!plane.grounded) return out;
+  if (!plane.grounded) {
+    // Only when it matters: low, or close to a ship.
+    const near = f.ground.some((m) => TARGETS[m.thing.kind].on === 'sea' && m.distance < 6000);
+    const note = near ? torpedoNote(f) : null;
+    if (note) out.push(note);
+    if (f.deck?.wheels)
+      out.push(
+        fixed
+          ? t('To land: throttle back, flaps down, and follow the signals')
+          : t('To land: throttle back, wheels and flaps down, and follow the signals'),
+      );
+    return out;
+  }
   if (plane.still > 1 && f.home) {
     const done = serviceDone(plane);
     if (done > 0 && done < 1)
@@ -82,6 +107,20 @@ function groundNotes(f: HudFrame): string[] {
     else out.push(t('Open the throttle to take off'));
   }
   return out;
+}
+
+/** What keeps a torpedo on its rack for now: null = it may go. */
+function torpedoNote(f: HudFrame): string | null {
+  const load = AIRCRAFT[f.plane.type].bombs;
+  const spec = load && BOMBS[load.bomb].torpedo;
+  if (!spec || !hasTorpedo(f.plane)) return null;
+  const { velocity } = f.flight;
+  if (Math.hypot(velocity.x, velocity.z) > spec.fastest)
+    return t('Torpedo: slow down below {v} km/h', {
+      v: Math.floor((spec.fastest * 3.6) / 10) * 10,
+    });
+  if (f.clearance > spec.height) return t('Torpedo: go below {m} m', { m: spec.height });
+  return null;
 }
 
 /** The display over the picture, painted on its own canvas every frame. */
@@ -121,7 +160,9 @@ export class Hud {
         this.groundMarkers(f);
         this.markers(f);
       }
-      if (f.impact && f.showLead) this.bombSight(f.impact, f.camera);
+      if (f.impact && f.showLead && !f.plane.grounded)
+        if (hasTorpedo(f.plane)) this.torpedoSight(f.impact, f);
+        else this.bombSight(f.impact, f.camera);
       this.crosshair(f);
       this.instruments(f);
       this.messages(f);
@@ -130,6 +171,10 @@ export class Hud {
     if (f.mission && (f.instruments || f.match)) {
       drawMission(this.pen(), f.mission);
       if (f.mission.pointer && f.instruments) this.signpost(f.mission.pointer, f.camera);
+    }
+    if (f.instruments && f.deck) {
+      if (f.deck.pointer) this.signpost(f.deck.pointer, f.camera);
+      if (f.deck.signal) drawPaddles(this.pen(), f.deck.signal, performance.now() / 1000);
     }
     if (f.instruments && f.plane.sensors) this.jet(f);
     if (f.aim) this.aimRing(f);
@@ -226,6 +271,49 @@ export class Hud {
       g.lineTo(p.x + x * 17, p.y + y * 17);
     }
     g.stroke();
+  }
+
+  /**
+   * The way a torpedo would take if it were dropped now, and a ring where it has to lead to for the
+   * nearest ship: with the line through the ring torpedo and ship meet.
+   */
+  private torpedoSight(from: Vec3, f: HudFrame): void {
+    const { g } = this;
+    const { velocity } = f.flight;
+    const flat = Math.max(Math.hypot(velocity.x, velocity.z), 1);
+    // The ship ahead, not the one that happens to be closest.
+    let ship: GroundMark | null = null;
+    let least = Infinity;
+    for (const m of f.ground) {
+      if (TARGETS[m.thing.kind].on !== 'sea' || m.distance > 6000) continue;
+      const ahead =
+        ((m.at.x - f.position.x) * velocity.x + (m.at.z - f.position.z) * velocity.z) / flat;
+      const cost = m.distance * (3 - (2 * ahead) / Math.max(m.distance, 1));
+      if (cost < least) {
+        least = cost;
+        ship = m;
+      }
+    }
+    const meet = ship && meetingPoint(f.plane, ship.thing);
+    const colour = torpedoNote(f) === null ? GOOD : WARN;
+    g.strokeStyle = colour;
+    g.lineWidth = 1.8;
+    g.beginPath();
+    let last: { x: number; y: number } | null = null;
+    // Drawn in short pieces: some of it may lie behind the camera.
+    for (let m = 0; m <= 1800; m += 60) {
+      const p = this.project(
+        vec(from.x + (velocity.x / flat) * m, 0, from.z + (velocity.z / flat) * m),
+        f.camera,
+      );
+      if (p && last && (m / 60) % 2 === 1) {
+        g.moveTo(last.x, last.y);
+        g.lineTo(p.x, p.y);
+      }
+      last = p;
+    }
+    g.stroke();
+    if (meet) this.lead(meet.at, f.camera);
   }
 
   private markers(f: HudFrame): void {
@@ -465,7 +553,8 @@ export class Hud {
       rows.push([t('Gunner'), String(left), left < 100 ? WARN : INK]);
     }
     rows.push(...weaponRows(f.plane, spec));
-    if (f.plane.bombs > 0) rows.push([t('Bombs'), String(f.plane.bombs), INK]);
+    if (f.plane.bombs > 0)
+      rows.push([hasTorpedo(f.plane) ? t('Torpedo') : t('Bombs'), String(f.plane.bombs), INK]);
     const x = 26;
     let y = this.height - 26 - (rows.length - 1) * 24;
     g.textBaseline = 'alphabetic';

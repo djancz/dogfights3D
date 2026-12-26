@@ -190,7 +190,7 @@ export function stepFlight(
   s.angle = Math.atan2(-airBody.y, forward) + frame.wingRigging;
   s.sideslip = Math.asin(clamp(airBody.x / speed, -1, 1));
   s.stall = wingArea > 0 ? stalled / wingArea : 1;
-  touchGround(s, ground, frame.gear, sum);
+  touchGround(s, ground, frame.gear, sum, dt);
   s.load = force.y / (weight * GRAVITY);
 
   const { pitch: ix, yaw: iy, roll: iz } = mass.inertia;

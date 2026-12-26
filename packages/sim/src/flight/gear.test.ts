@@ -22,7 +22,7 @@ it.each(AIRCRAFT_IDS)('no wing of the %s passes through the ground', (id) => {
         fromHeading(quat(), 0, 0, bank),
         50,
       );
-      touchGround(s, LEVEL_GROUND, gear, { force: vec(), moment: vec() });
+      touchGround(s, LEVEL_GROUND, gear, { force: vec(), moment: vec() }, 1 / 120);
       expect(s.touch.belly).toBe(true);
     }
 });

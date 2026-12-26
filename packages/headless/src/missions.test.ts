@@ -35,7 +35,7 @@ function names(t: Test): { groups: string[]; goals: string[] } {
 }
 
 describe.each(MISSIONS.map((m) => [m.id, m] as const))('mission %s', (_, m) => {
-  const on = lands[landOfMission(m)];
+  const on = lands[landOfMission(m) as keyof typeof lands];
   it('speaks only of groups and goals that exist', () => {
     for (const level of LEVELS) {
       const run = new MissionRun(m, { level, start: 'air', seed: 1 });

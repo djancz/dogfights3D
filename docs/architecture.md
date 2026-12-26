@@ -84,6 +84,24 @@ meet the same surface. `battle/landing.ts` judges every contact with the ground:
 landing, or a crash; at home it mends and reloads an aircraft that stands still.
 `battle/bot/airfield.ts` flies take-offs, circuits and landings with the same commands a player has.
 
+## Carriers
+
+A ship whose kind has a `deck` (`FlightDeck` in `targets.ts`) carries a strip. When a battle has one, `World` wraps its land in a `Sea`
+(`battle/decks.ts`), which adds the decks to `fields`; each step moves them to where the ships are. So
+take-offs, the crew that reloads and the way home need nothing new. `Field.deck` holds what a strip on land does not have: the way of the
+ship, the wires and the island. A deck that has gone down stays in the list, without length and out of reach, so that the numbers of the
+others remain. Without a carrier the land is used as it is, and such battles end as before.
+
+- `flight/gear.ts` works out every contact relative to what is below. The hook comes down with the wheels; the first wire it
+  crosses holds the aircraft back until it stands. Whoever meets the end or the side of the ship deeper than the edge of a deck is gone.
+- `battle/bot/deck.ts` flies the circuit of bots: past the ship, round behind it, and down a line that is measured on the deck. Too high, too
+  far aside or with somebody still among the wires, they go round again. An aircraft that has landed is taken below after some seconds.
+- `battle/paddles.ts` judges an approach as the landing officer does; the display draws his signals.
+- `battle/torpedo.ts`: a torpedo falls like a bomb. If it was dropped low and slow enough it runs straight on through the water until it meets a hull. `meetingPoint` is
+  what the sight of the player and `battle/bot/torpedo.ts` aim at.
+- In an online battle the copy of a player works out the decks from its own things. While it repeats commands the server has not seen
+  yet, it puts them back to where they were at that step.
+
 ## Eras
 
 `packages/aircraft/src/eras.ts` says for every year how large its fights are against those of 1940: speeds,
@@ -187,6 +205,10 @@ a server it comes with the table, so the display draws both in the same way.
   many targets have to go, in how many minutes, and how many aircraft each side may use up. Half of the
   attacking bots carry bombs, drop them, fly home and come back with new ones; the others escort them.
   The defending bots are told where the bombs are, as the display tells a player.
+- **Battle of the carriers** (`modes/carriers.ts`): each side has a carrier under way and has to sink the other one.
+  Of four bots one guards the ship, one flies ahead of the strike, and two bring bombs and torpedoes; they land and come back with
+  another aircraft. The middle of the battle moves with the ships. `EXPERIENCE` and what the ships take make it even;
+  measured with `pnpm match mode=carriers`.
 
 `pnpm match [mode=team|free] [year=1944] [planes=4] [battles=8] …` lets bots fight such battles, also
 `mode=assault scenario=ramp` and `mode=mission mission=convoy`. Between equal bots the tighter turning

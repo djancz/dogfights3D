@@ -1,6 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { length } from '@df3d/shared';
-import { fieldAt, type Field, type Ground } from '@df3d/world';
+import { fieldAt, onField, type Field, type Ground } from '@df3d/world';
 import { intact } from '../flight/index.ts';
 import { burdenOf } from './bombs.ts';
 import { noDamage } from './damage.ts';
@@ -20,25 +19,55 @@ const GIVEN_UP = 2.5;
 /** What the ground made of an aircraft that touches it. */
 export type Contact = 'none' | 'rolling' | 'crash' | 'wreck';
 
-/** Judges contact with the ground, does the damage of hard landings, and counts the time at rest. */
 /** Pilots of 1918 have no parachute. */
 export const mayJump = (p: Plane): boolean => AIRCRAFT[p.type].parachute ?? true;
 
 export const running = ({ flight: s }: Plane): boolean =>
   s.health.engines.some((h) => h > 0.08) && s.fuel > 0;
 
+/** Speed over the ground, or over the deck of a ship that moves itself. */
+export function groundSpeed(p: Plane, ground: Ground): number {
+  const { position, velocity } = p.flight;
+  const deck = ground.deckAt?.(position.x, position.z, AROUND)?.deck?.velocity;
+  const x = velocity.x - (deck?.x ?? 0);
+  const z = velocity.z - (deck?.z ?? 0);
+  return Math.sqrt(x * x + velocity.y * velocity.y + z * z);
+}
+
+/** So near (m) to a deck an aircraft may already touch it. */
+const AROUND = 12;
+
+/** Flies into the bridge, mast or funnel beside a flight deck. */
+function meetsIsland(p: Plane, ground: Ground): boolean {
+  const { x, y, z } = p.flight.position;
+  const f = ground.deckAt?.(x, z, AROUND);
+  if (!f) return false;
+  const { island } = f.deck!;
+  const { along, across } = onField(f, x, z);
+  return (
+    y < f.y + island.top &&
+    Math.abs(along - island.along) < island.long + 2 &&
+    Math.abs(across - island.across) < island.wide + 1.5
+  );
+}
+
+/** Judges contact with the ground, does the damage of hard landings, and counts the time at rest. */
 export function meetGround(p: Plane, ground: Ground, report: Report, dt: number): Contact {
   const s = p.flight;
   const t = s.touch;
   const { x, y, z } = s.position;
   const touching = t.belly || t.wheels.some((w) => w > 0);
+  if (ground.deckAt && meetsIsland(p, ground)) return 'crash';
   if (!touching) {
     if (t.clearance > 8) p.grounded = false;
     p.still = 0;
     return y < ground.height(x, z) ? 'crash' : 'none';
   }
-  const speed = length(s.velocity);
-  if (p.status === 'falling' || ground.isWater(x, z)) return 'crash';
+  const speed = groundSpeed(p, ground);
+  // Beyond the edge of a deck a wheel or a wing may still be on it.
+  const deck = ground.deckAt?.(x, z, AROUND);
+  const wet = ground.isWater(x, z) && !(deck && y > deck.y);
+  if (p.status === 'falling' || wet) return 'crash';
   if (ground.isBlocked(x, z) && speed > 9) return 'crash';
   if (t.blow + 0.04 * speed > BREAK_UP && t.blow > 1) return 'crash';
 

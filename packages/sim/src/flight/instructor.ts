@@ -453,6 +453,9 @@ function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
   return clamp((3.2 * astray(s, cmd)) / quick - 2.4 * turning * quick, -1, 1);
 }
 
+/** Vertical speed (m/s) between which an aircraft is set down on a ship. */
+const ONTO_DECK = [-3.2, -2.3] as const;
+
 /**
  * Holds off over the runway: the closer the ground, the more gently it may come up. The aim only
  * gives the direction; banking after a point below the nose would put a wing tip into the ground.
@@ -461,8 +464,10 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const { spec } = frame;
   const weight = weightOf(s, frame);
   const high = Math.max(0, s.touch.clearance - frame.gear.standing);
-  // As the pilot points, but never faster than the height left allows, and never away again.
-  const climb = clamp(speed * Math.sin(riseOf(cmd)), -0.5 - 0.36 * high, -0.5 - 0.3 * high);
+  // As the pilot points, but never faster than the height left allows, and never away again. A deck
+  // is too short to hold off over it: the aircraft is flown down onto the wires.
+  const [fast, slow] = s.touch.deck ? ONTO_DECK : [-0.5 - 0.36 * high, -0.5 - 0.3 * high];
+  const climb = clamp(speed * Math.sin(riseOf(cmd)), fast, slow);
   unrotate(up, s.attitude, gravityUp);
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
   const liftPerAngle = q * spec.wing.area * frame.wingSlope * wing;
