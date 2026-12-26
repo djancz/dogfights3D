@@ -116,6 +116,31 @@ describe.each(HOOKED)('on the deck of a carrier the %s', (type) => {
     }
   });
 
+  it('keeps to the middle of the deck while the pilot looks around', () => {
+    for (const aside of [-0.6, 0.6]) {
+      const w = new World({
+        seed: 2,
+        ground: SEA,
+        things: [ship],
+        entries: [enter(type, { ...onDeck(type), pilot: 'player' })],
+      });
+      const p = w.planes[0]!;
+      const way = 2.1 + aside;
+      const aim = vec(Math.sin(way) * 0.9, 0.43, -Math.cos(way) * 0.9);
+      w.command(1, { ...idleCommand(), throttle: 1, gear: true, aim });
+      let widest = 0;
+      until(w, 40, () => {
+        const { along, across } = placeOn(w, p);
+        // Once it flies it goes where the pilot looks.
+        const rolls = p.flight.touch.wheels.some((o) => o > 0);
+        if (along > 0 && rolls) widest = Math.max(widest, Math.abs(across));
+        return along > 130;
+      });
+      expect(p).toMatchObject({ status: 'flying', lost: false });
+      expect(widest).toBeLessThan(3);
+    }
+  });
+
   it('comes back to the wires from wherever it is', () => {
     for (const [i, from] of [vec(5000, 900, 2500), vec(-2500, 300, -4000)].entries()) {
       const w = new World({

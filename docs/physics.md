@@ -91,7 +91,7 @@ aircraft with a hook to leave it with its bomb or torpedo, from the last place a
 the deck, the wings against the air.
 
 A wire stops an aircraft with the same force all the way, on 32 m, whatever its weight and speed: at a landing 23 m/s faster than the ship
-that is 0.8 g. The hook hangs 1.25 m below the tail. Both numbers are estimates. The instructor does not hold off over a deck; he sets the
+that is 0.8 g. The hook hangs 1.25 m below the tail. Both numbers are estimates. During a take-off the instructor keeps to the middle of the deck, wherever the pilot looks. He does not hold off over it; he sets the
 aircraft down at 2.3 to 3.2 m/s, which its legs are made for.
 
 ### Torpedoes

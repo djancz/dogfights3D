@@ -199,6 +199,7 @@ export function touchGround(
   addScaled(nose, nose, normal, -dot(nose, normal));
   normalize(nose, nose);
   cross(right, nose, normal);
+  t.lead = deck ? leadAlong(deck, o) : 0;
 
   const down = u.fixed || s.gear >= LOCKED;
   for (let i = 0; i < 3; i++) {
@@ -253,6 +254,13 @@ export function touchGround(
     if (s.health.engines[i]! > 0 && reachDown(s, ground, p) > 0.04) s.health.engines[i] = 0;
   });
   if (deck) holdBack(s, u, deck, sum, dt);
+}
+
+/** From the way of `nose` to the one that leads onto the middle of a deck and along it. */
+function leadAlong(deck: Field, o: Vec3): number {
+  const { across } = onField(deck, o.x, o.z);
+  const off = deck.heading - clamp(across * 0.03, -0.2, 0.2) - Math.atan2(nose.x, -nose.z);
+  return Math.atan2(Math.sin(off), Math.cos(off));
 }
 
 /** Nothing is left of an aircraft that flies against a ship. */

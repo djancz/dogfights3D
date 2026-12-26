@@ -95,6 +95,8 @@ export interface Touch {
   belly: boolean;
   /** What is below is the deck of a ship. */
   deck: boolean;
+  /** Angle (rad) the nose has to turn to the right to run down the middle of that deck. */
+  lead: number;
 }
 
 /** Everything the next step of flight depends on; plain data, safe to copy and send. */
@@ -183,6 +185,7 @@ export function createFlight(
       blow: 0,
       belly: false,
       deck: false,
+      lead: 0,
     },
     throttle: 1,
     boost: false,

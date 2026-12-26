@@ -437,8 +437,14 @@ function rollAlong(
   want.yaw = clamp(1.6 * astray(s, cmd) + 0.5 * cmd.yaw, -0.5, 0.5);
 }
 
+/** Whoever stands farther (rad) from the way of a deck than this does not want to take off. */
+const ALONG = 0.9;
+
 /** Angle from the nose to the direction the pilot wants to roll in; right is positive. */
 function astray(s: FlightState, cmd: PilotCommand): number {
+  // A deck is too narrow to look around during the take-off: the instructor keeps to its middle.
+  const { deck, lead } = s.touch;
+  if (deck && cmd.throttle > LEAVING && Math.abs(lead) < ALONG) return lead;
   if (!cmd.aim) return 0;
   unrotate(aim, s.attitude, cmd.aim);
   return Math.atan2(aim.x, -aim.z);
