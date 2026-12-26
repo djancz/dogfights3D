@@ -195,6 +195,8 @@ export class Carriers implements Mode {
   decide(m: Match): MatchEnd | null {
     const harm = SIDES.map((side) => shareOf(this.ship(m, side)));
     const [allies, axis] = harm as [number, number];
+    // Both at once: nobody has won.
+    if (axis >= 1 && allies >= 1) return { team: 0, why: 'goals' };
     if (axis >= 1) return { team: TEAM.allies, why: 'goals' };
     if (allies >= 1) return { team: TEAM.axis, why: 'goals' };
     for (const side of SIDES)

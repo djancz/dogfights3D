@@ -1,3 +1,4 @@
+import { TARGETS } from '@df3d/aircraft';
 import { distance, type Vec3 } from '@df3d/shared';
 import { TICK_RATE, isThing, type BattleEvent, type Plane, type Thing } from '@df3d/sim';
 import type { Match, Seat } from '@df3d/match';
@@ -149,7 +150,10 @@ const nameplate = (p: Plane): string => `${p.pilot} ${p.group} ${p.name}`;
 
 /** A thing the client does not know yet, or that has changed in another way than by moving on. */
 function news(c: Client, t: Thing): boolean {
-  const state = `${t.status} ${t.speed}`;
+  // A carrier shows how badly it is hit, in steps of a tenth.
+  const { deck, toughness } = TARGETS[t.kind];
+  const hurt = deck ? Math.floor((10 * t.damage) / toughness) : 0;
+  const state = `${t.status} ${t.speed} ${hurt}`;
   if (c.things.get(t.id) === state) return false;
   c.things.set(t.id, state);
   return true;

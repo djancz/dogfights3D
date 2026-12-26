@@ -22,6 +22,8 @@ export interface Placement {
   start?: number;
   /** 0…1: how well its gunners shoot. */
   skill?: number;
+  /** Nobody mans its guns. */
+  silent?: true;
 }
 
 /** What the crew of one gun is doing. */
@@ -110,7 +112,7 @@ export function placeThing(id: number, p: Placement, ground: Ground): Thing {
     covered: p.start ?? 0,
     skill: p.skill ?? 0.5,
     // Crews start out of step with each other.
-    crews: spec.guns.map((_, i) => ({
+    crews: (p.silent ? [] : spec.guns).map((_, i) => ({
       wait: ((id * 7 + i * 3) % 11) * 0.3,
       salvo: 0,
       next: 0,
@@ -167,13 +169,21 @@ export function moveThing(t: Thing, ground: Ground, dt: number): boolean {
 const TURNS = 0.88;
 const RUDDER = 0.011;
 
-/** A carrier does not leave the battle: it comes about in a wide circle before the edge. */
-function comeAbout(t: Thing, ground: Ground, dt: number): void {
+/** How fast (rad/s) a carrier turns now. */
+export function turnOf(t: Thing, ground: Ground): number {
   const { position: p, velocity: v } = t;
   const out = (at: number, way: number, half: number): boolean =>
     Math.abs(at) > half * TURNS && at * way > 0;
-  if (!out(p.x, v.x, ground.halfWidth) && !out(p.z, v.z, ground.halfDepth)) return;
-  t.heading += RUDDER * dt;
+  if (t.status !== 'whole') return 0;
+  return out(p.x, v.x, ground.halfWidth) || out(p.z, v.z, ground.halfDepth) ? RUDDER : 0;
+}
+
+/** A carrier does not leave the battle: it comes about in a wide circle before the edge. */
+function comeAbout(t: Thing, ground: Ground, dt: number): void {
+  const { velocity: v } = t;
+  const turn = turnOf(t, ground);
+  if (turn === 0) return;
+  t.heading += turn * dt;
   set(v, Math.sin(t.heading) * t.speed, 0, -Math.cos(t.heading) * t.speed);
 }
 

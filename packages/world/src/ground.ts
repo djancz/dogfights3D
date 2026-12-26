@@ -14,6 +14,8 @@ export interface Deck {
   /** Number of the ship among the things of a battle, and its way over the sea (m/s). */
   ship: number;
   velocity: { x: number; z: number };
+  /** How fast (rad/s) it turns to the right. */
+  turn: number;
   /** Wires that catch the hook of an aircraft: metres along the strip, from its middle. */
   wires: readonly number[];
   /** The island beside the strip: middle and half sizes along and across it, and its top (m). */
@@ -93,6 +95,19 @@ export function fromField(
     y: f.y + along * f.along + across * f.across,
     z: f.z - along * cos + across * sin,
   };
+}
+
+/** How fast (m/s) the planks at a point of a deck move over the sea; only `x` and `z` are written. */
+export function deckMotion(
+  out: { x: number; z: number },
+  f: Field,
+  x: number,
+  z: number,
+): { x: number; z: number } {
+  const { velocity, turn } = f.deck!;
+  out.x = velocity.x - turn * (z - f.z);
+  out.z = velocity.z + turn * (x - f.x);
+  return out;
 }
 
 /** Whether a point lies on a strip or in the margin around it. */

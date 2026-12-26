@@ -1,5 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { fieldAt, onField, type Field, type Ground } from '@df3d/world';
+import { deckMotion, fieldAt, onField, type Field, type Ground } from '@df3d/world';
 import { intact } from '../flight/index.ts';
 import { burdenOf } from './bombs.ts';
 import { noDamage } from './damage.ts';
@@ -28,12 +28,14 @@ export const running = ({ flight: s }: Plane): boolean =>
 /** Speed over the ground, or over the deck of a ship that moves itself. */
 export function groundSpeed(p: Plane, ground: Ground): number {
   const { position, velocity } = p.flight;
-  const deck = ground.deckAt?.(position.x, position.z, AROUND)?.deck?.velocity;
-  const x = velocity.x - (deck?.x ?? 0);
-  const z = velocity.z - (deck?.z ?? 0);
+  const deck = ground.deckAt?.(position.x, position.z, AROUND);
+  const under = deck ? deckMotion({ x: 0, z: 0 }, deck, position.x, position.z) : STILL;
+  const x = velocity.x - under.x;
+  const z = velocity.z - under.z;
   return Math.sqrt(x * x + velocity.y * velocity.y + z * z);
 }
 
+const STILL = { x: 0, z: 0 };
 /** So near (m) to a deck an aircraft may already touch it. */
 const AROUND = 12;
 

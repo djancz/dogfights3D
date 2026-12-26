@@ -111,6 +111,8 @@ export interface ThingState {
   speed: number;
   covered: number;
   since: number;
+  /** What it has taken so far; the fires on a carrier follow it. */
+  damage: number;
   track: Track | null;
 }
 
@@ -422,6 +424,7 @@ export const packThing = (t: Thing): Uint8Array =>
     w.f32(t.speed);
     w.f32(t.covered);
     w.f32(t.since);
+    w.f32(t.damage);
     w.u8(t.track?.length ?? 0);
     for (const at of t.track ?? []) w.place(at);
   });
@@ -439,6 +442,7 @@ function readThing(r: Reader): ThingState {
     speed: r.f32(),
     covered: r.f32(),
     since: r.f32(),
+    damage: r.f32(),
   };
   const track = Array.from({ length: r.u8() }, () => r.place());
   return { ...t, track: track.length > 0 ? track : null };

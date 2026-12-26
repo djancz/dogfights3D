@@ -1,6 +1,6 @@
 import { TARGETS, type FlightDeck } from '@df3d/aircraft';
-import { covers, type Field, type Ground } from '@df3d/world';
-import type { Thing } from './things.ts';
+import { covers, deckMotion, type Field, type Ground } from '@df3d/world';
+import { turnOf, type Thing } from './things.ts';
 import type { Plane } from './types.ts';
 
 /** The strip on a ship, written anew whenever the ship has moved. */
@@ -54,6 +54,7 @@ export class Sea implements Ground {
       deck: {
         ship: ship.id,
         velocity: { x: 0, z: 0 },
+        turn: 0,
         wires: spec.wires.map((w) => w - spec.length / 2),
         island: spec.island,
       },
@@ -73,6 +74,7 @@ export class Sea implements Ground {
       field.heading = heading;
       field.deck.velocity.x = velocity.x;
       field.deck.velocity.z = velocity.z;
+      field.deck.turn = turnOf(ship, this.land);
       if (ship.status === 'whole') field.y = spec.y;
       else {
         field.y = SUNK;
@@ -103,11 +105,10 @@ export class Sea implements Ground {
 /** What stands on a deck for good goes where the ship goes. Returns false when there is no deck below. */
 export function carry(p: Plane, ground: Ground, dt: number): boolean {
   const { position, velocity } = p.flight;
-  const deck = ground.deckAt?.(position.x, position.z)?.deck;
+  const deck = ground.deckAt?.(position.x, position.z);
   if (!deck) return false;
-  velocity.x = deck.velocity.x;
+  deckMotion(velocity, deck, position.x, position.z);
   velocity.y = 0;
-  velocity.z = deck.velocity.z;
   position.x += velocity.x * dt;
   position.z += velocity.z * dt;
   return true;

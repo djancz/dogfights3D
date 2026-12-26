@@ -633,14 +633,16 @@ export class World {
         if (m.at.y <= h) {
           m.at.y = h;
           m.landed = true;
-          if (torpedoOf(m.kind) && this.ground.isWater(m.at.x, m.at.z)) {
-            const runs = survives(m.kind, m.velocity);
-            this.report({ kind: 'plunge', by: m.by, runs, at: { ...m.at } });
-            m.landed = false;
-            if (runs) plunge(m);
-            else this.bombs.splice(i, 1);
-            continue;
-          }
+        }
+        if (m.landed && torpedoOf(m.kind)) {
+          // On a deck or on a beach it only breaks up: it needs water to arm itself.
+          const wet = this.ground.isWater(m.at.x, m.at.z) && m.at.y <= h;
+          const runs = wet && survives(m.kind, m.velocity);
+          this.report({ kind: 'plunge', by: m.by, runs, at: { ...m.at } });
+          m.landed = false;
+          if (runs) plunge(m);
+          else this.bombs.splice(i, 1);
+          continue;
         }
       }
       if (!m.landed || m.delay > 0) continue;

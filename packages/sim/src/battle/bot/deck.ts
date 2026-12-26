@@ -159,7 +159,8 @@ const fouled = (p: Plane, f: Field, s: Surroundings): boolean =>
 const queued = (p: Plane, t: FieldTask, f: Field, s: Surroundings, along: number): boolean =>
   s.planes.some((o) => {
     const other = o.mind?.task;
-    if (o === p || other?.stage !== 'final' || other.field !== t.field) return false;
+    if (o === p || o.status !== 'flying' || other?.stage !== 'final' || other.field !== t.field)
+      return false;
     const gap = onField(f, o.flight.position.x, o.flight.position.z).along - along;
     return gap > 0;
   });

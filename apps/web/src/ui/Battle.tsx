@@ -99,7 +99,13 @@ export function BattlePage(p: {
     change({
       aircraft,
       year: to,
-      start: !atSea(there) ? ashore : sea ? b.start : 'deck',
+      start: !atSea(there)
+        ? ashore
+        : !sea
+          ? 'deck'
+          : next === 'fighter' || b.start === 'deck'
+            ? b.start
+            : 'even',
       altitude: altitudeIn(to, year, b.altitude),
       bombers: bombersAgainst(aircraft, there) ? b.bombers : 0,
       // It always carries its bomb; a fighter only when somebody asks for it.

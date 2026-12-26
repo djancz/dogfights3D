@@ -2,6 +2,7 @@ import { AIRCRAFT, eraOf } from '@df3d/aircraft';
 import { clamp, length, normalize, rotate, sub, vec, type Vec3 } from '@df3d/shared';
 import { density, fromField, onField, type Field, type Ground } from '@df3d/world';
 import { usable } from '../decks.ts';
+import { groundSpeed } from '../landing.ts';
 import { stallSpeed, type Airframe } from '../../flight/index.ts';
 import type { Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
@@ -114,6 +115,8 @@ export function headHome(p: Plane, ground: Ground): FieldTask | null {
 /** Metres of the strip a take-off needs, and of a deck, into the wind of the ship's own speed. */
 const RUN = 380;
 const DECK_RUN = 110;
+/** Faster than this (m/s) over the deck a take-off is under way. */
+const ROLLS = 6;
 
 /** Takes off from where the aircraft is on a strip of its side; null when there is no room. */
 export function leaveFrom(p: Plane, ground: Ground, now: number): FieldTask | null {
@@ -126,7 +129,13 @@ export function leaveFrom(p: Plane, ground: Ground, now: number): FieldTask | nu
   if (!f) return null;
   const reversed = dotHeading(f, rotate(vec(), attitude, vec(0, 0, -1))) < 0;
   const { along, across } = onField(reversed ? turned(f) : f, position.x, position.z);
-  if (along > f.length / 2 - (f.deck ? DECK_RUN : RUN * eraOf(p.type).reach)) return null;
+  if (f.deck) {
+    // Whoever rolls already goes on, and whoever stands too far ahead stays there.
+    const rolls = groundSpeed(p, ground) > ROLLS;
+    if (!rolls && along > f.length / 2 - DECK_RUN) return null;
+    return { field, reversed, stage: rolls ? 'leaving' : 'waiting', lane: across, from: now + 2 };
+  }
+  if (along > f.length / 2 - RUN * eraOf(p.type).reach) return null;
   return { field, reversed, stage: 'waiting', lane: across, from: now + 2 };
 }
 

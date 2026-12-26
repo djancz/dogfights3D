@@ -1,3 +1,4 @@
+import { TARGETS } from '@df3d/aircraft';
 import { missionById } from '@df3d/campaign';
 import { Match, DEFAULT_MATCH, readSetup, type MatchSetup } from '@df3d/match';
 import { BattleHost, Mirror, viewOf, writeCommands } from '@df3d/net';
@@ -93,6 +94,13 @@ describe('a carrier in the copy of a player', async () => {
       expect(mirror.plane(mirror.own)!.grounded).toBe(true);
     }
     expect(off).toBeLessThan(0.05);
+    // The fires of a ship that was hit burn for everybody.
+    const ship = match.world.things.find((t) => t.kind === 'shokaku')!;
+    ship.damage = TARGETS.shokaku.toughness * 0.55;
+    host.step();
+    while (match.world.tick % 6 !== 0) host.step();
+    mirror.receive(host.snapshots().get(1)!);
+    expect(mirror.things.find((t) => t.id === ship.id)!.damage).toBeCloseTo(ship.damage, 0);
     expect(worst).toBeLessThan(0.05);
     expect(match.planeOf(seat)!).toMatchObject({ status: 'flying', grounded: false, lost: false });
     expect(match.planeOf(seat)!.flight.position.y).toBeGreaterThan(40);

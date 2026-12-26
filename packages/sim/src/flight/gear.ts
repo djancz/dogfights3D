@@ -15,7 +15,7 @@ import {
   vec,
   type Vec3,
 } from '@df3d/shared';
-import { covers, GRAVITY, onField, type Field, type Ground } from '@df3d/world';
+import { covers, deckMotion, GRAVITY, onField, type Field, type Ground } from '@df3d/world';
 import { decksOf, swept } from './airframe.ts';
 import type { FlightState } from './state.ts';
 
@@ -157,7 +157,8 @@ const side = vec();
 const arm = vec();
 const nose = vec();
 const right = vec();
-/** Speed of what is below: a deck moves. */
+/** The deck below, whose planks move; null on land. */
+let planks: Field | null = null;
 const under = vec();
 
 /** Adds the forces of the ground (body axes) to those of the air. */
@@ -182,7 +183,6 @@ export function touchGround(
   }
   if (deck) {
     set(normal, 0, 1, 0);
-    set(under, deck.deck!.velocity.x, 0, deck.deck!.velocity.z);
   } else {
     const d = 5;
     set(
@@ -192,8 +192,8 @@ export function touchGround(
       (ground.height(o.x, o.z - d) - ground.height(o.x, o.z + d)) / (2 * d),
     );
     normalize(normal, normal);
-    set(under, 0, 0, 0);
   }
+  planks = deck;
   // The way the aircraft points along the ground.
   rotate(nose, s.attitude, set(nose, 0, 0, -1));
   addScaled(nose, nose, normal, -dot(nose, normal));
@@ -287,6 +287,7 @@ function holdBack(s: FlightState, u: Undercarriage, deck: Field, sum: Sum, dt: n
   if (!s.hook || !u.hook) return;
   rotate(at, s.attitude, u.hook);
   add(at, at, s.position);
+  deckMotion(under, deck, at.x, at.z);
   sub(motion, s.velocity, under);
   const { along, across } = onField(deck, at.x, at.z);
   const speed = motion.x * Math.sin(deck.heading) - motion.z * Math.cos(deck.heading);
@@ -322,7 +323,10 @@ function reachDown(s: FlightState, ground: Ground, place: Vec3): number {
   const depth = (ground.height(at.x, at.z) - at.y) * normal.y;
   if (depth <= 0) return depth;
   add(motion, s.velocity, rotate(motion, s.attitude, cross(motion, s.rate, place)));
-  sub(motion, motion, under);
+  if (planks) {
+    deckMotion(under, planks, at.x, at.z);
+    sub(motion, motion, under);
+  }
   return depth;
 }
 

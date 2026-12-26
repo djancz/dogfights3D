@@ -95,7 +95,9 @@ function groundNotes(f: HudFrame): string[] {
     if (f.deck?.wheels)
       out.push(
         fixed
-          ? t('To land: throttle back, flaps down, and follow the signals')
+          ? t(
+              'To land: throttle back, hook (key for the wheels) and flaps down, and follow the signals',
+            )
           : t('To land: throttle back, wheels and flaps down, and follow the signals'),
       );
     return out;

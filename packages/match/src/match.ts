@@ -428,6 +428,7 @@ export class Match {
       if (this.time - since < (p.status === 'gone' ? REMAINS : WRECKS)) continue;
       // It may still win from the grave.
       if (this.world.missiles.some((m) => m.by === p.id)) continue;
+      if (this.world.bombs.some((b) => b.by === p.id && b.run >= 0)) continue;
       this.world.clearAway(p);
       this.ended.delete(p.id);
       this.owner.delete(p.id);

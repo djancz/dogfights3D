@@ -223,6 +223,71 @@ describe('a ship with a deck', () => {
     expect(Math.hypot(t.velocity.x, t.velocity.z)).toBeCloseTo(15.4, 5);
   });
 
+  it('turns with everything that stands on it', () => {
+    const w = new World({
+      seed: 1,
+      ground: SEA,
+      things: [sail('enterprise', { position: vec(36_000, 0, 0), heading: Math.PI / 2 })],
+      entries: [enter('f4f4', { ...onDeck('f4f4'), pilot: 'player' })],
+    });
+    const p = w.planes[0]!;
+    w.command(1, { ...idleCommand(), throttle: 0, gear: true });
+    until(w, 2, () => false);
+    const before = placeOn(w, p);
+    until(w, 80, () => false);
+    expect(Math.abs(deckOf(w).heading - Math.PI / 2)).toBeGreaterThan(0.7);
+    const after = placeOn(w, p);
+    expect(p.status).toBe('flying');
+    expect(p.still).toBeGreaterThan(60);
+    expect(Math.hypot(after.along - before.along, after.across - before.across)).toBeLessThan(3);
+  });
+
+  it('lets a bot go on with a take-off that a player has begun', () => {
+    const w = new World({
+      seed: 1,
+      ground: SEA,
+      things: [sail('enterprise')],
+      entries: [enter('f4f4', { ...onDeck('f4f4'), pilot: 'player' })],
+    });
+    const p = w.planes[0]!;
+    const aim = vec(Math.sin(2.1), 0, -Math.cos(2.1));
+    w.command(1, { ...idleCommand(), throttle: 1, gear: true, aim });
+    until(w, 30, () => placeOn(w, p).along > 60);
+    expect(p.grounded).toBe(true);
+    w.handOver(p, 'bot');
+    expect(p.mind!.task).toMatchObject({ stage: 'leaving' });
+    until(w, w.time + 25, () => false);
+    expect(p).toMatchObject({ status: 'flying', lost: false, grounded: false });
+    expect(p.flight.position.y).toBeGreaterThan(40);
+  });
+
+  it('is not kept from landing by a wreck', () => {
+    const w = new World({
+      seed: 3,
+      ground: SEA,
+      things: [sail('enterprise')],
+      entries: [
+        enter('f4f4', { position: vec(-3000, 300, -1500), heading: 2.1 }),
+        enter('f4f4', { position: vec(20_000, 900, 0) }),
+      ],
+    });
+    const [comes, wreck] = w.planes as [Plane, Plane];
+    comes.mind!.mode = wreck.mind!.mode = 'home';
+    until(w, 2, () => false);
+    // It was on the last leg, close to the ship, when it was lost.
+    wreck.mind!.task!.stage = 'final';
+    wreck.status = 'gone';
+    const f = deckOf(w);
+    const at = fromField(f, -150, 0);
+    wreck.flight.position = vec(at.x, 30, at.z);
+    until(w, 400, () => {
+      const here = fromField(f, -150, 0);
+      Object.assign(wreck.flight.position, { x: here.x, z: here.z });
+      return comes.status !== 'flying';
+    });
+    expect(comes).toMatchObject({ status: 'down', lost: false });
+  });
+
   it('has an officer who tells high from low and left from right', () => {
     const w = new World({
       seed: 1,
@@ -281,6 +346,55 @@ describe('a torpedo', () => {
     const { t, events } = attack(type, 25, 65);
     expect(events).toContainEqual(expect.objectContaining({ kind: 'plunge', runs: true }));
     expect(t.damage).toBeGreaterThan(5000);
+  });
+
+  it('is led right even when the ship runs away from it', () => {
+    // As fast as the ship nearly is, the way to it is long.
+    for (const [x, z] of [
+      [350, 700],
+      [500, 475],
+      [600, 0],
+      [650, -450],
+    ] as const) {
+      const w = new World({
+        seed: 1,
+        ground: SEA,
+        things: [sail('shokaku', { heading: 0 })],
+        entries: [enter('tbf1', { pilot: 'player', position: vec(-x, 25, z), bombs: true })],
+      });
+      const [p, t] = [w.planes[0]!, w.things[0]!];
+      t.crews = [];
+      p.flight.velocity = vec(0, 0, -65);
+      const { at } = meetingPoint(p, t)!;
+      const heading = Math.atan2(at.x + x, z - at.z);
+      p.flight.velocity = vec(Math.sin(heading) * 65, 0, -Math.cos(heading) * 65);
+      p.flight.attitude = { x: 0, y: -Math.sin(heading / 2), z: 0, w: Math.cos(heading / 2) };
+      w.command(1, { ...idleCommand(), dropBomb: true });
+      w.step();
+      w.retire(p);
+      until(w, 400, () => w.bombs.length === 0);
+      expect([x, z, t.damage > 5000]).toEqual([x, z, true]);
+    }
+  });
+
+  it('is only a lump of iron on a deck and on a beach', () => {
+    const beach: Ground = { ...SEA, height: (x) => (x > 0 ? 4 : 0), isWater: (x) => x <= 0 };
+    for (const ground of [SEA, beach]) {
+      const things = ground === SEA ? [sail('shokaku', { heading: Math.PI / 2, speed: 0 })] : [];
+      const w = new World({
+        seed: 1,
+        ground,
+        things,
+        entries: [enter('tbf1', { pilot: 'player', position: vec(-45, 40, 0), bombs: true })],
+      });
+      for (const t of w.things) t.crews = [];
+      w.planes[0]!.flight.velocity = vec(60, 0, 0);
+      w.command(1, { ...idleCommand(), dropBomb: true, aim: vec(1, 0.2, 0) });
+      const events = until(w, 8, () => false);
+      expect(events).toContainEqual(expect.objectContaining({ kind: 'plunge', runs: false }));
+      expect(events.some((e) => e.kind === 'blast')).toBe(false);
+      expect(w.things.every((t) => t.damage === 0)).toBe(true);
+    }
   });
 
   it('misses without a lead', () => {
@@ -371,6 +485,54 @@ describe('the sea by the Stewart Islands', async () => {
           0.9,
         );
       }
+  });
+
+  /** A torpedo in the water right beside the carrier of a side. */
+  const inTheWater = (m: Match, side: 'allies' | 'axis', by: number, away: number): void => {
+    const t = m.world.things.find((o) => o.group === carrierGroup(side))!;
+    t.damage = TARGETS[t.kind].toughness - 1;
+    const [sin, cos] = [Math.sin(t.heading), Math.cos(t.heading)];
+    // It runs beside the ship and closes in on it.
+    m.world.bombs.push({
+      id: 900 + by,
+      kind: 'type91',
+      by,
+      side,
+      at: vec(t.position.x + cos * away, 0.6, t.position.z + sin * away),
+      velocity: vec(t.velocity.x - cos * 15, 0, t.velocity.z - sin * 15),
+      age: 20,
+      delay: 0,
+      landed: false,
+      run: 400,
+    });
+  };
+
+  it('counts a hit for whoever has lost his aircraft meanwhile, and calls it even when both ships go', () => {
+    const setup = readSetup({ ...DEFAULT_MATCH, mode: 'carriers', bots: null });
+    const one = new Match(setup, sea, 1);
+    const ada = one.join('Ada', { team: 1, type: 'tbf1' })!;
+    one.begin();
+    inTheWater(one, 'axis', ada.plane, 400);
+    one.world.retire(one.planeOf(ada)!);
+    while (!one.end && one.time < 40) one.step();
+    expect(one.time).toBeGreaterThan(15);
+    expect(one.end).toEqual({ team: 1, why: 'goals' });
+    expect(ada.destroyed).toBe(1);
+
+    const both = new Match(setup, sea, 1);
+    both.begin();
+    inTheWater(both, 'axis', 0, 14);
+    inTheWater(both, 'allies', 1, 14);
+    while (!both.end && both.time < 10) both.step();
+    expect(both.end).toEqual({ team: 0, why: 'goals' });
+  });
+
+  it('is quiet when nobody asked for guns', () => {
+    for (const guns of [true, false]) {
+      const things = [...fleet('allies', guns), ...fleet('axis', guns)];
+      const w = new World({ seed: 1, ground: sea, things, entries: [] });
+      expect(w.things.some((t) => t.crews.length > 0)).toBe(guns);
+    }
   });
 
   it('sees both sides fight until a carrier is lost or time runs out', () => {

@@ -33,11 +33,13 @@ const sunk = (session: Session): number =>
 function beaten(session: Session, own: Plane): boolean {
   const lost = sunk(session);
   if (lost !== 0) return lost !== own.team;
-  return (
-    session.views().every(({ plane: o }) => o.team === own.team || o.status !== 'flying') &&
-    (AIRCRAFT[own.type].role === 'fighter' ||
-      (own.bombs === 0 && session.bombs.every((b) => b.by !== own.id)))
-  );
+  if (session.views().some(({ plane: o }) => o.team !== own.team && o.status === 'flying'))
+    return false;
+  if (AIRCRAFT[own.type].role === 'fighter') return true;
+  if (own.bombs > 0 || session.bombs.some((b) => b.by === own.id)) return false;
+  // Between carriers a miss is no victory: the ship is there to fetch another bomb or torpedo from.
+  const carriers = session.things.some((t) => TARGETS[t.kind].deck);
+  return !carriers || session.things.some((t) => t.team !== own.team && (t.by[own.id] ?? 0) > 0);
 }
 
 /** Seconds to wait before the end of the flight is shown; null = it goes on. */

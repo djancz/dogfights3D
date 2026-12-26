@@ -45,15 +45,16 @@ const SCREEN: Readonly<Record<Side, readonly (readonly [TargetId, number, number
 export const carrierGroup = (side: Side): string => `carrier ${side}`;
 
 /** A carrier with the ships that guard it. */
-export function fleet(side: Side): Placement[] {
+export function fleet(side: Side, guns = true): Placement[] {
   const course = FLEET[side];
-  return [
+  const ships: Placement[] = [
     { ...sailing(course, side, carrierGroup(side), CARRIER[side], 0, 0), skill: CREWS },
     ...SCREEN[side].map(([kind, across, back]) => ({
       ...sailing(course, side, 'escort', kind, across, back),
       skill: CREWS,
     })),
   ];
+  return guns ? ships : ships.map((s) => ({ ...s, silent: true }));
 }
 
 export const CARRIERS: Theatre = {
@@ -61,5 +62,5 @@ export const CARRIERS: Theatre = {
   // Astern of the American carrier, flying towards it.
   tour: { x: FLEET.allies.x - 5200, y: 900, z: FLEET.allies.z + 2600, heading: 1.25 },
   prey: { axis: carrierGroup('allies'), allies: carrierGroup('axis') },
-  things: () => [...fleet('allies'), ...fleet('axis')],
+  things: (_, { guns }) => [...fleet('allies', guns), ...fleet('axis', guns)],
 };

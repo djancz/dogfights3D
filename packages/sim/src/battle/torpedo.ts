@@ -70,8 +70,10 @@ export function runIntoShips(
 const from = vec();
 const to = vec();
 
-/** Seconds a torpedo of this kind falls from a height. */
-const falling = (height: number): number => Math.sqrt((2 * Math.max(height, 0)) / GRAVITY);
+/** Seconds a torpedo falls from a height, pushed off its rack downwards. */
+const PUSH = 1.5;
+const falling = (height: number): number =>
+  (Math.sqrt(PUSH ** 2 + 2 * GRAVITY * Math.max(height, 0)) - PUSH) / GRAVITY;
 
 /**
  * Where a ship and a torpedo dropped now would meet, if the aircraft pointed the right way; and after
@@ -85,15 +87,20 @@ export function meetingPoint(p: Plane, t: Thing): { at: Vec3; time: number; run:
   const goal = heartOf(t);
   const flying = Math.hypot(velocity.x, velocity.z);
   const fall = falling(position.y);
-  let time = 0;
-  let run = 0;
-  const at = vec();
-  for (let i = 0; i < 12; i++) {
-    set(at, goal.x + t.velocity.x * time, 0, goal.z + t.velocity.z * time);
-    const away = Math.hypot(at.x - position.x, at.z - position.z);
-    run = away - flying * fall;
-    if (run < 0) return { at, time: away / Math.max(flying, 1), run: 0 };
-    time = fall + run / torpedo.speed;
-  }
+  const x = goal.x - position.x;
+  const z = goal.z - position.z;
+  // |way to the ship + its speed · time| = speed · time + ahead: the ground it covers in the air is a start.
+  const ahead = (flying - torpedo.speed) * fall;
+  const a = t.velocity.x ** 2 + t.velocity.z ** 2 - torpedo.speed ** 2;
+  const b = 2 * (x * t.velocity.x + z * t.velocity.z - torpedo.speed * ahead);
+  const c = x * x + z * z - ahead * ahead;
+  const root = b * b - 4 * a * c;
+  // A ship as fast as the torpedo is not caught from behind.
+  if (root < 0 || Math.abs(a) < 1e-6) return null;
+  const times = [(-b - Math.sqrt(root)) / (2 * a), (-b + Math.sqrt(root)) / (2 * a)];
+  const time = Math.min(...times.filter((s) => s > 0 && torpedo.speed * s + ahead >= 0));
+  if (!Number.isFinite(time)) return null;
+  const run = Math.max(0, torpedo.speed * (time - fall));
+  const at = vec(goal.x + t.velocity.x * time, 0, goal.z + t.velocity.z * time);
   return run < torpedo.range ? { at, time, run } : null;
 }

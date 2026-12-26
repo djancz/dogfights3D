@@ -26,8 +26,8 @@ export const CS_CARRIERS: Record<string, string | readonly [string, string, stri
   'Your torpedo has broken up': 'Tvoje torpédo se při dopadu rozbilo',
   'To land: throttle back, wheels and flaps down, and follow the signals':
     'Na přistání stáhni plyn, vysuň kola a klapky a řiď se signály',
-  'To land: throttle back, flaps down, and follow the signals':
-    'Na přistání stáhni plyn, vysuň klapky a řiď se signály',
+  'To land: throttle back, hook (key for the wheels) and flaps down, and follow the signals':
+    'Na přistání stáhni plyn, vysuň hák (klávesou pro podvozek) a klapky a řiď se signály',
   // The landing signal officer.
   'Good, go on': 'Dobře, pokračuj',
   'Too high': 'Moc vysoko',
