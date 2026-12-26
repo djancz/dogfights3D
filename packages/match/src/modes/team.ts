@@ -20,7 +20,7 @@ const ASIDE = [0, -3500, 3500, -7000, 7000];
  */
 const EXPERIENCE: Readonly<Record<Year, number>> = {
   1918: 0.5,
-  1940: 0.3,
+  1940: 0.22,
   1942: 0.15,
   1944: 0.15,
   1989: -0.1,
