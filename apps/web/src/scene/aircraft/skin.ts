@@ -9,6 +9,10 @@ import { BETTY_EXTENT, paintBetty } from './paint/betty.ts';
 import { DAUNTLESS_EXTENT, paintDauntless } from './paint/dauntless.ts';
 import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
+import { F16_PAINT } from './paint/f16.ts';
+import { F35_PAINT } from './paint/f35.ts';
+import { MIG29_PAINT } from './paint/mig29.ts';
+import { SU27_PAINT } from './paint/su27.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
 import { Sheets } from './paint/sheets.ts';
 import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
@@ -40,6 +44,10 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   dfw5: DFW5_PAINT,
   sbd3: { extent: DAUNTLESS_EXTENT, painter: paintDauntless },
   g4m1: { extent: BETTY_EXTENT, painter: paintBetty },
+  f16a: F16_PAINT,
+  mig29: MIG29_PAINT,
+  su27: SU27_PAINT,
+  f35a: F35_PAINT,
 };
 
 const sheets = new Sheets(400e6);
@@ -56,6 +64,8 @@ export function createSkin(
 ): THREE.MeshStandardMaterial {
   const { extent, painter } = deck === undefined ? LIVERIES[id] : paintDeck(id, deck);
   const open = !!SHAPES[id].openCockpit;
+  // Jets wear matt paint all over; pale greys on them are not bare metal.
+  const shines = !open && !SHAPES[id].jet;
   const key = deck === undefined ? `${id} ${columns}` : `${id} ${columns} deck ${deck}`;
   const { sheet, giveBack } = sheets.borrow(key, () => paintSheet(extent, columns, painter));
   const material = new THREE.MeshStandardMaterial({
@@ -119,11 +129,11 @@ export function createSkin(
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        `float roughnessFactor = roughness * (0.85 + 0.35 * worn) - ${open ? '0.0' : '0.2'} * bare;`,
+        `float roughnessFactor = roughness * (0.85 + 0.35 * worn) - ${shines ? '0.2' : '0.0'} * bare;`,
       )
       .replace(
         '#include <metalnessmap_fragment>',
-        `float metalnessFactor = ${open ? '0.0' : '0.75'} * bare;`,
+        `float metalnessFactor = ${shines ? '0.75' : '0.0'} * bare;`,
       )
       .replace(
         '#include <normal_fragment_maps>',

@@ -91,6 +91,9 @@ export class MissionRun {
   private readonly first = new Map<string, number>();
   private readonly parked = new Map<string, number>();
   private airborne = Infinity;
+  /** Victories and hits of the players of a crew, and those already looked at by aircraft. */
+  private readonly byHand = { victories: 0, hits: 0 };
+  private readonly credited = new Map<number, { victories: number; hits: number }>();
   /** Time from which the own side goes home. */
   private recalled = Infinity;
 
@@ -229,6 +232,8 @@ export class MissionRun {
         ...(f.orders ? { orders: f.orders } : {}),
         ...(f.prefer ? { prefer: f.prefer } : {}),
         ...(f.bombs ? { bombs: true } : {}),
+        ...(f.unarmed ? { unarmed: true } : {}),
+        ...(f.only ? { only: f.only } : {}),
         ...(f.field === undefined ? {} : { parked: { field: f.field, slot: slot + i } }),
       } satisfies Entry;
     });
@@ -241,6 +246,7 @@ export class MissionRun {
   /** To be called after every step of the battle. */
   watch(world: World): void {
     if (world.tick % EVERY !== 0) return;
+    if (this.options.crew) this.credit(world);
     if (this.stage === 'opening') this.open(world);
     if (this.stage === 'opening') {
       if (this.beaten(world) && !this.outcome) this.fail('down', world);
@@ -260,6 +266,18 @@ export class MissionRun {
       for (const p of this.planes('player', world)) guide(world, p, shown);
     // Those who still have something to do may finish it.
     if (world.time > this.recalled + (shown.size > 0 ? 150 : 12)) this.sendHome(world);
+  }
+
+  /** Players and bots take turns in the aircraft of a crew: what is hit belongs to whoever flies. */
+  private credit(world: World): void {
+    for (const p of world.planes.slice(0, this.size)) {
+      const seen = this.credited.get(p.id);
+      if (p.pilot === 'player') {
+        this.byHand.victories += p.victories - (seen?.victories ?? 0);
+        this.byHand.hits += p.hits - (seen?.hits ?? 0);
+      }
+      this.credited.set(p.id, { victories: p.victories, hits: p.hits });
+    }
   }
 
   /** Those who can begin the mission and lose it: the player, or everybody of a crew who flies. */
@@ -462,10 +480,13 @@ export class MissionRun {
       case 'destroyed':
         return this.gone(t.group, world) >= scaled(t.count, level);
       case 'victories':
-      case 'hits':
-        return (
-          this.planes(t.group, world).reduce((n, p) => n + p[t.kind], 0) >= scaled(t.count, level)
-        );
+      case 'hits': {
+        const own = this.planes('player', world);
+        const sum = this.options.crew
+          ? this.byHand[t.kind]
+          : own.reduce((n, p) => n + p[t.kind], 0);
+        return sum >= scaled(t.count, level);
+      }
       case 'through': {
         const planes = this.planes(t.group, world).filter((p) => p.status === 'gone' && !p.lost);
         const things = this.things(t.group, world).filter((o) => o.status === 'away');

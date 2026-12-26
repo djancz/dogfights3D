@@ -8,6 +8,8 @@ export class Mouse {
   private wheel = 0;
   fire = false;
   zoom = false;
+  /** The wheel is pressed: a bomb or a missile goes. */
+  release = false;
 
   private readonly element: HTMLElement;
   /** Time of the page until which moves do not count. */
@@ -25,10 +27,16 @@ export class Mouse {
     element.addEventListener('mousedown', (e) => {
       if (!this.locked) return;
       if (e.button === 0) this.fire = true;
+      if (e.button === 1) {
+        // Else the browser starts to scroll by itself.
+        e.preventDefault();
+        this.release = true;
+      }
       if (e.button === 2) this.zoom = true;
     });
     window.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.fire = false;
+      if (e.button === 1) this.release = false;
       if (e.button === 2) this.zoom = false;
     });
     element.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -40,8 +48,7 @@ export class Mouse {
         this.settled = e.timeStamp + SETTLING;
         return;
       }
-      this.fire = false;
-      this.zoom = false;
+      this.fire = this.zoom = this.release = false;
       released();
     });
   }

@@ -19,6 +19,7 @@ export interface PadState {
   throttle: number;
   fire: boolean;
   bomb: boolean;
+  decoy: boolean;
   boost: boolean;
   zoom: boolean;
   track: boolean;
@@ -68,6 +69,7 @@ export class Pad {
       throttle: (held(12) ? 1 : 0) - (held(13) ? 1 : 0),
       fire: value(BUTTON.rt) > 0.35,
       bomb: held(BUTTON.a),
+      decoy: held(10),
       boost: held(BUTTON.x),
       zoom: value(BUTTON.lt) > 0.35,
       track: held(11),

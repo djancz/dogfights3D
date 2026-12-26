@@ -1,4 +1,4 @@
-import { TARGETS } from '@df3d/aircraft';
+import { eraOf, TARGETS } from '@df3d/aircraft';
 import { concerns, type GoalView, type RadioLine, type Story } from '@df3d/campaign';
 import { distance, vec, type Vec3 } from '@df3d/shared';
 import type { Plane } from '@df3d/sim';
@@ -72,14 +72,16 @@ export function missionView(session: Session, own: Plane, from: Vec3): MissionVi
   };
 }
 
-/** Closer than this (m) an enemy keeps time from running faster. */
+/** Closer than this (m) an enemy of 1940 keeps time from running faster. */
 const DANGER = 7000;
 
 /** Nothing would be missed if time ran faster now. */
 export function quiet(session: Session, own: Plane): boolean {
   const { flight, damage, team } = own;
   if (own.status !== 'flying' || damage.fire > 0 || flight.touch.clearance < 60) return false;
-  const near = (o: Vec3): boolean => distance(flight.position, o) < DANGER;
+  if (own.sensors?.chased || own.sensors?.painted) return false;
+  const danger = DANGER * eraOf(own.type).reach;
+  const near = (o: Vec3): boolean => distance(flight.position, o) < danger;
   const enemy = session
     .views()
     .some(({ plane: p }) => p.team !== team && p.status === 'flying' && near(p.flight.position));

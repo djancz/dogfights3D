@@ -77,8 +77,8 @@ export const convoy = (transports: number, destroyers: number): Placement[] => [
   ),
 ];
 
-const OWN: Test = { kind: 'victories', group: 'player', count: 1 };
-const TRIED: Test = { kind: 'hits', group: 'player', count: 1 };
+const OWN: Test = { kind: 'victories', count: 1 };
+const TRIED: Test = { kind: 'hits', count: 1 };
 const NONE_LEFT: Test = { kind: 'out', group: 'more zeros' };
 
 /**

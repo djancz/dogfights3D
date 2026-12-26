@@ -16,13 +16,15 @@ const ASIDE = [0, -3500, 3500, -7000, 7000];
 /**
  * Between equal bots the British types win, because they turn tighter, and the Wildcat, because
  * it takes far more than a Zero. So the pilots of the axis are more experienced by this much;
- * measured with `pnpm match`.
+ * measured with `pnpm match`. In 1989 it is the other way round.
  */
 const EXPERIENCE: Readonly<Record<Year, number>> = {
   1918: 0.5,
   1940: 0.3,
   1942: 0.15,
   1944: 0.15,
+  1989: -0.1,
+  2020: 0.08,
 };
 
 export const mates = (m: Match, s: Seat): Seat[] => m.seats.filter((o) => o.team === s.team);

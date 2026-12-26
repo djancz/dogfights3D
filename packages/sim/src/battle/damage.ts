@@ -1,4 +1,4 @@
-import { AIRCRAFT, hasCoolant, WEAPONS, type WeaponId } from '@df3d/aircraft';
+import { AIRCRAFT, hasCoolant, isRadial, WEAPONS, type WeaponId } from '@df3d/aircraft';
 import { clamp, moveTowards, rotate, vec, type Rng, type Vec3 } from '@df3d/shared';
 import type { Hit } from './hits.ts';
 import type { BattleEvent, Plane } from './types.ts';
@@ -49,7 +49,7 @@ type Report = (e: BattleEvent) => void;
  */
 function leaks({ type }: Plane, coolant: number, oil: number): number {
   const spec = AIRCRAFT[type];
-  return hasCoolant(spec) ? coolant : spec.engine.layout === 'radial' ? oil : 0;
+  return hasCoolant(spec) ? coolant : isRadial(spec) ? oil : 0;
 }
 
 /** One bullet strikes: `energy` is the share of its muzzle energy left, `behind` 0…1. */

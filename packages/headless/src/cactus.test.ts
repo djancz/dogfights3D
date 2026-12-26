@@ -9,8 +9,12 @@ import { flyMission } from './mission.ts';
 const land = await loadLand('guadalcanal');
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 
-function start(id: string, begin: 'air' | 'field' = 'air'): { run: MissionRun; world: World } {
-  const run = new MissionRun(MISSIONS[number(id) - 1]!, { level: 1, start: begin, seed: 1 });
+function start(
+  id: string,
+  begin: 'air' | 'field' = 'air',
+  crew = false,
+): { run: MissionRun; world: World } {
+  const run = new MissionRun(MISSIONS[number(id) - 1]!, { level: 1, start: begin, seed: 1, crew });
   return { run, world: new World({ seed: 1, ground: land, ...run.setup(land) }) };
 }
 
@@ -78,6 +82,23 @@ describe('a victory of one’s own', () => {
     shootDown(group(world, 'more zeros'));
     pass(run, world);
     expect(state(run, 'own')).toBe(result);
+  });
+
+  it('flown together, hits of a bot do not count, those of whoever takes over do', () => {
+    const { run, world } = start('first-patrol', 'air', true);
+    pass(run, world);
+    shootDown(group(world, 'zeros'));
+    const wing = world.planes[1]!;
+    wing.hits = 3;
+    pass(run, world);
+    world.handOver(wing, 'player', 0.5, []);
+    wing.group = 'player';
+    pass(run, world);
+    expect(state(run, 'own')).toBe('open');
+    wing.hits = 4;
+    shootDown(group(world, 'more zeros'));
+    pass(run, world);
+    expect(state(run, 'own')).toBe('done');
   });
 });
 

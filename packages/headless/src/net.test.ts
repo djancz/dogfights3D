@@ -5,13 +5,14 @@ import { distance, vec } from '@df3d/shared';
 import { idleCommand } from '@df3d/sim';
 import { describe, expect, it } from 'vitest';
 import { loadLand } from './land.ts';
-import { compareLines, type NetReport } from './net.ts';
+import { compareLines, EIGHT, type NetReport } from './net.ts';
 
 const land = await loadLand('dover');
-const [near, far] = await compareLines(
-  [{}, { round: 0.15, jitter: 0.02, stops: 6, stop: 0.25 }],
-  42,
-);
+const SLOW = { round: 0.15, jitter: 0.02, stops: 6, stop: 0.25 };
+const [[near, far], [jets]] = await Promise.all([
+  compareLines([{}, SLOW], 42),
+  compareLines([SLOW], 25, 8, 4, { ...EIGHT, year: 1989, altitude: 4000 }),
+]);
 
 describe('eight players on a slow and uneven line', () => {
   it('see each other where they are when their shots count', () => {
@@ -20,6 +21,11 @@ describe('eight players on a slow and uneven line', () => {
   });
   it('fly their own aircraft without corrections', () => {
     expect(far!.own.most).toBeLessThan(0.02);
+  });
+  it('do so in jets as well, which are twice as fast', () => {
+    expect(jets!.others.most).toBeLessThan(1);
+    expect(jets!.own.most).toBeLessThan(0.02);
+    expect(jets!.down).toBeLessThan(40_000);
   });
   it('need little of the line', () => {
     expect(far!.down).toBeLessThan(40_000);

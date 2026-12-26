@@ -24,6 +24,7 @@ import {
   idleCommand,
   LONGEST_FLIGHT,
   moveThing,
+  stepMissile,
   newPlane,
   placeThing,
   Projectiles,
@@ -35,6 +36,7 @@ import {
   type Airframe,
   type BattleEvent,
   type Bomb,
+  type Missile,
   type FlightState,
   type PilotCommand,
   type Plane,
@@ -98,6 +100,7 @@ export class Mirror {
   readonly planes: Plane[] = [];
   readonly things: Thing[] = [];
   bombs: Bomb[] = [];
+  missiles: Missile[] = [];
   readonly shots = new Projectiles();
   /** The step the copy is at; −1 = nothing has arrived yet. */
   tick = -1;
@@ -175,6 +178,7 @@ export class Mirror {
     if (s.self) this.correct(s.self, s.tick);
     this.takeThings(s);
     this.takeBombs(s);
+    this.takeMissiles(s);
     for (const e of s.events) this.happen(e);
   }
 
@@ -206,6 +210,7 @@ export class Mirror {
     }
     for (const t of this.things) moveThing(t, this.ground, TICK);
     for (const b of this.bombs) this.drop(b, TICK);
+    for (const m of this.missiles) this.pursue(m, TICK);
     this.shots.move(TICK);
     this.land();
   }
@@ -319,6 +324,7 @@ export class Mirror {
     p.still = o.still;
     p.grounded = o.grounded;
     p.hits = o.hits;
+    p.sensors = o.sensors;
     // Rounds that left the guns here have not yet left them there.
     if (fired === 0 || o.rounds.some((n, i) => n > p.rounds[i]! + 40)) {
       p.rounds = o.rounds;
@@ -375,6 +381,19 @@ export class Mirror {
     for (const b of this.bombs)
       for (let left = (this.tick - s.tick) * TICK; left > 1e-6; left -= STRIDE)
         this.drop(b, Math.min(left, STRIDE));
+  }
+
+  private takeMissiles(s: Snapshot): void {
+    this.missiles = s.missiles;
+    for (const m of this.missiles)
+      for (let left = (this.tick - s.tick) * TICK; left > 1e-6; left -= STRIDE)
+        this.pursue(m, Math.min(left, STRIDE));
+  }
+
+  /** Between two snapshots a missile steers here as it does on the server, as far as one knows. */
+  private pursue(m: Missile, dt: number): void {
+    const q = m.fooled ? undefined : this.tracks.get(m.target)?.plane;
+    stepMissile(m, q?.flight ?? null, dt);
   }
 
   private drop(b: Bomb, dt: number): void {
