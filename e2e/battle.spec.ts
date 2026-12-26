@@ -53,6 +53,8 @@ test('a battle of 1944 is fought in the aircraft of 1944', async ({ page }) => {
 });
 
 test('a battle of 1942 is fought over Guadalcanal', async ({ page }) => {
+  // Drawn by software, the forest alone takes a minute.
+  test.setTimeout(240_000);
   await open(page);
   await page.getByRole('button', { name: 'Quick battle' }).click();
   await page.getByText('Autumn 1942', { exact: true }).click();
