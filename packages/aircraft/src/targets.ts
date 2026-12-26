@@ -1,7 +1,9 @@
 import type { Source, WeaponId } from './types.ts';
+import { knots } from './units.ts';
 
 /** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
-export type BombId = 'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper' | 'gp1000';
+export type BombId =
+  'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper' | 'gp1000' | 'no25' | 'mk13' | 'type91';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -21,6 +23,16 @@ export interface BombSpec {
   /** Drag: dv/dt = −k·ρ·v². */
   drag: number;
   blast: BlastSpec;
+  /** A torpedo: it runs through the water towards where it was pointing. */
+  torpedo?: {
+    /** Speed (m/s) in the water and how far (m) it runs, and from which distance on it goes off. */
+    speed: number;
+    range: number;
+    arms: number;
+    /** Dropped higher (m) or faster (m/s, over the ground) than this it breaks up or goes astray. */
+    height: number;
+    fastest: number;
+  };
   source: Source;
 }
 
@@ -96,6 +108,52 @@ export const BOMBS: Record<BombId, BombSpec> = {
     drag: 0.00005,
     blast: { damage: 3000, radius: 60 },
     source: { provenance: 'derived', note: GAME },
+  },
+  no25: {
+    id: 'no25',
+    name: 'Type 99 No. 25',
+    mass: 250,
+    length: 1.81,
+    diameter: 0.29,
+    drag: 0.00006,
+    blast: { damage: 1500, radius: 40 },
+    source: {
+      provenance: 'derived',
+      note: 'US Naval Technical Mission to Japan O-23, Model 1 Ordinary, rounded. Drag and blast are game values.',
+    },
+  },
+  mk13: {
+    id: 'mk13',
+    name: 'Mk 13 torpedo',
+    mass: 884,
+    length: 4.09,
+    diameter: 0.57,
+    drag: 0.00003,
+    blast: { damage: 5200, radius: 22 },
+    torpedo: { speed: knots(33.5), range: 5700, arms: 250, height: 25, fastest: knots(130) },
+    source: {
+      provenance: 'derived',
+      note:
+        'Early size and mass from NavWeaps and the TBF handbook. USAF museum gives 33.5 knots and ' +
+        '6300 yd for the Mk XIII; NavWeaps gives different runs by mod. The early 50 ft / 110 kt drop ' +
+        'limits are relaxed for play. Arming distance, air drag and blast are game values.',
+    },
+  },
+  type91: {
+    id: 'type91',
+    name: 'Type 91 Mod 2 torpedo',
+    mass: 838,
+    length: 5.47,
+    diameter: 0.45,
+    drag: 0.000025,
+    blast: { damage: 5200, radius: 22 },
+    torpedo: { speed: knots(42), range: 2000, arms: 200, height: 100, fastest: knots(180) },
+    source: {
+      provenance: 'derived',
+      note:
+        'Australian Naval Institute, Type 91 Rev. 2 table. US Navy OP 1507 gives 3300 yd instead. ' +
+        'The drop limits are rounded game values for the improved Type 91; arming distance, air drag and blast are estimates.',
+    },
   },
 };
 

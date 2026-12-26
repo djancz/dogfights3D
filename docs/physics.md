@@ -61,7 +61,9 @@ heavy, as both types were reported.
 The flaps of the Dauntless are split and full of holes. For landing only the lower half opens; in a dive
 both halves do. The model adds their drag to that of the whole aircraft, fitted to the 240 knots at
 which the type settled in a dive of seventy degrees. A change of trim or shaking of the tail is not
-modelled. They open in the air only, with the wheels up.
+modelled. They open in the air only, with the gear lever up. The Val has separate brakes under
+its wings and its spats stay down. The early Val dive figures we found were design requirements,
+so its brake drag is estimated.
 
 ## On the ground
 
@@ -134,6 +136,12 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 | SBD-3          | speed at 4877 m               | 111.8 m/s | 5 %       | US Navy museum              |
 | SBD-3          | climb at 300 m, climb rating  | 6.0 m/s   | 10 %      | SBD-4, published            |
 | SBD-3          | dive at 70°, brakes open      | 123.5 m/s | 5 %       | US Naval Institute          |
+| D3A1 Val       | speed at 3000 m               | 107.5 m/s | 5 %       | Francillon, D3A1            |
+| D3A1 Val       | loaded climb to 3000 m, mean  | 7.8 m/s   | 10 %      | Francillon, D3A1            |
+| B5N2 Kate      | speed at 3600 m, with torpedo | 104.9 m/s | 5 %       | Francillon, B5N2            |
+| B5N2 Kate      | loaded climb to 3000 m, mean  | 6.5 m/s   | 10 %      | Francillon, B5N2            |
+| TBF-1 Avenger  | speed at 3658 m               | 121.1 m/s | 5 %       | Profile and Swanborough     |
+| TBF-1 Avenger  | loaded initial climb          | 7.3 m/s   | 10 %      | Profile and Swanborough     |
 | G4M1           | speed at 4200 m               | 118.9 m/s | 5 %       | published, 9500 kg          |
 | G4M1           | climb at 300 m, climb rating  | 9.2 m/s   | 10 %      | published, 9500 kg          |
 
@@ -192,6 +200,55 @@ No test report of the SBD-3 or the G4M1 was found. Their figures are published o
 conditions they were measured under: for the Dauntless the height of its highest speed is taken from the
 second gear of its supercharger, and its climb from the SBD-4 with the same engine. Both are less certain
 than those of the fighters.
+
+### Carrier aircraft of 1942
+
+- **Val.** Francillon and Profile No. 241 give the production proportions and 209 knots at 3000 m.
+  The late Model 11 uses the Kinsei 44. The earlier Kinsei 43 ratings are recorded in the aircraft
+  data. The game uses Francillon's 6 min 27 s to 3000 m. J-aircraft gives 5 min 48 s and a higher
+  maximum weight. The 3650 kg loaded figure is treated as including the centreline bomb.
+  [Francillon's D3A figures](https://www.combinedfleet.com/ijna/d3a.htm),
+  [Profile No. 241](https://www.gruppofalchi.com/files/Profile-Publications-Aircraft-241---Aichi-D3A-Yokosuka-D4Y.pdf#page=25),
+  [J-aircraft](https://j-aircraft.com/main/newkits/d3a1desc.htm)
+- **Kate.** Francillon and the Pearl Harbor Aviation Museum give the dimensions, weight,
+  Sakae 11 ratings, speed and 7 min 40 s to 3000 m. The museum also gives six 97-round drums
+  and the gun's traverse. The 3800 kg figure is treated as including the torpedo.
+  [Francillon's B5N figures](https://www.combinedfleet.com/ijna/b5n.htm),
+  [Pearl Harbor Aviation Museum](https://www.pearlharboraviationmuseum.org/news/blog-archives/nakajima-b5n2-kate-type-97-3-carrier-attack-aircraft-at-pearl-harbor/)
+- **Avenger.** The TBF-1/TBM-1 pilot's handbook gives the R-2600-8 ratings, normal torpedo
+  weight schedule, and 500, 200 and 500 rounds for the fixed, turret and tunnel guns. The
+  Smithsonian's Tarpon I supplies the length and height, and the 1943 recognition manual
+  supplies the span. Published performance is 271 mph at 12,000 ft and 1430 ft/min initial
+  climb. AeroWeb gives 257 mph. The initial climb is checked at 300 m with the torpedo.
+  [Pilot's handbook](https://www.scribd.com/document/901899276/Grumman-TBF-1TBM-1-Pilots-Handbook),
+  [Smithsonian](https://collections.si.edu/search/detail/edanmdm%3Anasm_A19610117000?print=yes),
+  [FM 30-30](https://www.ibiblio.org/hyperwar/USN/ref/ONI/ONI-Misc/ArmyNavyAircraftRecogMan.pdf#page=66),
+  [Published TBF-1 figures](https://www.armedconflicts.com/topic/view/1098/Grumman-TBF-1-Avenger),
+  [AeroWeb](https://aero-web.org/specs/grumman/tbf-1.htm)
+
+The Japanese climb checks use the published mean as a reference at 1500 m. The loads used for the
+Japanese performance figures are uncertain. The Kate's speed check assumes the torpedo is fitted.
+Drag and the estimated Japanese climb ratings are fitted to the references. Tail and gear dimensions,
+lift limits, inertia, control forces and the Val's ammunition load are estimates.
+
+The Val and Kate wear dark green over grey-green as a field finish for Shōkaku in August–October 1942. The exact colours and pattern on a particular aircraft are uncertain. The Avenger wears the
+Navy's blue-grey over light grey with plain star discs, as used after Coral Sea.
+[Japanese Navy colours](https://j-aircraft.com/faq/IJNAF_Colors.htm),
+[Val relic paint](https://j-aircraft.com/faq/val_faqs.htm),
+[Shōkaku Kate paint accounts](https://ww2aircraft.net/forum/threads/ijaaf-and-ijnas.37480/page-9?amp=1),
+[Naval History and Heritage Command](https://www.history.navy.mil/our-collections/photography/numerical-list-of-images/nhhc-series/nh-series/80-G-403000/80-G-403259.html)
+
+The Type 99 No. 25 uses the Naval Technical Mission's Model 1 dimensions. The Mk 13 uses the
+USAF museum's 33.5-knot run and the early size and mass reported by NavWeaps. Its range is rounded
+to 5700 m and its game drop limits are 25 m and 130 knots, above the early 50 ft and 110 knots.
+The Type 91 Mod 2 follows the Australian Naval Institute's 42 knots and 2000 m. US Navy OP 1507
+gives 3300 yd. Its 100 m and 180 knot drop limits are game values. Both torpedoes have estimated
+arming distances, air drag and blast. Store mass is added only while carried.
+[Japanese bomb survey](https://www.fischer-tropsch.org/primary_documents/gvt_reports/USNAVY/USNTMJ%20Reports/USNTMJ-200E-0465-0531%20Report%200-23.pdf#page=20),
+[USAF museum](https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/195866/mk-xiii-aerial-torpedo/),
+[NavWeaps](https://www.navweaps.com/Weapons/WTUS_WWII.php),
+[Australian Naval Institute](https://navalinstitute.com.au/wp-content/uploads/Book-Prize-Essay_FINAL.pdf#page=13),
+[US Navy OP 1507](https://www.ibiblio.org/hyperwar/NHC/NewPDFs/USN/USN%20Manuals%20and%20Reports/USN.Japanese.Underwater.Ordnance.1945-04-25.pdf#page=47)
 
 ## Checks of the jets
 

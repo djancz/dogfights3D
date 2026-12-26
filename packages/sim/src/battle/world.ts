@@ -213,8 +213,9 @@ export class World {
     if (plane.mind) {
       plane.mind.leaves = e.leaves ?? false;
       plane.mind.prefer = e.prefer ?? null;
-      // Dive bombers leave fighters to those who are made to fight them.
-      plane.mind.only = e.only ?? (spec.role === 'diveBomber' ? 'bomber' : null);
+      // Strike aircraft leave fighters to those who are made to fight them.
+      plane.mind.only =
+        e.only ?? (spec.role === 'diveBomber' || spec.role === 'torpedoBomber' ? 'bomber' : null);
       if (e.orders) this.order(plane, e.orders);
     }
     plane.flight.burden = burdenOf(plane);
@@ -256,7 +257,7 @@ export class World {
     p.mind = to === 'bot' ? createMind(skill, route, 0, vec(), this.rng) : null;
     const { role, turrets } = AIRCRAFT[p.type];
     p.gunner = to === 'player' && turrets.length > 0 ? createGunner(GUNNER) : null;
-    if (p.mind && role === 'diveBomber') p.mind.only = 'bomber';
+    if (p.mind && (role === 'diveBomber' || role === 'torpedoBomber')) p.mind.only = 'bomber';
     if (!p.mind || !p.grounded || p.status !== 'flying') return;
     p.mind.task = leaveFrom(p, this.ground, this.time);
     // Nobody finds a way out of a meadow.

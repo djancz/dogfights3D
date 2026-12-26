@@ -48,6 +48,7 @@ export const sbd3: AircraftSpec = {
   drag: { cd0: 0.0238, gear: 0.024, machCritical: 0.7 },
   airBrakes: { cd: 0.125, opens: 2.5 },
   gear: {
+    hook: true,
     main: { x: 1.62, y: -1.98, z: -0.82, radius: 0.4 },
     tail: { y: -0.45, z: 6.05, radius: 0.15 },
     tailRetracts: false,

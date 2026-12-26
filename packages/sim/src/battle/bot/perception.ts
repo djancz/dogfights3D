@@ -15,7 +15,7 @@ export interface Sight {
   ground?: Ground;
 }
 
-const RANGE = { fighter: 5200, diveBomber: 6000, bomber: 9000 };
+const RANGE = { fighter: 5200, diveBomber: 6000, torpedoBomber: 6000, bomber: 9000 };
 /** Closer than this (m) a target takes up all the attention. */
 const FIXED = 700;
 const toOther = vec();

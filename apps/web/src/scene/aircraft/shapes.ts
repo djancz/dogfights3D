@@ -5,6 +5,7 @@ import { flanker, fulcrum } from './shapes-jets-east.ts';
 import { f16, lightning } from './shapes-jets.ts';
 import { dfw5, re8 } from './shapes-two-seat.ts';
 import { betty, dauntless } from './shapes-bombers.ts';
+import { avenger, kate, val } from './shapes-carrier.ts';
 
 const spitfire: Shape = {
   fuselage: [
@@ -470,6 +471,9 @@ export const SHAPES: Record<AircraftId, Shape> = {
   dfw5,
   sbd3: dauntless,
   g4m1: betty,
+  d3a1: val,
+  b5n2: kate,
+  tbf1: avenger,
   f16a: f16,
   mig29: fulcrum,
   su27: flanker,

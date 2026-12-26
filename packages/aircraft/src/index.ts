@@ -18,6 +18,9 @@ import { se5a } from './se5a.ts';
 import { sbd3 } from './sbd3.ts';
 import { spitfire1a } from './spitfire1a.ts';
 import { su27 } from './su27.ts';
+import { d3a1 } from './d3a1.ts';
+import { b5n2 } from './b5n2.ts';
+import { tbf1 } from './tbf1.ts';
 import type { AircraftId, AircraftSpec, Role, Side, Year } from './types.ts';
 
 export * from './eras.ts';
@@ -47,6 +50,9 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   mig29,
   su27,
   f35a,
+  d3a1,
+  b5n2,
+  tbf1,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');

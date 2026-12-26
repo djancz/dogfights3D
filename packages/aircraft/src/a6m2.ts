@@ -60,6 +60,7 @@ export const a6m2: AircraftSpec = {
   staticMargin: 0.05,
   drag: { cd0: 0.0189, gear: 0.023, machCritical: 0.71 },
   gear: {
+    hook: true,
     main: { x: 1.75, y: -1.78, z: -0.62, radius: 0.3 },
     tail: { y: -0.55, z: 4.85, radius: 0.1 },
     tailRetracts: true,

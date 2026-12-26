@@ -6,6 +6,7 @@ import { SHAPES } from './shapes.ts';
 import { GUSTAV_EXTENT, paintGustav } from './paint/bf109g.ts';
 import { MESSERSCHMITT_EXTENT, paintMesserschmitt } from './paint/bf109.ts';
 import { BETTY_EXTENT, paintBetty } from './paint/betty.ts';
+import { AVENGER_PAINT, KATE_PAINT, VAL_PAINT } from './paint/carrier.ts';
 import { DAUNTLESS_EXTENT, paintDauntless } from './paint/dauntless.ts';
 import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
@@ -44,6 +45,9 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   dfw5: DFW5_PAINT,
   sbd3: { extent: DAUNTLESS_EXTENT, painter: paintDauntless },
   g4m1: { extent: BETTY_EXTENT, painter: paintBetty },
+  d3a1: VAL_PAINT,
+  b5n2: KATE_PAINT,
+  tbf1: AVENGER_PAINT,
   f16a: F16_PAINT,
   mig29: MIG29_PAINT,
   su27: SU27_PAINT,

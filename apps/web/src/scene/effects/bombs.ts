@@ -7,21 +7,33 @@ import type { Air } from '../air/air.ts';
 
 const MOST = 120;
 
-/** A bomb with its nose at −z and four fins. */
+/** A bomb or torpedo with its nose at −z and four fins. */
 export function bombShape(kind: BombId): THREE.BufferGeometry {
-  const { length, diameter } = BOMBS[kind];
+  const { length, diameter, torpedo } = BOMBS[kind];
   const r = diameter / 2;
+  const profile = torpedo
+    ? [
+        [0, 0],
+        [0.58, 0.012],
+        [0.88, 0.032],
+        [1, 0.06],
+        [1, 0.78],
+        [0.61, 0.92],
+        [0.27, 0.976],
+        [0, 1],
+      ]
+    : [
+        [0, 0],
+        [0.45, 0.05],
+        [0.85, 0.16],
+        [1, 0.3],
+        [1, 0.58],
+        [0.55, 0.84],
+        [0.4, 0.86],
+        [0, 0.86],
+      ];
   const body = new THREE.LatheGeometry(
-    [
-      [0, 0],
-      [0.45, 0.05],
-      [0.85, 0.16],
-      [1, 0.3],
-      [1, 0.58],
-      [0.55, 0.84],
-      [0.4, 0.86],
-      [0, 0.86],
-    ].map(([w, l]) => new THREE.Vector2(w! * r, l! * length)),
+    profile.map(([w, l]) => new THREE.Vector2(w! * r, l! * length)),
     14,
   )
     .rotateX(Math.PI / 2)
@@ -29,8 +41,8 @@ export function bombShape(kind: BombId): THREE.BufferGeometry {
   const parts = [body.toNonIndexed()];
   for (let i = 0; i < 4; i++)
     parts.push(
-      new THREE.BoxGeometry(0.012, r * 1.15, length * 0.24)
-        .translate(0, r * 0.75, length * 0.37)
+      new THREE.BoxGeometry(0.012, r * 1.15, length * (torpedo ? 0.13 : 0.24))
+        .translate(0, r * 0.75, length * (torpedo ? 0.415 : 0.37))
         .rotateZ((i * Math.PI) / 2 + Math.PI / 4)
         .toNonIndexed(),
     );

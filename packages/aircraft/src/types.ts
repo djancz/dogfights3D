@@ -25,7 +25,10 @@ export type AircraftId =
   | 'f16a'
   | 'mig29'
   | 'su27'
-  | 'f35a';
+  | 'f35a'
+  | 'd3a1'
+  | 'b5n2'
+  | 'tbf1';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU';
 /**
@@ -200,6 +203,8 @@ export interface GearSpec {
    * the pilot wants to land.
    */
   fixed?: true;
+  /** A hook under the tail catches the wires on the deck of a carrier. */
+  hook?: true;
   /** A skid under the tail, and no brakes on the wheels. */
   skid?: true;
   /** Travel of the main legs. */
@@ -333,13 +338,18 @@ export interface Reference {
   /** m/s; seconds or metres for the quickest and the tightest level turn. */
   value: number;
   rating?: 'climb' | 'combat' | 'emergency';
+  /** Includes the listed bomb or torpedo load in a speed or climb check. */
+  withStores?: true;
   /** Allowed relative error. */
   within: number;
   source: string;
 }
 
-/** A `diveBomber` attacks ships and airfields from steep dives, with a gunner behind the pilot. */
-export type Role = 'fighter' | 'diveBomber' | 'bomber';
+/**
+ * A dive bomber attacks ships and airfields from steep dives.
+ * A torpedo bomber attacks ships with a torpedo from low over the sea.
+ */
+export type Role = 'fighter' | 'diveBomber' | 'torpedoBomber' | 'bomber';
 
 export interface AircraftSpec {
   id: AircraftId;
