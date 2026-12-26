@@ -233,6 +233,7 @@ test('a Dauntless with its bomb and its gunner joins the attack on the transport
     .poll(() => ask(page, (g) => g.player()?.plane.type), { timeout: 90_000 })
     .toBe('sbd3');
   await expect.poll(() => ask(page, (g) => g.player()?.plane.bombs)).toBe(1);
+  await take(page);
   // The server hears the key, and the brakes open here at the same time.
   await page.keyboard.press('KeyB');
   await expect.poll(() => ask(page, (g) => g.player()?.plane.flight.airBrakes)).toBe(1);

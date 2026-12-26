@@ -1,5 +1,5 @@
 import { createRng } from '@df3d/shared';
-import type { MissionResult } from '../mission/result.ts';
+import type { Fate, MissionResult } from '../mission/result.ts';
 import type { Wingman } from '../mission/run.ts';
 import { scaled, type Level, type Mission } from '../mission/types.ts';
 import { awardsOf, type Award } from './awards.ts';
@@ -27,6 +27,10 @@ export interface Mate {
   victories: number;
 }
 
+/** Fates from which nobody comes back to the squadron. */
+export const LOSSES = ['captured', 'missing', 'killed'] as const satisfies readonly Fate[];
+export type Loss = (typeof LOSSES)[number];
+
 /** A line of the log book: a mission that was won. */
 export interface Sortie {
   mission: string;
@@ -37,7 +41,7 @@ export interface Sortie {
   /** All goals were reached, also those that were not needed. */
   full: boolean;
   /** Pilots who did not come back. */
-  gone: { name: string; fate: 'captured' | 'killed' }[];
+  gone: { name: string; fate: Loss }[];
 }
 
 /**
@@ -140,9 +144,10 @@ export const asWingmen = (mates: readonly Mate[]): Wingman[] =>
 /** Writes a flight into the log book. Only the next mission counts, and only when it was won. */
 export function enterFlight(c: Career, r: MissionResult): CareerNews | null {
   if (!r.won || nextMission(c)?.id !== r.id) return null;
-  const gone = r.wing.flatMap(({ name, fate }) =>
-    fate === 'captured' || fate === 'killed' ? [{ name, fate }] : [],
-  );
+  const gone = r.wing.flatMap(({ name, fate: is }) => {
+    const fate = LOSSES.find((l) => l === is);
+    return fate ? [{ name, fate }] : [];
+  });
   const sortie: Sortie = {
     mission: r.id,
     level: r.level,

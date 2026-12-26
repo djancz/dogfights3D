@@ -24,11 +24,16 @@ export const dayOf = (m: Mission): string =>
 
 export const LEVEL_NAMES = [msg('Easy'), msg('Medium|difficulty'), msg('Hard')] as const;
 
+/** Careers and other series in the order of the numbers of their missions. */
+const GROUPS = [...CAMPAIGN_IDS.map((id) => CAMPAIGNS[id]), ...SERIES].sort(
+  (a, b) => MISSIONS.indexOf(a.missions[0]!) - MISSIONS.indexOf(b.missions[0]!),
+);
+
 export function MissionsPage(p: { choose(id: string): void; back(): void }) {
   return (
     <>
       <h2>{t('Missions')}</h2>
-      {[...CAMPAIGN_IDS.map((id) => CAMPAIGNS[id]), ...SERIES].map(({ title, missions }) => (
+      {GROUPS.map(({ title, missions }) => (
         <section key={title}>
           <h3>{t(title)}</h3>
           <ol className="missions">
@@ -48,7 +53,7 @@ export function MissionsPage(p: { choose(id: string): void; back(): void }) {
       ))}
       <p className="small">
         {t(
-          'The missions of both world wars follow what happened over the Somme and over the Strait of Dover in those years. The squadrons, their pilots and the enemy aces are fictional, and so is everything in the missions of 1989.',
+          'The missions of both world wars follow what happened in those places and years. The squadrons, their pilots and the enemy aces are fictional, and so is everything in the missions of 1989.',
         )}
       </p>
       <button className="quiet" onClick={p.back}>

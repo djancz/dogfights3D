@@ -21,4 +21,6 @@ it.concurrent.each([1918, 1940, 1942, 1944, 1989, 2020] as const)(
     expect(sum).toBeGreaterThanOrEqual(15);
     expect(Math.max(...losses)).toBeLessThanOrEqual(sum * 0.8);
   },
+  // All years fly at once and wait for one another, beside the other tests.
+  400_000,
 );

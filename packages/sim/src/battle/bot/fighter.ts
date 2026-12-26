@@ -1,4 +1,4 @@
-import { AIRCRAFT, eraOf } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type Role } from '@df3d/aircraft';
 import {
   add,
   addScaled,
@@ -399,6 +399,14 @@ function lag(p: Plane, s: Surroundings): number {
   return most;
 }
 
+/** Steepest climb on the way: with a heavy bomb the speed falls and the engine boils in anything more. */
+const STEEPEST: Readonly<Record<Role, number>> = {
+  fighter: 0.18,
+  diveBomber: 0.085,
+  torpedoBomber: 0.085,
+  bomber: 0.18,
+};
+
 function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   const f = p.flight;
   const c = p.command;
@@ -427,6 +435,6 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   if (Math.hypot(to.x, to.z) < 900 * eraOf(p.type).reach) mind.leg++;
   // The height of the goal is reached early, not only on arrival.
   const flat = Math.max(Math.hypot(to.x, to.z), 1);
-  to.y = flat * clamp(to.y / Math.min(flat, 6000), -0.25, 0.18);
+  to.y = flat * clamp(to.y / Math.min(flat, 6000), -0.25, STEEPEST[AIRCRAFT[p.type].role]);
   return normalize(to, to);
 }

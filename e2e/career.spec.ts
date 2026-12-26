@@ -73,3 +73,34 @@ test('a career goes on after a lost flight, a won one, and a reload', async ({ p
   await expect(page.getByRole('button', { name: /Nad průlivem/ })).toContainText('Novák');
   await expect(page.getByRole('button', { name: /německé letectvo/ })).toContainText('Vogt');
 });
+
+test('the marines on Guadalcanal have a career of their own', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Career' }).click();
+  await page.getByRole('button', { name: /Guadalcanal 1942/ }).click();
+  await page.getByLabel('Your name').fill('Novák');
+  await page.getByRole('button', { name: 'Join the squadron' }).click();
+  await expect(page.getByRole('heading', { name: 'Second Lieutenant Novák' })).toBeVisible();
+  await page.getByRole('button', { name: /The First Patrol/ }).click();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  await expect.poll(() => play(page, (g) => g.phase), { timeout: 60_000 }).not.toBe('loading');
+  const seen = await play(page, (g) => {
+    g.run(1);
+    g.player().plane.victories = 1;
+    g.run(0.5);
+    const { ground, world } = g.session;
+    return { map: ground.map, types: world.planes.map((p) => p.type) };
+  });
+  expect(seen.map).toBe('guadalcanal');
+  expect(new Set(seen.types)).toEqual(new Set(['f4f4', 'a6m2']));
+  await page.keyboard.press('Enter');
+  await play(page, (g) => g.run(0.1));
+  await expect(page.getByRole('heading', { name: 'Mission accomplished' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the squadron' }).click();
+  await expect(page.getByRole('button', { name: /Fighters from the Ryujo/ })).toContainText(
+    'Mission 2 of 8',
+  );
+  // The career over the Strait has not begun with it.
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Over the Strait/ })).toContainText('Not begun');
+});

@@ -19,7 +19,7 @@ const lands = {
   dover: land,
   somme: await loadLand('somme'),
   harz: await loadLand('harz'),
-  guadalcanal: land,
+  guadalcanal: await loadLand('guadalcanal'),
 };
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 

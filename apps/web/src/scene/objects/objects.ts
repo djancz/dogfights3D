@@ -13,6 +13,8 @@ import { wakeMaterial } from './wake.ts';
 
 /** Farther away (m) nobody sees them any more. */
 const SEEN = 60_000;
+/** Speed (m/s) from which on the white water behind a ship has its full length. */
+const UNDER_WAY = 4;
 /** Length and width of the white water behind the ships. */
 const WAKES: Partial<Record<TargetId, { long: number; wide: number; stern: number }>> = {
   steamer: { long: 420, wide: 70, stern: 185 },
@@ -136,10 +138,12 @@ export class Objects {
         k.mesh.setMatrixAt(i, matrix);
         k.mesh.setColorAt(i, t.status === 'destroyed' && t.kind !== 'mast' ? BURNT : SOUND);
         if (!k.wake) return;
-        if (!shown || t.status !== 'whole') matrix.makeScale(0, 0, 0);
+        // A ship at anchor leaves none, a slow one a short one.
+        const way = Math.min(1, Math.hypot(t.velocity.x, t.velocity.z) / UNDER_WAY);
+        if (!shown || t.status !== 'whole' || way < 0.05) matrix.makeScale(0, 0, 0);
         else {
           place.set(t.position.x, 0, t.position.z);
-          matrix.compose(place, turn.setFromAxisAngle(Y, -t.heading), size.set(1, 1, 1));
+          matrix.compose(place, turn.setFromAxisAngle(Y, -t.heading), size.set(way ** 0.5, 1, way));
         }
         k.wake.setMatrixAt(i, matrix);
       });

@@ -1,5 +1,6 @@
 import { mayJump, type Plane, type World } from '@df3d/sim';
 import type { Ground } from '@df3d/world';
+import { THEATRES } from '../theatres/index.ts';
 import type { MissionRun } from './run.ts';
 import type { Failure } from './story.ts';
 import type { Level } from './types.ts';
@@ -10,9 +11,10 @@ export type Merit =
 
 /**
  * What became of somebody who flew along. Who jumps, or comes down in one piece, is `rescued` close
- * to his own airfields and `captured` close to those of the enemy.
+ * to his own airfields and `captured` close to those of the enemy. Where only one side has any, the
+ * battlefield says where pilots are picked up, and the others are `missing`.
  */
-export type Fate = 'home' | 'rescued' | 'captured' | 'killed';
+export type Fate = 'home' | 'rescued' | 'captured' | 'missing' | 'killed';
 
 export interface MissionResult {
   id: string;
@@ -59,6 +61,8 @@ export function fateOf(p: Plane, ground: Ground): Fate {
   if (p.status === 'falling' && !p.jumped && !mayJump(p)) return 'killed';
   const { x, z } = p.flight.position;
   const away = (f: { x: number; z: number }): number => Math.hypot(f.x - x, f.z - z);
+  const havens = ground.map && THEATRES[ground.map].havens;
+  if (havens) return havens[p.side].some((h) => away(h) < h.within) ? 'rescued' : 'missing';
   const nearest = [...ground.fields].sort((a, b) => away(a) - away(b))[0];
   return nearest?.side === p.side ? 'rescued' : 'captured';
 }
