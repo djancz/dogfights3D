@@ -1,4 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
+import { distance } from '@df3d/shared';
 import type { BattleEvent, Plane } from '@df3d/sim';
 import { THING_NAMES } from '../hud/names.ts';
 import { t } from '../i18n.ts';
@@ -53,6 +54,9 @@ export class BattleLog {
       if (e.kind === 'hit') {
         if (e.by === own?.id && e.plane !== own.id) this.scored = 0;
         if (e.plane === own?.id) this.struck = 0;
+      } else if (e.kind === 'blast') {
+        const near = own && distance(e.at, own.flight.position) < e.radius;
+        if (near && e.cause === 'missile') this.struck = 0;
       } else if (e.kind === 'destroyed') {
         const thing = session.things.find((o) => o.id === e.thing);
         if (thing && e.by === own?.id)

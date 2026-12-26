@@ -3,8 +3,8 @@ import type { MapId } from './map-spec.ts';
 /** Which side flies from an airfield. */
 export type Owner = 'allies' | 'axis';
 
-/** Turf, or a runway of rolled gravel and steel mats in the middle of the strip. */
-export type Surface = 'grass' | 'gravel';
+/** Turf, or a runway in the middle of the strip: of rolled gravel and steel mats, or of concrete. */
+export type Surface = 'grass' | 'gravel' | 'concrete';
 
 /** A strip level enough to fly from. */
 export interface Field {

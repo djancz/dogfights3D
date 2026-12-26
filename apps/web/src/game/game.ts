@@ -516,6 +516,7 @@ export class Game {
       instruments: this.instruments && this.phase !== 'over' && own === mine,
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
       marks: list,
+      missiles: session.missiles,
       target,
       ground: groundMarks(session, own.plane, own.position),
       impact: own.plane.bombs > 0 ? (impactPoint(own.plane, session.ground)?.at ?? null) : null,
@@ -556,8 +557,12 @@ export class Game {
     if (b === 'pause' && this.phase === 'flying') this.setPhase('paused');
     if (b === 'view') this.view = this.view === 'outside' ? 'cockpit' : 'outside';
     if (b === 'gear') this.input.command.gear = !this.input.command.gear;
-    if (b === 'flaps') this.input.command.flaps = !this.input.command.flaps;
     if (b === 'brakes') this.dive();
+    if (b === 'flaps') {
+      // The flaps of a jet move by themselves.
+      if (this.player()?.plane.sensors) this.input.nextMissile();
+      else this.input.command.flaps = !this.input.command.flaps;
+    }
     if (b === 'hud') this.instruments = !this.instruments;
     if (b === 'mute') this.sound.muted = !this.sound.muted;
     if (b === 'finish' && this.phase === 'flying') this.goHome();
@@ -580,4 +585,5 @@ function handsOff(c: PilotCommand, own: PlaneView | undefined): void {
   c.pitch = c.roll = c.yaw = 0;
   c.throttle = own?.plane.grounded ? 0 : 0.85;
   c.boost = c.brakes = c.firePrimary = c.fireSecondary = c.dropBomb = c.bailOut = false;
+  c.launch = c.cycle = c.decoy = false;
 }

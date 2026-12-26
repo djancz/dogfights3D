@@ -8,6 +8,7 @@ import {
   World,
   type BattleEvent,
   type Bomb,
+  type Missile,
   type PilotCommand,
   type Plane,
   type Projectiles,
@@ -57,6 +58,8 @@ export interface Session {
   /** What stands on the ground, sails, or hangs in the air; and bombs on their way down. */
   readonly things: readonly Thing[];
   readonly bombs: readonly Bomb[];
+  /** Guided missiles on their way. */
+  readonly missiles: readonly Missile[];
   /** Advances by real time and hands the player's command to the simulation. */
   advance(seconds: number, command: PilotCommand): void;
   views(): readonly PlaneView[];
@@ -116,6 +119,10 @@ export class LocalSession implements Session {
 
   get bombs(): readonly Bomb[] {
     return this.world.bombs;
+  }
+
+  get missiles(): readonly Missile[] {
+    return this.world.missiles;
   }
 
   get ahead(): number {

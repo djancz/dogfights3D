@@ -1,4 +1,4 @@
-import { AIRCRAFT, ERAS, FIGHTER_IDS } from '@df3d/aircraft';
+import { AIRCRAFT, ERAS, FIGHTER_IDS, flewIn } from '@df3d/aircraft';
 import { theatre } from '@df3d/campaign';
 import type { Mode } from '../match.ts';
 import { inArena, quietest, towardsMiddle } from '../places.ts';
@@ -14,7 +14,7 @@ export const free: Mode = {
   pause: 6,
 
   seats({ planes, year }) {
-    const types = FIGHTER_IDS.filter((id) => AIRCRAFT[id].year === year);
+    const types = FIGHTER_IDS.filter((id) => flewIn(AIRCRAFT[id], year));
     return Array.from({ length: planes }, (_, i) => ({
       team: FIRST_SOLO + i,
       type: types[i % types.length]!,

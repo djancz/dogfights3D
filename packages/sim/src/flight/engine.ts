@@ -1,6 +1,7 @@
-import type { AircraftSpec, EngineRating } from '@df3d/aircraft';
+import type { AircraftSpec, EngineRating, EngineSpec } from '@df3d/aircraft';
 import { clamp, lerp, lookup, moveTowards } from '@df3d/shared';
 import { pressure, pressureAltitude } from '@df3d/world';
+import { JET_IDLE, stepJet } from './jet.ts';
 import type { FlightState } from './state.ts';
 
 /** Throttle position of the climb rating; full throttle is the combat rating. */
@@ -29,14 +30,13 @@ const shaftPower = (r: EngineRating, altitude: number): number => lookup(r.power
  * healthy engine. The propeller is a disc that
  * accelerates air: thrust and the slipstream follow from the power it gets.
  */
-export function stepEngine(
+export function stepPiston(
   s: FlightState,
-  spec: AircraftSpec,
+  e: EngineSpec,
   density: number,
   forwardSpeed: number,
   dt: number,
 ): void {
-  const e = spec.engine;
   const count = e.mounts.length;
   const q = 0.5 * density * forwardSpeed * forwardSpeed;
   const altitude = pressureAltitude(pressure(s.position.y) + RAM_RECOVERY * q);
@@ -113,9 +113,24 @@ export function stepEngine(
 }
 
 /** Torque of the shaft on the airframe (N·m); positive for a clockwise propeller. */
-export function shaftTorque(s: FlightState, spec: AircraftSpec): number {
-  const omega =
-    (Math.max(s.rpm, (2 / 3) * (spec.engine.idle ?? IDLE)) * spec.engine.propeller.gear * Math.PI) /
-    30;
-  return (s.power / omega) * spec.engine.propeller.direction;
+export function shaftTorque(s: FlightState, { idle = IDLE, propeller: p }: EngineSpec): number {
+  const omega = (Math.max(s.rpm, (2 / 3) * idle) * p.gear * Math.PI) / 30;
+  return (s.power / omega) * p.direction;
 }
+
+/** Engine of whatever kind for one step. */
+export function stepEngine(
+  s: FlightState,
+  { engine: e }: AircraftSpec,
+  density: number,
+  forwardSpeed: number,
+  mach: number,
+  dt: number,
+): void {
+  if (e.kind === 'jet') stepJet(s, e, mach, dt);
+  else stepPiston(s, e, density, forwardSpeed, dt);
+}
+
+/** What the gauge of an engine that has just been started shows. */
+export const idling = ({ engine: e }: AircraftSpec): number =>
+  e.kind === 'jet' ? JET_IDLE : (e.idle ?? IDLE);

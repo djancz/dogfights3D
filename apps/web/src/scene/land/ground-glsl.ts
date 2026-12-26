@@ -1,5 +1,8 @@
 import type { MapSpec } from '@df3d/world';
+import { CONCRETE_GLSL, COVERAGE_GLSL } from './concrete-glsl.ts';
 import { FRONT_GLSL } from './front-glsl.ts';
+import { linesOf } from './lines.ts';
+import { MODERN_GLSL, seasonGlsl } from './modern-glsl.ts';
 import { TROPIC_GLSL } from './tropic-glsl.ts';
 
 /** Most airfields a map may have. */
@@ -251,6 +254,18 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
 export function groundGlsl(spec: MapSpec): string {
   if (spec.climate === 'tropical') return `${NOISE_GLSL}${STRIP_GLSL}${TROPIC_GLSL}`;
   const day = spec.season.day;
+  if (spec.modern)
+    return `
+    #define STRIPS ${STRIPS}
+    ${linesOf(spec) ? '#define LINES' : ''}
+    ${seasonGlsl(day)}
+    uniform vec4 uStrips[STRIPS];
+    uniform vec3 uStripSize[STRIPS];
+    struct Ground { vec3 albedo; vec2 bump; };
+    ${NOISE_GLSL}
+    ${COVERAGE_GLSL}
+    ${CONCRETE_GLSL}
+    ${MODERN_GLSL}`;
   const spring = Math.max(0, Math.min(1, (day - 45) / 45, (190 - day) / 65));
   return `
     ${spec.front ? '#define FRONT' : '#define CHALK'}

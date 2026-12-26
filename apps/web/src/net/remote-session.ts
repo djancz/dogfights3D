@@ -6,6 +6,7 @@ import {
   TICK,
   type BattleEvent,
   type Bomb,
+  type Missile,
   type PilotCommand,
   type Projectiles,
   type Thing,
@@ -68,6 +69,10 @@ export class RemoteSession implements Session, Online {
 
   get bombs(): readonly Bomb[] {
     return this.mirror.bombs;
+  }
+
+  get missiles(): readonly Missile[] {
+    return this.mirror.missiles;
   }
 
   get table(): MatchView | null {

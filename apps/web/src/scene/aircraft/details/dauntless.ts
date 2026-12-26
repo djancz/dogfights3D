@@ -25,7 +25,8 @@ export function buildDauntless(b: Bench, { canopy, cowl, fuselage, eye, wing }: 
   for (const a of [-0.25, Math.PI + 0.25]) b.add(FRAME, ...rail(canopy, a, -0.94, 2.2));
 
   b.skinned.push(cowlRing(cowl!));
-  radialEngine(b, cowl!, fuselage[0]!.z, AIRCRAFT.sbd3.engine.cylinders);
+  const { engine } = AIRCRAFT.sbd3;
+  if (engine.kind !== 'jet') radialEngine(b, cowl!, fuselage[0]!.z, engine.cylinders);
   // The intake of the carburettor stands on top of the cowling.
   b.add(FRAME, new THREE.BoxGeometry(0.3, 0.12, 0.62).translate(0, 0.74, -2.18));
   b.add(HOLE, new THREE.BoxGeometry(0.24, 0.07, 0.02).translate(0, 0.745, -2.495));

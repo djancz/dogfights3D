@@ -18,7 +18,7 @@ import { fromField, type Ground } from '@df3d/world';
 import {
   buildAirframe,
   createFlight,
-  IDLE,
+  idling,
   idleCommand,
   stepControls,
   stepFlight,
@@ -34,6 +34,7 @@ import { createGunner, createMind, takeOrders, type Orders } from './bot/mind.ts
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
 import { nearEdge } from './bot/safety.ts';
 import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
+import { Arsenal } from './arsenal.ts';
 import {
   applyBlast,
   applyHit,
@@ -48,6 +49,8 @@ import { cableAcross, stepFlak, type FlakScene, type Shell } from './flak.ts';
 import { formationPlace } from './formation.ts';
 import { stepGuns } from './gunnery.ts';
 import { reach, strike } from './hits.ts';
+import type { Missile } from './missiles.ts';
+import { sensorsFor } from './sensors.ts';
 import { homeField, mayJump, meetGround, running, service } from './landing.ts';
 import { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
 import {
@@ -68,6 +71,8 @@ export const TICK = 1 / TICK_RATE;
 /** Bots decide every so many steps and look around less often still. */
 const THINK_EVERY = 6;
 const LOOK_EVERY = 30;
+/** Instruments look around every so many steps. */
+const SENSE_EVERY = 6;
 
 export interface WorldSetup {
   seed: number;
@@ -117,6 +122,8 @@ export function newPlane(
     bombs: 0,
     load: 0,
     bombPause: 0,
+    sensors: sensorsFor(spec),
+    unarmed: false,
     victories: 0,
     destroyed: 0,
     shots: 0,
@@ -133,6 +140,8 @@ export class World {
   readonly things: Thing[] = [];
   readonly shots = new Projectiles();
   readonly bombs: Bomb[] = [];
+  /** Guided missiles, decoys and the instruments that go with them. */
+  private readonly arsenal: Arsenal;
   private readonly shells: Shell[] = [];
   tick = 0;
   private readonly rng: Rng;
@@ -149,7 +158,7 @@ export class World {
 
   constructor(setup: WorldSetup) {
     this.ground = setup.ground;
-    this.sight = setup.sight ?? CLEAR_DAY;
+    this.sight = { ...(setup.sight ?? CLEAR_DAY), ground: this.ground };
     this.rng = createRng(setup.seed);
     this.flak = {
       now: 0,
@@ -161,8 +170,14 @@ export class World {
       rng: this.rng,
       report: this.report,
     };
+    const { planes, ground, sight, rng, report } = this;
+    this.arsenal = new Arsenal({ planes, ground, sight, rng, report, present });
     for (const p of setup.things ?? []) this.place(p);
     for (const e of setup.entries) this.enter(e);
+  }
+
+  get missiles(): Missile[] {
+    return this.arsenal.missiles;
   }
 
   get time(): number {
@@ -193,6 +208,8 @@ export class World {
       plane.mind = createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng);
     else if (spec.turrets.length > 0) plane.gunner = createGunner(e.skill ?? GUNNER);
     plane.bombs = plane.load;
+    plane.unarmed = e.unarmed ?? false;
+    plane.sensors = sensorsFor(spec, plane.unarmed);
     if (plane.mind) {
       plane.mind.leaves = e.leaves ?? false;
       plane.mind.prefer = e.prefer ?? null;
@@ -232,6 +249,10 @@ export class World {
     p.pilot = to;
     p.command.bailOut = p.command.dropBomb = false;
     p.command.firePrimary = p.command.fireSecondary = false;
+    p.command.launch = p.command.cycle = p.command.decoy = false;
+    // What the last pilot has left out would slow a jet down for good.
+    if (p.sensors && !p.grounded)
+      p.command.brakes = p.command.gear = p.command.flaps = p.command.boost = false;
     p.mind = to === 'bot' ? createMind(skill, route, 0, vec(), this.rng) : null;
     const { role, turrets } = AIRCRAFT[p.type];
     p.gunner = to === 'player' && turrets.length > 0 ? createGunner(GUNNER) : null;
@@ -288,7 +309,7 @@ export class World {
     fromHeading(s.attitude, f.heading, standingPitch + Math.atan(f.along));
     s.gear = 1;
     s.throttle = 0;
-    s.rpm = AIRCRAFT[p.type].engine.idle ?? IDLE;
+    s.rpm = idling(AIRCRAFT[p.type]);
     p.grounded = true;
     p.command.gear = true;
     p.command.throttle = 0;
@@ -319,7 +340,9 @@ export class World {
       ground: this.ground,
       rng: this.rng,
       things: this.things,
+      missiles: this.missiles,
     };
+    if (this.tick % SENSE_EVERY === 0) this.arsenal.sense(SENSE_EVERY * TICK);
     for (const p of this.planes) {
       if (p.status === 'gone' || p.status === 'down') continue;
       if (p.status === 'flying') {
@@ -331,6 +354,7 @@ export class World {
         const watch = p.mind ?? gunner;
         if (watch) stepTurrets(p, watch, around, this.shots, this.report, TICK);
         this.release(p);
+        if (p.sensors) this.arsenal.arm(p, TICK);
       }
       const frame = this.frame(p);
       stepControls(p.flight, frame, p.command, TICK);
@@ -342,6 +366,7 @@ export class World {
     }
     this.stepThings();
     this.stepBombs();
+    this.arsenal.step(this.tick, TICK);
     this.meetEachOther();
     this.shots.move(TICK);
     this.meetBullets();

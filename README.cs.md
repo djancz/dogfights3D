@@ -2,8 +2,8 @@
 
 [English](README.md) · **Čeština**
 
-Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 1940 a 1944 a nad Guadalcanalem na podzim
-1942, v prohlížeči a se skutečným letovým modelem.
+Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 1940 a 1944, nad Guadalcanalem na podzim 1942
+a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným letovým modelem.
 
 ![Spitfiry potkávají formaci He 111 nad večerními mraky](docs/images/bombers.jpg)
 
@@ -15,6 +15,7 @@ Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 194
 | ![Sopwith Camel nad zákopy na Sommě](docs/images/camel.jpg)                           | ![Otevřený kokpit Camelu s prstencovým mířidlem](docs/images/camel-cockpit.jpg) |
 | ![Zero uhýbá Wildcatu nad průlivem u Guadalcanalu](docs/images/zero.jpg)              | ![Wildcat námořní pěchoty u Guadalcanalu](docs/images/wildcat.jpg)              |
 | ![Dauntless padá s otevřenými klapkami na transportní loď](docs/images/dauntless.jpg) | ![Bombardér Betty pod ochranou dvou Zer](docs/images/betty.jpg)                 |
+| ![F-16A se zapálenou forsáží nad poli severně od Harzu](docs/images/f16.jpg)          | ![Kokpit MiGu-29 s cílem, který drží hlava rakety](docs/images/jet-cockpit.jpg) |
 
 - **Let** se počítá pro každý pás křídla, ocasní plochy, vrtuli i motor. Spitfire Mk Ia a Bf 109 E
   z roku 1940, Wildcat a Zero z roku 1942 i Mustang III a Bf 109 G-6 z roku 1944 dosahují rychlostí
@@ -25,6 +26,10 @@ Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 194
 - **Jaro 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I a Albatros D.Va se dvěma a třemi křídly, rotační motory,
   které stáčejí čumák stranou, dřevěné vrtule, žádné klapky, žádné brzdy a Britové ani padák. Pod nimi
   zákopy od Hébuterne po Hangard, pustina z roku 1916 a pozorovací balony.
+- **Podzim 1989**: F-16A, MiG-29 a Su-27 nad hranicí dvou německých států, s forsáží, rázovými vlnami a betonovými drahami.
+  Tepelné hlavy raket vrčí ve sluchátkách, radarové rakety letí za odrazem tvého nebo vlastního radaru a setřeseš je
+  světlicemi, dipóly a zatáčkou napříč paprskem. F-35A létá ve cvičení z dneška. Rychlosti odpovídají zveřejněným
+  údajům; co umějí rakety a radary, je odhad a hra to přiznává.
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
 - **Vzlétni a přistaň** na travnatých letištích: odpružená kola, brzdy a ocas, který se chce stočit
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
@@ -40,7 +45,8 @@ Letecké souboje nad Sommou na jaře 1918, nad Doverským průlivem v létě 194
   Každá má briefing s mapou, úkoly, rádio a tři obtížnosti; začít můžeš ve vzduchu i na letišti.
 - **Dalších dvanáct misí** nad Sommou, šest za každou stranu: hlídky, ochrana i lov dělostřeleckých
   letounů, zapalování i obrana balonů, nálet na letiště v Cappy a trojplošníky nad hřebenem u Morlancourtu.
-- **Tři kariéry** tě misemi provedou, jedna nad průlivem a jedna na každé straně Sommy: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
+- **Sedm misí s proudovými letadly**, tři za každou stranu války, která nepřišla, a jedno cvičení.
+- **Tři kariéry** tě provedou misemi obou světových válek, jedna nad průlivem a jedna na každé straně Sommy: čtyři hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se
   jmény. Každým letem se učí, a kdo padne, už se nevrátí.
 - **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise
   a útok nebo obrana konvoje, radaru, odpalovací základny či letiště, nad průlivem i u Guadalcanalu. Pošli přátelům odkaz, nebo si
@@ -89,24 +95,24 @@ stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
 
 ## Ovládání
 
-| Akce                       | Myš a klávesnice        | Gamepad             |
-| -------------------------- | ----------------------- | ------------------- |
-| Směr přídě                 | myš                     | levá páčka          |
-| Střelba                    | levé tlačítko, mezerník | RT                  |
-| Shození pumy               | T                       | A                   |
-| Přiblížení                 | pravé tlačítko          | LT                  |
-| Plyn                       | W / S, kolečko          | kříž nahoru / dolů  |
-| Nouzový výkon              | Shift                   | X                   |
-| Náklon, směrovka           | A / D, Q / E            | levá páčka, LB / RB |
-| Rozhlížení, sledování cíle | C, X                    | pravá páčka         |
-| Kokpit nebo pohled zvenku  | V                       | Y                   |
-| Podvozek                   | G                       | kříž vlevo          |
-| Brzdy kol, brzdicí klapky  | B                       | kříž vpravo         |
-| Klapky, padák              | F, J                    | B, –                |
-| Čas ×4 daleko od nepřítele | N (držet)               | –                   |
-| Ukončit splněnou misi      | Enter                   | –                   |
-| Online: tabulka, rádio     | Tab, 1–8                | –                   |
-| Pauza, zvuk, přístroje     | Esc, M, H               | Start               |
+| Akce                          | Myš a klávesnice        | Gamepad             |
+| ----------------------------- | ----------------------- | ------------------- |
+| Směr přídě                    | myš                     | levá páčka          |
+| Střelba                       | levé tlačítko, mezerník | RT                  |
+| Shození pumy, odpálení rakety | T, stisk kolečka        | A                   |
+| Další raketa, klamné cíle     | U, Z nebo Y             | B, stisk levé páčky |
+| Přiblížení                    | pravé tlačítko          | LT                  |
+| Plyn                          | W / S, kolečko          | kříž nahoru / dolů  |
+| Nouzový výkon, forsáž         | Shift                   | X                   |
+| Náklon, směrovka              | A / D, Q / E            | levá páčka, LB / RB |
+| Rozhlížení, sledování cíle    | C, X                    | pravá páčka         |
+| Kokpit nebo pohled zvenku     | V                       | Y                   |
+| Podvozek, všechny brzdy       | G, B                    | kříž vlevo, vpravo  |
+| Klapky, padák                 | F, J                    | B, –                |
+| Čas ×4 daleko od nepřítele    | N (držet)               | –                   |
+| Ukončit splněnou misi         | Enter                   | –                   |
+| Online: tabulka, rádio        | Tab, 1–8                | –                   |
+| Pauza, zvuk, přístroje        | Esc, M, H               | Start               |
 
 Šipkami se dá létat i bez myši.
 

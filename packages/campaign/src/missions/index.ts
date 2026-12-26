@@ -1,4 +1,6 @@
+import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
+import { AUTUMN_89, EXERCISES } from './autumn89.ts';
 import { SPRING_18_GERMAN } from './spring18-german.ts';
 import { SPRING_18_RAF } from './spring18-raf.ts';
 import { SUMMER_40 } from './summer40.ts';
@@ -12,6 +14,14 @@ export const MISSIONS: readonly Mission[] = [
   ...CAREER_MISSIONS,
   ...SPRING_18_RAF,
   ...SPRING_18_GERMAN,
+  ...AUTUMN_89,
+  ...EXERCISES,
+];
+
+/** Missions that belong to no career, by what they have in common. */
+export const SERIES: readonly { title: string; missions: readonly Mission[] }[] = [
+  { title: msg('The Harz 1989, a war that never came'), missions: AUTUMN_89 },
+  { title: msg('Exercises of our days'), missions: EXERCISES },
 ];
 
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);

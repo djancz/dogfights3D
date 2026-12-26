@@ -5,6 +5,7 @@ export * from './map.ts';
 export * from './map-spec.ts';
 export * from './maps/dover.ts';
 export * from './maps/guadalcanal.ts';
+export * from './maps/harz.ts';
 export * from './maps/index.ts';
 export * from './maps/somme.ts';
 export * from './sky.ts';

@@ -18,10 +18,12 @@ export interface TestPlane {
   still: number;
   bombs: number;
   damage: { fire: number };
+  sensors: { left: number[]; chosen: number; target: number; lock: number; flares: number } | null;
   flight: {
     position: Vec;
     velocity: Vec;
     attitude: object;
+    inflow: number;
     controls: { roll: number };
     gear: number;
     flaps: number;
@@ -48,6 +50,7 @@ export interface TestGame {
     shots: { count: number };
     world: {
       planes: TestPlane[];
+      missiles: { target: number }[];
       things: { kind: string; status: string; position: Vec; damage: number }[];
     };
     ground: { map: string; fields: { x: number; y: number; z: number; heading: number }[] };

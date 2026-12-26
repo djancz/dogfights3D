@@ -19,7 +19,15 @@ import {
   writeSnapshot,
 } from './snapshot.ts';
 
-const NOTHING = { self: null, intros: [], planes: [], things: [], bombs: [], events: [] };
+const NOTHING = {
+  self: null,
+  intros: [],
+  planes: [],
+  things: [],
+  bombs: [],
+  missiles: [],
+  events: [],
+};
 const plane = (type = AIRCRAFT_IDS[0]!, id = 7) => {
   const flight = createFlight(
     type,
@@ -166,6 +174,16 @@ describe('snapshots', () => {
     expect(shown.flight.touch.wheels.some((w) => w > 0)).toBe(wheels);
   });
 
+  it('leave no warning behind when the server no longer speaks to the pilot', () => {
+    const p = plane('f16a');
+    const s = readSnapshot(
+      writeSnapshot({ tick: 1, slack: null, own: 0 }, { ...NOTHING, planes: [packSeen(p)] }),
+    );
+    Object.assign(p.sensors!, { target: 3, lock: 1, painted: true, chased: true });
+    dress(p, s.planes[0]!);
+    expect(p.sensors).toMatchObject({ target: 0, lock: 0, painted: false, chased: false });
+  });
+
   it('carry things with their tracks, bombs, and every kind of event', () => {
     const at = vec(1, 2, 3);
     const things = Object.keys(TARGETS).map((kind, i) =>
@@ -218,6 +236,7 @@ describe('snapshots', () => {
           ...NOTHING,
           things: things.map(packThing),
           bombs: [packBomb(bomb as never)],
+          missiles: [],
           events: events.map(packEvent),
         },
       ),

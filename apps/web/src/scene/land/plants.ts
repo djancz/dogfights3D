@@ -1,5 +1,5 @@
 import { hash2 } from '@df3d/shared';
-import { COVER, type Climate } from '@df3d/world';
+import { COVER, type Climate, type Land } from '@df3d/world';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beam } from './parts.ts';
@@ -11,14 +11,18 @@ export interface Plant {
   tries: number;
   /** Grows so densely that fewer are enough far away. */
   dense?: boolean;
+  /** Most of them that are drawn at once, when there may be more than usual. */
+  most?: number;
   /** Whether it stands on this land cover, at the k-th place that is tried. */
   stands(cover: number, k: number): boolean;
+  /** Whether it likes the place, which costs more to find out; `r` is random, 0…1. */
+  suits?(land: Land, x: number, z: number, r: number): boolean;
   /** Heading and size from a random number 0…1. */
   turn(r: number): number;
   scale(r: number, k: number): [number, number, number];
 }
 
-const paint = (g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => {
+export const paint = (g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => {
   const flat = g.index ? g.toNonIndexed() : g;
   const c = new THREE.Color(hex);
   const n = flat.getAttribute('position').count;
@@ -50,7 +54,7 @@ function crown(
   return paint(g.translate(x, y, z), hex);
 }
 
-function tree(spring = false): THREE.BufferGeometry {
+export function tree(spring = false): THREE.BufferGeometry {
   return mergeGeometries([
     paint(new THREE.CylinderGeometry(0.28, 0.42, 4, 5).translate(0, 1.6, 0), 0x3a2f22),
     crown(3.6, 0, 6.4, 0, spring ? 0x77873e : 0x4f6a2b, 1, 1),
@@ -60,7 +64,7 @@ function tree(spring = false): THREE.BufferGeometry {
 }
 
 /** A piece of wood: many crowns, no trunks, because nobody sees them from the air. */
-function grove(spring = false): THREE.BufferGeometry {
+export function grove(spring = false): THREE.BufferGeometry {
   const greens = spring
     ? [0x6a8038, 0x738840, 0x596f31, 0x82934b]
     : [0x415824, 0x4f6a2b, 0x394f1f, 0x5b7230];
@@ -82,7 +86,7 @@ function grove(spring = false): THREE.BufferGeometry {
   return mergeGeometries(parts);
 }
 
-function house(): THREE.BufferGeometry {
+export function house(): THREE.BufferGeometry {
   const roof = new THREE.CylinderGeometry(0, 1, 1, 4, 1).rotateY(Math.PI / 4);
   roof.scale(6.3, 3.2, 4.6).translate(0, 7, 0);
   return mergeGeometries([
@@ -92,8 +96,8 @@ function house(): THREE.BufferGeometry {
   ]);
 }
 
-const anyhow = (r: number): number => r * 6.28;
-const even = (s: number): [number, number, number] => [s, s, s];
+export const anyhow = (r: number): number => r * 6.28;
+export const even = (s: number): [number, number, number] => [s, s, s];
 
 const TEMPERATE: readonly Plant[] = [
   {

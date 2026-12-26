@@ -15,7 +15,12 @@ import { loadLand } from './land.ts';
 import { flyMission } from './mission.ts';
 
 const land = await loadLand('dover');
-const somme = await loadLand('somme');
+const lands = {
+  dover: land,
+  somme: await loadLand('somme'),
+  harz: await loadLand('harz'),
+  guadalcanal: land,
+};
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 
 /** Groups and goals a test speaks of. */
@@ -30,7 +35,7 @@ function names(t: Test): { groups: string[]; goals: string[] } {
 }
 
 describe.each(MISSIONS.map((m) => [m.id, m] as const))('mission %s', (_, m) => {
-  const on = landOfMission(m) === 'somme' ? somme : land;
+  const on = lands[landOfMission(m)];
   it('speaks only of groups and goals that exist', () => {
     for (const level of LEVELS) {
       const run = new MissionRun(m, { level, start: 'air', seed: 1 });
@@ -119,6 +124,38 @@ describe('a mission', () => {
     expect(enemies).toBe(0);
     expect(before).toBeGreaterThan(40);
     expect(o).toMatchObject({ outcome: 'won', landed: true, alive: true });
+  });
+
+  it('counts what the player shot down himself, and lets cameras fly without missiles', () => {
+    const run = new MissionRun(MISSIONS[number('last-autumn') - 1]!, {
+      level: 1,
+      start: 'air',
+      seed: 2,
+    });
+    const world = new World({ seed: 2, ground: lands.harz, ...run.setup(lands.harz) });
+    const own = (): string => run.goals.find((g) => g.goal.id === 'own')!.state;
+    const second = (): void => {
+      for (let i = 0; i < 120; i++) {
+        world.step();
+        run.watch(world);
+      }
+    };
+    second();
+    expect(own()).toBe('open');
+    world.planes[0]!.victories = 1;
+    second();
+    expect(own()).toBe('done');
+
+    const escort = new MissionRun(MISSIONS[number('big-brother') - 1]!, {
+      level: 1,
+      start: 'air',
+      seed: 2,
+    });
+    const over = new World({ seed: 2, ground: lands.harz, ...escort.setup(lands.harz) });
+    const left = (group: string): number[] =>
+      over.planes.filter((p) => p.group === group).flatMap((p) => p.sensors!.left);
+    expect(left('camera').every((n) => n === 0)).toBe(true);
+    expect(left('falcons').some((n) => n > 0)).toBe(true);
   });
 
   it('knows the pilots of a wing, and what became of them', () => {
