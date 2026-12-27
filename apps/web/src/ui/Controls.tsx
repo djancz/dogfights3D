@@ -37,6 +37,7 @@ export function Controls(p: {
         label={t('Picture quality')}
         value={s.quality}
         options={[
+          ['phone', t('Phone|quality')],
           ['low', t('Low')],
           ['medium', t('Medium')],
           ['high', t('High')],

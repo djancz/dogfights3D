@@ -88,7 +88,8 @@ pnpm dev            # http://localhost:5180
 ```
 
 Běží v současném Chromu, Edgi, Firefoxu a Safari s WebGL 2. Čtyři úrovně kvality obrazu sahají od
-integrované grafiky po silné karty; `http://localhost:5180/?bench` je všechny změří.
+integrované grafiky po silné karty, pátá je pro telefony; `http://localhost:5180/?bench` je změří.
+Dotykové ovládání se připravuje.
 
 ## Online bitvy
 

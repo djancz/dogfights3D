@@ -1,6 +1,7 @@
 import type { CloudQuality } from './clouds/volume.ts';
 
-export type QualityId = 'low' | 'medium' | 'high' | 'ultra';
+export const QUALITY_IDS = ['phone', 'low', 'medium', 'high', 'ultra'] as const;
+export type QualityId = (typeof QUALITY_IDS)[number];
 
 /** What a level of quality costs. Nothing here changes who can see whom. */
 export interface Quality {
@@ -19,6 +20,18 @@ export interface Quality {
 }
 
 export const QUALITIES: Record<QualityId, Quality> = {
+  /** Small and dense displays: more pixels than `low`, and less work for each of them. */
+  phone: {
+    id: 'phone',
+    pixelRatio: 1.5,
+    samples: 0,
+    glare: false,
+    fxaa: true,
+    shadowMap: 512,
+    sheet: 1024,
+    clouds: { scale: 0.2, steps: 20, lightSteps: 1, detail: false },
+    scatter: { distance: 1000, density: 0.25 },
+  },
   low: {
     id: 'low',
     pixelRatio: 1,

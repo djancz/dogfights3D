@@ -12,7 +12,7 @@ import { FallingBombs } from './effects/bombs.ts';
 import { Debris } from './effects/debris.ts';
 import { Effects } from './effects/effects.ts';
 import { FlyingMissiles } from './effects/missiles.ts';
-import { depthGlsl, Frame } from './frame.ts';
+import { depthGlsl, Frame, type DepthMode } from './frame.ts';
 import type { Quality } from './graphics.ts';
 import { Landmarks } from './land/landmarks.ts';
 import { Scatter } from './land/scatter.ts';
@@ -53,7 +53,8 @@ export class Stage {
   private readonly bombs = new FallingBombs(this.air);
   private readonly missiles = new FlyingMissiles(this.air);
   private readonly environment: THREE.PMREMGenerator;
-  private readonly depth: string;
+  /** How the graphics card tells near from far. */
+  readonly depth: DepthMode;
   private quality: Quality;
   private frame: Frame;
   private terrain: Terrain | null = null;
@@ -84,7 +85,7 @@ export class Stage {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.info.autoReset = false;
-    this.depth = depthGlsl(renderer.capabilities.reversedDepthBuffer ? 'reversed' : 'logarithmic');
+    this.depth = renderer.capabilities.reversedDepthBuffer ? 'reversed' : 'logarithmic';
     this.environment = new THREE.PMREMGenerator(renderer);
     this.frame = new Frame(quality);
     this.world.add(this.air.dome, this.landSun, this.landFill);
@@ -166,7 +167,7 @@ export class Stage {
 
   private buildClouds(layer: CloudLayer): void {
     this.volume?.dispose();
-    this.volume = new CloudVolume(layer, this.air, this.quality.clouds, this.depth);
+    this.volume = new CloudVolume(layer, this.air, this.quality.clouds, depthGlsl(this.depth));
     const p = this.pixels();
     this.volume.resize(p.x, p.y);
   }
