@@ -1,0 +1,43 @@
+# The checks of `pnpm verify`, spread over several machines, and a build of the client.
+# The browser tests stay local: they render in software, which takes too long here.
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: types, lint, format, build
+            run: pnpm typecheck && pnpm lint && pnpm format:check && pnpm build
+          - name: tests 1 of 3
+            run: pnpm test --shard=1/3
+          - name: tests 2 of 3
+            run: pnpm test --shard=2/3
+          - name: tests 3 of 3
+            run: pnpm test --shard=3/3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
