@@ -2,6 +2,7 @@ import { asWingmen, nextMission, wingFor, type Career } from '@df3d/campaign';
 import { useEffect, useRef, useState } from 'react';
 import { CareerBook } from '../game/career-book.ts';
 import { Game, type Phase } from '../game/game.ts';
+import { Installation } from '../game/installation.ts';
 import { DEFAULT_BATTLE, type QuickBattle } from '../game/quick-battle.ts';
 import { loadSettings, saveSettings, type Settings } from '../game/settings.ts';
 import { getLang, LANG_LABELS, LANGS, setLang, t } from '../i18n.ts';
@@ -11,6 +12,7 @@ import { BattlePage, FreeFlightPage } from './Battle.tsx';
 import { CareerPage, WingChoice } from './Career.tsx';
 import { Controls } from './Controls.tsx';
 import { Debriefing } from './Debriefing.tsx';
+import { DevicePage } from './Device.tsx';
 import { BriefingPage, MissionsPage, type MissionChoice } from './Missions.tsx';
 import { OnlinePage, WayBack } from './Online.tsx';
 import { EndForAll, Members, NextFlight, RoomPage } from './Room.tsx';
@@ -25,7 +27,8 @@ type Page =
   | 'briefing'
   | 'battle'
   | 'free'
-  | 'controls';
+  | 'controls'
+  | 'device';
 
 export function App() {
   const host = useRef<HTMLDivElement>(null);
@@ -43,6 +46,7 @@ export function App() {
   const [mission, setMission] = useState('patrol');
   const [choice, setChoice] = useState<MissionChoice>({ level: 1, start: 'air' });
   const [book] = useState(() => new CareerBook());
+  const [installation] = useState(() => new Installation());
   const [, redraw] = useState(0);
 
   useEffect(() => {
@@ -61,11 +65,13 @@ export function App() {
     };
     g.onLine = () => redraw((n) => n + 1);
     game.current = g;
+    installation.onChange = () => redraw((n) => n + 1);
+    void installation.start();
     // `?test` gives tests a handle and stops the clock, `?test=live` leaves it running.
     const test = new URLSearchParams(location.search).get('test');
     if (test !== null && test !== 'live') g.hold();
     if (import.meta.env.DEV || test !== null) (window as unknown as { __df3d: Game }).__df3d = g;
-  }, [book]);
+  }, [book, installation]);
 
   const changeCareer = (next: Career): void => {
     book.change(next);
@@ -118,12 +124,19 @@ export function App() {
           <h1>Dogfights 3D</h1>
           {page === 'start' && (
             <nav>
+              {installation.fresh && (
+                <button className="next" onClick={() => void installation.renew()}>
+                  {t('Change to the new version')}
+                  <small>{t('It is here already, and careers stay.')}</small>
+                </button>
+              )}
               <button onClick={() => setPage('career')}>{t('Career')}</button>
               <button onClick={() => setPage('missions')}>{t('Missions')}</button>
               <button onClick={() => setPage('battle')}>{t('Quick battle')}</button>
               <button onClick={() => setPage('online')}>{t('Online battle')}</button>
               <button onClick={() => setPage('free')}>{t('Free flight')}</button>
               <button onClick={() => setPage('controls')}>{t('Controls and help')}</button>
+              <button onClick={() => setPage('device')}>{t('App and offline')}</button>
               <div className="langs">
                 {LANGS.map((l) => (
                   <button
@@ -151,6 +164,7 @@ export function App() {
                 nick={settings.nick}
                 invited={invited}
                 rename={(nick) => change({ nick })}
+                renew={() => void installation.renew()}
                 back={() => {
                   line.close();
                   setPage('start');
@@ -217,6 +231,17 @@ export function App() {
           {page === 'free' && (
             <FreeFlightPage
               start={(id, parked, bombs, map) => go((g) => g.freeFlight(id, parked, bombs, map))}
+              back={() => setPage('start')}
+            />
+          )}
+          {page === 'device' && (
+            <DevicePage
+              installation={installation}
+              careers={book.all}
+              take={(careers) => {
+                book.take(careers);
+                redraw((n) => n + 1);
+              }}
               back={() => setPage('start')}
             />
           )}

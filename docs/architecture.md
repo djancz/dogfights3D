@@ -306,6 +306,23 @@ the instructor brings the nose there.
 Near the point to shoot at the aim follows a finger more slowly (`slowdown`). It never moves by itself, and neither the
 flight nor the bullets know about it, so it needs no rule on the server.
 
+## The game as an app
+
+The decision and its reasons stand in `docs/adr/0006-phones-and-offline.md`.
+
+- `apps/web/plugins/app.ts` runs at the end of a build. It draws the icons (`icon.ts`), writes the manifest, and puts the
+  list of built files and a version in front of the worker.
+- `src/worker.ts` keeps the files of one version in a cache of its own. The game comes at once with the map behind the
+  menu, the other maps when they are fetched for the first time. It has a `tsconfig` of its own, since a worker knows
+  other names than a page, and it must not import anything.
+- `game/installation.ts` starts the worker, looks for new versions and changes to one when the player wants it, which only
+  the start page and the refusal of an outdated page offer.
+- `game/kept-maps.ts` knows which maps are on the device, `packages/campaign/src/career/file.ts` reads and writes careers in
+  a file.
+
+There is no worker in `pnpm dev`. To try it, run `pnpm build && pnpm server` and open `http://localhost:5188`: browsers
+trust the own computer without HTTPS.
+
 ## Aircraft
 
 `scene/aircraft/shapes.ts` holds outlines read from three-view drawings, `plans.ts` turns them into

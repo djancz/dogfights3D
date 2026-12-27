@@ -1,6 +1,7 @@
 export * from './career/awards.ts';
 export * from './career/campaigns.ts';
 export * from './career/career.ts';
+export * from './career/file.ts';
 export * from './career/ranks.ts';
 export * from './career/saved.ts';
 export * from './mission/guide.ts';

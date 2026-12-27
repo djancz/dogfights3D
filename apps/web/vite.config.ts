@@ -1,8 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { app } from './plugins/app.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), app(fileURLToPath(new URL('src/worker.ts', import.meta.url)))],
   server: {
     port: 5180,
     strictPort: true,

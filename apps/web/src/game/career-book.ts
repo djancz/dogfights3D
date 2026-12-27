@@ -64,6 +64,11 @@ export class CareerBook {
     }
   }
 
+  /** Takes careers over from a file. */
+  take(careers: readonly Career[]): void {
+    for (const c of careers) this.change(c);
+  }
+
   enter(result: MissionResult): void {
     this.news = this.career && enterFlight(this.career, result);
     if (this.news) this.change(this.news.career);

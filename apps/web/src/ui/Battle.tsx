@@ -33,7 +33,7 @@ export const years = (): [Year, string][] => [
   [2020, t('Exercise of our days')],
 ];
 
-const MAP_NAMES: Readonly<Record<MapId, string>> = {
+export const MAP_NAMES: Readonly<Record<MapId, string>> = {
   dover: msg('Strait of Dover'),
   guadalcanal: msg('Guadalcanal'),
   somme: msg('The Somme'),

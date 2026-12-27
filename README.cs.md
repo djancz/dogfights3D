@@ -140,6 +140,10 @@ Na telefonu nebo tabletu otočeném na šířku:
 | na tlačítkách vedle spouště | puma nebo raketa, přiblížení, pohled na cíl, klamné cíle, další raketa         |
 | na tlačítkách v rozích      | pauza, pohled, tabulka, čas ×4; podvozek, klapky, brzdy a padák, když je třeba |
 
+Z plochy hra zabere celý displej (v Safari Sdílet, Přidat na plochu). Přes HTTPS se spustí i bez připojení, a to se
+všemi mapami, když si je stáhneš v **Aplikace a offline**; server potřebují jen online bitvy. Tam si také uložíš
+kariéry do souboru a vezmeš je do jiného prohlížeče.
+
 Na zemi stažený plyn brzdí. Zaměřovač se u místa, kam střílet, zpomalí; jde to vypnout.
 
 ## Vývoj
