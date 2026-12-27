@@ -34,6 +34,10 @@ const PATTERN = 170;
 const CRUISE = 7000;
 /** Closer to the ship than this (m) the approach has to be right, or it is flown once more. */
 const DECISION = 260;
+/** Metres below the path that still do not matter. */
+const LOW = 3;
+/** Nobody turns hard lower than this (m) above the deck. */
+const TURNS_ABOVE = 120;
 
 const mostOf = (list: readonly number[]): number => list[list.length - 1] ?? 0;
 
@@ -55,7 +59,10 @@ export function landOnDeck(
   const { along, across } = onField(f, position.x, position.z);
   const high = position.y - f.y - frame.gear.standing;
   const speed = length(velocity);
-  const stall = stallSpeed(frame, density(position.y), p.flight.burden.mass);
+  // Wings with holes carry less, so everything is flown a little faster.
+  const { leftWing, rightWing } = p.flight.health;
+  const carries = clamp((leftWing + rightWing) / 2, 0.3, 1);
+  const stall = stallSpeed(frame, density(position.y), p.flight.burden.mass) / Math.sqrt(carries);
   const goal = wireOf(f);
   const left = goal - along;
   const over = Math.hypot(velocity.x - way.x, velocity.z - way.z);
@@ -94,7 +101,12 @@ export function landOnDeck(
     );
     const crossed = along > -f.length / 2 + 4;
     const approach = stall * 1.06;
-    c.throttle = crossed && high < 6 ? 0 : clamp(0.42 + (approach - speed) * 0.1, 0.05, 0.61);
+    // Holes also cost speed: whoever sinks below the path needs more than an unhurt aircraft.
+    const low = Math.max(0, left * GLIDE - high - LOW);
+    c.throttle =
+      crossed && high < 6
+        ? 0
+        : clamp(0.42 + (approach - speed) * 0.1 + low * 0.04, 0.05, low > 0 ? 0.85 : 0.61);
     const astray =
       Math.abs(across) > 7 + left * 0.06 || Math.abs(high - left * GLIDE) > 6 + left * 0.03;
     const late = along > mostOf(wires) && high > 1;
@@ -116,6 +128,14 @@ export function landOnDeck(
   if (wide && left > FINAL + 900 && left < FINAL + 3500 && Math.abs(across) < 1700)
     t.stage = 'inbound';
   if (!wide && left < FINAL * 0.6) t.stage = 'outbound';
+  if (t.stage === 'outbound' && high < TURNS_ABOVE) {
+    // Low behind the ship, with somebody else on the last leg: straight on and up before any turn.
+    const flat = Math.max(Math.hypot(velocity.x, velocity.z), 1);
+    c.gear = false;
+    c.aim = normalize(vec(), vec(velocity.x / flat, slow ? 0.08 : 0.16, velocity.z / flat));
+    c.throttle = 1;
+    return;
+  }
   const mark = wide
     ? fromField(f, goal - FINAL - 1500, side * ABEAM)
     : fromField(f, along + 420 + Math.abs(across) * 0.4, 0);

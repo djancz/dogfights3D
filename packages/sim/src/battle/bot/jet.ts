@@ -7,15 +7,16 @@ import {
   length,
   normalize,
   sub,
+  unrotate,
   vec,
   type Vec3,
 } from '@df3d/shared';
-import type { Missile } from '../missiles.ts';
+import { pushOf, type Missile } from '../missiles.ts';
 import { hears, heatRange, launchRange } from '../sensors.ts';
 import type { Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
 import type { BotMind, Contact } from './mind.ts';
-import { believed } from './perception.ts';
+import { believed, type Sight } from './perception.ts';
 import { clearGround, respectLimits, stayInside } from './safety.ts';
 
 const UP = vec(0, 1, 0);
@@ -24,6 +25,23 @@ const UP = vec(0, 1, 0);
 const SMOKE = 5200;
 const NEAREST = { heat: 700, radar: 2200 } as const;
 
+/** Whether he finds the smoke of a missile: where the own aircraft hides nothing, while the motor burns. */
+function spots(p: Plane, mind: BotMind, m: Missile, away: number, sight: Sight): boolean {
+  // Beginners look elsewhere more often.
+  if (away > SMOKE * (0.45 + 0.55 * mind.skill)) return false;
+  if ((m.id * 7919) % 100 >= 45 + 50 * mind.skill) return false;
+  if (sight.clear(m.at, p.flight.position) < 0.3) return false;
+  // Once found he keeps an eye on it.
+  if (mind.smoke === m.id) return true;
+  if (pushOf(m) === 0) return false;
+  const line = unrotate(vec(), p.flight.attitude, sub(vec(), m.at, p.flight.position));
+  const ahead = -line.z / Math.max(away, 1);
+  const above = line.y / Math.max(away, 1);
+  if (above < -0.6 || (ahead < -0.55 && above < 0.22)) return false;
+  mind.smoke = m.id;
+  return true;
+}
+
 /** The missile a pilot has to worry about most, as far as he knows of any. */
 export function incoming(p: Plane, mind: BotMind, s: Surroundings): Missile | null {
   let worst: Missile | null = null;
@@ -31,12 +49,8 @@ export function incoming(p: Plane, mind: BotMind, s: Surroundings): Missile | nu
   for (const m of s.missiles) {
     if (m.target !== p.id || m.fooled > 0) continue;
     const away = distance(m.at, p.flight.position);
-    const heard = hears(p, m);
-    // Beginners look elsewhere more often.
-    const seen =
-      away < SMOKE * (0.45 + 0.55 * mind.skill) && (m.id * 7919) % 100 < 45 + 50 * mind.skill;
     const time = away / Math.max(length(sub(vec(), m.velocity, p.flight.velocity)), 100);
-    if ((!heard && !seen) || time >= least) continue;
+    if (time >= least || !(hears(p, m) || spots(p, mind, m, away, s.sight))) continue;
     least = time;
     worst = m;
   }
@@ -101,8 +115,9 @@ export function useMissiles(p: Plane, mind: BotMind, target: Contact, s: Surroun
   const radar = loads.findIndex(
     (l, i) => MISSILES[l.missile].guidance !== 'heat' && own.left[i]! > 0,
   );
+  // Also when he has turned to somebody else meanwhile.
   const riding = s.missiles.some(
-    (m) => m.by === p.id && MISSILES[m.kind].guidance === 'semi' && m.target === target.id,
+    (m) => m.by === p.id && MISSILES[m.kind].guidance === 'semi' && m.target === own.target,
   );
   // As long as a missile rides on the echo of the own radar, the radar has to stay on.
   if (!riding) {

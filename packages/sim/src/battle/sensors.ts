@@ -1,5 +1,15 @@
 import { AIRCRAFT, MISSILES, type AircraftSpec, type MissileSpec } from '@df3d/aircraft';
-import { clamp, degToRad, distance, dot, rotate, sub, vec, type Vec3 } from '@df3d/shared';
+import {
+  addScaled,
+  clamp,
+  degToRad,
+  distance,
+  dot,
+  rotate,
+  sub,
+  vec,
+  type Vec3,
+} from '@df3d/shared';
 import type { Ground } from '@df3d/world';
 import type { Sight } from './bot/perception.ts';
 import type { Missile } from './missiles.ts';
@@ -154,6 +164,22 @@ function follows(
   return { ok: seen, angle, away };
 }
 
+/** Lock on somebody a missile would lose at once. */
+const UNSURE = 0.9;
+/** Seconds from the launch until the seeker looks for itself, and how much (rad) it keeps in hand. */
+const FIRST_LOOK = 0.5;
+const SPARE = degToRad(3);
+
+/** Whether a missile launched now, which flies on where the aircraft flies, would still see him. */
+function staysInside(p: Plane, q: Plane, m: MissileSpec): boolean {
+  sub(to, q.flight.position, p.flight.position);
+  addScaled(to, to, q.flight.velocity, FIRST_LOOK);
+  addScaled(to, to, p.flight.velocity, -FIRST_LOOK);
+  const { velocity } = p.flight;
+  const across = Math.sqrt(dot(to, to) * dot(velocity, velocity));
+  return across < 1 || dot(to, velocity) / across > Math.cos(degToRad(m.gimbal) - SPARE);
+}
+
 /** A heat seeker that looks into the sun sees nothing else. */
 const blinded = (line: Vec3, sight: Sight): boolean => dot(line, sight.sun) > 0.997;
 
@@ -172,7 +198,8 @@ export function stepSensors(p: Plane, planes: readonly Plane[], sight: Sight, dt
   // Once it has somebody it follows him a good deal farther from the nose.
   const kept = old && follows(p, old, m, sight, Math.max(cone * 1.35, degToRad(m.gimbal)));
   if (kept?.ok) {
-    s.lock = Math.min(1, s.lock + dt / m.settles);
+    // The radar may see farther to the side than the missile can: then the lock is not complete.
+    s.lock = Math.min(staysInside(p, old!, m) ? 1 : UNSURE, s.lock + dt / m.settles);
     return;
   }
   if (old && s.lock > 0) {

@@ -260,9 +260,8 @@ export class World {
     p.command.bailOut = p.command.dropBomb = false;
     p.command.firePrimary = p.command.fireSecondary = false;
     p.command.launch = p.command.cycle = p.command.decoy = false;
-    // What the last pilot has left out would slow a jet down for good.
-    if (p.sensors && !p.grounded)
-      p.command.brakes = p.command.gear = p.command.flaps = p.command.boost = false;
+    // What the last pilot has left out would slow the aircraft down for good.
+    if (!p.grounded) p.command.brakes = p.command.gear = p.command.flaps = p.command.boost = false;
     p.mind = to === 'bot' ? createMind(skill, route, 0, vec(), this.rng) : null;
     const { role, turrets } = AIRCRAFT[p.type];
     p.gunner = to === 'player' && turrets.length > 0 ? createGunner(GUNNER) : null;
@@ -355,6 +354,7 @@ export class World {
       rng: this.rng,
       things: this.things,
       missiles: this.missiles,
+      sight: this.sight,
     };
     if (this.tick % SENSE_EVERY === 0) this.arsenal.sense(SENSE_EVERY * TICK);
     for (const p of this.planes) {
@@ -503,7 +503,10 @@ export class World {
       for (let j = i + 1; j < this.planes.length; j++) {
         const a = this.planes[i]!;
         const b = this.planes[j]!;
-        if (a.grounded && b.grounded) continue;
+        // On the ground they keep out of each other's way, and whoever lands beside somebody of the
+        // own side does not take him along either.
+        const standing = Number(a.grounded) + Number(b.grounded);
+        if (standing === 2 || (standing === 1 && a.team === b.team)) continue;
         if (!present(a) || !present(b)) continue;
         const size = (AIRCRAFT[a.type].wing.span + AIRCRAFT[b.type].wing.span) * 0.21;
         if (distance(a.flight.position, b.flight.position) > size) continue;
@@ -561,8 +564,9 @@ export class World {
   private release(p: Plane): void {
     p.bombPause = Math.max(0, p.bombPause - TICK);
     if (!p.command.dropBomb || p.bombPause > 0 || p.grounded) return;
-    const bomb = dropBomb(p, this.nextBomb++, this.ground);
+    const bomb = dropBomb(p, this.nextBomb, this.ground);
     if (!bomb) return;
+    this.nextBomb++;
     this.bombs.push(bomb);
     p.bombPause = AIRCRAFT[p.type].bombs!.every;
     p.flight.burden = burdenOf(p);

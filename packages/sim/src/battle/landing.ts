@@ -89,8 +89,8 @@ export function meetGround(p: Plane, ground: Ground, report: Report, dt: number)
   }
   p.still = speed < 0.6 ? p.still + dt : 0;
   const broken = t.belly || s.health.legs.some((l) => l <= 0);
-  // A bot that glided down to a meadow stays there.
-  const stranded = p.mind !== null && !mayJump(p) && !running(p);
+  // Whoever glided down to a meadow and has nothing to jump with stays there.
+  const stranded = !mayJump(p) && !running(p);
   const dead = (stranded || s.health.engines.every((h) => h <= 0)) && homeField(p, ground) === null;
   return (broken || dead) && p.still > GIVEN_UP ? 'wreck' : 'rolling';
 }

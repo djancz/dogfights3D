@@ -1,5 +1,5 @@
 import { AIRCRAFT, eraOf } from '@df3d/aircraft';
-import { clamp, length, normalize, rotate, sub, vec, type Vec3 } from '@df3d/shared';
+import { clamp, length, normalize, rotate, sub, vec, wrapAngle, type Vec3 } from '@df3d/shared';
 import { density, fromField, onField, type Field, type Ground } from '@df3d/world';
 import { usable } from '../decks.ts';
 import { groundSpeed } from '../landing.ts';
@@ -188,7 +188,8 @@ function leave(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame: Ai
     return true;
   }
   const stall = stallSpeed(frame, density(position.y));
-  if (high < 90 || length(p.flight.velocity) < 1.45 * stall) return true;
+  // In a steep climb not every aircraft gets that fast; high up it has room to gather speed.
+  if (high < 90 || (high < 250 && length(p.flight.velocity) < 1.45 * stall)) return true;
   mind.task = null;
   return false;
 }
@@ -350,7 +351,8 @@ export function glideDown(p: Plane, mind: BotMind, s: Surroundings, frame: Airfr
   c.gear = high < 150;
   c.flaps = false;
   c.brakes = p.grounded;
-  let course = Math.atan2(velocity.x, -velocity.z);
+  const present = Math.atan2(velocity.x, -velocity.z);
+  let course = present;
   if (mind.meadow === null && high < DECIDES) mind.meadow = meadow(p, s.ground, course, high);
   if (mind.meadow !== null) course = mind.meadow;
   else {
@@ -358,6 +360,8 @@ export function glideDown(p: Plane, mind: BotMind, s: Surroundings, frame: Airfr
     const f = home && s.ground.fields[home.field];
     if (f) course = Math.atan2(f.x - position.x, position.z - f.z);
   }
+  // Somebody who has to turn back does it in a flat circle and not through a dive.
+  course = present + clamp(wrapAngle(course - present), -1, 1);
   // The nose pays for the speed.
   const sink = 0.12 + clamp((1.4 * stall - speed) * 0.02, -0.05, 0.25);
   c.aim = normalize(vec(), vec(Math.sin(course), p.grounded ? 0 : -sink, -Math.cos(course)));

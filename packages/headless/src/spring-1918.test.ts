@@ -1,5 +1,5 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { fateOf, MISSIONS, MissionRun } from '@df3d/campaign';
+import { behind, fateOf, MISSIONS, MissionRun } from '@df3d/campaign';
 import { rotate, vec } from '@df3d/shared';
 import { World, type Entry, type Plane } from '@df3d/sim';
 import { describe, expect, it } from 'vitest';
@@ -113,6 +113,35 @@ describe('pilots without a parachute', () => {
     expect(alive).toBeGreaterThanOrEqual(count / 2);
   });
 
+  it('turn back in a flat circle, not through a dive', () => {
+    for (let i = 0; i < 8; i++) {
+      // Over the own strip and away from it: home lies behind.
+      const f = land.fields.find((o) => o.side === 'allies')!;
+      const world = alone('re8', f.x + i * 40, f.z + 300, 1500, i + 1);
+      const p = world.planes[0]!;
+      p.flight.fuel = 0;
+      let fastest = 0;
+      while (world.time < 60 && p.status === 'flying') {
+        world.step();
+        const { x, y, z } = p.flight.velocity;
+        fastest = Math.max(fastest, Math.hypot(x, y, z));
+      }
+      expect(p.flight.health).toMatchObject({ tailplane: 1, leftWing: 1, rightWing: 1 });
+      expect(fastest).toBeLessThan(58);
+    }
+  });
+
+  it('are out of the battle in a meadow, players as well', () => {
+    const world = alone('camel', 3000, 2000, 60, 3);
+    const p = world.planes[0]!;
+    p.flight.fuel = 0;
+    while (world.time < 120 && !(p.grounded && p.still > 0)) world.step();
+    expect(p.status).toBe('flying');
+    world.handOver(p, 'player');
+    while (world.time < 150 && p.status === 'flying') world.step();
+    expect(p).toMatchObject({ status: 'down', lost: true });
+  });
+
   it('are not rescued while they still fall', () => {
     const p = alone('camel', 0, 0, 800, 1).planes[0]!;
     p.status = 'falling';
@@ -124,6 +153,44 @@ describe('pilots without a parachute', () => {
     q.lost = true;
     expect(fateOf(q, land)).not.toBe('killed');
   });
+});
+
+it('the trenches decide who is rescued and who is taken prisoner', () => {
+  for (const south of [-8000, 0, 6000])
+    for (const back of [400, 3000, 5000]) {
+      const own = behind('allies', south, back);
+      const theirs = behind('axis', south, back);
+      const fates = (['camel', 'dr1'] as const).map((type) =>
+        [own, theirs].map(({ x, z }) => {
+          const p = alone(type, x, z, 1, 1).planes[0]!;
+          Object.assign(p, { status: 'down', lost: true });
+          return fateOf(p, land);
+        }),
+      );
+      expect(fates).toEqual([
+        ['rescued', 'captured'],
+        ['captured', 'rescued'],
+      ]);
+    }
+});
+
+it('an Albatros is through with its take-off after a while', () => {
+  const field = land.fields.find((f) => f.name === 'Cappy')!;
+  const world = new World({
+    seed: 5,
+    ground: land,
+    entries: [0, 1].map((slot) => ({
+      ...{ side: 'axis', type: 'albatros5a', pilot: 'bot', heading: 0, speed: 0 },
+      position: vec(),
+      parked: { field: field.name, slot },
+      route: [vec(field.x - 6000, 2000, field.z)],
+    })),
+  });
+  while (world.time < 120) world.step();
+  expect(world.planes.map((p) => [p.status, p.mind!.task])).toEqual([
+    ['flying', null],
+    ['flying', null],
+  ]);
 });
 
 describe('observers of two-seaters', () => {

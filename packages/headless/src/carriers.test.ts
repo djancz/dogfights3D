@@ -168,6 +168,61 @@ describe.each(HOOKED)('on the deck of a carrier the %s', (type) => {
       expect(p).toMatchObject({ status: 'gone', lost: false });
     }
   });
+
+  it('brings a pilot home with holes in a wing', () => {
+    for (const wing of [0.9, 0.8]) {
+      const w = new World({
+        seed: 4,
+        ground: SEA,
+        things: [sail(shipOf(type))],
+        entries: [enter(type, { position: vec(-3000, 600, 2500), heading: 1, speed: 80 })],
+      });
+      const p = w.planes[0]!;
+      p.mind!.mode = 'home';
+      p.flight.health.leftWing = wing;
+      until(w, 500, () => p.status !== 'flying');
+      expect([wing, p.status, p.lost]).toEqual([wing, 'down', false]);
+    }
+  });
+
+  it('climbs before it turns when it has to go round once more from the wake', () => {
+    for (const high of [40, 80]) {
+      const w = new World({
+        seed: 4,
+        ground: SEA,
+        things: [sail(shipOf(type), { heading: 0 })],
+        entries: [enter(type, { position: vec(0, high + 20, 560), heading: 0, speed: 60 })],
+      });
+      const p = w.planes[0]!;
+      Object.assign(p.flight, { gear: 1, flaps: 1 });
+      p.mind!.mode = 'home';
+      p.mind!.task = { field: 0, reversed: false, stage: 'inbound', lane: 0, from: 0 };
+      let lowest = Infinity;
+      until(w, 40, () => {
+        lowest = Math.min(lowest, p.flight.position.y);
+        return p.status !== 'flying';
+      });
+      expect(p.status).toBe('flying');
+      expect(lowest).toBeGreaterThan(25);
+    }
+  });
+
+  it('spares a friend who stands there when it lands', () => {
+    const w = new World({
+      seed: 4,
+      ground: SEA,
+      things: [sail(shipOf(type))],
+      entries: [
+        enter(type, { position: vec(-3000, 600, 2500), heading: 1, speed: 80 }),
+        enter(type, { ...onDeck(type, 1), pilot: 'player', speed: 0 }),
+      ],
+    });
+    const [p, friend] = w.planes as [Plane, Plane];
+    friend.command.throttle = 0;
+    p.mind!.mode = 'home';
+    until(w, 500, () => p.status !== 'flying');
+    expect([p.lost, friend.lost, friend.status]).toEqual([false, false, 'flying']);
+  });
 });
 
 describe('a ship with a deck', () => {
@@ -550,6 +605,12 @@ describe('the sea by the Stewart Islands', async () => {
     inTheWater(both, 'allies', 1, 14);
     while (!both.end && both.time < 10) both.step();
     expect(both.end).toEqual({ team: 0, why: 'goals' });
+
+    const spent = new Match(setup, sea, 1);
+    spent.begin();
+    for (const team of [1, 2]) spent.stock.set(team, 0);
+    while (!spent.end && spent.time < 10) spent.step();
+    expect(spent.end).toEqual({ team: 0, why: 'stock' });
   });
 
   it('is quiet when nobody asked for guns', () => {
