@@ -1,4 +1,5 @@
 export { parkingPlace } from './bot/airfield.ts';
+export { Copilot, type Scene } from './bot/copilot.ts';
 export * from './bot/mind.ts';
 export { believed, type Sight } from './bot/perception.ts';
 export { carry, hasDeck, Sea } from './decks.ts';

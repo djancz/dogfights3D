@@ -36,6 +36,8 @@ const CRUISE = 7000;
 const DECISION = 260;
 /** Metres below the path that still do not matter. */
 const LOW = 3;
+/** How far (m) below the deck, 60 m ahead, a pilot points who wants to come down now. */
+const SETTLE = 3;
 /** Nobody turns hard lower than this (m) above the deck. */
 const TURNS_ABOVE = 120;
 
@@ -89,7 +91,10 @@ export function landOnDeck(
     const far = clamp(left * 0.4, 60, 260);
     const base = f.y + frame.gear.standing;
     const ahead = fromField(f, along + far, across * 0.25);
-    const path = base + Math.max(0, left - far) * GLIDE;
+    const crossed = along > -f.length / 2 + 4;
+    // With the throttle closed an aircraft with much wing would float past the wires.
+    const settles = crossed && high < 6 ? SETTLE : 0;
+    const path = base + Math.max(0, left - far) * GLIDE - settles;
     const flat = Math.max(Math.hypot(ahead.x - position.x, ahead.z - position.z), 1);
     c.aim = normalize(
       vec(),
@@ -99,7 +104,6 @@ export function landOnDeck(
         ((ahead.z - position.z) / flat) * over + way.z,
       ),
     );
-    const crossed = along > -f.length / 2 + 4;
     const approach = stall * 1.06;
     // Holes also cost speed: whoever sinks below the path needs more than an unhurt aircraft.
     const low = Math.max(0, left * GLIDE - high - LOW);
