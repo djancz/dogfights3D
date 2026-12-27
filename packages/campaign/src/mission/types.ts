@@ -1,6 +1,6 @@
-import type { AircraftId, Role, Side } from '@df3d/aircraft';
+import type { AircraftId, Role, Side, TargetId } from '@df3d/aircraft';
 import type { Orders, Placement } from '@df3d/sim';
-import type { DayTime, Ground, WeatherId } from '@df3d/world';
+import type { DayTime, Ground, MapId, WeatherId } from '@df3d/world';
 
 /** 0 = easy, 1 = medium, 2 = hard. */
 export type Level = 0 | 1 | 2;
@@ -45,6 +45,8 @@ export interface FlightPlan {
   ace?: { name: string; skill: number };
   /** Stands on this strip at first. */
   field?: string;
+  /** Came from somewhere beyond the map and goes back there: the strips here are not for it. */
+  afar?: boolean;
   /** Enters only when a trigger calls for it. */
   waits?: boolean;
 }
@@ -56,10 +58,17 @@ export interface OwnFlight {
   /** Where they are in the air when the action begins, and what they look at. */
   at: Spot;
   heading: number;
-  field: string;
+  /**
+   * Strip or ship they come from and land on. Those without one here begin in the air, and are home
+   * once they have left the map on the side where home is.
+   */
+  field?: string;
   /** The mission begins on the ground, whatever the player prefers. */
   scramble?: boolean;
-  /** After a take-off the action waits until they have most of the height of the meeting point. */
+  /**
+   * After a take-off they climb in circles, and the action waits until they have most of the height of
+   * the meeting point. Of those who scramble it does not wait.
+   */
   high?: boolean;
   bombs?: boolean;
   /** What the others do, and what a bot in the seat of the player would do. */
@@ -81,6 +90,8 @@ export type Test =
   | { kind: 'after'; seconds: number }
   /** So many aircraft or things of a group are destroyed. */
   | { kind: 'destroyed'; group: string; count: Scaled }
+  /** A ship has taken this share of what sinks it, in hundredths. */
+  | { kind: 'harmed'; group: string; share: Scaled }
   /** The player has shot down so many himself; players of a crew count together. */
   | { kind: 'victories'; count: Scaled }
   /** The bullets of the player have hit so often; players of a crew count together. */
@@ -109,8 +120,11 @@ export interface Goal {
   needed: boolean;
   done: Test;
   lost?: Test;
-  /** Group whose losses are counted for the player to see: how many are gone, and how many may. */
-  tally?: { group: string; of: Scaled };
+  /**
+   * Group whose losses are counted for the player to see: how many are gone, and how many may. Of a
+   * single ship the damage is shown instead, in hundredths of what sinks it.
+   */
+  tally?: { group: string; of: Scaled; share?: true };
   /** Groups worth a mark on the display while the goal is open. */
   shows?: readonly string[];
 }
@@ -140,6 +154,12 @@ export interface Mission {
   history: string;
   own: OwnFlight;
   flights: readonly FlightPlan[];
+  /** Where it takes place, unless that is the usual map of its year. */
+  land?: MapId;
+  /** Nobody has settled there yet: nothing stands on the map but what the mission brings. */
+  bare?: boolean;
+  /** The only enemy guns on land that are manned; left out: all of them. */
+  manned?: readonly TargetId[];
   /** Ships sail in the Strait. */
   convoy?: boolean;
   things?(ground: Ground, level: Level): Placement[];

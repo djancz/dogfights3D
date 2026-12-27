@@ -142,6 +142,11 @@ only reads the world and uses the same few calls as anybody else (`enter`, `plac
 so a mission repeats exactly like a battle. After a take-off the enemy waits until the player is near
 the meeting point, and where the height matters (`own.high`) until he has most of it. `mission/result.ts` adds up the points.
 
+A mission takes place on the usual map of its year, or on the one it names (`land`). Whoever has no strip there leaves out
+`own.field`: he begins in the air, and after the mission is won he is home once he has left the map on the side
+where home is (`mission/exit.ts`). Others who came from beyond the map are `afar`, so that they do not land on a strip that is
+not theirs. `bare` leaves out what usually stands on a battlefield, and `manned` says which guns on land have a crew.
+
 The sentences of a mission stand in its file in English, marked with `msg()`; a test makes sure that
 each has a Czech entry in one of the dictionaries `apps/web/src/i18n-cs-*.ts`.
 
@@ -159,11 +164,15 @@ Those of 1989 and of our days (`autumn89.ts`) belong to no career; `SERIES` list
 so. `FlightPlan.unarmed` leaves the missiles at home. Wingmen with missiles would win some of them alone, so these ask
 for a victory of the player as well. When a mission is flown together, `victories` and `hits` count for the whole crew.
 
+Those of the Japanese side (`rabaul.ts`) come last. Hardly anybody relied on the radio of a Zero, so what is heard there
+are signs of the others, as in 1918. A victory of the player's own is asked for in the same way on both sides of the island
+(`missions/own-victory.ts`): if the others have shot down everybody before him, two more come for him alone.
+
 ## Career
 
 A career leads through a campaign (`career/campaigns.ts`): its missions, ranks, awards, names of pilots and the
-texts between the missions are data. There are four, one over the Strait, one on each side of the Somme and one with
-the marines on Guadalcanal, and the player may have a career in each. A new campaign is one more entry there.
+texts between the missions are data. There are five, one over the Strait, one on each side of the Somme and one on each
+side of Guadalcanal, and the player may have a career in each. A new campaign is one more entry there.
 
 `packages/campaign/src/career/` holds the rules, without a browser. A `Career` is the squadron, the
 wing the player prefers and the log book; rank, awards and totals are worked out from the log book,

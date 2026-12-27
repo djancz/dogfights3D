@@ -1,9 +1,10 @@
 import { msg } from '@df3d/shared';
 import type { Placement } from '@df3d/sim';
 import { GUADALCANAL } from '@df3d/world';
-import type { Goal, Spot, Test, Trigger } from '../mission/types.ts';
+import type { Goal, Spot, Trigger } from '../mission/types.ts';
 import { placeOn, sailing, type Course } from '../theatres/common.ts';
 import { HENDERSON } from '../theatres/guadalcanal.ts';
+import { lateOnes, ownVictory } from './own-victory.ts';
 
 /** What the airfield on Guadalcanal was called on the radio. */
 export const CACTUS = msg('Cactus');
@@ -77,27 +78,11 @@ export const convoy = (transports: number, destroyers: number): Placement[] => [
   ),
 ];
 
-const OWN: Test = { kind: 'victories', count: 1 };
-const TRIED: Test = { kind: 'hits', count: 1 };
-const NONE_LEFT: Test = { kind: 'out', group: 'more zeros' };
-
-/**
- * A victory nobody else can win for the player. When the others have dealt with all Zeros before
- * him, two more come, see `more`; when those are gone as well, it is enough to have hit one.
- */
-export const own = (shows: readonly string[]): Goal => ({
-  id: 'own',
+const ZEROS = {
   text: msg('Shoot down a Zero yourself'),
-  needed: true,
-  done: { kind: 'any', of: [OWN, { kind: 'all', of: [NONE_LEFT, TRIED] }] },
-  lost: { kind: 'all', of: [NONE_LEFT, { kind: 'not', test: TRIED }] },
-  shows: [...shows, 'more zeros'],
-});
-export const more = (after: readonly string[]): Trigger => ({
-  when: {
-    kind: 'all',
-    of: [...after.map((group): Test => ({ kind: 'out', group })), { kind: 'not', test: OWN }],
-  },
-  enter: ['more zeros'],
-  radio: { from: CACTUS, text: msg('Two more Zeros from the north-west. Those are for you.') },
-});
+  late: 'more zeros',
+  from: CACTUS,
+  call: msg('Two more Zeros from the north-west. Those are for you.'),
+};
+export const own = (shows: readonly string[]): Goal => ownVictory(ZEROS, shows);
+export const more = (after: readonly string[]): Trigger => lateOnes(ZEROS, after);

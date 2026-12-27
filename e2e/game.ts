@@ -65,6 +65,7 @@ export interface TestGame {
     };
     ground: {
       map: string;
+      halfDepth: number;
       fields: { x: number; y: number; z: number; heading: number; side: string; deck?: object }[];
     };
   };

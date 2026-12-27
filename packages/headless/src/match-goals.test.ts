@@ -1,8 +1,9 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { MISSIONS, scaled, shownIn } from '@df3d/campaign';
+import { mapOf, MISSIONS, scaled, shownIn } from '@df3d/campaign';
 import {
   ASSAULT_PLANES,
   DEFAULT_MATCH,
+  mapOfMatch,
   Match,
   placesOf,
   readSetup,
@@ -12,17 +13,22 @@ import {
   type Seat,
 } from '@df3d/match';
 import { SKILLS, TEAM, type Plane } from '@df3d/sim';
-import { COVER } from '@df3d/world';
+import { COVER, type Land, type MapId } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
 import { loadLand } from './land.ts';
 
 const land = await loadLand('dover');
+/** Missions of other years are only put in place here, and any land will do for that. */
+const lands: Partial<Record<MapId, Land>> = {
+  guadalcanal: await loadLand('guadalcanal'),
+  stewart: await loadLand('stewart'),
+};
 
-const island = await loadLand('guadalcanal');
+const landOf = (s: MatchSetup): Land => lands[mapOfMatch(s)] ?? land;
 
 const battle = (over: Partial<MatchSetup>, seed = 3): Match => {
   const setup = readSetup({ ...DEFAULT_MATCH, ...over });
-  return new Match(setup, setup.year === 1942 ? island : land, seed);
+  return new Match(setup, landOf(setup), seed);
 };
 
 const run = (m: Match, seconds: number, each?: () => void): void => {
@@ -144,7 +150,7 @@ describe('a mission together', () => {
 
 describe.each(SCENARIO_IDS)('attack and defence: %s', (id) => {
   const s = SCENARIOS[id];
-  const map = s.year === 1942 ? island : land;
+  const map = lands[mapOf(s.year)] ?? land;
   const atSea = id === 'convoy' || id === 'transports';
   const attackers = TEAM[s.attackers];
   const defenders = 3 - attackers;

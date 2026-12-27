@@ -53,8 +53,11 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 - **Sedm misí s proudovými letadly**, tři za každou stranu války, která nepřišla, a jedno cvičení.
 - **Osm misí** s námořní pěchotou na Guadalcanalu, od srpna do listopadu 1942: první Zera, polední bombardéry,
   ráno po ostřelování ve vypůjčeném Dauntlessu, ochromená bitevní loď Hiei a poslední velký konvoj.
-- **Čtyři kariéry** tě provedou misemi obou světových válek, jedna nad průlivem, jedna na každé straně Sommy
-  a jedna na Guadalcanalu: hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se jmény. Každým letem se
+- **Pět misí** z druhé strany téže bitvy, v Zeru: tisíc kilometrů k Tulagi, z paluby Šókaku na Enterprise a zpátky,
+  po boku bombardérů, nad letištěm, které je prý dobyté, a šest Zer na jedenáct lodí. Kde není na čem přistát, vede
+  cesta domů pryč z mapy.
+- **Pět kariér** tě provede misemi obou světových válek, jedna nad průlivem a po jedné na každé straně Sommy
+  i Guadalcanalu: hodnosti, vyznamenání, deník letů a letka dvanácti pilotů se jmény. Každým letem se
   učí, a kdo padne, už se nevrátí.
 - **Online pro až osm hráčů**, na volných místech létají boti: týmy, každý proti každému, společné mise,
   bitva dvou letadlových lodí a útok nebo obrana konvoje, radaru, odpalovací základny či letiště, nad průlivem i u Guadalcanalu. Pošli přátelům odkaz, nebo si
@@ -64,13 +67,13 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
 - **Krajina je skutečná**: výšky a pokryv Kentu a francouzského pobřeží, konvoj u Doveru a radarové
   věže ve Swingate, Somma se zákopy a Guadalcanal s pralesem, holými hřebeny, kokosovými palmami a štěrkovou dráhou
   Hendersonova letiště.
-- Všechno, co vidíš a slyšíš, vzniká v kódu. Na začátku se stáhnou asi dva megabajty; další mapy přijdou,
+- Všechno, co vidíš a slyšíš, vzniká v kódu. Na začátku se stáhne necelých 1,5 MB; další mapy přijdou,
   až nad ně poprvé poletíš.
 
 Hra navazuje na dvourozměrné [Dogfights](https://github.com/djancz/dogfights).
 
-> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy;
-> vzniká Pacifik, viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
+> **Stav:** ve vývoji. Hrát jde kariéra, jednotlivé mise, rychlý souboj, volný let i online bitvy,
+> viz [docs/roadmap.md](docs/roadmap.md) (anglicky). Veřejný server zatím není: kdo
 > chce hrát online, spustí si vlastní.
 
 Mise vycházejí z toho, co se opravdu dělo. Letka, její piloti i nepřátelská esa jsou smyšlení.

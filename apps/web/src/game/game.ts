@@ -522,9 +522,11 @@ export class Game {
       ground: groundMarks(session, own.plane, own.position),
       impact: own.plane.bombs > 0 ? (impactPoint(own.plane, session.ground)?.at ?? null) : null,
       home: own.plane.grounded && homeField(own.plane, session.ground) !== null,
+      // Those without an airfield here are meant to leave.
       edge:
-        Math.abs(own.position.x) > session.ground.halfWidth * 0.94 ||
-        Math.abs(own.position.z) > session.ground.halfDepth * 0.94,
+        !(session.story?.outcome === 'won' && session.story.field === '') &&
+        (Math.abs(own.position.x) > session.ground.halfWidth * 0.94 ||
+          Math.abs(own.position.z) > session.ground.halfDepth * 0.94),
       inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,

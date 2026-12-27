@@ -46,6 +46,12 @@ function pointer({ way, field }: Story, team: number, from: Vec3): Pointer | nul
 }
 
 function noteOf({ outcome, landed, stage, field }: Story, own: Plane, online: boolean) {
+  if (outcome === 'won' && !landed && field === '')
+    return online
+      ? t('Mission accomplished: follow the mark off the map, or press Enter to finish')
+      : t(
+          'Mission accomplished: follow the mark off the map for more points, or press Enter to finish',
+        );
   if (outcome === 'won' && !landed)
     return online
       ? t('Mission accomplished: fly home to {field}, or press Enter to finish', { field })

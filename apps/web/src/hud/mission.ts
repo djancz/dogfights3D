@@ -38,9 +38,13 @@ export function wrap(g: CanvasRenderingContext2D, s: string, width: number): str
   return line ? [...lines, line] : lines;
 }
 
+/** Where the goals begin, and how wide their lines may be. */
+const MARGIN = 46;
+const goalWidth = (width: number): number => Math.min(330, width * 0.34);
+
 function goals(pen: Pen, list: readonly GoalView[]): void {
   const { g } = pen;
-  const wide = Math.min(330, pen.width * 0.34);
+  const wide = goalWidth(pen.width);
   let y = 34;
   for (const s of list) {
     const colour = s.state === 'done' ? DONE : s.state === 'lost' ? LOST : s.needed ? INK : QUIET;
@@ -62,7 +66,7 @@ function goals(pen: Pen, list: readonly GoalView[]): void {
     g.font = `${s.needed ? 600 : 500} ${s.needed ? 15 : 14}px system-ui, sans-serif`;
     const count = s.state === 'open' ? progress(s) : '';
     for (const line of wrap(g, t(s.text) + (count ? `  ${count}` : ''), wide)) {
-      pen.text(line, 46, y, colour);
+      pen.text(line, MARGIN, y, colour);
       y += 19;
     }
     y += 5;
@@ -83,7 +87,11 @@ export function drawMission(pen: Pen, v: MissionView): void {
   }
   if (v.note) {
     g.font = '600 16px system-ui, sans-serif';
-    wrap(g, v.note, wide).forEach((l, i) => pen.text(l, width / 2, 84 + i * 21, DONE));
+    // In a narrow window it keeps clear of the goals beside it.
+    const free = Math.max(240, width - 2 * (MARGIN + goalWidth(width) + 12));
+    wrap(g, v.note, Math.min(wide, free)).forEach((l, i) =>
+      pen.text(l, width / 2, 84 + i * 21, DONE),
+    );
   }
   g.textAlign = 'left';
 }

@@ -212,6 +212,9 @@ the figures may understate it; what it did at its emergency boost is an estimate
 climb of the F4F-4 differ between 1950 and 2300 ft/min near the ground. The model follows the 5.6
 minutes to 10,000 ft of the Navy's own sheet, and no stalling speed was found for it.
 
+Of all fighters of its war in the game the Zero has the lowest speed limit, and its ailerons are stiff long before. Bots that turned after
+a diving Wildcat broke its tail, so pilots of 1942 end a dive at 85 % of that speed (`dive` in `eras.ts`), whatever they are after.
+
 No test report of the SBD-3 or the G4M1 was found. Their figures are published ones without the
 conditions they were measured under: for the Dauntless the height of its highest speed is taken from the
 second gear of its supercharger, and its climb from the SBD-4 with the same engine. Both are less certain

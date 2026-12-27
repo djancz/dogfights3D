@@ -88,6 +88,12 @@ of 21 August or on the day when the transports of October were attacked, the tex
 share. In the game Zeros fly in place of the reconnaissance aircraft of 13 September, and the bombers of the Ryujo
 are only spoken of: there are no such models.
 
+Those of the Japanese side follow the same articles and those on the Tainan and the 6th Air Group, Saburo Sakai, the
+Shokaku and the Order of the Golden Kite; pacificeagles.net and warfarehistorynetwork.com for 7 August; the log
+of the Shokaku at combinedfleet.com for 24 August; and Zimmerman for the mud of 25 October. The number of Zeros of 7 and of 24 August
+and the losses of 25 October differ between them, and the texts name both. The fleets of 24 August were several times farther
+apart than in the game. That pilots from Rabaul went aboard the Shokaku is invented.
+
 The careers of 1918 use the ranks and orders of the Royal Air Force and of Prussia at that time. Ranks, orders and medals of the career are those of the Royal Air Force; their ribbons are drawn in
-the colours of the real ones. The marines have the ranks and medals of the United States. What they are given for is a rule of the game. The names of the pilots
-are invented and were compared with the list of airmen of the Battle of Britain.
+the colours of the real ones. The marines have the ranks and medals of the United States, the Japanese pilots the ranks of their navy. What they are given for is a rule of the game. The names of the pilots
+are invented; they were compared with the list of airmen of the Battle of Britain and that of the Japanese aces.

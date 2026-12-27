@@ -77,7 +77,7 @@ test('a career goes on after a lost flight, a won one, and a reload', async ({ p
 test('the marines on Guadalcanal have a career of their own', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Career' }).click();
-  await page.getByRole('button', { name: /Guadalcanal 1942/ }).click();
+  await page.getByRole('button', { name: /United States Marines/ }).click();
   await page.getByLabel('Your name').fill('Novák');
   await page.getByRole('button', { name: 'Join the squadron' }).click();
   await expect(page.getByRole('heading', { name: 'Second Lieutenant Novák' })).toBeVisible();

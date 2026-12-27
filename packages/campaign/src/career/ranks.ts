@@ -35,6 +35,13 @@ export const MARINE_RANKS: readonly Rank[] = [
   { name: 'Major', from: 9500 },
 ];
 
+/** Officers of the Imperial Japanese Navy: ensign, sub-lieutenant and lieutenant. */
+export const JAPANESE_RANKS: readonly Rank[] = [
+  { name: 'Shoi', from: 0 },
+  { name: 'Chui', from: 2400 },
+  { name: 'Daii', from: 5400 },
+];
+
 export const rankOf = (points: number, ranks = RANKS): Rank =>
   ranks.findLast((r) => points >= r.from)!;
 

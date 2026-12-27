@@ -1,5 +1,13 @@
 import { AIRCRAFT, ERAS, flewIn, PLAYER_IDS, type AircraftId, type Year } from '@df3d/aircraft';
-import { LEVELS, mapOf, missionById, MISSIONS, scaled, type Level } from '@df3d/campaign';
+import {
+  landOfMission,
+  LEVELS,
+  mapOf,
+  missionById,
+  MISSIONS,
+  scaled,
+  type Level,
+} from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
 import {
   DAY_TIME_IDS,
@@ -134,7 +142,7 @@ function settled(s: MatchSetup): MatchSetup {
     guns: true,
     // The flight is always complete.
     bots: s.bots ?? 1,
-    start: m.own.scramble ? 'field' : s.start,
+    start: m.own.field === undefined ? 'air' : m.own.scramble ? 'field' : s.start,
   };
 }
 
@@ -146,8 +154,12 @@ export const placesOf = (s: MatchSetup): number =>
 export const hasSides = (s: MatchSetup): boolean => s.mode !== 'free' && s.mode !== 'mission';
 
 /** The map a battle is fought on. */
-export const mapOfMatch = (s: Pick<MatchSetup, 'mode' | 'year'>): MapId =>
-  s.mode === 'carriers' ? 'stewart' : mapOf(s.year);
+export const mapOfMatch = (s: Pick<MatchSetup, 'mode' | 'year' | 'mission'>): MapId =>
+  s.mode === 'carriers'
+    ? 'stewart'
+    : s.mode === 'mission'
+      ? landOfMission(missionById(s.mission)!)
+      : mapOf(s.year);
 
 /**
  * Players may start from an airfield if they like and their side has one on the map, and from the

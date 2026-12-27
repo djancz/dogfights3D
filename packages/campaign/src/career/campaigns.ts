@@ -3,19 +3,28 @@ import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
 import { CACTUS_MISSIONS, CAREER_MISSIONS } from '../missions/index.ts';
 import { BLUE_THREE, BLUE_TWO, WING_CALLS } from '../missions/places.ts';
+import { RABAUL_MISSIONS } from '../missions/rabaul.ts';
 import { SPRING_18_GERMAN } from '../missions/spring18-german.ts';
 import { SPRING_18_RAF } from '../missions/spring18-raf.ts';
 import {
   CHANNEL_AWARDS,
   GERMAN_AWARDS_18,
+  JAPANESE_AWARDS,
   MARINE_AWARDS,
   RAF_AWARDS_18,
   type Award,
 } from './awards.ts';
-import { NAMES, NAMES_18, NAMES_18_GERMAN, NAMES_MARINES } from './names.ts';
-import { GERMAN_RANKS_18, MARINE_RANKS, RAF_RANKS_18, RANKS, type Rank } from './ranks.ts';
+import { NAMES, NAMES_18, NAMES_18_GERMAN, NAMES_JAPANESE, NAMES_MARINES } from './names.ts';
+import {
+  GERMAN_RANKS_18,
+  JAPANESE_RANKS,
+  MARINE_RANKS,
+  RAF_RANKS_18,
+  RANKS,
+  type Rank,
+} from './ranks.ts';
 
-export type CampaignId = 'channel' | 'somme-raf' | 'somme-german' | 'cactus';
+export type CampaignId = 'channel' | 'somme-raf' | 'somme-german' | 'cactus' | 'rabaul';
 
 /** A career that can be lived through: whose it is, where it leads, and what can be earned. */
 export interface Campaign {
@@ -139,6 +148,36 @@ export const CAMPAIGNS: Readonly<Record<CampaignId, Campaign>> = {
     awards: MARINE_AWARDS,
     names: NAMES_MARINES,
     calls: [BLUE_TWO, BLUE_THREE, WING_CALLS[2]!],
+  },
+  rabaul: {
+    id: 'rabaul',
+    title: msg('Guadalcanal 1942, Imperial Japanese Navy'),
+    side: 'axis',
+    missions: RABAUL_MISSIONS,
+    opening: msg(
+      'August 1942. You fly the Zero from Rabaul, in a squadron where most have been at war for years and nobody expects a long campaign. The island in question lies a thousand kilometres to the south-east. Five missions lie ahead of you.',
+    ),
+    meanwhile: {
+      'from-the-deck': msg(
+        'The carriers are coming south and are short of fighter pilots. You and your men are sent aboard the Shokaku, until the fleet has done what it came for.',
+      ),
+      'beside-the-bombers': msg(
+        'The fleet has gone back to the north, and you are ashore in Rabaul again. Seven hours and more in the seat every other day, and more empty places in the tents each week.',
+      ),
+      'whose-flag': msg(
+        'October. The army has landed more men and is about to attack the airfield from the jungle. You now fly from a new strip on Bougainville, which halves the way.',
+      ),
+      'six-zeros': msg(
+        'November. The airfield is still American. The navy sends a last large convoy, and all who can fly are to cover it.',
+      ),
+    },
+    ending: msg(
+      'Four of the eleven ships reach the island, and burn on its beach. Few of those who came to Rabaul with you in summer are left. In February 1943 destroyers take the last soldiers off Guadalcanal by night; you are sent home to teach those who come after you.',
+    ),
+    ranks: JAPANESE_RANKS,
+    awards: JAPANESE_AWARDS,
+    names: NAMES_JAPANESE,
+    calls: NUMBERS,
   },
 };
 export const CAMPAIGN_IDS = Object.keys(CAMPAIGNS) as CampaignId[];
