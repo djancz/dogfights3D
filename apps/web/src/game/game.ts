@@ -329,6 +329,10 @@ export class Game {
       this.setPhase('bench');
       await wait(300);
     }
+    // The first look at every scene builds shaders, which says nothing about the level.
+    const [first] = benchLevels(phone);
+    noteBench(rows, first!);
+    await this.level(first!, settle, 0);
     for (const quality of benchLevels(phone)) {
       noteBench(rows, quality);
       const row = await this.level(quality, settle, measure);
