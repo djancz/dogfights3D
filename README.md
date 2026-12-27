@@ -24,9 +24,11 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
   described: the early Merlin cuts out in a push, the Messerschmitt does not; the Zero turns inside
   everybody but stiffens in a dive and burns easily, the Wildcat brings its pilot home; the Mustang is
   faster and keeps its ailerons in a dive, the Gustav climbs away.
-- **Spring 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I and Albatros D.Va with two and three wings, rotary
+- **Spring 1918**: Sopwith Camel, S.E.5a, SPAD XIII, Fokker Dr.I, Fokker D.VII and Albatros D.Va with two and three wings, rotary
   engines that pull the nose aside, wooden propellers, no flaps, no brakes, and for the British no parachute.
   Below them the trenches from Hébuterne to Hangard, the wasteland of 1916, and observation balloons.
+- **Summer 1940**: beside the Spitfire and the Bf 109 E the Hurricane, slower but at home in every turn, and the Ju 87 with a
+  bomb of half a ton, brakes that hold it in a steep dive, and a gunner behind the pilot.
 - **Autumn 1989**: F-16A, MiG-29 and Su-27 over the border between the two German states, with afterburners, shock waves
   and concrete runways. Heat seekers growl in the headphones, radar missiles follow the echo of your radar or their own,
   and flares, chaff and a turn across the beam shake them off. The F-35A flies in an exercise of our days. Speeds follow published
