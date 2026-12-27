@@ -421,10 +421,11 @@ export class Game {
     if (this.held) return;
     requestAnimationFrame((next) => this.frame(next));
     // A battle on a server does not wait for a slow picture.
-    const dt = Math.min((now - this.last) / 1000, this.session?.online ? 1 : 0.1);
+    const passed = (now - this.last) / 1000;
+    const dt = Math.min(passed, this.session?.online ? 1 : 0.1);
     this.last = now;
     if (dt <= 0) return;
-    this.times?.push(dt);
+    this.times?.push(passed);
     const from = performance.now();
     if (this.phase !== 'bench' && this.resolution.frame(dt))
       this.stage.setScale(this.resolution.scale);
