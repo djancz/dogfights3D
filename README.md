@@ -90,7 +90,8 @@ pnpm dev            # http://localhost:5180
 ```
 
 Works in current Chrome, Edge, Firefox and Safari with WebGL 2. Four levels of picture quality run from
-integrated graphics to strong cards; `http://localhost:5180/?bench` measures all of them.
+integrated graphics to strong cards, a fifth one is made for phones; `http://localhost:5180/?bench` measures
+them. Controls for fingers are on their way.
 
 ## Online battles
 

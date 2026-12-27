@@ -59,8 +59,8 @@ export class Mouse {
 
   lock(): void {
     if (!this.locked) this.settled = Infinity;
-    // Refused without a click or in automated browsers; the keyboard still works.
-    void Promise.resolve(this.element.requestPointerLock()).catch(() => undefined);
+    // Refused without a click or in automated browsers, and unknown to phones.
+    void Promise.resolve(this.element.requestPointerLock?.()).catch(() => undefined);
   }
 
   unlock(): void {

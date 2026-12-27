@@ -7,3 +7,10 @@ it('keeps what is valid and replaces the rest', () => {
   const s = decodeSettings('{"volume":9,"quality":"ultra","invertPad":true,"flying":"magic"}');
   expect(s).toEqual({ ...DEFAULT_SETTINGS, volume: 1, quality: 'ultra', invertPad: true });
 });
+
+it('a phone begins with a picture of its own and keeps another one that was chosen', () => {
+  expect(decodeSettings(null, true)).toEqual({ ...DEFAULT_SETTINGS, quality: 'phone' });
+  expect(decodeSettings('{"volume":0.2}', true).quality).toBe('phone');
+  expect(decodeSettings('{"quality":"medium"}', true).quality).toBe('medium');
+  expect(decodeSettings('{"quality":"phone"}').quality).toBe('phone');
+});

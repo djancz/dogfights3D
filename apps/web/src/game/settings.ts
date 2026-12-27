@@ -1,5 +1,6 @@
 import { readName } from '@df3d/net';
-import type { QualityId } from '../scene/graphics.ts';
+import { QUALITY_IDS, type QualityId } from '../scene/graphics.ts';
+import { handheld } from './device.ts';
 
 /** Choices of the player that outlive the page. */
 export interface Settings {
@@ -34,9 +35,15 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const KEY = 'df3d-settings';
 
+/** What somebody begins with who has not chosen anything yet. */
+const usual = (phone: boolean): Settings => ({
+  ...DEFAULT_SETTINGS,
+  ...(phone ? { quality: 'phone' } : {}),
+});
+
 /** Reads saved settings field by field, so an old or damaged record never breaks the start. */
-export function decodeSettings(json: string | null): Settings {
-  const s = { ...DEFAULT_SETTINGS };
+export function decodeSettings(json: string | null, phone = false): Settings {
+  const s = usual(phone);
   if (!json) return s;
   let raw: unknown;
   try {
@@ -53,17 +60,17 @@ export function decodeSettings(json: string | null): Settings {
   if (typeof r['volume'] === 'number' && Number.isFinite(r['volume']))
     s.volume = Math.min(1, Math.max(0, r['volume']));
   s.nick = readName(r['nick']) ?? '';
-  const q = r['quality'];
-  if (q === 'low' || q === 'medium' || q === 'high' || q === 'ultra') s.quality = q;
+  const q = QUALITY_IDS.find((id) => id === r['quality']);
+  if (q) s.quality = q;
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];
   return s;
 }
 
 export function loadSettings(): Settings {
   try {
-    return decodeSettings(localStorage.getItem(KEY));
+    return decodeSettings(localStorage.getItem(KEY), handheld());
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return usual(handheld());
   }
 }
 

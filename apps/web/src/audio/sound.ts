@@ -172,6 +172,9 @@ export class Sound {
       return;
     }
     if (typeof AudioContext === 'undefined') return;
+    // An iPhone takes the sound of pages for that of a ringing phone, and its switch mutes it.
+    const { audioSession } = navigator as { audioSession?: { type: string } };
+    if (audioSession) audioSession.type = 'playback';
     const c = (this.c = new AudioContext());
     const press = c.createDynamicsCompressor();
     press.threshold.value = -16;
@@ -200,6 +203,11 @@ export class Sound {
     this.wind = loop('bandpass', 500, 0.5);
     this.shake = loop('lowpass', 70, 0.8).gain;
     this.headphones = new Headphones(c, this.master);
+  }
+
+  /** Nothing is heard until the next `start`: the page has gone to the background. */
+  sleep(): void {
+    void this.c?.suspend();
   }
 
   /** Quiet while the game rests. */

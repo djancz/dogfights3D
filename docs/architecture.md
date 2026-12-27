@@ -275,6 +275,15 @@ birth; the vertex shader works out its path and size, so thousands cost one draw
 4. Aircraft, smoke and tracers, with haze, cloud shadow and cloud cover applied to each.
 5. Glare, exposure and film curve (`scene/frame.ts`).
 
+`scene/graphics.ts` says what each level of quality costs. None of them changes who can see whom. `game/resolution.ts`
+draws fewer pixels while frames come too slowly, and gives it up when that does not help: a phone that saves its
+battery draws thirty pictures a second whatever is in them. A phone or tablet (`game/device.ts`) begins with the level
+`phone`.
+
+`?bench` flies three scenes at every level (`game/bench.ts`). On a phone it stops at the level that is too slow, and it
+notes its results on the way: a browser that runs out of memory loads the page again without a word, and then the
+page shows how far it came.
+
 `tools/shoot.mjs` takes pictures of any situation in a headless browser.
 
 ## Aircraft

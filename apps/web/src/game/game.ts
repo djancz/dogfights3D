@@ -17,12 +17,25 @@ import { Pad } from '../input/pad.ts';
 import { PilotInput, type PilotButton } from '../input/pilot.ts';
 import { placeCamera, type CameraPose, type View } from '../scene/camera.ts';
 import { Stage } from '../scene/stage.ts';
-import { QUALITIES } from '../scene/graphics.ts';
+import { QUALITIES, type QualityId } from '../scene/graphics.ts';
 import { AimFrame } from './aim-frame.ts';
 import { landOf, loadLand, scenery } from './battlefield.ts';
 import { conditionsOf, mapFor, prepare, type Flight } from './flights.ts';
 import { BattleLog } from './log.ts';
-import { BENCH_SCENES, cardName, rate, type BenchReport } from './bench.ts';
+import { Awake } from './awake.ts';
+import {
+  BENCH_SCENES,
+  benchLevels,
+  brokenBench,
+  cardName,
+  enough,
+  mean,
+  noteBench,
+  rate,
+  type BenchReport,
+  type BenchRow,
+} from './bench.ts';
+import { handheld } from './device.ts';
 import { invitation, Line } from '../net/line.ts';
 import { RemoteSession } from '../net/remote-session.ts';
 import { matchHud, nameOf } from './match-view.ts';
@@ -72,7 +85,11 @@ export class Game {
   onLine: () => void = () => undefined;
   private readonly sorties = new Sorties();
   private readonly resolution = new Resolution();
+  private readonly awake = new Awake();
+  /** Lengths of the measured frames (s), and how long the processor worked for each (ms). */
   private times: number[] | null = null;
+  private work: number[] | null = null;
+  private drawn = 0;
   private last = 0;
   private flight: Flight = {
     kind: 'free',
@@ -109,6 +126,12 @@ export class Game {
     picture.addEventListener('webglcontextlost', () => {
       if (this.phase === 'flying') this.setPhase('paused');
     });
+    // On a phone nothing else tells that the player has gone to another program.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      if (this.phase === 'flying') this.setPhase('paused');
+      this.sound.sleep();
+    });
     this.line.onChange = () => {
       const { room } = this.line;
       if (this.session?.online && room?.stage !== 'battle') this.background();
@@ -134,7 +157,10 @@ export class Game {
       this.background();
       requestAnimationFrame((now) => this.frame(now));
       this.line.recall(invitation());
-      if (new URLSearchParams(location.search).has('bench')) void this.bench();
+      if (!new URLSearchParams(location.search).has('bench')) return;
+      const broken = brokenBench();
+      if (broken) this.show(broken.rows, broken.gaveUp);
+      else void this.bench();
     });
   }
 
@@ -285,44 +311,62 @@ export class Game {
 
   /** Flies the same three scenes at every level of quality and counts frames. */
   async bench(settle = 1500, measure = 3500): Promise<void> {
-    const chosen = this.settings.quality;
-    const rows: BenchReport['rows'] = [];
+    const phone = handheld();
+    const rows: BenchRow[] = [];
     this.report = null;
     this.stage.setScale(1);
-    for (const quality of ['low', 'medium', 'high', 'ultra'] as const) {
-      this.stage.setQuality(QUALITIES[quality]);
-      const all: number[] = [];
-      for (const s of BENCH_SCENES) {
-        this.progress = `${quality} · ${s.name}`;
-        this.flight = {
-          kind: 'battle',
-          battle: { ...DEFAULT_BATTLE, friends: 3, fighters: 4, weather: s.weather, time: s.time },
-        };
-        this.start();
-        const f = this.player()!.plane.flight;
-        const [x, y, z] = s.position;
-        Object.assign(f.position, { x, y, z });
-        fromHeading(f.attitude, s.heading);
-        rotate(f.velocity, f.attitude, vec(0, 0, -115));
-        this.aim.reset(f.attitude);
-        this.setPhase('bench');
-        // Shaders are built and textures sent in the first moments.
-        await wait(settle);
-        this.times = [];
-        await wait(measure);
-        all.push(...this.times);
-        this.times = null;
-      }
-      rows.push({ quality, ...rate(all) });
+    // Whoever closes the page is not a browser that gives up.
+    window.addEventListener('pagehide', () => noteBench([], null), { once: true });
+    for (const quality of benchLevels(phone)) {
+      noteBench(rows, quality);
+      const row = await this.level(quality, settle, measure);
+      rows.push(row);
+      if (phone && enough(row)) break;
+    }
+    noteBench(rows, null);
+    this.stage.setQuality(QUALITIES[this.settings.quality]);
+    this.show(rows, null);
+  }
+
+  private async level(quality: QualityId, settle: number, measure: number): Promise<BenchRow> {
+    this.stage.setQuality(QUALITIES[quality]);
+    const all: number[] = [];
+    const work: number[] = [];
+    const scenes: number[] = [];
+    for (const s of BENCH_SCENES) {
+      this.progress = `${quality} · ${s.name}`;
+      this.flight = {
+        kind: 'battle',
+        battle: { ...DEFAULT_BATTLE, friends: 3, fighters: 4, weather: s.weather, time: s.time },
+      };
+      this.start();
+      const f = this.player()!.plane.flight;
+      const [x, y, z] = s.position;
+      Object.assign(f.position, { x, y, z });
+      fromHeading(f.attitude, s.heading);
+      rotate(f.velocity, f.attitude, vec(0, 0, -115));
+      this.aim.reset(f.attitude);
+      this.setPhase('bench');
+      // Shaders are built and textures sent in the first moments, which can be long ones on a phone.
+      const before = this.drawn;
+      await wait(settle);
+      for (let ms = 0; !this.held && this.drawn < before + 20 && ms < 8000; ms += 250)
+        await wait(250);
+      this.times = [];
+      this.work = work;
+      await wait(measure);
+      all.push(...this.times);
+      scenes.push(rate(this.times).mean);
+      this.times = this.work = null;
     }
     const { width, height } = this.stage.renderer.domElement;
-    this.report = {
-      rows,
-      card: cardName(this.stage.renderer.getContext()),
-      pixels: `${width} × ${height}`,
-    };
-    this.stage.setQuality(QUALITIES[chosen]);
-    this.onPhase('bench');
+    return { quality, ...rate(all), scenes, work: mean(work), pixels: `${width} × ${height}` };
+  }
+
+  private show(rows: BenchRow[], gaveUp: QualityId | null): void {
+    const { renderer, depth } = this.stage;
+    this.report = { rows, card: cardName(renderer.getContext()), depth, gaveUp };
+    this.setPhase('bench');
   }
 
   /** Takes the mouse; must be called from a click. */
@@ -352,6 +396,7 @@ export class Game {
     this.keys.enabled = phase === 'flying' || phase === 'over';
     // Beside the panel after a flight the other keys belong to the page.
     this.keys.only = phase === 'over' ? ['restart', 'mute'] : null;
+    this.awake.set(phase === 'flying' || phase === 'bench');
     if (phase !== 'flying') this.mouse.unlock();
     this.onPhase(phase);
   }
@@ -376,14 +421,18 @@ export class Game {
     if (this.held) return;
     requestAnimationFrame((next) => this.frame(next));
     // A battle on a server does not wait for a slow picture.
-    const dt = Math.min((now - this.last) / 1000, this.session?.online ? 1 : 0.1);
+    const passed = (now - this.last) / 1000;
+    const dt = Math.min(passed, this.session?.online ? 1 : 0.1);
     this.last = now;
     if (dt <= 0) return;
-    this.times?.push(dt);
+    this.times?.push(passed);
+    const from = performance.now();
     if (this.phase !== 'bench' && this.resolution.frame(dt))
       this.stage.setScale(this.resolution.scale);
     this.advance(dt);
     this.paint(dt);
+    this.work?.push(performance.now() - from);
+    this.drawn++;
   }
 
   private advance(dt: number): void {
