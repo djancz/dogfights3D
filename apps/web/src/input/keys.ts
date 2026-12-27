@@ -90,6 +90,8 @@ export class Keys {
   private digits: number[] = [];
   /** Off while a menu is open. */
   enabled = false;
+  /** Beside a panel only these work; the rest moves through its buttons. */
+  only: readonly Action[] | null = null;
 
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => {
@@ -97,7 +99,7 @@ export class Keys {
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
       if (digit && !e.repeat) this.digits.push(Number(digit));
       const action = BY_CODE.get(e.code);
-      if (!action) return;
+      if (!action || (this.only && !this.only.includes(action))) return;
       e.preventDefault();
       if (!e.repeat) this.pressed.push(action);
       this.held.add(action);

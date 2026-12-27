@@ -14,6 +14,7 @@ export const CS_CARRIERS: Record<string, string | readonly [string, string, stri
     'Když vyprší čas, vyhrává strana, jejíž loď utrpěla menší škody.',
   'Sink the enemy carrier': 'Potopte nepřátelskou letadlovou loď',
   'Protect the own carrier': 'Chraňte vlastní letadlovou loď',
+  'Your carrier has been sunk': 'Tvoje letadlová loď se potopila',
   'Enemy bombers are closing in on the carrier. Stop them!':
     'K letadlové lodi se blíží nepřátelské bombardéry. Zastavte je!',
   'The carrier is hit and burning!': 'Letadlová loď dostala zásah a hoří!',

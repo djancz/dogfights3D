@@ -177,7 +177,8 @@ export class Particles {
 
   clear(): void {
     for (let i = 0; i < this.capacity; i++) this.data.life.setXYZW(i, -1e6, 1, 0, 0);
-    this.data.life.clearUpdateRanges();
-    this.data.life.needsUpdate = true;
+    // All of it has to go to the card, also when new puffs come before the next picture.
+    this.dirtyFrom = 0;
+    this.dirtyTo = this.capacity - 1;
   }
 }

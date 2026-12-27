@@ -6,7 +6,8 @@ import type { Session } from './session.ts';
 
 /** How a flight ended, for the panel after it. */
 export interface Outcome {
-  kind: 'won' | 'lost' | 'crashed';
+  /** `sunk`: the own carrier went down while the player still flew. */
+  kind: 'won' | 'lost' | 'sunk' | 'crashed';
   victories: number;
   destroyed: number;
   friendsLost: number;
@@ -55,8 +56,9 @@ export function epilogue(flight: Flight, session: Session, own: Plane): number |
 export function outcomeOf(flight: Flight, session: Session, own: Plane): Outcome {
   const mission = session.result();
   const won = mission ? mission.won : flight.kind === 'battle' && beaten(session, own);
+  const lost = own.status === 'flying' && sunk(session) === own.team ? 'sunk' : 'lost';
   return {
-    kind: won ? 'won' : flight.kind === 'free' ? 'crashed' : 'lost',
+    kind: won ? 'won' : flight.kind === 'free' ? 'crashed' : lost,
     victories: own.victories,
     destroyed: own.destroyed,
     friendsLost: session

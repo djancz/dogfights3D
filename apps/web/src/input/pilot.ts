@@ -49,9 +49,13 @@ export class PilotInput {
     this.pad = pad;
   }
 
-  /** Starts anew; `parked` = on the wheels with the throttle closed. */
-  reset(parked: boolean): void {
-    Object.assign(this.command, idleCommand(), { gear: parked, throttle: parked ? 0 : 1 });
+  /**
+   * Starts anew; `parked` = on the wheels with the throttle closed. Wheels that are `fixed` need no
+   * lever: it would only keep the hook down and the dive brakes shut after the start.
+   */
+  reset(parked: boolean, fixed = false): void {
+    const gear = parked && !fixed;
+    Object.assign(this.command, idleCommand(), { gear, throttle: parked ? 0 : 1 });
     this.look = { x: 0, y: 0 };
     this.diving = false;
     this.keys.clear();

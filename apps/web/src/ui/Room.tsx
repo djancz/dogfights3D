@@ -126,7 +126,7 @@ export function Members(p: { line: Line; room: RoomView }) {
       ? ''
       : m.team === null
         ? t('where fewer are')
-        : teamName(m.team, room.setup.year);
+        : teamName(m.team, room.setup.year, room.setup.mode);
   return (
     <ul className="members">
       {room.members.map((m) => (
