@@ -1,9 +1,9 @@
 import type { AircraftId } from '@df3d/aircraft';
 import type { Shape } from '../plans.ts';
 import { SHAPES } from '../shapes.ts';
-import { plywood, ribs, streaked } from './linen.ts';
+import { lozenges, plywood, ribs, streaked } from './linen.ts';
 import { guide, rings, type Point } from './marks.ts';
-import type { Drawing, Extent, Painter } from './sheet.ts';
+import { camouflage, type Drawing, type Extent, type Painter } from './sheet.ts';
 
 const PC10 = '#574831';
 const LINEN = '#c9b991';
@@ -15,9 +15,39 @@ const RED = '#95362c';
 const WHITE = '#dfd9c6';
 const NAVY = '#263d60';
 
+/** Printed linen of the last German summer, dark for the upper side and light for the lower one. */
+const PRINT_DARK = ['#4d5a48', '#5a5570', '#3f5466', '#776f49', '#5d4f55'];
+const PRINT_LIGHT = ['#a89a86', '#8fa39a', '#a48f9d', '#94a3ad', '#b0a57e'];
+/** French colours of 1918: beige, chestnut, two greens and a little black. */
+const FRENCH = {
+  beige: '#a08a5e',
+  brown: '#5f4432',
+  green: '#4c5a38',
+  dark: '#36402f',
+  black: '#2a2926',
+};
+
+/** Large soft patches over the whole aircraft. */
+const french = (x: number, z: number): string => {
+  const a = Math.sin(z * 1.35 + x * 0.55) + 0.7 * Math.sin(x * 1.05 - z * 0.7 + 1.4);
+  const b = Math.sin(x * 0.9 + z * 0.8 + 2.6) + 0.6 * Math.sin(z * 1.9 - x * 0.5);
+  if (a > 0.75) return FRENCH.brown;
+  if (a > 0.1) return b > 0.2 ? FRENCH.green : FRENCH.beige;
+  if (b > 0.9) return FRENCH.black;
+  return b > -0.25 ? FRENCH.dark : FRENCH.beige;
+};
+
+/** Red outside and blue in the middle, unlike the British one. */
+const cocarde = (d: Drawing, at: Point, radius: number): void =>
+  rings(d, at, [
+    [radius, '#a3392f'],
+    [radius * 0.68, WHITE],
+    [radius * 0.36, '#3a5f94'],
+  ]);
+
 type British = 'camel' | 'se5a' | 're8';
-type German = 'dr1' | 'albatros5a' | 'dfw5';
-type Type = British | German;
+type German = 'dr1' | 'albatros5a' | 'dfw5' | 'fokker7';
+type Type = British | German | 'spad13';
 const british = (id: Type): id is British => id === 'camel' || id === 'se5a' || id === 're8';
 /** Where the roundel stands on the side of the hull. */
 const ROUNDELS: Record<British, Point> = {
@@ -33,6 +63,8 @@ const extents: Record<Type, Extent> = {
   albatros5a: { width: 9.6, length: 7.9, front: -2.9, top: 1.59, height: 2.7 },
   re8: { width: 13.4, length: 9.3, front: -3, top: 1.75, height: 2.9 },
   dfw5: { width: 13.7, length: 8.6, front: -3, top: 1.75, height: 2.9 },
+  spad13: { width: 8.7, length: 6.9, front: -2.4, top: 1.6, height: 2.7 },
+  fokker7: { width: 9.5, length: 7.5, front: -2.5, top: 1.6, height: 2.75 },
 };
 
 function rectangle(d: Drawing, a: number, b: number, c: number, e: number, colour: string): void {
@@ -113,10 +145,30 @@ function patches(d: Drawing, start: number, end: number, front: number, back: nu
 
 function topColour(id: Type): string {
   if (british(id)) return PC10;
+  if (id === 'spad13') return FRENCH.beige;
   return id === 'dr1' ? OLIVE : GREEN;
 }
 
-const belly = (id: Type): string => (british(id) ? LINEN : BLUE);
+const belly = (id: Type): string => (british(id) || id === 'spad13' ? LINEN : BLUE);
+
+/** Upright stripe of the rudder between two shares of its chord. */
+function rudder(
+  d: Drawing,
+  { fin, finBase, hinge }: Pick<Shape, 'fin' | 'finBase' | 'hinge'>,
+  c0: number,
+  c1: number,
+  colour: string,
+): void {
+  const stripe = (c: number): Point[] =>
+    Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24;
+      return [
+        fin.lead(t) + (hinge.rudder + c * (1 - hinge.rudder)) * fin.chord(t),
+        finBase + t * fin.halfSpan,
+      ];
+    });
+  d.fill([...stripe(c0), ...stripe(c1).reverse()], colour);
+}
 
 function fuselage(id: Type, { tailplane, fin, finBase, hinge, fuselage }: Shape): Painter {
   const e = extents[id];
@@ -130,6 +182,11 @@ function fuselage(id: Type, { tailplane, fin, finBase, hinge, fuselage }: Shape)
       rectangle(d, -x, e.front, x, tail, above ? top : belly(id));
       if (id === 'dr1' && above) streaked(d, [-x, e.front], e.width, tail - e.front, 0.06);
       if (id === 'albatros5a') plywood(d, [-x, e.front], [x, tail], false);
+      if (id === 'spad13' && above) camouflage(d, [-x, e.front], [x, tail], french);
+      if (id === 'fokker7') {
+        if (above) streaked(d, [-x, e.front], e.width, tail - e.front, 0.06);
+        rectangle(d, -1.9, 2.75, 1.9, tail, WHITE);
+      }
       if (id === 'camel') rectangle(d, -0.52, -1.35, 0.52, -0.94, '#91928c');
       if (id === 'dr1') rectangle(d, -1.4, 2.68, 1.4, tail, RED);
       if (id === 'albatros5a') patches(d, -1.8, 1.8, 3.33, tail);
@@ -143,7 +200,11 @@ function fuselage(id: Type, { tailplane, fin, finBase, hinge, fuselage }: Shape)
     rectangle(d, e.front, low, tail, e.top, top);
     if (id === 'albatros5a') plywood(d, [e.front, low], [tail, e.top], true);
     else {
-      if (id === 'dr1') streaked(d, [e.front, low], e.length, e.height, -0.86);
+      if (id === 'spad13')
+        camouflage(d, [e.front, low], [tail, e.top], (z, y) =>
+          french(y * (view === 'right' ? 1 : -1), z),
+        );
+      if (id === 'dr1' || id === 'fokker7') streaked(d, [e.front, low], e.length, e.height, -0.86);
       d.fill(
         [
           [e.front, low],
@@ -157,10 +218,32 @@ function fuselage(id: Type, { tailplane, fin, finBase, hinge, fuselage }: Shape)
       );
     }
     if (id === 'camel') rectangle(d, -1.35, low, -0.94, e.top, '#91928c');
+    if (id === 'spad13') {
+      // Blue next to the hinge.
+      for (const [c0, c1, colour] of [
+        [0, 1 / 3, '#3a5f94'],
+        [1 / 3, 2 / 3, WHITE],
+        [2 / 3, 1, '#a3392f'],
+      ] as const)
+        rudder(d, { fin, finBase, hinge }, c0, c1, colour);
+      // A number of its own and a white band with a red edge.
+      d.text('7', [1.72, 0.02], 0.46, WHITE);
+      rectangle(d, 2.35, low, 2.6, e.top, WHITE);
+      rectangle(d, 2.6, low, 2.68, e.top, '#a3392f');
+      d.streak([-0.6, 0.2], [1.9, 0.12], 0.14, '32,25,22', 0.55);
+      ribs(d, tailplane, 0.18);
+      return;
+    }
     if (id === 'dr1') {
       rectangle(d, 2.68, low, tail, e.top, RED);
       bars(d, [1.53, 0.02], 0.67, 0.63);
       bars(d, [3.78, 0.59], 0.39, 0.49);
+    } else if (id === 'fokker7') {
+      rectangle(d, 2.75, low, tail, e.top, WHITE);
+      // Bare metal around the engine.
+      rectangle(d, e.front, low, -0.95, e.top, '#8d918b');
+      bars(d, [1.85, 0.0], 0.7, 0.64);
+      bars(d, [4.36, 0.62], 0.42, 0.62);
     } else if (id === 'albatros5a') {
       d.fill(
         [
@@ -210,17 +293,8 @@ function fuselage(id: Type, { tailplane, fin, finBase, hinge, fuselage }: Shape)
         [0, 1 / 3, NAVY],
         [1 / 3, 2 / 3, WHITE],
         [2 / 3, 1, RED],
-      ] as const) {
-        const stripe = (c: number): Point[] =>
-          Array.from({ length: 25 }, (_, i) => {
-            const t = i / 24;
-            return [
-              fin.lead(t) + (hinge.rudder + c * (1 - hinge.rudder)) * fin.chord(t),
-              finBase + t * fin.halfSpan,
-            ];
-          });
-        d.fill([...stripe(c0), ...stripe(c1).reverse()], colour);
-      }
+      ] as const)
+        rudder(d, { fin, finBase, hinge }, c0, c1, colour);
     }
     // A trace of oil behind the cowling, and of exhaust farther up on the inline types.
     d.streak([-0.95, id === 'se5a' ? 0.23 : -0.19], [1.63, -0.14], 0.17, '38,29,25', 0.52);
@@ -262,6 +336,8 @@ export function paintDeck(id: AircraftId, index: number): { extent: Extent; pain
       }
       rectangle(d, -x, -1.2, x, 1.6, colour);
       if (above && type === 'dr1') streaked(d, [-x, -1.2], 2 * x, 2.8, 0.59);
+      if (above && type === 'spad13') camouflage(d, [-x, -1.2], [x, 1.6], french);
+      if (type === 'fokker7') lozenges(d, [-x, -1.2], [x, 1.6], above ? PRINT_DARK : PRINT_LIGHT);
       if (above && (type === 'albatros5a' || type === 'dfw5')) patches(d, -x, x, -1.2, 1.6);
       if ((above && topDeck) || (below && index === 0)) {
         const w = guide(plan);
@@ -269,6 +345,7 @@ export function paintDeck(id: AircraftId, index: number): { extent: Extent; pain
           const t = type === 'dr1' ? 0.73 : 0.76;
           const at = w.on(s, t, 0.49);
           if (british(type)) roundel(d, at, plan.chord(t) * 0.4);
+          else if (type === 'spad13') cocarde(d, at, plan.chord(t) * 0.42);
           else bars(d, at, plan.chord(t) * 0.89);
         }
       }
@@ -286,6 +363,11 @@ export const SE5A_PAINT = { extent: extents.se5a, painter: fuselage('se5a', SHAP
 export const DR1_PAINT = { extent: extents.dr1, painter: fuselage('dr1', SHAPES.dr1) };
 export const RE8_PAINT = { extent: extents.re8, painter: fuselage('re8', SHAPES.re8) };
 export const DFW5_PAINT = { extent: extents.dfw5, painter: fuselage('dfw5', SHAPES.dfw5) };
+export const SPAD_PAINT = { extent: extents.spad13, painter: fuselage('spad13', SHAPES.spad13) };
+export const FOKKER7_PAINT = {
+  extent: extents.fokker7,
+  painter: fuselage('fokker7', SHAPES.fokker7),
+};
 export const ALBATROS_PAINT = {
   extent: extents.albatros5a,
   painter: fuselage('albatros5a', SHAPES.albatros5a),

@@ -28,9 +28,13 @@ export type AircraftId =
   | 'f35a'
   | 'd3a1'
   | 'b5n2'
-  | 'tbf1';
+  | 'tbf1'
+  | 'spad13'
+  | 'fokker7'
+  | 'hurricane1'
+  | 'ju87b2';
 export type Side = 'allies' | 'axis';
-export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU';
+export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU' | 'FR';
 /**
  * The spring over the Somme, the two summers over the Channel and the autumn over Guadalcanal, the last
  * year of the divided Germany, and an exercise of our days.
@@ -362,6 +366,8 @@ export interface AircraftSpec {
   year: Year;
   /** Other years in which it still flew. */
   also?: readonly Year[];
+  /** What a player should know who chooses it, in the words of the game. */
+  remark?: string;
   length: number;
   height: number;
   mass: {

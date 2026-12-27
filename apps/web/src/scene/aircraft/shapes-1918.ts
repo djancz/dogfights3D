@@ -6,50 +6,92 @@ import type { Plan } from './surface.ts';
 
 type Deck = NonNullable<Shape['wings']>[number];
 
+/** Edge offsets in chords along the half span of one wing, and where it is cut away for the pilot. */
+interface Outline {
+  lead(t: number, top: boolean): number;
+  trail(t: number, top: boolean): number;
+  /** Fabric drawn in between the ribs along a trailing edge of wire: how deep, and how many bays. */
+  scallop?: readonly [number, number];
+  /** Share of the span and of the chord that is missing in the middle of the upper wing. */
+  cutout: readonly [number, number] | null;
+  /** Distance (m) from the middle at which the lower wings begin. */
+  root?: number;
+  camber?: number;
+}
+
+const tip = (t: number, start: number, by: number): number =>
+  by * (1 - Math.sqrt(Math.max(0, 1 - (Math.max(0, t - start) / (1 - start)) ** 2)));
+
+const RAKED: Outline = {
+  lead: (t) => 0.17 * Math.max(0, (t - 0.91) / 0.09),
+  trail: (t) => 0.24 * Math.max(0, (t - 0.89) / 0.11),
+  cutout: [0.09, 0.15],
+};
+const ROUND: Outline = {
+  lead: (t) => tip(t, 0.89, 0.34),
+  trail: (t) => tip(t, 0.87, 0.5),
+  cutout: [0.09, 0.15],
+};
+const OUTLINES: Partial<Record<AircraftId, Outline>> = {
+  se5a: { ...RAKED, cutout: [0.09, 0.12] },
+  re8: RAKED,
+  camel: { ...ROUND, cutout: [0.105, 0.21] },
+  dr1: {
+    lead: (t, top) => tip(t, 0.91, top ? 0.37 : 0.27),
+    trail: (t, top) => (top ? -0.07 * t ** 3 : tip(t, 0.88, 0.38)),
+    scallop: [0.008, 17],
+    cutout: null,
+    camber: 0.035,
+  },
+  // The lower wing rounds in sooner and tapers aft.
+  albatros5a: {
+    lead: (t, top) => 0.065 * t + tip(t, top ? 0.9 : 0.82, 0.34),
+    trail: (t, top) => (top ? 0.03 : 0.13) * t + tip(t, 0.89, 0.34),
+    cutout: [0.09, 0.15],
+    root: 0.19,
+  },
+  // Straight edges, corners cut off, and wire behind.
+  spad13: {
+    lead: (t) => tip(t, 0.955, 0.2),
+    trail: (t) => tip(t, 0.92, 0.3),
+    scallop: [0.007, 22],
+    cutout: [0.1, 0.16],
+  },
+  fokker7: {
+    lead: (t) => tip(t, 0.93, 0.3),
+    trail: (t, top) => tip(t, top ? 0.93 : 0.9, 0.36),
+    scallop: [0.008, 20],
+    cutout: [0.085, 0.13],
+    camber: 0.035,
+  },
+};
+
 /** Outlines approximate the three-views. The span, stagger and dihedral come from the flight data. */
 function decks(id: AircraftId): Deck[] {
   const spec = AIRCRAFT[id];
   const { wing } = spec;
   const stack = decksOf(spec);
+  const o = OUTLINES[id] ?? ROUND;
   return stack.map((d, i) => {
     const top = i === stack.length - 1;
     const chord = chordAt(spec, 0, d);
     const halfSpan = d.span / 2;
     const slope = Math.tan(degToRad(d.dihedralDeg));
-    // Edge offsets in chords. The Albatros lower wing rounds in sooner and tapers aft.
-    const tip = (t: number, start: number, by: number): number =>
-      by * (1 - Math.sqrt(Math.max(0, 1 - (Math.max(0, t - start) / (1 - start)) ** 2)));
-    const lead = (t: number): number => {
-      if (id === 'se5a' || id === 're8') return 0.17 * Math.max(0, (t - 0.91) / 0.09);
-      if (id === 'dr1') return tip(t, 0.91, top ? 0.37 : 0.27);
-      if (id === 'albatros5a') return 0.065 * t + tip(t, top ? 0.9 : 0.82, 0.34);
-      return tip(t, 0.89, 0.34);
-    };
-    const trail = (t: number): number => {
-      if (id === 'se5a' || id === 're8') return 0.24 * Math.max(0, (t - 0.89) / 0.11);
-      if (id === 'dr1') return top ? -0.07 * t ** 3 : tip(t, 0.88, 0.38);
-      if (id === 'albatros5a') return (top ? 0.03 : 0.13) * t + tip(t, 0.89, 0.34);
-      return tip(t, 0.87, 0.5);
-    };
-    const scallop = (t: number): number =>
-      id === 'dr1' ? 0.008 * Math.sin(Math.PI * 17 * t) ** 2 : 0;
-    const cutout = (t: number): number => {
-      if (!top || id === 'dr1') return 0;
-      const width = id === 'camel' ? 0.105 : 0.09;
-      const depth = id === 'camel' ? 0.21 : id === 'se5a' ? 0.12 : 0.15;
-      return depth * Math.max(0, 1 - (t / width) ** 2) ** 1.5;
-    };
+    const [deep, bays] = o.scallop ?? [0, 0];
+    const scallop = (t: number): number => deep * Math.sin(Math.PI * bays * t) ** 2;
+    const cutout = (t: number): number =>
+      top && o.cutout ? o.cutout[1] * Math.max(0, 1 - (t / o.cutout[0]) ** 2) ** 1.5 : 0;
     return {
       ailerons: d.ailerons,
-      root: top ? 0 : (id === 'albatros5a' ? 0.19 : 0.23) / halfSpan,
+      root: top ? 0 : (o.root ?? 0.23) / halfSpan,
       plan: {
         halfSpan,
-        lead: (t) => d.quarterZ + (lead(t) - 0.25) * chord,
-        chord: (t) => (1 - lead(t) - trail(t) - cutout(t) - scallop(t)) * chord,
+        lead: (t) => d.quarterZ + (o.lead(t, top) - 0.25) * chord,
+        chord: (t) => (1 - o.lead(t, top) - o.trail(t, top) - cutout(t) - scallop(t)) * chord,
         y: (t) => d.rootY + t * halfSpan * slope,
         thickness: () => wing.thickness.root,
         twist: () => degToRad(wing.incidenceDeg),
-        camber: id === 'dr1' ? 0.035 : 0.045,
+        camber: o.camber ?? 0.045,
       },
     };
   });
@@ -73,7 +115,10 @@ export function withDecks(
     canopy: [],
     wing: wings.at(-1)!.plan,
     wings,
-    aileron: { ...AIRCRAFT[id].wing.aileron, ...(id === 'dr1' ? { to: 1 } : {}) },
+    aileron: {
+      ...AIRCRAFT[id].wing.aileron,
+      ...(id === 'dr1' || id === 'fokker7' ? { to: 1 } : {}),
+    },
     flapTo: 0,
   };
 }
@@ -238,4 +283,84 @@ export const albatros = withDecks('albatros5a', {
   finBase: -0.3,
   hinge: { aileron: 0.75, elevator: 0.56, rudder: 0.52, flap: 0 },
   leg: { pivot: { x: 0.25, y: -0.4, z: -1.37 }, folds: 'back', door: 0x72765d, wheelWidth: 0.11 },
+});
+
+export const spad = withDecks('spad13', {
+  fuselage: [
+    { z: -1.93, top: 0.47, bottom: -0.4, half: 0.41 },
+    { z: -1.72, top: 0.52, bottom: -0.47, half: 0.46 },
+    { z: -1.2, top: 0.53, bottom: -0.54, half: 0.46, roundBottom: 2.8 },
+    { z: -0.6, top: 0.52, bottom: -0.58, half: 0.44, waist: 0.12, roundBottom: 4 },
+    { z: 0.1, top: 0.51, bottom: -0.6, half: 0.42, waist: 0.18, roundBottom: 5 },
+    { z: 0.85, top: 0.48, bottom: -0.55, half: 0.38, waist: 0.17, roundBottom: 5 },
+    { z: 1.6, top: 0.43, bottom: -0.44, half: 0.31, waist: 0.15, roundBottom: 5 },
+    { z: 2.6, top: 0.36, bottom: -0.27, half: 0.2, waist: 0.12, roundBottom: 5 },
+    { z: 3.5, top: 0.3, bottom: -0.12, half: 0.1, waist: 0.1, roundBottom: 4 },
+    { z: 4.02, top: 0.26, bottom: -0.04, half: 0.03 },
+  ],
+  openCockpit: { front: 0.2, back: 1.06, angle: 0.9 },
+  spinner: { tip: -2.16, base: -2.02, radius: 0.1, colour: 0x62615a, hubOnly: true },
+  eye: { x: 0, y: 0.71, z: 0.74 },
+  tailplane: tailplane(0.3, 1.55, [
+    [0, 2.86, 3.98],
+    [0.55, 3.02, 4.0],
+    [0.86, 3.14, 3.98],
+    [0.96, 3.24, 3.9],
+    [1, 3.38, 3.78],
+  ]),
+  fin: drawnPlan({
+    span: 1.2,
+    thickness: 0.06,
+    edges: [
+      [0, 3.7, 4.2],
+      [0.3, 3.1, 4.3],
+      [0.55, 3.38, 4.3],
+      [0.78, 3.62, 4.24],
+      [0.94, 3.8, 4.12],
+      [1, 3.92, 4.02],
+    ],
+  }),
+  finBase: -0.02,
+  hinge: { aileron: 0.72, elevator: 0.58, rudder: 0.55, flap: 0 },
+  leg: { pivot: { x: 0.3, y: -0.44, z: -1.02 }, folds: 'back', door: 0x8d7d58, wheelWidth: 0.1 },
+});
+
+export const biplane7 = withDecks('fokker7', {
+  fuselage: [
+    { z: -2.06, top: 0.41, bottom: -0.44, half: 0.36, roundTop: 4.5, roundBottom: 5 },
+    { z: -1.85, top: 0.46, bottom: -0.5, half: 0.39, waist: 0.1, roundTop: 4, roundBottom: 6 },
+    { z: -1.2, top: 0.49, bottom: -0.58, half: 0.41, waist: 0.16, roundTop: 3.2, roundBottom: 6 },
+    { z: -0.4, top: 0.52, bottom: -0.62, half: 0.41, waist: 0.2, roundTop: 2.4, roundBottom: 6 },
+    { z: 0.4, top: 0.52, bottom: -0.6, half: 0.4, waist: 0.2, roundBottom: 6 },
+    { z: 1.05, top: 0.48, bottom: -0.54, half: 0.36, waist: 0.18, roundBottom: 6 },
+    { z: 2.0, top: 0.4, bottom: -0.4, half: 0.27, waist: 0.14, roundBottom: 6 },
+    { z: 3.1, top: 0.31, bottom: -0.23, half: 0.17, waist: 0.1, roundBottom: 5 },
+    { z: 4.0, top: 0.25, bottom: -0.11, half: 0.08, roundBottom: 4 },
+    { z: 4.45, top: 0.22, bottom: -0.05, half: 0.028 },
+  ],
+  openCockpit: { front: 0.24, back: 1.12, angle: 0.88 },
+  spinner: { tip: -2.36, base: -2.2, radius: 0.1, colour: 0x5a5d58, hubOnly: true },
+  eye: { x: 0, y: 0.73, z: 0.8 },
+  tailplane: tailplane(0.24, 1.72, [
+    [0, 2.95, 4.36],
+    [0.3, 3.12, 4.36],
+    [0.7, 3.42, 4.3],
+    [0.9, 3.6, 4.18],
+    [1, 3.86, 4.02],
+  ]),
+  fin: drawnPlan({
+    span: 1.18,
+    thickness: 0.06,
+    edges: [
+      [0, 4.2, 4.62],
+      [0.26, 3.6, 4.72],
+      [0.42, 3.86, 4.76],
+      [0.66, 4.02, 4.74],
+      [0.86, 4.1, 4.62],
+      [1, 4.26, 4.44],
+    ],
+  }),
+  finBase: -0.06,
+  hinge: { aileron: 0.76, elevator: 0.6, rudder: 0.5, flap: 0 },
+  leg: { pivot: { x: 0.3, y: -0.46, z: -1.16 }, folds: 'back', door: 0x5f6b55, wheelWidth: 0.11 },
 });

@@ -42,9 +42,11 @@ export function rigging(id: AircraftId, shape: Shape, b: Bench): void {
   const high = shape.wing;
   const fokker = id === 'dr1';
   const albatros = id === 'albatros5a';
+  // Its thick wings carry themselves: steel tubes in the shape of an N, and no wires.
+  const bare = id === 'fokker7';
   const bays = BAYS[id];
   const cut = high.halfSpan * WING_BREAK;
-  const wood = fokker ? 0x747752 : albatros ? STEEL : WOOD;
+  const wood = fokker ? 0x747752 : albatros || bare ? STEEL : WOOD;
   for (const side of [-1, 1]) {
     const outer = b.wingTrim[side < 0 ? 'leftWing' : 'rightWing'];
     const shell = (z: number, angle: number): THREE.Vector3 => {
@@ -52,6 +54,7 @@ export function rigging(id: AircraftId, shape: Shape, b: Bench): void {
       return new THREE.Vector3(side * (x - 0.015), y - 0.017, z);
     };
     const wire = (a: THREE.Vector3, c: THREE.Vector3, r = 0.004): void => {
+      if (bare) return;
       if (Math.abs(a.x) > Math.abs(c.x)) [a, c] = [c, a];
       if (Math.abs(a.x) > cut) outer.push({ geometry: bar(a, c, r), colour: WIRE });
       else if (Math.abs(c.x) > cut) {
@@ -113,6 +116,14 @@ export function rigging(id: AircraftId, shape: Shape, b: Bench): void {
       const rearFoot = albatros ? foot : spar(low, lowerX, 0.69, true);
       outer.push({ geometry: strut(foot, head), colour: wood });
       outer.push({ geometry: strut(rearFoot, rearHead), colour: wood });
+      if (bare) outer.push({ geometry: strut(rearFoot, head, 0.02), colour: wood });
+      if (id === 'spad13')
+        // Thin posts in the middle keep the long wires from shaking.
+        for (const c of [0.22, 0.69])
+          b.add(
+            wood,
+            strut(spar(low, lowerX * 0.44, c, true), spar(high, upperX * 0.44, c, false), 0.016),
+          );
       if (albatros) {
         // The small auxiliary brace characteristic of the D.Va.
         const toe = spar(low, lowerX - side * 0.09, 0.12, true);
@@ -142,7 +153,7 @@ export function rigging(id: AircraftId, shape: Shape, b: Bench): void {
     const upperFront = spar(high, side * (fokker ? 0.55 : 0.53), 0.23, false);
     const upperRear = spar(high, side * (fokker ? 0.46 : 0.54), 0.66, false);
     b.add(wood, strut(front, upperFront, 0.027), strut(rear, upperRear, 0.025));
-    if (fokker || albatros) b.add(wood, strut(rear, upperFront, 0.022));
+    if (fokker || albatros || bare) b.add(wood, strut(rear, upperFront, 0.022));
     if (!fokker) {
       wire(front, upperRear, 0.003);
       wire(rear, upperFront, 0.003);

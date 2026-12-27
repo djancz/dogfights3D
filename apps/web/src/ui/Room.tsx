@@ -8,7 +8,7 @@ import { resultOfMatch, rowsOf, teamName, type TableRow } from '../game/match-vi
 import type { Online } from '../game/session.ts';
 import { t } from '../i18n.ts';
 import type { Line } from '../net/line.ts';
-import { loads } from './Battle.tsx';
+import { loads, Remark } from './Battle.tsx';
 import { Choice } from './Choice.tsx';
 import { TroubleNote, WayBack } from './Online.tsx';
 import { Orders, SetupChoice, setupText, sideName } from './RoomSetup.tsx';
@@ -90,6 +90,7 @@ export function WishChoice(p: {
           }
         />
       )}
+      <Remark of={type} />
       {fromFields(setup, type) && (
         <Choice
           label={t('Start')}

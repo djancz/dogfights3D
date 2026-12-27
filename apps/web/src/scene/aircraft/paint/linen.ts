@@ -1,7 +1,7 @@
 import { createRng } from '@df3d/shared';
 import type { Plan } from '../surface.ts';
 import { guide, type Point } from './marks.ts';
-import type { Drawing } from './sheet.ts';
+import { camouflage, type Drawing } from './sheet.ts';
 
 /** Rib tapes catch the light; the fabric sags a little between the ribs. */
 export function ribs(d: Drawing, plan: Plan, step: number, hinge?: number): void {
@@ -31,6 +31,39 @@ export function ribs(d: Drawing, plan: Plan, step: number, hinge?: number): void
     d.seam(w.along(s, 0, 0.98, 0.985), 0.36);
     if (hinge) d.seam(w.along(s, 0.08, 0.95, hinge), 0.4);
   }
+}
+
+/** Printed polygons in several colours, as they came from the loom. */
+export function lozenges(d: Drawing, from: Point, to: Point, tones: readonly string[]): void {
+  const size = 0.21;
+  const seed = (i: number, k: number): number => {
+    const v = Math.sin(i * 127.1 + k * 311.7) * 43_758.5453;
+    return v - Math.floor(v);
+  };
+  camouflage(
+    d,
+    from,
+    to,
+    (a, b) => {
+      const [u, v] = [a / size, b / size];
+      const [ci, ck] = [Math.floor(u), Math.floor(v)];
+      let least = Infinity;
+      let tone = tones[0]!;
+      for (let i = ci - 1; i <= ci + 1; i++)
+        for (let k = ck - 1; k <= ck + 1; k++) {
+          // The print repeats itself after a few polygons.
+          const [ri, rk] = [((i % 7) + 7) % 7, ((k % 9) + 9) % 9];
+          const x = i + 0.5 + (seed(ri, rk) - 0.5) * 0.7 - u;
+          const y = k + 0.5 + (seed(ri + 40, rk) - 0.5) * 0.7 - v;
+          const away = x * x + y * y;
+          if (away >= least) continue;
+          least = away;
+          tone = tones[(ri * 2 + rk * 3) % tones.length]!;
+        }
+      return tone;
+    },
+    0.0125,
+  );
 }
 
 /** Parallel passes of a partly loaded brush over the Fokker's linen. */

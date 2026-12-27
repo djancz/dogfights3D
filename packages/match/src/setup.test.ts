@@ -23,10 +23,13 @@ it('takes a setup from outside item by item', () => {
 });
 
 it('lets the members of a team fly only its aircraft', () => {
-  expect(typesFor(DEFAULT_MATCH, 1)).toEqual(['spitfire1a']);
+  expect(typesFor(DEFAULT_MATCH, 1)).toEqual(['spitfire1a', 'hurricane1']);
+  expect(typesFor(DEFAULT_MATCH, 2)).toEqual(['bf109e4', 'ju87b2']);
   expect(typesFor({ ...DEFAULT_MATCH, year: 1944 }, 2)).toEqual(['bf109g6']);
   expect(typesFor({ ...DEFAULT_MATCH, mode: 'free' }, 12).sort()).toEqual([
     'bf109e4',
+    'hurricane1',
+    'ju87b2',
     'spitfire1a',
   ]);
 });

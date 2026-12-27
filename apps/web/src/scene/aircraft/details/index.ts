@@ -5,16 +5,18 @@ import { buildAvenger, buildKate, buildVal } from './carrier.ts';
 import { buildMesserschmitt } from './bf109.ts';
 import { buildGustav } from './bf109g.ts';
 import { flyer, openCockpit, sight } from './cockpit-1918.ts';
-import { mercedes, rotary, viper } from './engines-1918.ts';
+import { hispano, mercedes, rotary, upright, viper } from './engines-1918.ts';
 import { buildDauntless } from './dauntless.ts';
 import { tailWheel } from './gear.ts';
 import { armament } from './guns-1918.ts';
 import { buildHeinkel } from './he111.ts';
+import { buildHurricane } from './hurricane.ts';
 import { jetDetails } from './jets.ts';
 import { buildMustang } from './mustang.ts';
 import { Bench, FRAME, pilot, type Trim } from './parts.ts';
 import { rigging } from './rigging.ts';
 import { buildSpitfire } from './spitfire.ts';
+import { buildStuka } from './stuka.ts';
 import { benz, observer, raf } from './two-seat.ts';
 import { buildWildcat } from './wildcat.ts';
 import { buildZero } from './zero.ts';
@@ -32,12 +34,16 @@ const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = 
   d3a1: buildVal,
   b5n2: buildKate,
   tbf1: buildAvenger,
+  hurricane1: buildHurricane,
+  ju87b2: buildStuka,
 };
 
 /** Engines that show outside of the hull, except the rotaries under their cowlings. */
 const ENGINES: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = {
   se5a: viper,
   albatros5a: mercedes,
+  spad13: hispano,
+  fokker7: upright,
   re8: raf,
   dfw5: benz,
 };

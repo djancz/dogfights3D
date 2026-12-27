@@ -205,8 +205,9 @@ it('far from everybody a flight can be ended without a loss', () => {
 it('everybody for himself: aircraft of one type are enemies too, and victories decide', () => {
   const m = battle({ mode: 'free', planes: 4, target: 3 });
   m.begin();
-  const [a, , c] = m.seats;
-  expect(a!.type).toBe(c!.type);
+  const [a] = m.seats;
+  const c = m.seats.find((s) => s !== a && s.type === a!.type);
+  expect(c).toBeDefined();
   let seen = false;
   run(m, 60, () => {
     const mind = m.planeOf(a!)?.mind;

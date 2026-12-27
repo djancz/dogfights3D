@@ -1,0 +1,188 @@
+import type { AircraftSpec, GunSpec } from './types.ts';
+import { feet, hp, mph, pounds, squareFeet } from './units.ts';
+
+const RAF = 'Hurricane I with the Merlin III and constant speed propeller, as usually published';
+const MUSEUM = 'Royal Canadian Air Force, technical specifications of the Mark I';
+
+const guns: GunSpec[] = [1.98, 2.2, 2.42, 2.64].flatMap((x) =>
+  [-1, 1].map((side) => ({
+    weapon: 'browning303' as const,
+    x: side * x,
+    y: -0.42 + x * 0.05,
+    z: -1.05,
+    rounds: 334,
+    group: 'primary' as const,
+  })),
+);
+
+export const hurricane1: AircraftSpec = {
+  id: 'hurricane1',
+  name: 'Hawker Hurricane Mk I',
+  shortName: 'Hurricane',
+  nation: 'GB',
+  side: 'allies',
+  role: 'fighter',
+  year: 1940,
+  length: feet(31.33),
+  height: 4,
+  mass: {
+    loaded: pounds(6600),
+    fuel: pounds(700),
+    inertia: { pitch: 8600, yaw: 13_700, roll: 6100 },
+  },
+  wing: {
+    span: feet(40),
+    area: squareFeet(258),
+    plan: { kind: 'taper', tipOverRoot: 0.55 },
+    dihedralDeg: 3.5,
+    incidenceDeg: 2,
+    washoutDeg: 1,
+    zeroLiftDeg: -2.4,
+    clMaxRoot: 1.5,
+    clMaxTip: 1.36,
+    efficiency: 0.84,
+    aileron: { from: 0.6, to: 0.97 },
+    flap: { to: 0.48, clGain: 0.75, cdGain: 0.1 },
+    rootY: -0.5,
+    quarterZ: -0.12,
+    thickness: { root: 0.19, tip: 0.122 },
+  },
+  tailplane: { area: squareFeet(33.3), span: feet(11), back: 5.2, up: 0.4, clMax: 1.05 },
+  fin: { area: squareFeet(21.9), span: 1.75, back: 5.45, up: 0.85, clMax: 1.05 },
+  fuselage: { sideArea: 7.4, sideCentreBack: -0.35 },
+  staticMargin: 0.07,
+  drag: { cd0: 0.0232, gear: 0.022, machCritical: 0.68 },
+  gear: {
+    main: { x: 1.16, y: -2, z: -0.72, radius: 0.36 },
+    tail: { y: -0.72, z: 4.85, radius: 0.15 },
+    tailRetracts: false,
+    stroke: 0.27,
+    sink: 3.8,
+  },
+  engine: {
+    name: 'Rolls-Royce Merlin III',
+    cylinders: 12,
+    layout: 'vee',
+    mounts: [{ x: 0, y: 0, z: -2.65 }],
+    climb: {
+      power: [
+        [0, hp(835)],
+        [3734, hp(990)],
+        [5000, hp(845)],
+        [6500, hp(690)],
+        [8500, hp(515)],
+        [11000, hp(335)],
+      ],
+      rpm: 2600,
+      heat: 0.84,
+    },
+    combat: {
+      power: [
+        [0, hp(890)],
+        [4950, hp(1030)],
+        [6000, hp(895)],
+        [7500, hp(725)],
+        [9000, hp(575)],
+        [11000, hp(410)],
+      ],
+      rpm: 3000,
+      heat: 1,
+    },
+    emergency: {
+      power: [
+        [0, hp(1180)],
+        [2740, hp(1310)],
+        [4950, hp(1035)],
+        [6000, hp(895)],
+        [7500, hp(725)],
+        [9000, hp(575)],
+        [11000, hp(410)],
+      ],
+      rpm: 3000,
+      heat: 1.3,
+    },
+    carburettor: 'float',
+    propeller: {
+      diameter: feet(10.75),
+      blades: 3,
+      gear: 0.477,
+      efficiency: 0.8,
+      direction: 1,
+      inertia: 16,
+    },
+  },
+  controls: {
+    rollHelix: 0.078,
+    aileronReversal: mph(600),
+    elevatorDeg: 27,
+    rudderDeg: 28,
+    fullAileronTo: mph(185),
+    fullElevatorTo: mph(300),
+    fullRudderTo: mph(200),
+  },
+  limits: { neverExceed: mph(410), loadPositive: 10.5, loadNegative: -5 },
+  guns,
+  turrets: [],
+  bombs: null,
+  hull: [
+    { module: 'engine', a: [0, 0, -2.35], b: [0, -0.02, -1.35], r: 0.38 },
+    { module: 'tank', a: [0, 0.12, -1.05], b: [0, -0.05, -0.75], r: 0.4 },
+    { module: 'tank', a: [0.85, -0.5, -0.75], b: [0.85, -0.5, -0.1], r: 0.2, index: 1 },
+    { module: 'pilot', a: [0, 0.82, 0.18], b: [0, 0.12, 0.1], r: 0.2 },
+    { module: 'radiator', a: [0, -0.85, 0.05], b: [0, -0.85, 0.75], r: 0.26 },
+    { module: 'body', a: [0, 0, -0.6], b: [0, 0.05, 1.6], r: 0.52 },
+    { module: 'body', a: [0, 0.05, 1.6], b: [0, 0.12, 3.5], r: 0.38 },
+    { module: 'body', a: [0, 0.12, 3.5], b: [0, 0.16, 5.3], r: 0.2 },
+  ],
+  toughness: {
+    engine: 13,
+    tank: 8.5,
+    radiator: 3.5,
+    pilot: 2.5,
+    // Bullets pass through its fabric without doing much.
+    body: 54,
+    wing: 33,
+    tail: 32,
+    armour: 0.72,
+  },
+  references: [
+    { kind: 'speed', altitude: 0, value: mph(254), within: 0.06, source: RAF },
+    { kind: 'speed', altitude: feet(15_600), value: mph(324), within: 0.05, source: RAF },
+    { kind: 'speed', altitude: feet(20_000), value: mph(328), within: 0.05, source: RAF },
+    {
+      kind: 'turnRadius',
+      altitude: feet(10_000),
+      value: feet(663),
+      within: 0.1,
+      source: 'Ackroyd and Lamont, calculated for the late Hurricane I',
+    },
+  ],
+  sources: {
+    dimensions: {
+      provenance: 'derived',
+      note: `${MUSEUM}; sections Clark YH of 19 and 12.2 %; tail and undercarriage read from drawings`,
+    },
+    mass: { provenance: 'verified', note: MUSEUM },
+    inertia: { provenance: 'estimated', note: 'radii of gyration usual for fighters of the class' },
+    aerodynamics: {
+      provenance: 'derived',
+      note: 'fitted to the figures in `references`; no measured climb of the aircraft with this propeller was found, so its climb follows from the model',
+    },
+    gear: {
+      provenance: 'estimated',
+      note: 'a wide track is reported; heights read from drawings, strength usual for fighters',
+    },
+    engine: {
+      provenance: 'derived',
+      note: 'Merlin III as in the Spitfire of the same summer',
+    },
+    controls: {
+      provenance: 'estimated',
+      note: 'lighter ailerons at speed than those of the Spitfire with fabric, as pilots reported; no measured roll was found',
+    },
+    guns: {
+      provenance: 'derived',
+      note: 'eight Brownings in two groups close to the wheels; rounds and places are estimates',
+    },
+  },
+};

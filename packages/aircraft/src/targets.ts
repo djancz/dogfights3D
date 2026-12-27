@@ -3,7 +3,17 @@ import { knots } from './units.ts';
 
 /** Bombs, anti-aircraft guns, and what stands, rolls and floats to be hit by them, as data. */
 export type BombId =
-  'gp500' | 'sc250' | 'sc50' | 'gp100' | 'no6' | 'cooper' | 'gp1000' | 'no25' | 'mk13' | 'type91';
+  | 'gp500'
+  | 'sc500'
+  | 'sc250'
+  | 'sc50'
+  | 'gp100'
+  | 'no6'
+  | 'cooper'
+  | 'gp1000'
+  | 'no25'
+  | 'mk13'
+  | 'type91';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -57,6 +67,16 @@ export const BOMBS: Record<BombId, BombSpec> = {
     diameter: 0.33,
     drag: 0.00006,
     blast: { damage: 1400, radius: 44 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  sc500: {
+    id: 'sc500',
+    name: 'SC 500',
+    mass: 500,
+    length: 2.01,
+    diameter: 0.47,
+    drag: 0.00005,
+    blast: { damage: 3200, radius: 62 },
     source: { provenance: 'derived', note: GAME },
   },
   sc250: {

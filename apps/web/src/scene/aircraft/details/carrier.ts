@@ -50,7 +50,7 @@ function fittings(
   );
 }
 
-function rearCrew(b: Bench, y: number, z: number, frame: number): void {
+export function rearCrew(b: Bench, y: number, z: number, frame: number): void {
   for (const p of pilot({ x: 0, y: 0, z: 0 }, frame)) {
     p.geometry.rotateY(Math.PI).translate(0, y, z);
     b.plain.push(p);
