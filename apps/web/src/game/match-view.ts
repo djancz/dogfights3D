@@ -98,7 +98,7 @@ export function resultOfMatch(o: Pick<Online, 'table' | 'setup'>): string | null
 }
 
 /** An aircraft its pilot had better take home, or one that needs new bombs. */
-const worn = (p: Plane): boolean =>
+export const worn = (p: Plane): boolean =>
   condition(p) < 0.7 || p.rounds.every((r) => r === 0) || (p.load > 0 && p.bombs === 0);
 
 export function matchHud(
@@ -107,6 +107,7 @@ export function matchHud(
   own: Plane | undefined,
   asked: boolean,
   open: boolean,
+  touch = false,
 ): MatchHud {
   const { table, seat, setup } = o;
   const rows = rowsOf(o);
@@ -117,7 +118,9 @@ export function matchHud(
   if (o.lost) note = t('The connection is lost. On the way back…');
   else if (seat && !seat.flying && !over) {
     const wait = Math.ceil(seat.back - now);
-    if (!asked)
+    // Without keys the question that comes up in a moment has a button.
+    if (!asked && touch) note = null;
+    else if (!asked)
       note = crew
         ? t('Press R to take over the next aircraft of the flight')
         : t('Press R to fly again at once');
@@ -125,7 +128,9 @@ export function matchHud(
     else note = t('Waiting for an aircraft');
   } else if (seat?.away) note = t('A bot flies for you: you get the controls back at once');
   else if (!crew && own && o.mayGoHome && worn(own))
-    note = t('Nobody is near: press Enter to fly home and save the aircraft');
+    note = t('Nobody is near: press {key} to fly home and save the aircraft', {
+      key: touch ? t('the flag') : 'Enter',
+    });
   const teams =
     hasSides(setup) && table
       ? table.stock

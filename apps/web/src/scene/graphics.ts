@@ -20,7 +20,7 @@ export interface Quality {
 }
 
 export const QUALITIES: Record<QualityId, Quality> = {
-  /** Small and dense displays: more pixels than `low`, and less work for each of them. */
+  /** Small and dense displays: `low` with half as many pixels again in each direction. */
   phone: {
     id: 'phone',
     pixelRatio: 1.5,
@@ -29,8 +29,8 @@ export const QUALITIES: Record<QualityId, Quality> = {
     fxaa: true,
     shadowMap: 512,
     sheet: 1024,
-    clouds: { scale: 0.2, steps: 20, lightSteps: 1, detail: false },
-    scatter: { distance: 1000, density: 0.25 },
+    clouds: { scale: 0.25, steps: 26, lightSteps: 2, detail: false },
+    scatter: { distance: 1600, density: 0.35 },
   },
   low: {
     id: 'low',

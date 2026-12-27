@@ -14,8 +14,8 @@ export const CS_ONLINE: Record<string, string | readonly [string, string, string
   'Waiting for an aircraft': 'Čekáš na volné letadlo',
   'A bot flies for you: you get the controls back at once':
     'Letí za tebe bot, řízení hned dostaneš zpět',
-  'Nobody is near: press Enter to fly home and save the aircraft':
-    'Nikdo není poblízku: Enterem odletíš domů a letadlo zachráníš',
+  'Nobody is near: press {key} to fly home and save the aircraft':
+    'Nikdo není poblízku: stiskni {key}, odletíš domů a letadlo zachráníš',
   'Place {place} of {all}, {n} of {target} victories':
     '{place}. místo z {all}, sestřely {n} z {target}',
   'Attacking!': 'Útočím!',
@@ -115,8 +115,8 @@ export const CS_ONLINE: Record<string, string | readonly [string, string, string
   'Fly again': 'Letět znovu',
   'Press R to take over the next aircraft of the flight':
     'Klávesou R převezmeš další letadlo letky',
-  'Mission accomplished: fly home to {field}, or press Enter to finish':
-    'Mise splněna: leť domů na {field}, nebo ji ukonči Enterem',
+  'Mission accomplished: fly home to {field}, or press {key} to finish':
+    'Mise splněna: leť domů na {field}, nebo stiskni {key} a ukonči ji',
   Targets: 'Cíle',
   'Your aircraft is lost': 'Tvoje letadlo je ztracené',
   'You can take over an aircraft of the flight as long as a bot flies one.':

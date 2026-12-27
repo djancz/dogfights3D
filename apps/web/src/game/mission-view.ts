@@ -45,18 +45,26 @@ function pointer({ way, field }: Story, team: number, from: Vec3): Pointer | nul
   return field === '' && away < THERE ? null : { at, name: t(way.name), distance: away };
 }
 
-function noteOf({ outcome, landed, stage, field }: Story, own: Plane, online: boolean) {
+function noteOf(
+  { outcome, landed, stage, field }: Story,
+  own: Plane,
+  online: boolean,
+  touch: boolean,
+): string | null {
+  const key = touch ? t('the flag') : 'Enter';
   if (outcome === 'won' && !landed && field === '')
     return online
-      ? t('Mission accomplished: follow the mark off the map, or press Enter to finish')
+      ? t('Mission accomplished: follow the mark off the map, or press {key} to finish', { key })
       : t(
-          'Mission accomplished: follow the mark off the map for more points, or press Enter to finish',
+          'Mission accomplished: follow the mark off the map for more points, or press {key} to finish',
+          { key },
         );
   if (outcome === 'won' && !landed)
     return online
-      ? t('Mission accomplished: fly home to {field}, or press Enter to finish', { field })
-      : t('Mission accomplished: land at {field} for more points, or press Enter to finish', {
+      ? t('Mission accomplished: fly home to {field}, or press {key} to finish', { field, key })
+      : t('Mission accomplished: land at {field} for more points, or press {key} to finish', {
           field,
+          key,
         });
   if (outcome === 'lost' && own.status === 'flying') return t('The mission has failed');
   if (stage !== 'opening') return null;
@@ -65,7 +73,13 @@ function noteOf({ outcome, landed, stage, field }: Story, own: Plane, online: bo
     : t('Climb to the meeting point: the enemy is on his way');
 }
 
-export function missionView(session: Session, own: Plane, from: Vec3): MissionView | null {
+/** `touch`: the player has buttons under the fingers instead of keys. */
+export function missionView(
+  session: Session,
+  own: Plane,
+  from: Vec3,
+  touch = false,
+): MissionView | null {
   const { story, online } = session;
   if (!story) return null;
   const team = online?.seat?.team ?? own.team;
@@ -74,7 +88,7 @@ export function missionView(session: Session, own: Plane, from: Vec3): MissionVi
     goals: story.goals.filter(mine),
     radio: onAir(story.radio.filter(mine), session.time),
     pointer: pointer(story, team, from),
-    note: noteOf(story, own, online !== null),
+    note: noteOf(story, own, online !== null, touch),
   };
 }
 

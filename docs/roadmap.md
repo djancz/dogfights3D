@@ -20,5 +20,5 @@
   and observation balloons, six missions for each side, a career. Built beside phase 6.
 - `[x]` **8 Modern jets** — the Harz in September 1989; F-16, MiG-29 and Su-27 with guided missiles, radar, flares and
   chaff, the F-35 in an exercise of our days, seven missions, quick and online battles. Built beside phase 6.
-- `[~]` **9 Phones** — a level of picture quality for phones, controls for fingers, and the game as an app that also
-  works without a network.
+- `[~]` **9 Phones** — a level of picture quality for phones and controls for fingers are done; the game as an app that
+  also works without a network is next.

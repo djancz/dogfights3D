@@ -206,8 +206,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   'Finish the mission': 'Dokončit misi',
   'Mission accomplished': 'Mise splněna',
   'The mission has failed': 'Mise se nezdařila',
-  'Mission accomplished: land at {field} for more points, or press Enter to finish':
-    'Mise splněna: přistaň na letišti {field} a získej body navíc, nebo ji ukonči klávesou Enter',
+  'Mission accomplished: land at {field} for more points, or press {key} to finish':
+    'Mise splněna: přistaň na letišti {field} a získej body navíc, nebo stiskni {key} a ukonči ji',
   'Open the throttle and take off': 'Přidej plyn a vzlétni',
   'Climb to the meeting point: the enemy is on his way':
     'Vystoupej k místu srazu: nepřítel je na cestě',

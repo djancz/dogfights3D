@@ -1,0 +1,301 @@
+/* Buttons for fingers. The padding only tells the script how much the camera and the bar of the
+   system take away; everything stands at a distance from the edges by itself. */
+.touch {
+  --left: max(0.75rem, env(safe-area-inset-left));
+  --right: max(0.75rem, env(safe-area-inset-right));
+  --top: max(0.5rem, env(safe-area-inset-top));
+  --bottom: max(0.9rem, calc(env(safe-area-inset-bottom) + 0.4rem));
+  position: absolute;
+  inset: 0;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touch [hidden],
+.touch[hidden] {
+  display: none;
+}
+
+.touch .key,
+.touch .lever,
+.touch .stick,
+.touch .calls {
+  position: absolute;
+}
+
+.touch .key {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border: 1.5px solid rgb(244 240 226 / 0.5);
+  border-radius: 50%;
+  background: rgb(16 21 27 / 0.34);
+  color: var(--paper);
+  text-decoration: none;
+  cursor: default;
+}
+
+.touch .key[hidden] {
+  display: none;
+}
+
+.touch .key svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.touch .key small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 0 3px rgb(12 16 20 / 0.9);
+}
+
+.touch .key small:empty {
+  display: none;
+}
+
+.touch .key.down {
+  background: rgb(244 240 226 / 0.4);
+}
+
+.touch .key.lit {
+  background: rgb(244 240 226 / 0.86);
+  color: var(--ink);
+}
+
+.touch .key.dry small {
+  color: #ffb03a;
+}
+
+/* Under the right thumb. */
+.touch .lever {
+  right: var(--right);
+  bottom: var(--bottom);
+  width: 2.9rem;
+  height: min(13rem, 58%);
+}
+
+/* The thumb may miss it a little. */
+.touch .lever::before {
+  content: '';
+  position: absolute;
+  inset: -0.6rem -0.75rem -0.9rem -0.4rem;
+}
+
+.touch .way {
+  position: absolute;
+  inset: 0 0.75rem;
+  border: 1.5px solid rgb(244 240 226 / 0.5);
+  border-radius: 0.7rem;
+  background:
+    linear-gradient(
+      to top,
+      transparent calc(var(--full, 1) * 100%),
+      rgb(255 90 60 / 0.55) calc(var(--full, 1) * 100%)
+    ),
+    linear-gradient(
+      to top,
+      rgb(244 240 226 / 0.5) calc(var(--at, 1) * 100%),
+      rgb(16 21 27 / 0.34) calc(var(--at, 1) * 100%)
+    );
+}
+
+.touch .grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.1rem;
+  bottom: calc(var(--at, 1) * (100% - 1.1rem));
+  border-radius: 0.35rem;
+  background: var(--paper);
+}
+
+.touch .forced .grip {
+  background: #ff5a3c;
+}
+
+.touch .fire {
+  right: calc(var(--right) + 3.8rem);
+  bottom: calc(var(--bottom) + 0.4rem);
+  width: 5.75rem;
+  height: 5.75rem;
+  background: rgb(168 50 42 / 0.45);
+}
+
+/* A thumb that misses it by a little must not look around instead. */
+.touch .fire::before {
+  content: '';
+  position: absolute;
+  inset: -0.8rem;
+  border-radius: 50%;
+}
+
+.touch .fire svg {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.touch .fire.down {
+  background: rgb(216 74 60 / 0.8);
+}
+
+.touch .drop {
+  right: calc(var(--right) + 4.7rem);
+  bottom: calc(var(--bottom) + 6.9rem);
+  width: 4rem;
+  height: 4rem;
+}
+
+.touch .zoom,
+.touch .track,
+.touch .decoy {
+  right: calc(var(--right) + 10.2rem);
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.touch .zoom {
+  bottom: calc(var(--bottom) + 0.2rem);
+}
+
+.touch .track {
+  bottom: calc(var(--bottom) + 4.2rem);
+}
+
+.touch .decoy {
+  bottom: calc(var(--bottom) + 8.2rem);
+}
+
+.touch .cycle {
+  right: calc(var(--right) + 5.3rem);
+  bottom: calc(var(--bottom) + 11.5rem);
+}
+
+/* In the corners what is seldom needed; each one keeps its place. */
+.touch .pause {
+  left: var(--left);
+  top: var(--top);
+}
+
+.touch :is(.view, .scores, .fast, .finish, .jump) {
+  top: var(--top);
+}
+
+.touch :is(.gear, .flaps, .brakes) {
+  top: calc(var(--top) + 3.25rem);
+}
+
+.touch :is(.view, .gear) {
+  right: var(--right);
+}
+
+/* Time runs faster only alone, and the table is only there online. */
+.touch :is(.scores, .fast, .flaps) {
+  right: calc(var(--right) + 3.25rem);
+}
+
+.touch :is(.finish, .brakes) {
+  right: calc(var(--right) + 6.5rem);
+}
+
+.touch .jump {
+  right: calc(var(--right) + 9.75rem);
+  border-color: #ff5a3c;
+}
+
+.touch .finish {
+  border-color: #9fd0ff;
+}
+
+.touch .stick {
+  left: -4rem;
+  top: -4rem;
+  width: 8rem;
+  height: 8rem;
+  border: 1.5px solid rgb(244 240 226 / 0.5);
+  border-radius: 50%;
+  background: rgb(16 21 27 / 0.24);
+  pointer-events: none;
+}
+
+.touch .knob {
+  position: absolute;
+  inset: 2.4rem;
+  border-radius: 50%;
+  background: rgb(244 240 226 / 0.7);
+}
+
+/* While the table is open the calls take the place of the trigger. */
+.touch .calls {
+  display: none;
+  left: 50%;
+  bottom: var(--bottom);
+  width: min(36rem, calc(100% - var(--left) - var(--right)));
+  transform: translateX(-50%);
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.touch.asks .calls {
+  display: grid;
+}
+
+.touch.asks :is(.fire, .drop, .zoom, .track, .decoy, .cycle, .lever) {
+  display: none;
+}
+
+.touch .calls button {
+  padding: 0.5rem 0.2rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Too low for all of it: a phone from the time of small displays. */
+@media (max-height: 340px) {
+  .touch .lever {
+    height: 9rem;
+  }
+
+  .touch .cycle {
+    right: calc(var(--right) + 14.2rem);
+    bottom: calc(var(--bottom) + 0.5rem);
+  }
+}
+
+/* The picture is as wide as it is high only when the phone lies on its side. */
+.turn {
+  width: 100%;
+  justify-content: center;
+}
+
+.signs svg {
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.signs td {
+  width: 3rem;
+  text-align: center;
+}

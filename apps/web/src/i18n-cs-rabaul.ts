@@ -1,10 +1,10 @@
 /** Czech texts of the Japanese missions, August to November 1942. */
 export const CS_RABAUL: Record<string, string> = {
   'Way home': 'Cesta domů',
-  'Mission accomplished: follow the mark off the map, or press Enter to finish':
-    'Mise splněna: leť za značkou pryč z mapy, nebo ji ukonči klávesou Enter',
-  'Mission accomplished: follow the mark off the map for more points, or press Enter to finish':
-    'Mise splněna: za body navíc leť za značkou pryč z mapy, nebo ji ukonči klávesou Enter',
+  'Mission accomplished: follow the mark off the map, or press {key} to finish':
+    'Mise splněna: leť za značkou pryč z mapy, nebo stiskni {key} a ukonči ji',
+  'Mission accomplished: follow the mark off the map for more points, or press {key} to finish':
+    'Mise splněna: za body navíc leť za značkou pryč z mapy, nebo stiskni {key} a ukonči ji',
 
   'Shoot down a Wildcat yourself': 'Sestřel vlastní rukou jeden Wildcat',
   'He points ahead and holds up two fingers: two more Wildcats.':

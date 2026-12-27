@@ -8,6 +8,12 @@ export interface Settings {
   invertMouse: boolean;
   invertKeys: boolean;
   invertPad: boolean;
+  /** Fingers move the aim, or hold a stick that appears under the thumb. */
+  touchSteering: 'drag' | 'stick';
+  touchSpeed: number;
+  invertTouch: boolean;
+  /** The aim moves slower under a finger while it is close to the point to shoot at. */
+  touchHelp: boolean;
   /** `assisted`: point and fly; `direct`: the sticks move the control surfaces. */
   flying: 'assisted' | 'direct';
   /** Marks around aircraft, and the point to aim at. */
@@ -25,6 +31,10 @@ export const DEFAULT_SETTINGS: Settings = {
   invertMouse: false,
   invertKeys: false,
   invertPad: false,
+  touchSteering: 'drag',
+  touchSpeed: 1,
+  invertTouch: false,
+  touchHelp: true,
   flying: 'assisted',
   showMarks: true,
   showLead: true,
@@ -34,6 +44,10 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const KEY = 'df3d-settings';
+const SWITCHES = [
+  ...(['invertMouse', 'invertKeys', 'invertPad', 'invertTouch'] as const),
+  ...(['touchHelp', 'showMarks', 'showLead'] as const),
+];
 
 /** What somebody begins with who has not chosen anything yet. */
 const usual = (phone: boolean): Settings => ({
@@ -53,15 +67,18 @@ export function decodeSettings(json: string | null, phone = false): Settings {
   }
   if (typeof raw !== 'object' || raw === null) return s;
   const r = raw as Record<string, unknown>;
-  if (typeof r['mouseSensitivity'] === 'number' && Number.isFinite(r['mouseSensitivity']))
-    s.mouseSensitivity = Math.min(3, Math.max(0.2, r['mouseSensitivity']));
-  for (const k of ['invertMouse', 'invertKeys', 'invertPad', 'showMarks', 'showLead'] as const)
-    if (typeof r[k] === 'boolean') s[k] = r[k];
+  for (const k of ['mouseSensitivity', 'touchSpeed'] as const) {
+    const v = r[k];
+    if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.min(3, Math.max(0.2, v));
+  }
+  for (const k of SWITCHES) if (typeof r[k] === 'boolean') s[k] = r[k];
   if (typeof r['volume'] === 'number' && Number.isFinite(r['volume']))
     s.volume = Math.min(1, Math.max(0, r['volume']));
   s.nick = readName(r['nick']) ?? '';
   const q = QUALITY_IDS.find((id) => id === r['quality']);
   if (q) s.quality = q;
+  if (r['touchSteering'] === 'drag' || r['touchSteering'] === 'stick')
+    s.touchSteering = r['touchSteering'];
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];
   return s;
 }
