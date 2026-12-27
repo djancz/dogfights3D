@@ -35,11 +35,26 @@ export function TouchHelp(p: { settings: Settings; change(next: Partial<Settings
           onChange={(e) => change({ touchSpeed: Number(e.target.value) })}
         />
       </label>
+      <Choice
+        label={t('The aim stays with its target')}
+        value={s.touchHelp}
+        options={[
+          ['off', t('No')],
+          ['light', t('A little')],
+          ['strong', t('Firmly')],
+        ]}
+        change={(touchHelp) => change({ touchHelp })}
+      />
+      <p>
+        {t(
+          'Against other players it never holds more than a little: that makes a thumb as good as a mouse.',
+        )}
+      </p>
       <Switches
         settings={s}
         change={change}
         list={[
-          ['touchHelp', t('Slow the aim down near the point to shoot at')],
+          ['autoFire', t('Fire by itself when the nose points at the target')],
           ['invertTouch', t('Swap up and down')],
         ]}
       />

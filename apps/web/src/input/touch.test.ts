@@ -7,7 +7,7 @@ import type { Keys } from './keys.ts';
 import type { Mouse } from './mouse.ts';
 import type { Pad } from './pad.ts';
 import { PilotInput } from './pilot.ts';
-import { JUMP_HOLD, REACH, slowdown, Touch, type Part } from './touch.ts';
+import { JUMP_HOLD, REACH, Touch, type Part } from './touch.ts';
 
 let touch: Touch;
 let input: PilotInput;
@@ -76,11 +76,8 @@ it('aims with the thumb on the trigger once it means it', () => {
   expect(aim.direction().x).toBeGreaterThan(0.05);
 });
 
-it('slows down near the point to shoot at, and never stops', () => {
-  expect(slowdown(0.5)).toBe(1);
-  expect(slowdown(0)).toBeCloseTo(0.4);
-  expect(slowdown(0.06)).toBeGreaterThan(slowdown(0.03));
-  input.slow = slowdown(0);
+it('moves the aim only as far as the help near a target allows', () => {
+  input.slow = 0.4;
   press(1, 'steer');
   drag(1, [100, 200], [50, 0]);
   expect(aim.direction().x).toBeCloseTo(Math.sin(50 * 0.0026 * 0.4), 2);
@@ -176,6 +173,48 @@ it('keeps the view close until the next tap, and forgets no tap between two pict
   press(1, 'zoom');
   frame();
   expect(input.zoom).toBe(false);
+});
+
+it('tells when somebody takes the controls, and what holds the aim', () => {
+  frame();
+  expect(input).toMatchObject({ steered: false, held: false });
+  press(1, 'steer');
+  frame();
+  // A finger that rests somewhere has not decided anything yet.
+  expect(input).toMatchObject({ steered: false, held: true });
+  touch.move(1, 130, 190, 50);
+  touch.move(1, 140, 180, 100);
+  frame();
+  expect(input.steered).toBe(true);
+  expect(input.drag.x).toBeGreaterThan(0);
+  expect(input.drag.y).toBeLessThan(0);
+  touch.up(1);
+  frame();
+  expect(input).toMatchObject({ steered: false, held: false });
+  press(2, 'gear');
+  frame();
+  expect(input.steered).toBe(true);
+});
+
+it('leaves a hand the time to let go of the controls', () => {
+  press(1, 'throttle', 800, 160);
+  input.letGo();
+  drag(1, [800, 160], [0, 60]);
+  expect(input.steered).toBe(false);
+  touch.up(1);
+  for (let i = 0; i < 60; i++) frame();
+  press(1, 'steer');
+  drag(1, [100, 200], [30, 0]);
+  expect(input.steered).toBe(true);
+});
+
+it('fires without a finger when the help says so', () => {
+  input.trigger = true;
+  frame();
+  expect(input.command.firePrimary).toBe(true);
+  input.trigger = false;
+  frame();
+  expect(input.command.firePrimary).toBe(false);
 });
 
 it('jumps only when the button is held', () => {

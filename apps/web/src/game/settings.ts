@@ -1,5 +1,6 @@
 import { readName } from '@df3d/net';
 import { QUALITY_IDS, type QualityId } from '../scene/graphics.ts';
+import { HELP_LEVELS, type HelpLevel } from './aim-help.ts';
 import { handheld } from './device.ts';
 
 /** Choices of the player that outlive the page. */
@@ -12,8 +13,10 @@ export interface Settings {
   touchSteering: 'drag' | 'stick';
   touchSpeed: number;
   invertTouch: boolean;
-  /** The aim moves slower under a finger while it is close to the point to shoot at. */
-  touchHelp: boolean;
+  /** How well the aim of a finger stays with its target. */
+  touchHelp: HelpLevel;
+  /** The guns fire by themselves when the nose points at the target. */
+  autoFire: boolean;
   /** `assisted`: point and fly; `direct`: the sticks move the control surfaces. */
   flying: 'assisted' | 'direct';
   /** Marks around aircraft, and the point to aim at. */
@@ -34,7 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   touchSteering: 'drag',
   touchSpeed: 1,
   invertTouch: false,
-  touchHelp: true,
+  touchHelp: 'strong',
+  autoFire: false,
   flying: 'assisted',
   showMarks: true,
   showLead: true,
@@ -46,7 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
 const KEY = 'df3d-settings';
 const SWITCHES = [
   ...(['invertMouse', 'invertKeys', 'invertPad', 'invertTouch'] as const),
-  ...(['touchHelp', 'showMarks', 'showLead'] as const),
+  ...(['autoFire', 'showMarks', 'showLead'] as const),
 ];
 
 /** What somebody begins with who has not chosen anything yet. */
@@ -79,6 +83,9 @@ export function decodeSettings(json: string | null, phone = false): Settings {
   if (q) s.quality = q;
   if (r['touchSteering'] === 'drag' || r['touchSteering'] === 'stick')
     s.touchSteering = r['touchSteering'];
+  // It was a switch once.
+  const help = r['touchHelp'] === false ? 'off' : HELP_LEVELS.find((h) => h === r['touchHelp']);
+  if (help) s.touchHelp = help;
   if (r['flying'] === 'assisted' || r['flying'] === 'direct') s.flying = r['flying'];
   return s;
 }

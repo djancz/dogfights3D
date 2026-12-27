@@ -126,6 +126,7 @@ settings and how to put the server behind HTTPS.
 | Undercarriage, all brakes    | G, B               | d-pad left, right   |
 | Flaps, parachute             | F, J               | B, –                |
 | Time ×4 far from the enemy   | N (hold)           | –                   |
+| Land or take off by itself   | L                  | –                   |
 | End a mission that is won    | Enter              | –                   |
 | Online: table, radio calls   | Tab, 1–8           | –                   |
 | Pause, sound, instruments    | Esc, M, H          | Start               |
@@ -134,20 +135,23 @@ The arrow keys fly without a mouse.
 
 On a phone or tablet, lying on its side:
 
-| Finger                             | What it does                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------- |
-| anywhere on the left half          | drags the aim, or holds a stick that appears there (a choice in the help) |
-| on the trigger                     | fires, and aims as well when it moves                                     |
-| on the lever at the right edge     | sets the throttle; past its end emergency power or the afterburner        |
-| on the free part of the right half | looks around                                                              |
-| on the buttons beside the trigger  | bomb or missile, closer look, look at the target, decoys, next missile    |
-| on the buttons in the corners      | pause, view, table, time ×4; wheels, flaps, brakes, parachute when needed |
+| Finger                             | What it does                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| anywhere on the left half          | drags the aim, or holds a stick that appears there (a choice in the help)                             |
+| on the trigger                     | fires, and aims as well when it moves                                                                 |
+| on the lever at the right edge     | sets the throttle; past its end emergency power or the afterburner                                    |
+| on the free part of the right half | looks around                                                                                          |
+| on the buttons beside the trigger  | bomb or missile, closer look, look at the target, decoys, next missile                                |
+| on the buttons in the corners      | pause, land or take off by itself, view, table, time ×4; wheels, flaps, brakes, parachute when needed |
 
 From the home screen the game fills the whole display (Safari: Share, Add to Home Screen). Over HTTPS it also starts
 without a connection, with all maps if you fetch them in **App and offline**; only online battles need the server.
 There you can also save careers to a file and take them to another browser.
 
-On the ground the closed throttle brakes. The aim slows down near the point to shoot at, which can be switched off.
+On the ground the closed throttle brakes. The aim stays with a target once it is close to it, so that the thumb only
+corrects; how firmly is a choice in the help, and online it is just enough to make a thumb the equal of a mouse. The guns
+can fire by themselves when the nose points at the target. On every device the aircraft can fly home and land by itself,
+on the deck of a carrier too; whoever steers has it back at once.
 
 ## Development
 

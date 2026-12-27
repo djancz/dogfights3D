@@ -1,6 +1,6 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import type { Level, Wingman } from '@df3d/campaign';
-import { dot, fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
+import { distance, fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
 import { mapOfMatch, type MatchSetup } from '@df3d/match';
 import { homeField, impactPoint, type PilotCommand, type Plane } from '@df3d/sim';
@@ -10,17 +10,18 @@ import { Sound, type Ear } from '../audio/sound.ts';
 import { CALL_TEXTS } from '../hud/calls.ts';
 import { Hud } from '../hud/hud.ts';
 import { TouchPanel } from '../hud/touch-panel.ts';
-import { chooseTarget, groundMarks, marks, sightPoint, type Mark } from '../hud/targets.ts';
+import { chooseTarget, groundMarks, marks, type Mark } from '../hud/targets.ts';
 import { t } from '../i18n.ts';
 import { Keys } from '../input/keys.ts';
 import { Mouse } from '../input/mouse.ts';
 import { Pad } from '../input/pad.ts';
 import { PilotInput, type PilotButton } from '../input/pilot.ts';
-import { slowdown, Touch } from '../input/touch.ts';
+import { Touch } from '../input/touch.ts';
 import { placeCamera, type CameraPose, type View } from '../scene/camera.ts';
 import { Stage } from '../scene/stage.ts';
 import { QUALITIES, type QualityId } from '../scene/graphics.ts';
 import { AimFrame } from './aim-frame.ts';
+import { Assist } from './assist.ts';
 import { landOf, loadLand, scenery } from './battlefield.ts';
 import { conditionsOf, mapFor, prepare, type Flight } from './flights.ts';
 import { BattleLog } from './log.ts';
@@ -78,6 +79,7 @@ export class Game {
   /** The phone has to be laid on its side before the flight goes on. */
   upright = false;
   private readonly aim = new AimFrame();
+  private readonly assist = new Assist();
   private readonly log = new BattleLog();
   private readonly sound = new Sound();
   private readonly pose: CameraPose = { position: vec(), attitude: quat(), fov: 58 };
@@ -305,11 +307,13 @@ export class Game {
     this.target = 0;
     this.ending = 0;
     this.outcome = null;
+    this.assist.clear();
   }
 
   /** The player gets an aircraft into his hands. */
   private takeControls({ grounded, flight, type }: Plane): void {
     this.input.reset(grounded, AIRCRAFT[type].gear.fixed);
+    this.assist.clear();
     // On the ground the nose points at the sky, but the pilot looks along the strip.
     const nose = rotate(vec(), flight.attitude, vec(0, 0, -1));
     this.aim.reset(grounded ? fromHeading(quat(), Math.atan2(nose.x, -nose.z)) : flight.attitude);
@@ -499,9 +503,15 @@ export class Game {
       input.command.throttle = 0.8;
       input.command.firePrimary = input.command.fireSecondary = false;
     }
-    if (online && (this.phase !== 'flying' || this.upright)) handsOff(input.command, own);
+    const { flies } = this.assist;
+    const away = this.phase !== 'flying' || this.upright;
+    if (online && away && !flies) handsOff(input.command, own);
+    if (own && flies && input.steered && !away) this.handBack(own);
     this.hurry = !online && this.phase === 'flying' && input.fast && quiet(session, own!.plane);
-    for (let i = this.hurry ? FAST : 1; i > 0; i--) session.advance(dt, input.command);
+    for (let i = this.hurry ? FAST : 1; i > 0; i--) {
+      if (own && !this.assist.steer(session, own.plane, input.command)) this.handBack(own);
+      session.advance(dt, input.command);
+    }
     const events = session.drainEvents();
     this.stage.handle(events, session);
     this.stage.advance(session, this.hurry ? dt * FAST : dt);
@@ -518,8 +528,44 @@ export class Game {
     else if (this.phase === 'flying') this.judge(dt, own!);
     const seen = online ? this.sorties.watched(session, this.player()) : own;
     const steers = seen === own && this.phase !== 'menu' && this.phase !== 'waiting';
-    if (input.scheme === 'mouse' && steers) this.aim.level(dt);
+    const hands = steers && !this.assist.flies;
+    if (input.scheme === 'mouse' && hands) this.aim.level(dt);
     else if (seen) this.aim.follow(seen.attitude, dt, 3.6);
+    input.trigger = false;
+    if (seen && hands && this.phase === 'flying' && this.pointing.fingers)
+      this.assist.aim(session, seen, this.marked(seen), this.aim, input, this.settings, dt);
+  }
+
+  /** The enemy with the mark around him. */
+  private marked(own: PlaneView): Mark | null {
+    const v = this.session!.views().find((o) => o.plane.id === this.target);
+    if (v?.plane.status !== 'flying') return null;
+    const { plane, position: at } = v;
+    return { plane, at, distance: distance(own.position, at), friend: false };
+  }
+
+  /** The player has the controls again, and goes on from where the nose points. */
+  private handBack(own: PlaneView): void {
+    if (this.assist.flies) this.assist.toggle(this.session!, own.plane);
+    this.input.command.effort = 1;
+    this.aim.reset(own.attitude);
+    if (own.plane.status === 'flying') this.log.add(t('You have the controls'), true);
+  }
+
+  /** Lets the aircraft land or take off by itself, or takes it back. */
+  private copilot(own: PlaneView): void {
+    if (this.assist.flies) return this.handBack(own);
+    const done = this.assist.toggle(this.session!, own.plane);
+    this.input.letGo();
+    const home = this.assist.flies === 'home';
+    this.log.add(
+      !done
+        ? t('There is no strip to go to')
+        : home
+          ? t('It flies home and lands by itself. Steer to take over.')
+          : t('It takes off by itself. Steer to take over.'),
+      done,
+    );
   }
 
   private follow(online: Online, dt: number): void {
@@ -598,10 +644,9 @@ export class Game {
       dt,
     );
     this.stage.render(session, this.pose, view, dt, own.plane.id);
-    this.aid(own, target);
     if (this.panel.on)
       this.panel.update(
-        own === mine ? touchView(session, own.plane, input, this.panel.shown) : null,
+        own === mine ? touchView(session, own.plane, input, this.panel.shown, this.assist) : null,
       );
     if (this.idle || this.phase === 'bench' || this.studio !== null) {
       this.hud.clear();
@@ -619,14 +664,14 @@ export class Game {
       );
     const mission = missionView(session, own.plane, own.position, this.pointing.fingers);
     // There is room for one note only, and what the player can do comes first.
-    if (mission && (match?.note || match?.result)) mission.note = null;
+    if (mission && (match?.note || match?.result || this.assist.flies)) mission.note = null;
     this.hud.draw({
       room: this.panel.room,
       flight: s,
       plane: own.plane,
       position: own.position,
       attitude: own.attitude,
-      aim: input.command.aim && alive ? rotate(vec(), this.aim.attitude, vec(0, 0, -1)) : null,
+      aim: input.command.aim && alive && !this.assist.flies ? this.aim.direction() : null,
       camera: this.stage.camera,
       instruments: this.instruments && this.phase !== 'over' && own === mine,
       clearance: own.position.y - session.ground.height(own.position.x, own.position.z),
@@ -644,7 +689,8 @@ export class Game {
       inside: view === 'cockpit',
       showMarks: this.settings.showMarks,
       showLead: this.settings.showLead,
-      deck: deckView(session, own.plane, own.position),
+      // Nobody needs advice who does not fly himself.
+      deck: this.assist.flies ? null : deckView(session, own.plane, own.position),
       mission,
       match,
       hurry: this.hurry,
@@ -652,15 +698,6 @@ export class Game {
       scored: this.log.scored,
       struck: this.log.struck,
     });
-  }
-
-  /** Slows the aim under a finger near the point to shoot at. */
-  private aid(own: PlaneView, target: Mark | null): void {
-    const at = this.settings.touchHelp && target && sightPoint(own.plane, target);
-    const to = at && normalize(vec(), sub(vec(), at, own.position));
-    this.input.slow = to
-      ? slowdown(Math.acos(Math.min(1, Math.max(-1, dot(to, this.aim.direction())))))
-      : 1;
   }
 
   /** Turns the view from its frame of reference towards the target. */
@@ -699,6 +736,8 @@ export class Game {
     if (b === 'hud') this.instruments = !this.instruments;
     if (b === 'mute') this.sound.muted = !this.sound.muted;
     if (b === 'finish' && this.phase === 'flying') this.goHome();
+    const own = this.player();
+    if (b === 'copilot' && this.phase === 'flying' && own) this.copilot(own);
     if (this.session?.online) {
       if (b === 'restart' && this.session.online.seat?.flying === false) this.ask();
       return;

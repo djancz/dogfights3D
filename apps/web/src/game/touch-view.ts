@@ -1,10 +1,12 @@
-import { AIRCRAFT, MISSILES } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, MISSILES } from '@df3d/aircraft';
+import { distance } from '@df3d/shared';
 import { condition, hasTorpedo, mayJump, type PilotCommand, type Plane } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import type { PilotInput } from '../input/pilot.ts';
 import type { Part } from '../input/touch.ts';
 import { worn } from './match-view.ts';
 import { quiet } from './mission-view.ts';
+import type { Assist } from './assist.ts';
 import type { Session } from './session.ts';
 
 /** What the buttons under the fingers show. */
@@ -31,12 +33,25 @@ const APPROACH = { height: 600, speed: 0.5 };
 /** An aircraft in this condition may have to be left. */
 const HOPELESS = 0.45;
 
+/** Closer (m) to an enemy nobody hands the controls over. */
+const HUNTED = 2500;
+const hunted = (session: Session, { team, type, flight }: Plane): boolean =>
+  session
+    .views()
+    .some(
+      ({ plane: o }) =>
+        o.team !== team &&
+        o.status === 'flying' &&
+        distance(o.flight.position, flight.position) < HUNTED * eraOf(type).reach,
+    );
+
 /** The buttons an aircraft needs at this moment, by its data. */
 function buttons(
   session: Session,
   p: Plane,
   c: PilotCommand,
   before: ReadonlySet<Part>,
+  assist: Assist,
 ): Set<Part> {
   const out = new Set<Part>(['pause']);
   if (session.online) out.add('scores');
@@ -55,10 +70,12 @@ function buttons(
   }
   const { story, online } = session;
   if (story?.outcome === 'won' || (online?.mayGoHome && worn(p))) out.add('finish');
-  // The instructor brakes on the ground, and there the lever of the wheels is locked.
-  if (p.grounded) return out;
   const lands =
     s.touch.clearance < APPROACH.height && speed < spec.limits.neverExceed * APPROACH.speed;
+  const calm = p.grounded ? c.throttle < 0.1 : lands || !hunted(session, p);
+  if (assist.flies || (calm && assist.offers(session, p))) out.add('copilot');
+  // The instructor brakes on the ground, and there the lever of the wheels is locked.
+  if (p.grounded) return out;
   if (!spec.gear.fixed || spec.gear.hook) if (c.gear || s.gear > 0 || lands) out.add('gear');
   if (spec.airBrakes || spec.drag.brakes) out.add('brakes');
   const engines = s.health.engines.every((h) => h <= 0.05) || s.fuel <= 0;
@@ -72,6 +89,7 @@ export function touchView(
   p: Plane,
   input: PilotInput,
   before: ReadonlySet<Part>,
+  assist: Assist,
 ): TouchView {
   const spec = AIRCRAFT[p.type];
   const { command, latched } = input;
@@ -80,6 +98,7 @@ export function touchView(
   if (command.flaps) lit.add('flaps');
   if (input.diving) lit.add('brakes');
   if (input.forced) lit.add('throttle');
+  if (assist.flies) lit.add('copilot');
   const kinds = [...new Set(spec.guns.map((g) => g.weapon))];
   const rounds = kinds.map((kind) =>
     spec.guns.reduce((sum, g, i) => sum + (g.weapon === kind ? p.rounds[i]! : 0), 0),
@@ -87,7 +106,7 @@ export function touchView(
   const { sensors } = p;
   const missile = sensors && spec.missiles?.[sensors.chosen]?.missile;
   return {
-    shown: buttons(session, p, command, before),
+    shown: buttons(session, p, command, before, assist),
     lit,
     lever: input.lever,
     emergency: input.emergency,

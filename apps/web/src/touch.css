@@ -192,6 +192,12 @@
   top: var(--top);
 }
 
+/* Below the pause: beside it stand the instruments. */
+.touch .copilot {
+  left: var(--left);
+  top: calc(var(--top) + 3.25rem);
+}
+
 .touch :is(.view, .scores, .fast, .finish, .jump) {
   top: var(--top);
 }

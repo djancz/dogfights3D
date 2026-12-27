@@ -105,6 +105,89 @@ test('one thumb steers while the other one shoots an enemy down', async ({ page 
   await expect(button(page, 'Fire')).toBeHidden();
 });
 
+test('the aim stays with a target that crosses, and the guns can fire by themselves', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Controls' }).tap();
+  await page.getByText('Fire by itself when the nose points at the target').tap();
+  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await page.getByRole('button', { name: 'Quick battle' }).tap();
+  await page.getByRole('group', { name: 'Enemy fighters' }).getByText('1', { exact: true }).tap();
+  await page.getByRole('button', { name: 'Take off' }).tap();
+  await pass(page, 0.1);
+  const seen = await play(page, (g) => {
+    const w = g.session.world;
+    const me = w.planes[0]!;
+    const enemy = w.planes.find((p) => p.side !== me.side)!;
+    /** Puts him so many metres ahead on the same way, drifting to the right. */
+    const ahead = (drift: number): void => {
+      const { position: at, velocity: v } = me.flight;
+      const l = Math.hypot(v.x, v.z);
+      const [x, z] = [v.x / l, v.z / l];
+      enemy.flight.position = { x: at.x + x * 250, y: at.y + (v.y / l) * 250, z: at.z + z * 250 };
+      enemy.flight.velocity = { x: v.x - z * drift, y: v.y, z: v.z + x * drift };
+      enemy.flight.attitude = { ...me.flight.attitude };
+      g.aim.reset(me.flight.attitude);
+      g.paint();
+    };
+    const follow = (): number => {
+      const before = g.aim.direction();
+      for (let i = 0; i < 24; i++) {
+        g.run(1 / 30);
+        g.paint();
+      }
+      const after = g.aim.direction();
+      return Math.acos(before.x * after.x + before.y * after.y + before.z * after.z);
+    };
+    ahead(30);
+    const turned = follow();
+    const before = [...me.rounds];
+    ahead(0);
+    follow();
+    return { turned, fired: before[0]! - me.rounds[0]! };
+  });
+  expect(seen.turned).toBeGreaterThan(0.06);
+  expect(seen.fired).toBeGreaterThan(3);
+});
+
+test('one button lands the aircraft, and a finger takes it back', async ({ page }) => {
+  await fly(page);
+  const itself = button(page, 'Land, or take off, by itself');
+  const thumb = new Finger(page);
+  const busy = () => expect(itself).toHaveAttribute('aria-pressed', 'true');
+  await thumb.tap(itself);
+  await pass(page, 1);
+  await busy();
+  await thumb.down({ x: 150, y: 250 });
+  await thumb.move(40, 0);
+  await pass(page, 0.1);
+  await thumb.up();
+  await pass(page, 0.1);
+  await expect(itself).toHaveAttribute('aria-pressed', 'false');
+  await thumb.tap(itself);
+  await pass(page, 1);
+  await busy();
+  // Most of the way is the same for every aircraft; here it is about the end of it.
+  const seconds = await play(page, (g) => {
+    const from = g.session.time;
+    while (!g.player().plane.grounded && g.session.time < from + 900) g.run(5);
+    g.run(25);
+    g.paint();
+    return g.session.time - from;
+  });
+  expect(seconds).toBeLessThan(900);
+  const down = await play(page, (g) => g.player().plane);
+  expect(down).toMatchObject({ status: 'flying', grounded: true });
+  expect(down.still).toBeGreaterThan(1);
+  // The same button starts again.
+  await expect(itself).toHaveAttribute('aria-pressed', 'false');
+  await thumb.tap(itself);
+  await pass(page, 60);
+  expect(await play(page, (g) => g.player().plane.grounded)).toBe(false);
+  await expect(itself).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the stick from the settings appears under the thumb', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Controls' }).tap();

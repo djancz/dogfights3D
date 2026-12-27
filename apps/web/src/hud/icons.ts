@@ -23,6 +23,9 @@ export const ICONS: Readonly<Record<Icon, string>> = {
   brakes: 'M3 12h9M12 12l7-7.5M12 12l7 7.5M3 8v8',
   jump: 'M3 11a9 8 0 0 1 18 0zM3 11l9 10 9-10M9 11l3 10 3-10',
   finish: 'M6 21V4h12l-3.2 4L18 12H6',
+  // An aircraft that comes down to a strip.
+  copilot:
+    'M3 20.5h18M4 5.5l3.2 1.2 1.6 3 8.7 4.2c1.6.8 1.2 2.4-.6 2L6.6 13.2zM10 10.2l4.2-4.7 1.6.6-1.4 6.1',
   scores: 'M4 6h16M4 12h16M4 18h16',
   bomb: 'M12 21.5c-2.8-2-3.6-6-3.6-8.8 0-2.3 1.3-4.2 3.6-4.2s3.6 1.9 3.6 4.2c0 2.8-.8 6.8-3.6 8.8zM8.5 3l3.5 5.5L15.5 3z',
   torpedo: 'M6 9h10c3 0 5.5 1.4 5.5 3S19 15 16 15H6zM6 9 2.5 6.5v11L6 15',

@@ -8,6 +8,13 @@ it('keeps what is valid and replaces the rest', () => {
   expect(s).toEqual({ ...DEFAULT_SETTINGS, volume: 1, quality: 'ultra', invertPad: true });
 });
 
+it('understands the help for the aim from the time when it was a switch', () => {
+  expect(decodeSettings('{"touchHelp":false}').touchHelp).toBe('off');
+  expect(decodeSettings('{"touchHelp":true}').touchHelp).toBe('strong');
+  expect(decodeSettings('{"touchHelp":"light"}').touchHelp).toBe('light');
+  expect(decodeSettings('{"touchHelp":"magic"}').touchHelp).toBe('strong');
+});
+
 it('a phone begins with a picture of its own and keeps another one that was chosen', () => {
   expect(decodeSettings(null, true)).toEqual({ ...DEFAULT_SETTINGS, quality: 'phone' });
   expect(decodeSettings('{"volume":0.2}', true).quality).toBe('phone');

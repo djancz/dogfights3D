@@ -22,10 +22,11 @@ export type Part =
   | 'jump'
   | 'fast'
   | 'finish'
+  | 'copilot'
   | 'scores';
 
 /** Buttons that do something once, like the keys of the same name. */
-const TAPS = ['pause', 'view', 'gear', 'flaps', 'brakes', 'finish'] as const;
+const TAPS = ['pause', 'view', 'gear', 'flaps', 'brakes', 'finish', 'copilot'] as const;
 /** Buttons that stay down until the next tap: the thumb is needed for the trigger. */
 const LATCHES = ['zoom', 'fast', 'scores'] as const;
 export type Tap = (typeof TAPS)[number];
@@ -41,6 +42,8 @@ const REST = 0.1;
 const TREMBLE = 6;
 /** A quick finger moves the aim this much farther than a slow one. */
 const QUICK = 2.2;
+/** How far the aim goes for every point of a finger that moves so fast (points per ms). */
+export const gain = (pace: number): number => 1 + QUICK * smoothstep(0.15, 1.3, pace);
 /** Seconds the button of the parachute has to be held: nobody shall jump by mistake. */
 export const JUMP_HOLD = 0.6;
 /** The lever goes on beyond full throttle. Past the stop it gives emergency power, before it, it slips back. */
@@ -139,9 +142,9 @@ export class Touch {
         f.from.y = y + ((f.from.y - y) * REACH) / far;
       }
     } else if (this.steering === 'drag' && (f.part === 'steer' || f.part === 'fire')) {
-      const gain = 1 + QUICK * smoothstep(0.15, 1.3, f.pace);
-      this.aimed.x += dx * gain;
-      this.aimed.y += dy * gain;
+      const k = gain(f.pace);
+      this.aimed.x += dx * k;
+      this.aimed.y += dy * k;
     }
   }
 
@@ -214,13 +217,3 @@ export class Touch {
     return undefined;
   }
 }
-
-/** Share of the way that is left right at the point to shoot at. */
-const SLOWEST = 0.4;
-
-/**
- * How much of the way of a finger the aim follows when the point to shoot at is `away` (rad) from it.
- * It never moves by itself, and the bullets fly where the nose points.
- */
-export const slowdown = (away: number): number =>
-  SLOWEST + (1 - SLOWEST) * smoothstep(0.02, 0.1, away);
