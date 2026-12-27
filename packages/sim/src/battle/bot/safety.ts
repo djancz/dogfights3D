@@ -21,13 +21,16 @@ const HEADINGS = Array.from({ length: 16 }, (_, i) => {
   return normalize(vec(), vec(Math.sin(a), 0.22, -Math.cos(a)));
 });
 
-/** Throttle for a place in a formation, opened wide before the speed runs out. */
-export function keepFlying(p: Plane, throttle: number): number {
+/**
+ * Throttle for a place in a formation, opened before the speed runs out: as far as the engine can
+ * stand it for long (`most`), and all the way when nothing else helps.
+ */
+export function keepFlying(p: Plane, throttle: number, most = 1): number {
   const { mass, wing } = AIRCRAFT[p.type];
   const { position, velocity, burden } = p.flight;
   const q = 0.5 * density(position.y) * dot(velocity, velocity);
   const least = ((mass.loaded + burden.mass) * GRAVITY) / (wing.area * wing.clMaxRoot);
-  return q < 1.8 * least ? 1 : throttle;
+  return q < 1.25 * least ? 1 : q < 1.8 * least ? most : throttle;
 }
 
 /** Gives up a dive before the air tears the aircraft apart. */

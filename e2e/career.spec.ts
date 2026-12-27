@@ -33,7 +33,8 @@ test('a career goes on after a lost flight, a won one, and a reload', async ({ p
     for (const p of g.session.world.planes) if (p.group === 'scout') p.flight.health.leftWing = 0;
     g.run(1);
   });
-  await page.keyboard.press('Enter');
+  // What has been won is not thrown away: to start again leads to the account as well.
+  await page.keyboard.press('r');
   await play(page, (g) => g.run(0.1));
   await expect(page.getByRole('heading', { name: 'Mission accomplished' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fly it again' })).toHaveCount(0);

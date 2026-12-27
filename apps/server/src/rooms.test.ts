@@ -307,6 +307,24 @@ it('one address cannot take everything', () => {
   expect(player(rooms, 6, 'Bo').last('welcome')).toBeDefined();
 });
 
+it('places kept for lost players count for their address', () => {
+  const rooms = open({ rooms: 6, playersEach: 3, roomsEach: 6 });
+  const address = '192.0.2.9';
+  const ada = player(rooms, 1);
+  ada.say({ t: 'create', setup: { ...SMALL, planes: 8 } });
+  const { code } = ada.room();
+  const why = Array.from({ length: 6 }, (_, i) => {
+    const p = player(rooms, 10 + i, 'Bo', { address });
+    p.say({ t: 'join', code });
+    rooms.disconnect(10 + i);
+    return p.why();
+  });
+  expect(why).toEqual([undefined, undefined, undefined, 'crowd', 'crowd', 'crowd']);
+  expect(ada.room().members).toHaveLength(4);
+  run(rooms, 62);
+  expect(ada.room().members).toHaveLength(1);
+});
+
 it('closes what nobody uses', () => {
   const rooms = open();
   const [ada, bo] = [player(rooms, 1), player(rooms, 2)];

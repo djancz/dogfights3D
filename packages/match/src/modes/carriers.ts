@@ -199,6 +199,7 @@ export class Carriers implements Mode {
     if (axis >= 1 && allies >= 1) return { team: 0, why: 'goals' };
     if (axis >= 1) return { team: TEAM.allies, why: 'goals' };
     if (allies >= 1) return { team: TEAM.axis, why: 'goals' };
+    if (SIDES.every((side) => m.stock.get(TEAM[side]) === 0)) return { team: 0, why: 'stock' };
     for (const side of SIDES)
       if (m.stock.get(TEAM[side]) === 0) return { team: TEAM[other(side)], why: 'stock' };
     if (m.left > 0) return null;

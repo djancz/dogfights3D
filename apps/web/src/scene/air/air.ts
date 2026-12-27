@@ -165,6 +165,11 @@ export class Air {
     this.version++;
   }
 
+  /** The graphics card has forgotten everything: the sky is worked out again. */
+  redraw(): void {
+    this.version++;
+  }
+
   /** Direct sunlight at a height in metres. */
   sunlight(height: number, out = new THREE.Color()): THREE.Color {
     const [r, g, b] = sunThrough(

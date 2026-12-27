@@ -56,12 +56,16 @@ it('a torpedo that has broken up wins nothing, one that has hit does', () => {
 it('the battle ends with the first carrier that goes down', () => {
   for (const [kind, end] of [
     ['enterprise', 'won'],
-    ['shokaku', 'lost'],
+    ['shokaku', 'sunk'],
   ] as const) {
     const { session, own } = begin();
     expect(TARGETS[kind].deck).toBeDefined();
     session.things.find((t) => t.kind === kind)!.status = 'destroyed';
     expect(epilogue(flight, session, own)).toBeGreaterThan(0);
     expect(outcomeOf(flight, session, own).kind).toBe(end);
+    // Whoever has been shot down reads that, whatever became of the ship.
+    if (end !== 'sunk') continue;
+    own.status = 'gone';
+    expect(outcomeOf(flight, session, own).kind).toBe('lost');
   }
 });

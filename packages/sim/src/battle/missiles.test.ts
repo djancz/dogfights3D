@@ -1,8 +1,11 @@
 import { AIRCRAFT, MISSILE_IDS, MISSILES, type AircraftId } from '@df3d/aircraft';
-import { distance, length, vec } from '@df3d/shared';
+import { createRng, distance, length, vec } from '@df3d/shared';
 import { LEVEL_GROUND, type Ground } from '@df3d/world';
 import { describe, expect, it } from 'vitest';
 import type { PilotCommand } from '../flight/index.ts';
+import { incoming } from './bot/jet.ts';
+import { createMind } from './bot/mind.ts';
+import type { Missile } from './missiles.ts';
 import { sensorsFor } from './sensors.ts';
 import type { BattleEvent, Entry, Plane } from './types.ts';
 import { World } from './world.ts';
@@ -213,14 +216,93 @@ it('no missile flies faster than physics allows, and all of them come to an end'
   }
 });
 
-it('a bot that takes over a jet does not leave its brakes and wheels out', () => {
-  const { world, a } = pair('mig29', 'f16a', 60_000);
-  press(a, { brakes: true, gear: true });
-  run(world, 8);
-  expect([a.flight.brakes, a.flight.gear]).toEqual([1, 1]);
-  world.handOver(a, 'bot');
-  run(world, 8);
-  expect([a.flight.brakes, a.flight.gear]).toEqual([0, 0]);
+it.each(['mig29', 'sbd3', 'spitfire1a'] as const)(
+  'a bot that takes over a %s does not leave its brakes and wheels out',
+  (type) => {
+    const { world, a } = pair(type, 'f16a', 60_000, { height: 2000 });
+    press(a, { brakes: true, gear: true, flaps: true });
+    run(world, 12);
+    expect([a.flight.brakes, a.flight.gear]).toEqual([1, 1]);
+    world.handOver(a, 'bot');
+    run(world, 8);
+    expect([a.flight.brakes, a.flight.gear, a.flight.flaps]).toEqual([0, 0, 0]);
+  },
+);
+
+describe('the lock of a radar missile', () => {
+  /** Turns the nose away from the target and keeps it there. */
+  const aside = (degrees: number) => {
+    const p = pair('f35a', 'mig29', 20_000);
+    const { world, a, b } = p;
+    run(world, 0.5);
+    const radar = AIRCRAFT.f35a.missiles!.findIndex(
+      (l) => MISSILES[l.missile].guidance === 'active',
+    );
+    while (a.sensors!.chosen !== radar) {
+      press(a, { cycle: true });
+      run(world, 0.1);
+      press(a, { cycle: false });
+      run(world, 0.1);
+    }
+    run(world, 3);
+    expect(a.sensors).toMatchObject({ target: b.id, lock: 1 });
+    const angle = (degrees * Math.PI) / 180;
+    b.flight.position.x = a.flight.position.x + Math.sin(angle) * 20_000;
+    b.flight.position.z = a.flight.position.z - Math.cos(angle) * 20_000;
+    run(world, 0.5);
+    press(a, { launch: true });
+    run(world, 1);
+    return { ...p, missile: world.missiles[0] };
+  };
+  it('is complete as long as the missile can follow', () => {
+    const { missile, b } = aside(50);
+    expect(missile?.target).toBe(b.id);
+  });
+  it('stays, but does not let a missile go that would lose its target at once', () => {
+    const { missile, a, b } = aside(66);
+    expect(missile).toBeUndefined();
+    expect(a.sensors!.target).toBe(b.id);
+    expect(a.sensors!.lock).toBeGreaterThan(0.3);
+    expect(a.sensors!.lock).toBeLessThan(1);
+  });
+});
+
+describe('a bot looks out for the smoke of a heat seeker', () => {
+  const { world, a, b } = pair('mig29', 'f16a', 6000);
+  const pilot = createMind(1, [], 0, vec(), createRng(1));
+  /** A missile seen from the bot, who flies north; numbers that every pilot would notice. */
+  const spotted = (x: number, y: number, z: number, age: number, clear = 1, seen = 0): boolean => {
+    const { x: px, y: py, z: pz } = a.flight.position;
+    const missile: Missile = {
+      ...{ id: 100, kind: 'aim9l', by: b.id, team: b.team, target: a.id, age, fooled: 0 },
+      ...{ at: vec(px + x, py + y, pz + z), velocity: vec(-x, -y, -z), memory: null },
+    };
+    const sight = { sun: vec(0, 1, 0), clear: () => clear };
+    const around = { now: 0, planes: world.planes, ground: GROUND, rng: createRng(1), things: [] };
+    pilot.smoke = seen;
+    return incoming(a, pilot, { ...around, missiles: [missile], sight }) !== null;
+  };
+  it('ahead and beside, while the motor burns', () => {
+    expect(spotted(0, 0, -2500, 1)).toBe(true);
+    expect(spotted(2500, 0, 0, 1)).toBe(true);
+    expect(spotted(0, 0, -2500, 30)).toBe(false);
+    // Once he has found it he does not let it out of his sight.
+    expect(spotted(0, 0, -2500, 30, 1, 100)).toBe(true);
+  });
+  it('but not through his own aircraft, and not through a cloud', () => {
+    expect(spotted(0, 0, 2500, 1)).toBe(false);
+    expect(spotted(0, -2500, 0, 1)).toBe(false);
+    expect(spotted(0, 0, -2500, 1, 0.1)).toBe(false);
+  });
+});
+
+it('a pilot of a jet turns home while there is fuel left for it', () => {
+  const { world, a } = pair('mig29', 'f16a', 9000, { towards: true });
+  world.handOver(a, 'bot', 0.8);
+  a.flight.fuel = AIRCRAFT.mig29.mass.fuel * 0.15;
+  run(world, 20);
+  expect(a.mind!.mode).toBe('home');
+  expect(a.command.boost).toBe(false);
 });
 
 it('somebody without missiles gets none at home either', () => {

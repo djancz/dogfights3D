@@ -5,17 +5,19 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
 
   'Five Minutes': 'Pět minut',
   'You sit in the shelter with the engine cold and the missiles armed. When the bell rings, you have five minutes to be in the air.':
-    'Sedíš v úkrytu, motor je studený a rakety připravené. Až zazvoní zvonek, máš pět minut, abys byl ve vzduchu.',
+    'Sedíš v úkrytu, motor je studený a rakety připravené. Až zazvoní zvonek, máš na vzlet pět minut.',
   'The Falcon carries four Sidewinders for close range and two Sparrows for a distance. A Sparrow follows the echo of your radar: keep the nose near the target until it arrives.':
     'Falcon nese čtyři rakety Sidewinder na blízko a dvě Sparrow na dálku. Sparrow letí za odrazem tvého radaru: drž příď u cíle, dokud raketa nedoletí.',
-  'Armed fighters stood ready on both sides of the border day and night. On 4 July 1989 an empty MiG-23 whose pilot had ejected over Poland flew on across West Germany until it crashed in Belgium. American fighters followed it and could only watch.':
-    'Na obou stranách hranice stály dnem i nocí připravené ozbrojené stíhačky. 4. července 1989 přeletěl prázdný MiG-23, jehož pilot se katapultoval nad Polskem, celé západní Německo a zřítil se až v Belgii. Americké stíhačky ho doprovázely a mohly se jen dívat.',
+  'Armed fighters stood ready on both sides of the border day and night. On 4 July 1989 an empty MiG-23 whose pilot had ejected over Poland flew on across West Germany until it crashed in Belgium. American fighters followed it and could only watch. The F-16s in Europe carried no Sparrows then; in this game they have two, so that both sides can fight from far away.':
+    'Na obou stranách hranice stály dnem i nocí připravené ozbrojené stíhačky. 4. července 1989 přeletěl prázdný MiG-23, jehož pilot se katapultoval nad Polskem, celé západní Německo a zřítil se až v Belgii. Americké stíhačky ho doprovázely a mohly se jen dívat. Evropské F-16 tehdy Sparrowy nenosily; ve hře mají dva, aby se na dálku mohly bít obě strany.',
   'Shoot down the intruders': 'Sestřel narušitele',
   'Bring your wingman home': 'Doveď svého křídelníka domů',
   'Alert, alert! Unknown aircraft near Halberstadt, fast, coming west.':
     'Poplach, poplach! Neznámá letadla u Halberstadtu, rychlá, míří na západ.',
   'They have crossed the border. You may shoot.': 'Překročili hranici. Smíš střílet.',
-  'Radar is clear. Come home, coffee is on us.': 'Radar je čistý. Vrať se domů, kávu platíme my.',
+  'That will do. Come home, coffee is on us.': 'To stačí. Vrať se domů, kávu platíme my.',
+  'One more from the east. He is yours.': 'Ještě jeden od východu. Je tvůj.',
+  'One more from the west. He is yours.': 'Ještě jeden od západu. Je tvůj.',
 
   'Long Arms': 'Dlouhé ruce',
   'A new and very large fighter patrols above the border: the Su-27. It carries more missiles than you, and its radar sees you first.':
@@ -82,7 +84,6 @@ export const CS_JETS: Record<string, string | [string, string, string]> = {
   'On 9 November 1989 the border was opened, without a shot. A year later Germany was one country again, and by the end of August 1994 the last Russian soldiers had left it. The aircraft that had waited for each other here for so long never met in earnest.':
     '9. listopadu 1989 se hranice otevřela, bez jediného výstřelu. Za rok bylo Německo zase jedna země a do konce srpna 1994 z něj odešli poslední ruští vojáci. Letadla, která tu na sebe tak dlouho čekala, se doopravdy nikdy nestřetla.',
   'Win the sky over the border': 'Vybojuj nebe nad hranicí',
-  'Shoot down at least one yourself': 'Sestřel aspoň jednoho vlastní rukou',
   'Shoot down one of the second wave': 'Sestřel někoho z druhé vlny',
   'A large group from Hildesheim. All of them at once.':
     'Velká skupina od Hildesheimu. Všichni naráz.',

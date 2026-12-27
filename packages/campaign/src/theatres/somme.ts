@@ -1,5 +1,5 @@
 import type { Side, TargetId } from '@df3d/aircraft';
-import { vec } from '@df3d/shared';
+import { clamp, vec } from '@df3d/shared';
 import type { Placement } from '@df3d/sim';
 import { fromField, SOMME, toWorld, type Field, type Ground } from '@df3d/world';
 import { PENS, placeOn, type Theatre } from './common.ts';
@@ -15,14 +15,18 @@ const LINE = SOMME.front!.line.map(([latitude, longitude]) => toWorld(SOMME, lat
  */
 export function behind(side: Side, south: number, back: number): { x: number; z: number } {
   const z = place('Morlancourt').z + south;
+  // The allies looked east.
+  return { x: trenches(z) + (side === 'allies' ? -back : back), z };
+}
+
+/** How far east the trenches are at this height of the map. */
+function trenches(z: number): number {
   const i = Math.max(
     1,
     LINE.findIndex((p) => p.z > z),
   );
   const [a, b] = [LINE[i - 1]!, LINE[i]!];
-  const x = a.x + ((b.x - a.x) * (z - a.z)) / (b.z - a.z);
-  // The allies looked east.
-  return { x: x + (side === 'allies' ? -back : back), z };
+  return a.x + ((b.x - a.x) * (z - a.z)) / (b.z - a.z);
 }
 
 const SIDES: readonly Side[] = ['allies', 'axis'];
@@ -122,6 +126,9 @@ export const FRONT: Theatre = {
   // Behind the allied lines, flying towards the front.
   tour: { ...behind('allies', 3000, 5000), y: 900, heading: 1.35 },
   prey: { allies: 'field Cappy', axis: 'field Bertangles' },
+  // North and south of the drawn trenches the front goes on from their ends.
+  holder: ({ x, z }) =>
+    x < trenches(clamp(z, LINE[0]!.z, LINE[LINE.length - 1]!.z)) ? 'allies' : 'axis',
   things: (ground, o) => [
     ...ground.fields.flatMap(flyingGround),
     ...SIDES.flatMap((side) => BALLOONS.flatMap((_, n) => balloon(side, n, o.guns))),

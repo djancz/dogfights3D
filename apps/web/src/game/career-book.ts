@@ -32,8 +32,14 @@ export class CareerBook {
   news: CareerNews | null = null;
   private readonly careers = new Map<CampaignId, Career>();
 
-  constructor() {
+  constructor(page: Pick<Window, 'addEventListener'> | null = globalThis.window ?? null) {
     this.all = this.careers;
+    this.read();
+    // Whoever flies in another tab must not lose what he has reached there to this one.
+    page?.addEventListener('storage', () => this.read());
+  }
+
+  private read(): void {
     for (const id of CAMPAIGN_IDS) {
       const c = saved(id);
       if (c) this.careers.set(id, c);

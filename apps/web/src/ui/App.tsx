@@ -231,7 +231,9 @@ export function App() {
           {game.current?.session?.story?.outcome === 'won' && (!online || online.flying) && (
             <button onClick={() => game.current?.goHome()}>{t('Finish the mission')}</button>
           )}
-          {!online && <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>}
+          {!online && !game.current?.kept && (
+            <button onClick={() => go((g) => g.again())}>{t('Start again')}</button>
+          )}
           {online && line && <EndForAll line={line} />}
           {online && line?.room && line.room.founder === line.id && (
             <Members line={line} room={line.room} />

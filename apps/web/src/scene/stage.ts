@@ -99,6 +99,11 @@ export class Stage {
     sun.shadow.mapSize.setScalar(quality.shadowMap);
     this.craft.add(sun, sun.target, this.fill, this.effects.group, this.debris.group);
     this.craft.add(this.bombs.group, this.missiles.group);
+    // Three.js sends shapes and pictures again; what the card had drawn itself has to be drawn anew.
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.air.redraw();
+      if (this.scenery) this.light();
+    });
   }
 
   /** Half (m) of the square around the aircraft in the middle that throws and catches shadows. */

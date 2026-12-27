@@ -130,6 +130,28 @@ it('the last aircraft of a team go to its players', () => {
   expect(other.flying).toBe(false);
 });
 
+it('a player who was away gets the aircraft of his choice again', () => {
+  const setup: MatchSetup = { ...DEFAULT_MATCH, year: 1942, planes: 2 };
+  const match = new Match(setup, land, 3);
+  const seat = match.join('Ada', { team: 1, type: 'sbd3' })!;
+  match.begin();
+  expect(match.planeOf(seat)!.type).toBe('sbd3');
+  const next = (): string => {
+    const old = seat.plane;
+    match.world.retire(match.planeOf(seat)!);
+    while (seat.plane === old && match.time < 120) {
+      match.ask(seat);
+      match.step();
+    }
+    return match.planeOf(seat)!.type;
+  };
+  match.setAway(seat, true);
+  expect(next()).toBe(seat.usual);
+  expect(seat.usual).not.toBe('sbd3');
+  match.setAway(seat, false);
+  expect(next()).toBe('sbd3');
+});
+
 it('a player waits until he asks, and may start from the airfield', () => {
   const m = battle({ planes: 1 });
   const s = m.join('Ada', { team: 1, start: 'field' })!;

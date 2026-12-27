@@ -13,7 +13,7 @@ export interface MatchView {
   end: MatchEnd | null;
 }
 
-export interface SeatView extends Omit<Seat, 'shots' | 'hits' | 'usual'> {
+export interface SeatView extends Omit<Seat, 'shots' | 'hits' | 'usual' | 'wanted'> {
   /** The flight may end here without a loss. */
   mayLeave: boolean;
 }
@@ -38,7 +38,7 @@ export function viewOf(m: Match): MatchView {
     time: tenth(m.time),
     left: tenth(m.left),
     stock: [...m.stock],
-    seats: m.seats.map(({ shots: _, hits: __, ...s }) => ({
+    seats: m.seats.map(({ shots: _, hits: __, usual: ___, wanted: ____, ...s }) => ({
       ...s,
       back: tenth(s.back),
       mayLeave: m.mayLeave(m.seat(s.id)!),

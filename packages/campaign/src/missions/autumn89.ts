@@ -1,6 +1,18 @@
 import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
-import { EASTWARD, HALBERSTADT, HILDESHEIM, km, MAP, MARKS, WESTWARD } from './harz-places.ts';
+import {
+  EASTWARD,
+  FROM_EAST,
+  FROM_WEST,
+  HALBERSTADT,
+  HILDESHEIM,
+  km,
+  loner,
+  MAP,
+  MARKS,
+  WESTWARD,
+} from './harz-places.ts';
+import { allDone, lateOnes, ownVictory } from './own-victory.ts';
 import { BLUE_TWO, CONTROL } from './places.ts';
 
 /** Wingmen with missiles would win the missions by themselves if they were any better. */
@@ -26,7 +38,7 @@ export const AUTUMN_89: readonly Mission[] = [
       ),
     ],
     history: msg(
-      'Armed fighters stood ready on both sides of the border day and night. On 4 July 1989 an empty MiG-23 whose pilot had ejected over Poland flew on across West Germany until it crashed in Belgium. American fighters followed it and could only watch.',
+      'Armed fighters stood ready on both sides of the border day and night. On 4 July 1989 an empty MiG-23 whose pilot had ejected over Poland flew on across West Germany until it crashed in Belgium. American fighters followed it and could only watch. The F-16s in Europe carried no Sparrows then; in this game they have two, so that both sides can fight from far away.',
     ),
     own: {
       type: 'f16a',
@@ -47,6 +59,7 @@ export const AUTUMN_89: readonly Mission[] = [
         at: km(62, -8, 4200),
         route: [km(14, -36, 3600), km(-4, -47, 3000), km(-30, -40, 3000)],
       },
+      loner('axis', 'mig29'),
     ],
     goals: [
       {
@@ -57,6 +70,7 @@ export const AUTUMN_89: readonly Mission[] = [
         tally: { group: 'intruders', of: [1, 2, 2] },
         shows: ['intruders'],
       },
+      ownVictory(FROM_EAST, ['intruders']),
       {
         id: 'together',
         text: msg('Bring your wingman home'),
@@ -66,6 +80,7 @@ export const AUTUMN_89: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(FROM_EAST, ['intruders']),
       {
         when: { kind: 'after', seconds: 2 },
         radio: {
@@ -78,8 +93,8 @@ export const AUTUMN_89: readonly Mission[] = [
         radio: { from: CONTROL, text: msg('They have crossed the border. You may shoot.') },
       },
       {
-        when: { kind: 'done', goal: 'intruders' },
-        radio: { from: CONTROL, text: msg('Radar is clear. Come home, coffee is on us.') },
+        when: allDone('intruders', 'own'),
+        radio: { from: CONTROL, text: msg('That will do. Come home, coffee is on us.') },
       },
     ],
     limit: 600,
@@ -121,6 +136,7 @@ export const AUTUMN_89: readonly Mission[] = [
         at: km(52, -14, 6500),
         route: [km(18, -30, 6500), km(34, -10, 6500)],
       },
+      loner('axis', 'su27'),
     ],
     goals: [
       {
@@ -131,6 +147,7 @@ export const AUTUMN_89: readonly Mission[] = [
         tally: { group: 'flankers', of: [1, 2, 2] },
         shows: ['flankers'],
       },
+      ownVictory(FROM_EAST, ['flankers']),
       {
         id: 'complete',
         text: msg('Lose nobody of your flight'),
@@ -140,6 +157,7 @@ export const AUTUMN_89: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(FROM_EAST, ['flankers']),
       {
         when: { kind: 'after', seconds: 4 },
         radio: { from: CONTROL, text: msg('Large echoes behind the border, high.') },
@@ -202,6 +220,7 @@ export const AUTUMN_89: readonly Mission[] = [
         at: km(52, -4, 5200),
         route: [km(10, -16, 5000), km(-14, -20, 5000)],
       },
+      loner('axis', 'mig29'),
     ],
     goals: [
       {
@@ -213,6 +232,7 @@ export const AUTUMN_89: readonly Mission[] = [
         tally: { group: 'runners', of: [1, 2, 3] },
         shows: ['runners'],
       },
+      ownVictory(FROM_EAST, ['runners', 'cover']),
       {
         id: 'all',
         text: msg('Shoot down all of them'),
@@ -221,6 +241,7 @@ export const AUTUMN_89: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(FROM_EAST, ['runners']),
       {
         when: { kind: 'after', seconds: 3 },
         radio: { from: CONTROL, text: msg('We had them for a moment near Halberstadt. Very low.') },
@@ -273,6 +294,7 @@ export const AUTUMN_89: readonly Mission[] = [
         at: km(-8, -36, 4300),
         route: [km(26, -24, 4200), km(36, -6, 4200)],
       },
+      loner('allies', 'f16a'),
     ],
     goals: [
       {
@@ -283,6 +305,7 @@ export const AUTUMN_89: readonly Mission[] = [
         tally: { group: 'falcons', of: [1, 2, 2] },
         shows: ['falcons'],
       },
+      ownVictory(FROM_WEST, ['falcons']),
       {
         id: 'quick',
         text: msg('Do it within three minutes'),
@@ -292,6 +315,7 @@ export const AUTUMN_89: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(FROM_WEST, ['falcons']),
       {
         when: { kind: 'after', seconds: 3 },
         radio: {
@@ -644,6 +668,7 @@ export const EXERCISES: readonly Mission[] = [
         at: km(60, 0, 5000),
         route: [km(18, -20, 5000), km(34, -4, 5000)],
       },
+      loner('axis', 'mig29'),
     ],
     goals: [
       {
@@ -654,6 +679,7 @@ export const EXERCISES: readonly Mission[] = [
         tally: { group: 'flankers', of: [1, 2, 2] },
         shows: ['flankers'],
       },
+      ownVictory(FROM_EAST, ['flankers', 'fulcrums']),
       {
         id: 'fulcrums',
         text: msg('Shoot down a MiG-29 as well'),
@@ -663,6 +689,7 @@ export const EXERCISES: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(FROM_EAST, ['flankers', 'fulcrums']),
       {
         when: { kind: 'after', seconds: 3 },
         radio: { from: CONTROL, text: msg('Exercise, exercise. The other side is in the air.') },

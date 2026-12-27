@@ -63,7 +63,8 @@ export function fateOf(p: Plane, ground: Ground): Fate {
   if (p.status === 'falling' && !p.jumped && !mayJump(p)) return 'killed';
   const { x, z } = p.flight.position;
   const away = (f: { x: number; z: number }): number => Math.hypot(f.x - x, f.z - z);
-  const havens = ground.map && THEATRES[ground.map].havens;
+  const { havens, holder } = ground.map ? THEATRES[ground.map] : {};
+  if (holder) return holder(p.flight.position) === p.side ? 'rescued' : 'captured';
   if (havens) return havens[p.side].some((h) => away(h) < h.within) ? 'rescued' : 'missing';
   const nearest = [...ground.fields].sort((a, b) => away(a) - away(b))[0];
   return nearest?.side === p.side ? 'rescued' : 'captured';

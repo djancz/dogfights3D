@@ -24,6 +24,7 @@ import {
   type OwnFlight,
   type Spot,
   type Test,
+  type Trigger,
 } from './types.ts';
 
 /** How much better or worse than planned enemies are at each level. */
@@ -41,8 +42,9 @@ const EVERY = 12;
 /** After a take-off the action begins this close (m) to the meeting point, or after this time (s). */
 const MEETING = 5500;
 const LONGEST_CLIMB = 260;
-/** Share of the height that is enough where it matters, and how long that may take (s). */
-const HIGH_ENOUGH = 0.65;
+/** Whoever still stands on the strip after so many seconds does not want to fly. */
+const LONGEST_STAND = 900;
+/** The same where they have to be high up first. */
 const LONGEST_HIGH_CLIMB = 600;
 /** Radius (m) of the circle they climb in. */
 const HOLDING = 3200;
@@ -95,6 +97,8 @@ export class MissionRun {
   decided = Infinity;
   private readonly rng: Rng;
   private readonly fired = new Set<number>();
+  /** Who has been in the air. */
+  private readonly flown = new Set<number>();
   /** Since when an inner test of `for` has been true. */
   private readonly since = new Map<Test, number>();
   /** Index of the first aircraft of every group that has entered. */
@@ -270,10 +274,13 @@ export class MissionRun {
   /** To be called after every step of the battle. */
   watch(world: World): void {
     if (world.tick % EVERY !== 0) return;
+    for (const p of world.planes) if (!p.grounded) this.flown.add(p.id);
     if (this.options.crew) this.credit(world);
     if (this.stage === 'opening') this.open(world);
     if (this.stage === 'opening') {
-      if (this.beaten(world) && !this.outcome) this.fail('down', world);
+      if (this.outcome) return;
+      if (this.beaten(world)) this.fail('down', world);
+      else if (this.airborne === Infinity && world.time > LONGEST_STAND) this.fail('late', world);
       return;
     }
     this.pull(world);
@@ -338,7 +345,7 @@ export class MissionRun {
     if (this.airborne === Infinity && leading.some((p) => !p.grounded)) this.airborne = world.time;
     const near = ({ flight: { position: q } }: Plane): boolean =>
       Math.hypot(q.x - own.at.x, q.z - own.at.z) < MEETING * eraOf(own.type).reach &&
-      (!own.high || q.y > own.at.y * HIGH_ENOUGH);
+      q.y > own.at.y * (own.high ?? 0);
     const longest = own.high ? LONGEST_HIGH_CLIMB : LONGEST_CLIMB;
     const there =
       !this.waitsForPlayer() ||
@@ -388,7 +395,8 @@ export class MissionRun {
   }
 
   /** Somebody else of the wing speaks for a pilot who is down; nobody does when all are. */
-  private say(line: { from: string; text: string }, world: World): void {
+  private say({ wing: ours, ...line }: NonNullable<Trigger['radio']>, world: World): void {
+    if (ours && !world.planes.some((p) => p.group === 'wing' && p.status === 'flying')) return;
     const call = WING_CALLS.indexOf(line.from);
     if (call < 0) {
       this.radio.push({ ...line, at: world.time });
@@ -571,7 +579,11 @@ export class MissionRun {
       }
       case 'landed':
         return this.planes('player', world).some(
-          (p) => p.status === 'flying' && p.still > 1.5 && homeField(p, world.ground) !== null,
+          (p) =>
+            p.status === 'flying' &&
+            p.still > 1.5 &&
+            this.flown.has(p.id) &&
+            homeField(p, world.ground) !== null,
         );
       case 'done':
         return this.goals.some((g) => g.goal.id === t.goal && g.state === 'done');

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { MAP_IDS, MAPS, skyOver, WEATHER_IDS } from '@df3d/world';
 import { loadLands } from './land.ts';
 import { startServer } from './server.ts';
 
@@ -20,6 +21,10 @@ function number(name: string, usual: number): number {
   console.error(`${name} has to be a number, not "${env[name]}"`);
   process.exit(1);
 }
+
+// Working out clouds takes long enough to be felt in a battle, so it is done before anybody comes.
+for (const id of MAP_IDS)
+  for (const weather of WEATHER_IDS) skyOver(MAPS[id], { weather, time: 'noon' });
 
 const { port, close } = await startServer({
   lands: await loadLands(),

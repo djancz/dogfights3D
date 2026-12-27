@@ -1,7 +1,8 @@
 import { msg } from '@df3d/shared';
 import { DOVER } from '@df3d/world';
-import type { Spot } from '../mission/types.ts';
+import type { FlightPlan, Spot } from '../mission/types.ts';
 import { placeOn } from '../theatres/common.ts';
+import type { OwnVictory } from './own-victory.ts';
 
 /** Places of the map, in metres from its middle: x to the east, z to the south. */
 const town = (name: string): { x: number; z: number } => placeOn(DOVER, name);
@@ -41,3 +42,22 @@ export const TOWNS = [
   { ...CALAIS, name: 'Calais' },
   { ...HAWKINGE, name: 'Hawkinge' },
 ] as const;
+
+/** Of the raid on the masts somebody has to be left for the player. */
+export const RAIDER: OwnVictory = {
+  text: msg('Shoot down at least one yourself'),
+  late: 'straggler',
+  from: CONTROL,
+  call: msg('One more over the Strait, all alone. Blue Leader, he is yours.'),
+};
+
+export const STRAGGLER: FlightPlan = {
+  group: RAIDER.late,
+  side: 'axis',
+  type: 'bf109e4',
+  count: 1,
+  skill: 0.3,
+  at: from(SWINGATE, 9000, 9500, 2600),
+  route: [from(SWINGATE, 0, 0, 2400)],
+  waits: true,
+};

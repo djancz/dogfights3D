@@ -9,6 +9,9 @@ import * as P from './params.ts';
 
 /** How many engines are heard at once: the own one and the nearest others. */
 const VOICES = 5;
+/** Short sounds at the same time, and the delay (s) up to which one counts as near. */
+const MOST_VOICES = 100;
+const NEARBY = 1;
 
 export interface Ear {
   position: Vec3;
@@ -363,6 +366,14 @@ export class Sound {
       );
   }
 
+  /**
+   * No room for another sound. What is far away and still on its way counts for seconds, so it
+   * leaves some room for the own guns and for whatever goes off nearby.
+   */
+  private full(delay: number): boolean {
+    return this.voices > (delay < NEARBY ? MOST_VOICES : MOST_VOICES * 0.6);
+  }
+
   /** Noise that dies away: shots, hits, explosions. */
   private burst(
     at: Vec3,
@@ -374,7 +385,7 @@ export class Sound {
     close = false,
   ): void {
     const c = this.c!;
-    if (this.voices > 60) return;
+    if (this.full(delay)) return;
     const far = close ? 0 : distance(at, ear.position);
     const g = loud * P.fade(far);
     if (g < 0.004) return;
@@ -409,7 +420,7 @@ export class Sound {
     delay: number,
   ): void {
     const c = this.c!;
-    if (this.voices > 60) return;
+    if (this.full(delay)) return;
     const t = c.currentTime + delay;
     const o = c.createOscillator();
     o.frequency.setValueAtTime(tone, t);

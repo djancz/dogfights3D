@@ -1,7 +1,8 @@
 import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
 import { behind } from '../theatres/somme.ts';
-import { MAP, MARKS, over, SIGNALS, spot, WEST } from './somme-places.ts';
+import { allDone, lateOnes, ownVictory } from './own-victory.ts';
+import { LONER, loner, MAP, MARKS, over, SIGNALS, spot, WEST } from './somme-places.ts';
 
 /** And six on the other side of the trenches. */
 export const SPRING_18_GERMAN: readonly Mission[] = [
@@ -119,20 +120,20 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         side: 'allies',
         type: 'se5a',
         count: [1, 2, 3],
-        skill: 0.4,
+        skill: 0.42,
         at: over('allies', -1200, 3000, 1900),
         route: [over('axis', -2600, 4600, 1500)],
-        orders: { group: 'balloon axis 2', how: 'strafe', runs: 5, thenHome: true },
+        orders: { group: 'balloon axis 2', how: 'strafe', runs: 8, thenHome: true },
       },
       {
         group: 'second',
         side: 'allies',
         type: 'se5a',
-        count: [1, 1, 2],
-        skill: 0.4,
+        count: [1, 2, 2],
+        skill: 0.42,
         at: over('allies', 4000, 4200, 2000),
         route: [over('axis', 4300, 5000, 1500)],
-        orders: { group: 'balloon axis 3', how: 'strafe', runs: 5, thenHome: true },
+        orders: { group: 'balloon axis 3', how: 'strafe', runs: 8, thenHome: true },
         waits: true,
       },
     ],
@@ -183,7 +184,10 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
       },
       {
         when: { kind: 'done', goal: 'dragons' },
-        radio: { from: SIGNALS, text: msg('They have gone. The dragons climb again.') },
+        radio: {
+          from: SIGNALS,
+          text: msg('The observers have seen what they wanted. Now the dragons may come down.'),
+        },
       },
     ],
     limit: 660,
@@ -213,8 +217,8 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
       at: over('axis', 2200, 2300, 2900),
       heading: WEST,
       field: 'Cappy',
-      // A beginner: what happens to the two-seater is up to the player.
-      wing: { skill: 0.12 },
+      high: 0.95,
+      wing: { skill: 0.35 },
     },
     flights: [
       {
@@ -237,7 +241,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         side: 'allies',
         type: 'se5a',
         count: [1, 1, 2],
-        skill: 0.22,
+        skill: 0.18,
         at: over('allies', 1500, 9600, 2900),
         route: [over('allies', 4000, 4000, 2600)],
         prefer: 'bomber',
@@ -247,12 +251,13 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         side: 'allies',
         type: 'camel',
         count: [1, 1, 2],
-        skill: 0.22,
+        skill: 0.18,
         at: over('allies', 8500, 6000, 2600),
         route: [over('allies', 5500, 3500, 2500)],
         prefer: 'bomber',
         waits: true,
       },
+      loner('allies', 'camel', 4000),
     ],
     goals: [
       {
@@ -263,20 +268,10 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         done: { kind: 'through', group: 'photographer', count: 1 },
         shows: ['interceptors', 'second'],
       },
-      {
-        id: 'victory',
-        text: msg('Shoot down one of the attackers'),
-        needed: true,
-        done: {
-          kind: 'any',
-          of: [
-            { kind: 'destroyed', group: 'interceptors', count: 1 },
-            { kind: 'destroyed', group: 'second', count: 1 },
-          ],
-        },
-      },
+      ownVictory(LONER, ['interceptors', 'second']),
     ],
     triggers: [
+      lateOnes(LONER, ['interceptors', 'second']),
       {
         when: { kind: 'after', seconds: 4 },
         radio: {
@@ -309,7 +304,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
     weather: 'broken',
     briefing: [
       msg(
-        'We have been here for a week, and they have found us. Camels with small bombs are on their way to our tents.',
+        'We have hardly put up our tents, and they have found us already. Camels with small bombs are on their way.',
       ),
       msg(
         'The engines are warm. Take off at once, climb for the west and stop them before they reach the field.',
@@ -332,11 +327,16 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         side: 'allies',
         type: 'camel',
         count: [2, 2, 3],
-        skill: 0.2,
+        skill: 0.12,
         at: over('allies', 2600, 8500, 1100),
         route: [over('axis', 3200, 11_000, 900)],
         bombs: true,
         orders: { group: 'field Cappy', how: 'dive', runs: 1, thenHome: true },
+      },
+      {
+        ...loner('allies', 'camel', 2600),
+        at: over('axis', 2600, 3000, 1500),
+        route: [over('axis', 3200, 11_000, 1000)],
       },
     ],
     goals: [
@@ -355,6 +355,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         tally: { group: 'raiders', of: [1, 1, 2] },
         shows: ['raiders'],
       },
+      ownVictory(LONER, ['raiders']),
       {
         id: 'field',
         text: msg('Lose no more than two things on the airfield'),
@@ -364,6 +365,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(LONER, ['raiders']),
       {
         when: { kind: 'after', seconds: 2 },
         radio: { from: SIGNALS, text: msg('Three red flares over the field: alarm!') },
@@ -380,7 +382,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         },
       },
     ],
-    limit: 600,
+    limit: 780,
     map: { ...behind('axis', 3000, 6000), width: 36_000 },
     marks: MARKS,
   },
@@ -492,6 +494,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
       at: over('axis', 1000, 1800, 2700),
       heading: WEST,
       field: 'Cappy',
+      high: 0.85,
     },
     flights: [
       {
@@ -514,6 +517,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         route: [over('axis', 800, 300, 2700)],
         waits: true,
       },
+      loner('allies', 'camel', 0),
     ],
     goals: [
       {
@@ -524,6 +528,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         tally: { group: 'camels', of: [1, 1, 2] },
         shows: ['camels', 'ace', 'scouts'],
       },
+      ownVictory(LONER, ['camels', 'ace', 'scouts']),
       {
         id: 'ace',
         text: msg('Shoot down their leader'),
@@ -532,6 +537,7 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(LONER, ['camels', 'scouts']),
       {
         when: { kind: 'after', seconds: 3 },
         radio: { from: SIGNALS, text: msg('Round noses in the west, a whole swarm of them.') },
@@ -542,8 +548,11 @@ export const SPRING_18_GERMAN: readonly Mission[] = [
         radio: { from: SIGNALS, text: msg('And above them the square ones, the S.E.s. Look up!') },
       },
       {
-        when: { kind: 'done', goal: 'fight' },
-        radio: { from: SIGNALS, text: msg('They turn away. The sky over Cappy is ours tonight.') },
+        when: allDone('fight', 'own'),
+        radio: {
+          from: SIGNALS,
+          text: msg('A green flare over Cappy: enough for tonight. Come down when you can.'),
+        },
       },
     ],
     limit: 720,

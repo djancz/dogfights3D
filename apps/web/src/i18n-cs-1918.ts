@@ -27,7 +27,7 @@ export const CS_1918: Record<string, string> = {
   'The oil has come, a single barrel of it. The triplanes fly again.':
     'Olej dorazil, jediný sud. Trojplošníky zase létají.',
   'There is hardly any petrol left, and for every aircraft you shoot down two new ones come. In summer the first Fokker D.VIIs arrive. You are one of the few who are still there to fly them.':
-    'Benzin skoro došel a za každé sestřelené letadlo přiletí dvě nová. V létě dorazí první Fokkery D.VII. Jsi jeden z mála, kdo je ještě může pilotovat.',
+    'Benzin skoro došel a za každé sestřelené letadlo přiletí dvě nová. V létě dorazí první Fokkery D.VII. Patříš k těm několika, kdo je ještě můžou pilotovat.',
   'for five missions from which the whole flight came back':
     'za pět misí, ze kterých se vrátili všichni',
   'Military Cross': 'Vojenský kříž',
@@ -57,7 +57,11 @@ export const CS_1918: Record<string, string> = {
     'Na východě černé obláčky: jejich děla nás zahlédla.',
   'Your wingman rocks his wings and points: V-struts, coming this way.':
     'Tvoje číslo zakývalo křídly a ukazuje: vzpěry do V, letí sem.',
-  'Nobody left up here. Home, and against the wind.': 'Nikdo tu nezbyl. Domů, a proti větru.',
+  'Shoot down at least one yourself': 'Sestřel aspoň jednoho vlastní rukou',
+  'One more, all alone. The others leave him to you.':
+    'Ještě jeden, úplně sám. Ostatní ti ho nechávají.',
+  'That is enough for today. Home as soon as they let you, against the wind.':
+    'Pro dnešek to stačí. Domů, jakmile to půjde, a proti větru.',
 
   'The Eyes of the Guns': 'Oči dělostřelců',
   'An R.E.8 circles over Le Hamel and tells our batteries by wireless where their shells fall. It is slow, it has to stay where it is, and everybody can see it.':
@@ -69,8 +73,8 @@ export const CS_1918: Record<string, string> = {
   'Protect the R.E.8 until its work is done': 'Chraň R.E.8, dokud neskončí práci',
   'Let none of them get away': 'Nenech ujít ani jednoho',
   'The observer waves: he has begun to signal.': 'Pozorovatel mává: začal vysílat.',
-  'White puffs over Morlancourt: our guns point at more of them.':
-    'Nad Morlancourtem bílé obláčky: naše děla ukazují na další.',
+  'White puffs in the east: our guns point at more of them.':
+    'Na východě bílé obláčky: naše děla ukazují na další.',
   'The shells walk into the target. A minute and a half more.':
     'Granáty se blíží k cíli. Ještě minutu a půl.',
   'A green flare from the R.E.8: finished, and thank you.':
@@ -159,7 +163,8 @@ export const CS_1918: Record<string, string> = {
   'The winch by Morlancourt pulls its balloon down: they are coming.':
     'Naviják u Morlancourtu stahuje balon: už letí.',
   'Bursts over the river. There are more, farther south.': 'Výbuchy nad řekou. Jižněji jsou další.',
-  'They have gone. The dragons climb again.': 'Jsou pryč. Draci zase stoupají.',
+  'The observers have seen what they wanted. Now the dragons may come down.':
+    'Pozorovatelé viděli, co chtěli. Teď můžou draci dolů.',
 
   'Photographs of Corbie': 'Snímky Corbie',
   'The staff wants to know what the English are bringing up through Corbie. A D.F.W. will photograph the roads, and it has to fly straight and level to do it.':
@@ -169,7 +174,6 @@ export const CS_1918: Record<string, string> = {
   'Triplanes climbed and turned better than almost anything else in the spring of 1918, but nearly every opponent was faster. Their engines also suffered because Germany had run out of castor oil to grease them.':
     'Trojplošníky na jaře 1918 stoupaly a zatáčely lépe než skoro všechno ostatní, ale téměř každý soupeř byl rychlejší. Jejich motory navíc trpěly, protože Německu došel ricinový olej na mazání.',
   'Bring the two-seater home': 'Doveď dvoumístný letoun domů',
-  'Shoot down one of the attackers': 'Sestřel jednoho z útočníků',
   'The observer of the D.F.W. raises his arm: straight on from here.':
     'Pozorovatel v D.F.W. zvedá ruku: odtud už jen rovně.',
   'He points south. Small ones, very quick: Camels.': 'Ukazuje na jih. Malí a hbití: Camely.',
@@ -177,8 +181,8 @@ export const CS_1918: Record<string, string> = {
     'Desky jsou v bezpečí. Štáb si může Corbie prohlížet, jak dlouho chce.',
 
   'Alarm at Cappy': 'Poplach v Cappy',
-  'We have been here for a week, and they have found us. Camels with small bombs are on their way to our tents.':
-    'Jsme tu týden a už nás našli. K našim stanům letí Camely s malými bombami.',
+  'We have hardly put up our tents, and they have found us already. Camels with small bombs are on their way.':
+    'Sotva jsme postavili stany, a už nás našli. Letí sem Camely s malými pumami.',
   'The engines are warm. Take off at once, climb for the west and stop them before they reach the field.':
     'Motory jsou zahřáté. Hned vzlétni, stoupej na západ a zastav je dřív, než se dostanou nad letiště.',
   'The fighter wing with the triplanes followed the front from field to field in tents and lorries, which is how it came to be called the Flying Circus. It moved to Cappy in the middle of April 1918.':
@@ -214,6 +218,6 @@ export const CS_1918: Record<string, string> = {
   'Round noses in the west, a whole swarm of them.': 'Na západě kulaté nosy, celé hejno.',
   'And above them the square ones, the S.E.s. Look up!':
     'A nad nimi ty hranaté, S.E. Podívej se nahoru!',
-  'They turn away. The sky over Cappy is ours tonight.':
-    'Obracejí se. Nebe nad Cappy je dnes večer naše.',
+  'A green flare over Cappy: enough for tonight. Come down when you can.':
+    'Zelená světlice nad Cappy: pro dnešek dost. Přistaň, až to půjde.',
 };

@@ -86,7 +86,9 @@ export function Debriefing(p: {
       ? t('The sky is yours')
       : o.kind === 'lost'
         ? t('You were shot down')
-        : t('Aircraft lost');
+        : o.kind === 'sunk'
+          ? t('Your carrier has been sunk')
+          : t('Aircraft lost');
   return (
     <main className="panel">
       <h2>{title}</h2>

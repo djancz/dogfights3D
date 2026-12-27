@@ -67,6 +67,8 @@ export const CS_MISSIONS: Record<string, string | [string, string, string]> = {
   'Not one hut destroyed': 'Ani jeden zničený domek',
   'Blue Leader, they are coming for us. Fighters with bombs, south-east of you.':
     'Modrá jedna, jdou po nás. Stíhačky s pumami, jihovýchodně od vás.',
+  'One more over the Strait, all alone. Blue Leader, he is yours.':
+    'Ještě jeden nad průlivem, úplně sám. Modrá jedna, je tvůj.',
   'Another group, this time from the east!': 'Další skupina, tentokrát od východu!',
   'We have been hit, but we are still on the air!': 'Dostali jsme zásah, ale pořád vysíláme!',
   'Our screens are clear. We can see again thanks to you.':

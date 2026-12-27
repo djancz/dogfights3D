@@ -33,6 +33,8 @@ export interface Seat extends Choice {
   team: number;
   /** What a bot flies from here, whatever the player before it has chosen. */
   usual: AircraftId;
+  /** What the player has chosen; it waits for him while a bot flies in his place. */
+  wanted: AircraftId | null;
   /** Name of the player; null = a bot, or nobody. */
   player: string | null;
   /** The player is not there just now, and a bot flies for him. */
@@ -151,6 +153,7 @@ export class Match {
       team: t,
       type,
       usual: type,
+      wanted: null,
       start: 'air',
       bombs: false,
       player: null,
@@ -210,7 +213,7 @@ export class Match {
     };
     const s = open.reduce<Seat | null>((a, b) => (a && cost(a) <= cost(b) ? a : b), null);
     if (!s) return null;
-    Object.assign(s, noScore(), { player, away: false, ready: false });
+    Object.assign(s, noScore(), { player, away: false, ready: false, wanted: null });
     this.choose(s, wish);
     this.man(s);
     return s;
@@ -234,7 +237,7 @@ export class Match {
 
   /** What the player takes the next time; types that are not his are left alone. */
   choose(s: Seat, c: Partial<Choice>): void {
-    if (c.type && typesFor(this.setup, s.team).includes(c.type)) s.type = c.type;
+    if (c.type && typesFor(this.setup, s.team).includes(c.type)) s.type = s.wanted = c.type;
     if (c.start && fromFields(this.setup, s.type)) s.start = c.start;
     if (c.bombs !== undefined) s.bombs = c.bombs;
   }
@@ -355,7 +358,7 @@ export class Match {
   }
 
   private start(s: Seat, first: boolean): void {
-    if (!this.byHand(s)) s.type = s.usual;
+    s.type = this.byHand(s) ? (s.wanted ?? s.type) : s.usual;
     const spec = AIRCRAFT[s.type];
     const place = this.mode.place(this, s, first);
     const leader = first ? this.mode.leader?.(this, s) : null;

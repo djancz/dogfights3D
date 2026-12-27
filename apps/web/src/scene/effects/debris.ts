@@ -2,6 +2,13 @@ import type { Vec3 } from '@df3d/shared';
 import type { Ground } from '@df3d/world';
 import * as THREE from 'three';
 
+/** Gives back the shapes of a part; its paint belongs to the aircraft. */
+function free(part: THREE.Object3D): void {
+  part.traverse((o) => {
+    if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
+  });
+}
+
 /** Wings and tails that came off, tumbling to the ground. */
 export class Debris {
   readonly group = new THREE.Group();
@@ -36,6 +43,7 @@ export class Debris {
     for (const d of this.list) {
       const p = d.part.position;
       if (p.y < ground.height(p.x, p.z)) {
+        if (d.part.visible) free(d.part);
         d.part.visible = false;
         continue;
       }
@@ -52,6 +60,7 @@ export class Debris {
   }
 
   clear(): void {
+    for (const d of this.list) if (d.part.visible) free(d.part);
     this.group.clear();
     this.list.length = 0;
   }

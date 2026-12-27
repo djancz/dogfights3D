@@ -23,7 +23,7 @@ import type { Plane } from '../types.ts';
 import { escapes, useMissiles } from './jet.ts';
 import { leaderOf } from './lead.ts';
 import { isKind, type BotMind, type BotMode, type Contact } from './mind.ts';
-import { believed } from './perception.ts';
+import { believed, type Sight } from './perception.ts';
 import {
   avoidCables,
   avoidOthers,
@@ -40,6 +40,7 @@ export interface Surroundings {
   rng: Rng;
   things: readonly Thing[];
   missiles: readonly Missile[];
+  sight: Sight;
 }
 
 const NOSE = vec(0, 0, -1);
@@ -141,7 +142,10 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   mind.target = target?.id ?? 0;
   const elapsed = now - mind.since;
 
+  // A jet drinks its tanks empty in a few minutes with the afterburner lit.
+  const thirsty = p.sensors !== null && f.fuel < 0.2 * AIRCRAFT[p.type].mass.fuel;
   const worn =
+    thirsty ||
     condition(p) < 0.32 ||
     f.health.engines.every((h) => h < 0.72) ||
     f.coolant < 0.5 ||
@@ -174,7 +178,7 @@ export function flyFighter(p: Plane, mind: BotMind, s: Surroundings): void {
   c.throttle = 1;
   // A piston engine must not get too hot; a jet has nothing to boil.
   const cool = p.sensors !== null || f.heat < 0.6 + 0.36 * skill;
-  c.boost = mind.mode !== 'cruise' && cool;
+  c.boost = mind.mode !== 'cruise' && cool && !(thirsty && mind.mode === 'home');
   // Beginners pull unevenly and let go when it gets hard.
   const steady = 1 - (1 - skill) * 0.42 * (0.5 + 0.5 * Math.sin(now * 0.8 + p.id * 2.1));
   c.effort = (0.74 + 0.25 * skill) * steady;
@@ -411,6 +415,8 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   const f = p.flight;
   const c = p.command;
   const leader = leaderOf(mind, s.planes);
+  // Nobody boils his engine on the way to a fight, however long the climb is.
+  const most = p.sensors === null && f.heat > 0.95 ? 0.8 : 1;
   if (leader) {
     const l = leader.flight;
     const heading = horizontal(l.velocity);
@@ -421,7 +427,7 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
     const gap = sub(vec(), slot, f.position);
     const along = dot(gap, heading);
     const wanted = 0.72 + along * 0.006 + (length(l.velocity) - length(f.velocity)) * 0.05;
-    c.throttle = keepFlying(p, clamp(wanted, 0.2, 1));
+    c.throttle = keepFlying(p, clamp(wanted, 0.2, most), most);
     c.boost = false;
     return normalize(vec(), addScaled(vec(), gap, l.velocity, 4 + Math.max(0, -along) * 0.05));
   }
@@ -429,7 +435,7 @@ function cruise(p: Plane, mind: BotMind, s: Surroundings): Vec3 {
   const goal = mind.route[mind.leg % Math.max(mind.route.length, 1)];
   // A climb takes all the power, unless somebody has to catch up first.
   const climbs = goal !== undefined && goal.y > f.position.y + 120;
-  c.throttle = climbs ? clamp(1 - 0.01 * lag(p, s), 0.8, 1) : 0.8;
+  c.throttle = climbs ? clamp(1 - 0.01 * lag(p, s), 0.8, most) : 0.8;
   if (!goal) return horizontal(f.velocity);
   const to = sub(vec(), goal, f.position);
   if (Math.hypot(to.x, to.z) < 900 * eraOf(p.type).reach) mind.leg++;

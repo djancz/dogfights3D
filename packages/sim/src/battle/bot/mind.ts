@@ -90,6 +90,8 @@ export interface BotMind extends Lookout {
   task: FieldTask | null;
   /** Course (rad) to the open ground chosen for a landing without an engine. */
   meadow: number | null;
+  /** Number of the missile whose smoke he has seen last, 0 = none so far. */
+  smoke: number;
   attack: Attack | null;
 }
 
@@ -146,6 +148,7 @@ export function createMind(
     jumpAt: 0,
     task: null,
     meadow: null,
+    smoke: 0,
     attack: null,
   };
 }

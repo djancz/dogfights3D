@@ -105,6 +105,10 @@ export class Game {
       if (this.phase === 'flying') this.setPhase('paused');
     });
     this.input = new PilotInput(this.keys, this.mouse, new Pad());
+    // Without a graphics card there is nothing to see; most of the time it comes back soon.
+    picture.addEventListener('webglcontextlost', () => {
+      if (this.phase === 'flying') this.setPhase('paused');
+    });
     this.line.onChange = () => {
       const { room } = this.line;
       if (this.session?.online && room?.stage !== 'battle') this.background();
@@ -114,7 +118,8 @@ export class Game {
     };
     this.line.onBattle = (setup, seat) => this.online(setup, seat);
     this.line.onSnapshot = (bytes) => {
-      if (this.phase === 'loading') this.early.push(bytes);
+      // Also after a failure: the map may come at the next try, and names are told only once.
+      if (this.phase === 'loading' || this.phase === 'failed') this.early.push(bytes);
       else if (this.session instanceof RemoteSession) this.session.receive(bytes);
     };
     this.line.onCall = (seat, call) => {
@@ -234,6 +239,13 @@ export class Game {
     this.setPhase('menu');
   }
 
+  /** A mission of a career that is won stands in the log book, however the flight goes on. */
+  get kept(): boolean {
+    const { flight, session, outcome } = this;
+    const career = flight.kind === 'mission' && flight.wing !== null;
+    return career && outcome === null && session?.story?.outcome === 'won';
+  }
+
   /** Flies the same thing again with other chances. */
   again(): void {
     this.start();
@@ -264,8 +276,8 @@ export class Game {
   }
 
   /** The player gets an aircraft into his hands. */
-  private takeControls({ grounded, flight }: Plane): void {
-    this.input.reset(grounded);
+  private takeControls({ grounded, flight, type }: Plane): void {
+    this.input.reset(grounded, AIRCRAFT[type].gear.fixed);
     // On the ground the nose points at the sky, but the pilot looks along the strip.
     const nose = rotate(vec(), flight.attitude, vec(0, 0, -1));
     this.aim.reset(grounded ? fromHeading(quat(), Math.atan2(nose.x, -nose.z)) : flight.attitude);
@@ -325,6 +337,7 @@ export class Game {
   }
 
   leave(): void {
+    if (this.kept) return this.finish();
     // The way out of a room leads back to the menu by itself, unless the map never came.
     if (this.flight.kind === 'online') this.line.quit();
     if (!this.session?.online) this.setPhase('menu');
@@ -337,6 +350,8 @@ export class Game {
   private setPhase(phase: Phase): void {
     this.phase = phase;
     this.keys.enabled = phase === 'flying' || phase === 'over';
+    // Beside the panel after a flight the other keys belong to the page.
+    this.keys.only = phase === 'over' ? ['restart', 'mute'] : null;
     if (phase !== 'flying') this.mouse.unlock();
     this.onPhase(phase);
   }
@@ -378,6 +393,8 @@ export class Game {
     const { online } = session;
     if (!own && !online) return;
     for (const b of input.update(dt, this.aim, this.settings)) this.button(b);
+    // Another flight has begun; the old one has nothing more to tell.
+    if (this.session !== session) return;
     for (const n of this.keys.takeDigits())
       if (online && CALLS[n - 1]) this.line.say({ t: 'call', call: CALLS[n - 1]! });
     if (this.phase === 'paused' && !online) {
@@ -555,9 +572,13 @@ export class Game {
     const own = this.player()?.plane;
     this.input.diving =
       !this.input.diving && own !== undefined && !own.grounded && !!AIRCRAFT[own.type].airBrakes;
+    // They stay shut while the lever is down, and with fixed wheels nobody thinks of it.
+    if (this.input.diving && AIRCRAFT[own!.type].gear.fixed) this.input.command.gear = false;
   }
 
   private button(b: PilotButton): void {
+    // A controller is read in every menu, but there it has nothing to say.
+    if (this.phase !== 'flying' && this.phase !== 'over' && this.phase !== 'waiting') return;
     if (b === 'pause' && this.phase === 'flying') this.setPhase('paused');
     if (b === 'view') this.view = this.view === 'outside' ? 'cockpit' : 'outside';
     if (b === 'gear') this.input.command.gear = !this.input.command.gear;
@@ -575,6 +596,7 @@ export class Game {
       return;
     }
     // A mission of a career is over once it is won.
+    if (b === 'restart' && this.kept) return this.finish();
     if (b === 'restart' && !(this.outcome?.career && this.outcome.mission?.won)) {
       this.again();
       this.grab();

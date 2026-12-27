@@ -15,6 +15,15 @@ export interface Sky {
 }
 
 const known = new Map<string, Sky>();
+/** The clouds take a tenth of a second to work out, and many maps and hours share them. */
+const fields = new Map<string, CloudField>();
+
+function cloudsOf(climate: MapSpec['climate'], weather: WeatherId): CloudField {
+  const key = `${climate} ${weather}`;
+  let field = fields.get(key);
+  if (!field) fields.set(key, (field = new CloudField(WEATHERS[climate][weather], 1940)));
+  return field;
+}
 
 /** Sky over a map; the same choice gives the same clouds everywhere, so it is worked out once. */
 export function skyOver(map: MapSpec, { weather, time }: Conditions): Sky {
@@ -22,7 +31,7 @@ export function skyOver(map: MapSpec, { weather, time }: Conditions): Sky {
   let s = known.get(key);
   if (!s) {
     s = {
-      clouds: new CloudField(WEATHERS[map.climate][weather], 1940),
+      clouds: cloudsOf(map.climate, weather),
       sun: sunDirection(map.season.day, map.season.hours[time], map.latitude),
     };
     known.set(key, s);
