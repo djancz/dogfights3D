@@ -105,6 +105,64 @@ describe('a carrier in the copy of a player', async () => {
     expect(match.planeOf(seat)!).toMatchObject({ status: 'flying', grounded: false, lost: false });
     expect(match.planeOf(seat)!.flight.position.y).toBeGreaterThan(40);
   });
+
+  it('is there as well after either side has slept', () => {
+    const match = new Match(readSetup({ ...DEFAULT_MATCH, mode: 'carriers', planes: 4 }), sea, 3);
+    const host = new BattleHost(match);
+    host.connect(1, match.join('Ada', { team: 1 })!);
+    match.begin();
+    const mirror = new Mirror(sea);
+    const run = (seconds: number, here = true, there = true): void => {
+      for (let i = 0; i < seconds * 120; i++) {
+        if (there) host.step();
+        if (there && match.world.tick % 6 === 0) mirror.receive(host.snapshots().get(1)!);
+        if (here && mirror.tick >= 0) mirror.step(idleCommand());
+      }
+    };
+    const off = (): number => {
+      const ahead = (mirror.tick - match.world.tick) * TICK;
+      return Math.max(
+        ...['enterprise', 'shokaku'].map((kind) => {
+          const a = match.world.things.find((t) => t.kind === kind)!;
+          const b = mirror.things.find((t) => t.kind === kind)!;
+          expect(b.speed).toBeGreaterThan(10);
+          const x = b.position.x - b.velocity.x * ahead - a.position.x;
+          return Math.hypot(x, b.position.z - b.velocity.z * ahead - a.position.z);
+        }),
+      );
+    };
+    run(3);
+    expect(off()).toBeLessThan(0.05);
+    // A page in the background draws nothing for a while.
+    run(20, false);
+    run(1);
+    expect(off()).toBeLessThan(0.05);
+    // The server stands still, and the copy runs on ahead of it.
+    run(1.5, true, false);
+    run(1);
+    expect(off()).toBeLessThan(0.05);
+  });
+});
+
+it('a short press is not lost when commands come late and together', () => {
+  const match = new Match(readSetup({ ...DEFAULT_MATCH, planes: 2, year: 1989 }), land, 3);
+  const seat = match.join('Ada', { team: 1 })!;
+  const host = new BattleHost(match);
+  host.connect(1, seat);
+  match.begin();
+  for (let i = 0; i < 60; i++) host.step();
+  const { tick } = match.world;
+  const own = match.planeOf(seat)!;
+  const before = own.sensors!.chosen;
+  // The button was down for a tenth of a second in the middle of them.
+  const list = Array.from({ length: 16 }, (_, i) => ({
+    tick: tick + 2 * i,
+    command: { ...idleCommand(), cycle: i > 3 && i < 10 },
+  }));
+  for (let i = 0; i < 40; i++) host.step();
+  host.receive(1, writeCommands(list));
+  for (let i = 0; i < 6; i++) host.step();
+  expect(own.sensors!.chosen).not.toBe(before);
 });
 
 describe('the host of a battle', () => {

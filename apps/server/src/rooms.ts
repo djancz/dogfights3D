@@ -124,7 +124,7 @@ export class Rooms {
       if (!room) person.tell({ t: 'refused', why: 'unknown' });
       else if (room !== person.room) {
         this.quit(person);
-        const why = room.enter(person);
+        const why = this.crowded(person) ? 'crowd' : room.enter(person);
         if (why) person.tell({ t: 'refused', why });
       }
     } else if (m.t === 'quit') {
@@ -198,7 +198,7 @@ export class Rooms {
     this.quit(person);
     const same = [...this.rooms.values()].filter((r) => r.by === address).length;
     const why: Refusal | null =
-      same >= this.limits.roomsEach
+      same >= this.limits.roomsEach || this.crowded(person)
         ? 'crowd'
         : this.rooms.size >= this.limits.rooms
           ? 'busy'
@@ -214,6 +214,12 @@ export class Rooms {
     });
     this.rooms.set(room.code, room);
     room.enter(person);
+  }
+
+  /** His address has all the places it may have, those that are kept for lost players included. */
+  private crowded({ address }: Person): boolean {
+    const all = [...this.rooms.values()].flatMap((r) => [...r.persons]);
+    return all.filter((p) => p.address === address).length >= this.limits.playersEach;
   }
 
   private quit(person: Person): void {
@@ -260,8 +266,10 @@ export class Rooms {
   private freeName(setup: MatchSetup): string {
     const places = placesOf(setup);
     const taken = new Set([...this.rooms.values()].map((r) => r.name));
+    // The open sea has few names; with many rooms the numbers have to go on.
+    const numbers = 100 + this.rooms.size;
     for (;;) {
-      const name = `${pick(places)} ${randomInt(1, 100)}`;
+      const name = `${pick(places)} ${randomInt(1, numbers)}`;
       if (!taken.has(name)) return name;
     }
   }

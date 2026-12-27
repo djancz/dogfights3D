@@ -1,6 +1,13 @@
 import { TARGETS } from '@df3d/aircraft';
 import { distance, type Vec3 } from '@df3d/shared';
-import { TICK_RATE, isThing, type BattleEvent, type Plane, type Thing } from '@df3d/sim';
+import {
+  TICK_RATE,
+  isThing,
+  type BattleEvent,
+  type PilotCommand,
+  type Plane,
+  type Thing,
+} from '@df3d/sim';
 import type { Match, Seat } from '@df3d/match';
 import { readCommands, type TimedCommand } from './command.ts';
 import {
@@ -20,6 +27,8 @@ export const SNAPSHOT_EVERY = TICK_RATE / 20;
 const LONGEST_QUEUE = TICK_RATE;
 /** A bot takes over when nothing has come from a player for so many steps. */
 const PATIENCE = 3 * TICK_RATE;
+/** What is done once at the press of a button. */
+const PRESSES = ['dropBomb', 'launch', 'cycle', 'decoy', 'bailOut'] as const;
 /** Farther than this (m) nobody notices single shots of the guns on the ground. */
 const EARSHOT = 6000;
 
@@ -89,10 +98,13 @@ export class BattleHost {
       if (!c.seat) continue;
       const quiet = next - c.heard > PATIENCE;
       if (quiet !== c.seat.away) match.setAway(c.seat, quiet);
-      while (c.queue.length > 0 && c.queue[0]!.tick <= next) {
-        const { command } = c.queue.shift()!;
-        if (c.seat.flying) match.world.command(c.seat.plane, command);
-      }
+      const due: PilotCommand[] = [];
+      while (c.queue.length > 0 && c.queue[0]!.tick <= next) due.push(c.queue.shift()!.command);
+      const command = due.at(-1);
+      if (!command || !c.seat.flying) continue;
+      // Of commands that come late and together the last one counts, but no short press is lost.
+      for (const press of PRESSES) command[press] = due.some((d) => d[press]);
+      match.world.command(c.seat.plane, command);
     }
     match.step();
     for (const e of match.drainEvents()) if (worthTelling(e)) this.events.push(e);

@@ -280,6 +280,11 @@ export class Mirror {
   }
 
   private jump(tick: number): void {
+    // The server tells of a ship once and not again while it sails on, so it has to come along.
+    const skipped = this.tick < 0 ? 0 : tick - this.tick;
+    for (const t of this.things)
+      for (let k = Math.abs(skipped); k > 0 && t.speed > 0; k--)
+        moveThing(t, this.ground, Math.sign(skipped) * TICK);
     this.tick = this.since = tick;
     this.slacks = [];
     this.history.length = 0;

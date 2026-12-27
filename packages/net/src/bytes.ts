@@ -1,7 +1,7 @@
 import type { Quat, Vec3 } from '@df3d/shared';
 
-/** Places are sent in centimetres around the middle of the map, 24 bits for each axis. */
-const CENTI = 100;
+/** Places are sent in steps of 2 cm around the middle of the map, 24 bits for each axis: 167 km. */
+const CENTI = 50;
 const MIDDLE = 0x80_0000;
 const MOST = 0xff_ffff;
 

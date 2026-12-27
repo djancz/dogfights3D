@@ -156,6 +156,15 @@ describe('snapshots', () => {
     expect(readSnapshot(spent).planes[0]!.firePrimary).toBe(false);
   });
 
+  it('reach to the edge of the widest map', () => {
+    const p = plane('su27');
+    p.flight.position.x = 85_900;
+    const s = readSnapshot(
+      writeSnapshot({ tick: 1, slack: null, own: 0 }, { ...NOTHING, planes: [packSeen(p)] }),
+    );
+    expect(s.planes[0]!.position.x).toBeCloseTo(85_900, 1);
+  });
+
   it.each([
     ['camel', 0, true],
     ['camel', 1, true],

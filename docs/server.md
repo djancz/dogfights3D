@@ -41,6 +41,8 @@ the newest base image. A restart ends all battles; players are told that their r
 They work for `pnpm server` and, in the environment or in a file `.env` beside `compose.yaml`, for
 Docker. `GET /health` tells whether the server runs and how many rooms, players and battles there are.
 
+Places kept for players who have lost their connection count for `DF3D_PLAYERS_EACH` as well.
+
 If all players of a Docker installation seem to come from one address, as with Docker Desktop, raise
 `DF3D_PLAYERS_EACH` and `DF3D_ROOMS_EACH`.
 
