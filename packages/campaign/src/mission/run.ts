@@ -12,6 +12,7 @@ import {
 import { indicatedToTrue, type Ground } from '@df3d/world';
 import { WING_CALLS } from '../missions/places.ts';
 import { theatre } from '../theatres/index.ts';
+import { outThere, wayOut } from './exit.ts';
 import { guide } from './guide.ts';
 import type { Failure, RadioLine, Stage, Story } from './story.ts';
 import {
@@ -21,6 +22,7 @@ import {
   type Level,
   type Mission,
   type OwnFlight,
+  type Spot,
   type Test,
 } from './types.ts';
 
@@ -84,7 +86,10 @@ export class MissionRun {
   stage: Stage = 'opening';
   outcome: 'won' | 'lost' | null = null;
   failure: Failure | null = null;
+  /** The player is home: he stands on his strip, or has left the map if he has none here. */
   landed = false;
+  /** Where those without a strip leave the map. */
+  private exit: Spot | null = null;
   /** Time at which the action began, and at which it was decided. */
   private began = 0;
   decided = Infinity;
@@ -115,7 +120,8 @@ export class MissionRun {
   }
 
   private get onField(): boolean {
-    return this.options.start === 'field' || this.mission.own.scramble === true;
+    const { field, scramble } = this.mission.own;
+    return field !== undefined && (this.options.start === 'field' || scramble === true);
   }
 
   /** Aircraft of the own flight, that of the player among them. */
@@ -134,7 +140,9 @@ export class MissionRun {
     if (!this.waitsForPlayer())
       for (const f of mission.flights)
         if (!f.waits) entries.push(...this.entriesOf(f, entries.length));
-    const things = theatre(ground, { guns: true, convoy: mission.convoy ?? false });
+    const things = mission.bare
+      ? []
+      : theatre(ground, { guns: true, convoy: mission.convoy ?? false });
     return {
       entries,
       things: this.waitsForPlayer()
@@ -148,15 +156,24 @@ export class MissionRun {
     return this.mission.things?.(ground, this.options.level) ?? [];
   }
 
-  /** Enemy gunners are as good as the level says. */
+  /** Enemy gunners are as good as the level says; those with a skill of their own differ as much. */
   private manned(things: readonly Placement[]): Placement[] {
     const skill = GUNNERS[this.options.level];
-    return things.map((t) => (t.side === this.side ? t : { ...t, skill }));
+    const { manned } = this.mission;
+    return things.map((t) => {
+      if (t.side === this.side) return t;
+      const idle = manned && TARGETS[t.kind].on === 'land' && !manned.includes(t.kind);
+      return {
+        ...t,
+        skill: t.skill === undefined ? skill : t.skill * 2 * skill,
+        ...(idle ? { silent: true } : {}),
+      };
+    });
   }
 
   /** The enemy does not come before the player has had time to climb. */
   private waitsForPlayer(): boolean {
-    return this.options.start === 'field' && !this.mission.own.scramble;
+    return this.onField && !this.mission.own.scramble;
   }
 
   private own(): Entry[] {
@@ -168,7 +185,7 @@ export class MissionRun {
     const speed = indicatedToTrue(usual * eraOf(own.type).pace, own.at.y);
     // Nobody can climb on the spot: round and round until everybody is high enough.
     const route =
-      own.high && this.waitsForPlayer()
+      own.high && this.onField
         ? [1, 2, 3, 4].map((k) => {
             const a = own.heading + (k * Math.PI) / 2;
             return vec(
@@ -179,7 +196,8 @@ export class MissionRun {
           })
         : [vec(own.at.x, own.at.y, own.at.z)];
     this.first.set('player', 0).set('wing', 1);
-    if (this.onField) this.parked.set(own.field, count);
+    const field = this.onField ? own.field : undefined;
+    if (field !== undefined) this.parked.set(field, count);
     return Array.from({ length: count }, (_, i) => {
       const mate = wing[i - 1];
       const plan = i === 0 ? own.duty : own.wing;
@@ -200,7 +218,7 @@ export class MissionRun {
         ...(plan?.prefer ? { prefer: plan.prefer } : {}),
         ...(plan?.only ? { only: plan.only } : {}),
         ...((i === 0 ? own.bombs : own.wing?.bombs) ? { bombs: true } : {}),
-        ...(this.onField ? { parked: { field: own.field, slot: i } } : {}),
+        ...(field === undefined ? {} : { parked: { field, slot: i } }),
       } satisfies Entry;
     });
   }
@@ -233,6 +251,7 @@ export class MissionRun {
         speed: f.speed ?? indicatedToTrue(ENTERS[role] * eraOf(f.type).pace, f.at.y),
         route: f.route.map((p) => vec(p.x, p.y, p.z)),
         ...(f.leaves ? { leaves: true } : {}),
+        ...(f.afar ? { afar: true } : {}),
         ...(leader === undefined ? {} : { leader }),
         ...(f.orders ? { orders: f.orders } : {}),
         ...(f.prefer ? { prefer: f.prefer } : {}),
@@ -261,6 +280,7 @@ export class MissionRun {
     this.judge(world);
     if (this.stage === 'return' && !this.landed && this.test({ kind: 'landed' }, world))
       this.landed = true;
+    if (this.mission.own.field === undefined) this.leave(world);
     const shown = this.shown();
     const { against } = this.mission.own.wing ?? {};
     const theirs = against === undefined ? shown : new Set([against]);
@@ -271,6 +291,21 @@ export class MissionRun {
       for (const p of this.planes('player', world)) guide(world, p, shown);
     // Those who still have something to do may finish it.
     if (world.time > this.recalled + (shown.size > 0 ? 150 : 12)) this.sendHome(world);
+  }
+
+  /** Without a strip here the way home ends at the edge of the map. */
+  private leave(world: World): void {
+    if (this.recalled === Infinity) return;
+    const flying = this.leading(world).filter((p) => p.status === 'flying');
+    const { ground } = world;
+    if (flying[0]) this.exit ??= wayOut(ground, this.side, flying[0].flight.position);
+    if (this.stage !== 'return') return;
+    for (const p of flying) {
+      if (p.pilot !== 'player' || !outThere(ground, this.side, p.flight.position)) continue;
+      this.landed = true;
+      // The others of a crew may still be on their way.
+      if (this.options.crew) world.retire(p);
+    }
   }
 
   /** Players and bots take turns in the aircraft of a crew: what is hit belongs to whoever flies. */
@@ -375,7 +410,9 @@ export class MissionRun {
 
   private judge(world: World): void {
     for (const g of this.goals) {
-      if (g.goal.tally) g.now = this.gone(g.goal.tally.group, world);
+      const { tally } = g.goal;
+      if (tally)
+        g.now = tally.share ? this.harm(tally.group, world) : this.gone(tally.group, world);
       if (g.state !== 'open') continue;
       // What is lost and done at the same moment is lost.
       if (g.goal.lost && this.test(g.goal.lost, world)) g.state = 'lost';
@@ -425,6 +462,7 @@ export class MissionRun {
         state,
         now,
         of,
+        ...(g.tally?.share ? { share: true as const } : {}),
         guards: g.lost?.kind === 'destroyed' && g.lost.group === g.tally?.group,
         shows: g.shows ?? [],
       })),
@@ -434,9 +472,11 @@ export class MissionRun {
           ? { name: msg('Meeting point'), ...own.at }
           : homeward && field
             ? { name: field.name, x: field.x, y: field.y + 40, z: field.z }
-            : null,
+            : homeward && this.exit
+              ? { name: msg('Way home'), ...this.exit }
+              : null,
       stage: this.stage,
-      field: own.field,
+      field: own.field ?? '',
       outcome: this.outcome,
       failure: this.failure,
       landed: this.landed,
@@ -477,6 +517,14 @@ export class MissionRun {
     );
   }
 
+  /** Damage of the worst hit ship of a group, in hundredths of what sinks it. */
+  private harm(group: string, world: World): number {
+    const shares = this.things(group, world).map((t) =>
+      t.status === 'whole' ? Math.min(0.99, t.damage / TARGETS[t.kind].toughness) : 1,
+    );
+    return Math.floor(Math.max(0, ...shares) * 100);
+  }
+
   private test(t: Test, world: World): boolean {
     const { level } = this.options;
     switch (t.kind) {
@@ -484,6 +532,8 @@ export class MissionRun {
         return world.time - this.began >= t.seconds;
       case 'destroyed':
         return this.gone(t.group, world) >= scaled(t.count, level);
+      case 'harmed':
+        return this.harm(t.group, world) >= scaled(t.share, level);
       case 'victories':
       case 'hits': {
         const own = this.planes('player', world);

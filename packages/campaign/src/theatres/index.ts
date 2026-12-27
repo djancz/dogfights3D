@@ -36,7 +36,7 @@ export const mapsOf = (year: Year): readonly MapId[] => MAPS_OF[year];
 export const mapOf = (year: Year): MapId => MAPS_OF[year][0];
 /** Both sides fly from ships there, whose decks are the only strips. */
 export const atSea = (map: MapId): boolean => map === 'stewart';
-export const landOfMission = (m: Mission): MapId => mapOf(AIRCRAFT[m.own.type].year);
+export const landOfMission = (m: Mission): MapId => m.land ?? mapOf(AIRCRAFT[m.own.type].year);
 
 /** Everything that is always there on the map of a battle. */
 export const theatre = (ground: Ground, o: TheatreOptions): Placement[] =>

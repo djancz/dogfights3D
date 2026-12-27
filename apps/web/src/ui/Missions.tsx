@@ -119,7 +119,7 @@ export function MissionChoices(p: {
         options={LEVEL_NAMES.map((name, i) => [i as Level, t(name)] as const)}
         change={(level) => p.change({ level })}
       />
-      {!p.mission.own.scramble && (
+      {p.mission.own.field !== undefined && !p.mission.own.scramble && (
         <Choice
           label={t('Start')}
           value={p.choice.start}

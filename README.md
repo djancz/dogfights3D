@@ -54,8 +54,11 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
 - **Seven missions with jets**, three for each side of a war that never came, and one exercise.
 - **Eight missions** with the marines on Guadalcanal, August to November 1942: the first Zeros, the bombers at
   noon, a morning in a borrowed Dauntless after the battleships, the crippled Hiei and the last big convoy.
-- **Four careers** lead through the missions of both world wars, over the Strait, on either side of the Somme
-  and on Guadalcanal: ranks, medals, a log book and a squadron of twelve pilots with names. They learn with
+- **Five missions** from the other side of the same battle, in a Zero: a thousand kilometres to Tulagi, from the deck of the
+  Shokaku to the Enterprise and back, beside the bombers, over an airfield said to be taken, and six Zeros for eleven ships.
+  Where there is no strip to land on, the way home leads off the map.
+- **Five careers** lead through the missions of both world wars, over the Strait and on either side of the Somme
+  and of Guadalcanal: ranks, medals, a log book and a squadron of twelve pilots with names. They learn with
   every flight; those who fall are gone for good.
 - **Up to eight players online**, with bots in the empty places: teams, everybody for himself, missions
   flown together, a battle of two carriers, attack and defence of a convoy, a radar station, a launching site or an airfield, over
@@ -65,13 +68,13 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
 - **The land is real**: heights and land cover of Kent and the French coast, with the convoy off
   Dover and the radar masts at Swingate; the Somme with its trenches; and Guadalcanal with its rain forest, bare
   ridges, coconut palms and the gravel of Henderson Field.
-- Everything you see and hear is made in code. The game starts with about two megabytes; the other maps
+- Everything you see and hear is made in code. The game starts with less than one and a half megabytes; the other maps
   come when you fly there for the first time.
 
 The game grows out of the 2D [Dogfights](https://github.com/djancz/dogfights).
 
 > **Status:** in development. The career, single missions, quick battles, free flight and online battles
-> are playable; the Pacific is in the making, see [docs/roadmap.md](docs/roadmap.md). There is no public server
+> are playable, see [docs/roadmap.md](docs/roadmap.md). There is no public server
 > yet: whoever wants to play online runs one.
 
 The missions are inspired by what happened. The squadron, its pilots and the enemy aces are

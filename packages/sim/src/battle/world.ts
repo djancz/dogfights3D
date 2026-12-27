@@ -220,6 +220,7 @@ export class World {
     plane.sensors = sensorsFor(spec, plane.unarmed);
     if (plane.mind) {
       plane.mind.leaves = e.leaves ?? false;
+      plane.mind.afar = e.afar ?? false;
       plane.mind.prefer = e.prefer ?? null;
       // Strike aircraft leave fighters to those who are made to fight them.
       plane.mind.only =
@@ -401,7 +402,7 @@ export class World {
     followWithEyes(p, mind, this.planes, this.sight, s.now);
     if (!mayJump(p) && !running(p)) return glideDown(p, mind, s, this.frame(p));
     if (mind.mode === 'home') {
-      mind.task ??= headHome(p, this.ground);
+      if (!mind.afar) mind.task ??= headHome(p, this.ground);
       // Those without an airfield here fly on beyond the edge of the map.
       if (!mind.task && nearEdge(this.ground, p.flight.position)) return this.retire(p);
     }

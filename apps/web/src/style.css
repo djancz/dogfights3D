@@ -670,6 +670,32 @@ h3 {
   background: #39424b;
 }
 
+.ribbon.golden-kite {
+  background: linear-gradient(
+    90deg,
+    #5fa39a 10%,
+    #f1efe8 10% 20%,
+    #5fa39a 20% 80%,
+    #f1efe8 80% 90%,
+    #5fa39a 90%
+  );
+}
+
+/* Neither a sword nor a letter comes with a ribbon: a blade and a sheet of paper. */
+.ribbon.sword {
+  background: linear-gradient(
+    180deg,
+    transparent 38%,
+    #dfe4e8 38% 52%,
+    #8f979f 52% 62%,
+    transparent 62%
+  );
+}
+
+.ribbon.kanjo {
+  background: linear-gradient(90deg, #b3282d 6%, #efe6cf 6% 94%, #b3282d 94%);
+}
+
 /* A rosette for the bar and the clasp, a bronze leaf for the mention. */
 .ribbon.dfc-bar::after,
 .ribbon.dfc-us-star::after,

@@ -7,7 +7,7 @@ import type { Level } from './types.ts';
 
 /** What a line of the final account is for. */
 export type Merit =
-  'mission' | 'extra' | 'victories' | 'targets' | 'landing' | 'friends' | 'aircraft';
+  'mission' | 'extra' | 'victories' | 'targets' | 'landing' | 'return' | 'friends' | 'aircraft';
 
 /**
  * What became of somebody who flew along. Who jumps, or comes down in one piece, is `rescued` close
@@ -35,7 +35,7 @@ export interface MissionResult {
   seconds: number;
   /** Those who flew with the player. */
   wing: { name: string; victories: number; fate: Fate }[];
-  /** The player landed at home, and came through at all. */
+  /** The player landed at home or left the map on the way there, and came through at all. */
   landed: boolean;
   alive: boolean;
   account: { merit: Merit; count: number; points: number }[];
@@ -48,6 +48,8 @@ const WORTH: Record<Merit, number> = {
   victories: 150,
   targets: 40,
   landing: 250,
+  // To fly off the map takes patience, but no skill.
+  return: 100,
   friends: -120,
   aircraft: -200,
 };
@@ -78,7 +80,8 @@ export function resultOf(run: MissionRun, world: World): MissionResult {
     extra: won ? run.goals.filter((g) => !g.goal.needed && g.state === 'done').length : 0,
     victories: player.victories,
     targets: player.destroyed,
-    landing: landed ? 1 : 0,
+    landing: landed && run.mission.own.field !== undefined ? 1 : 0,
+    return: landed && run.mission.own.field === undefined ? 1 : 0,
     friends: wing.filter((p) => p.lost).length,
     aircraft: player.lost ? 1 : 0,
   };

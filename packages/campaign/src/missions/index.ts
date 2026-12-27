@@ -3,6 +3,7 @@ import type { Mission } from '../mission/types.ts';
 import { AUTUMN_89, EXERCISES } from './autumn89.ts';
 import { CACTUS_AUGUST } from './cactus-august.ts';
 import { CACTUS_OCTOBER } from './cactus-october.ts';
+import { RABAUL_MISSIONS } from './rabaul.ts';
 import { SPRING_18_GERMAN } from './spring18-german.ts';
 import { SPRING_18_RAF } from './spring18-raf.ts';
 import { SUMMER_40 } from './summer40.ts';
@@ -14,6 +15,9 @@ export const CAREER_MISSIONS: readonly Mission[] = [...SUMMER_40, ...SUMMER_44];
 /** The missions of the marines on Guadalcanal. */
 export const CACTUS_MISSIONS: readonly Mission[] = [...CACTUS_AUGUST, ...CACTUS_OCTOBER];
 
+/** The missions of the Japanese navy against the island and the ships around it. */
+export { RABAUL_MISSIONS };
+
 /** All missions. New ones come at the end, so that the numbers of the others stay. */
 export const MISSIONS: readonly Mission[] = [
   ...CAREER_MISSIONS,
@@ -22,6 +26,7 @@ export const MISSIONS: readonly Mission[] = [
   ...AUTUMN_89,
   ...EXERCISES,
   ...CACTUS_MISSIONS,
+  ...RABAUL_MISSIONS,
 ];
 
 /** Missions that belong to no career, by what they have in common. */

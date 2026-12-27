@@ -75,6 +75,8 @@ export interface BotMind extends Lookout {
   route: readonly Vec3[];
   leg: number;
   leaves: boolean;
+  /** Its own strip or ship is not on this map, so it goes home over the edge. */
+  afar: boolean;
   /** `bomber` means whatever carries bombs for a living, dive bombers too. */
   prefer: Role | null;
   only: Role | null;
@@ -135,6 +137,7 @@ export function createMind(
     route,
     leg: 0,
     leaves: false,
+    afar: false,
     prefer: null,
     only: null,
     focus: NOBODY,

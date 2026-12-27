@@ -25,6 +25,7 @@ const MERITS: Record<Merit, string> = {
   victories: msg('Victories'),
   targets: msg('Targets destroyed'),
   landing: msg('Landing at home'),
+  return: msg('Way home'),
   friends: msg('Friends lost'),
   aircraft: msg('Own aircraft lost'),
 };

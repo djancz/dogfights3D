@@ -1,5 +1,6 @@
 import { msg } from '@df3d/shared';
 import { CACTUS_MISSIONS, CAREER_MISSIONS } from '../missions/index.ts';
+import { RABAUL_MISSIONS } from '../missions/rabaul.ts';
 import { SPRING_18_GERMAN } from '../missions/spring18-german.ts';
 import { SPRING_18_RAF } from '../missions/spring18-raf.ts';
 import type { Sortie } from './career.ts';
@@ -26,7 +27,10 @@ export interface Award {
     | 'dfc-us'
     | 'dfc-us-star'
     | 'air-medal'
-    | 'pacific';
+    | 'pacific'
+    | 'golden-kite'
+    | 'sword'
+    | 'kanjo';
   name: string;
   /** What it is given for. */
   reason: string;
@@ -172,6 +176,31 @@ export const MARINE_AWARDS: readonly Award[] = [
     name: msg('Asiatic-Pacific Campaign Medal'),
     reason: msg('for the autumn on Guadalcanal'),
     earned: (log) => log.length === CACTUS_MISSIONS.length,
+  },
+];
+
+/**
+ * The Japanese navy decorated hardly anybody who was still alive. A letter of commendation was the
+ * usual thing; the swords for single pilots are known from 1943.
+ */
+export const JAPANESE_AWARDS: readonly Award[] = [
+  {
+    id: 'golden-kite',
+    name: msg('Order of the Golden Kite, fifth class'),
+    reason: msg('for five victories and all five missions'),
+    earned: (log) => victories(log) >= 5 && log.length === RABAUL_MISSIONS.length,
+  },
+  {
+    id: 'sword',
+    name: msg('Sword from the commander of the air fleet'),
+    reason: msg('for eight victories'),
+    earned: (log) => victories(log) >= 8,
+  },
+  {
+    id: 'kanjo',
+    name: msg('Letter of commendation'),
+    reason: msg('for two missions with every goal reached'),
+    earned: (log) => complete(log) >= 2,
   },
 ];
 

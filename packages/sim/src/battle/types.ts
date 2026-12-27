@@ -75,6 +75,8 @@ export interface Entry {
   route?: readonly Vec3[];
   /** Bots: the route is flown once, and at its end they leave the battle. */
   leaves?: boolean;
+  /** Bots: their strip or ship is not on this map, so they go home over its edge. */
+  afar?: boolean;
   /** Bots: the enemies they would rather attack, and the only ones they attack unprovoked. */
   prefer?: Role;
   only?: Role;
