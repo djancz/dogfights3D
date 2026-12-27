@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { open, play } from './game.ts';
 
+const PAGES = 'Career,Missions,Quick battle,Online battle,Free flight,App and offline'.split(',');
+
 /** These run at the size of a phone, once in the engine of an iPhone and once in that of Android. */
 test.beforeEach(async ({ page }) => {
   // Somebody who has chosen nothing yet.
@@ -16,7 +18,7 @@ test('a phone begins with a picture of its own, and every page fits its width', 
     'phone',
   ]);
   const back = page.getByRole('button', { name: 'Back', exact: true });
-  for (const name of ['Career', 'Missions', 'Quick battle', 'Online battle', 'Free flight']) {
+  for (const name of PAGES) {
     await page.getByRole('button', { name, exact: true }).tap();
     await expect(back).toBeAttached();
     const wide = await page.evaluate(() =>

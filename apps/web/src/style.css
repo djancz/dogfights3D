@@ -487,8 +487,18 @@ th small,
   gap: 0.6rem;
 }
 
-.rooms h3 {
+.rooms h3,
+.device h3 {
   font-size: 1rem;
+}
+
+.device {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.device h3 {
+  margin-top: 0.8rem;
 }
 
 .rooms ul {
@@ -758,4 +768,32 @@ h3 {
   border-radius: 80% 20%;
   background: linear-gradient(8deg, #8a5a24 48%, #c98f4a 52%);
   box-shadow: none;
+}
+
+/* Looks like a button; the browser brings the button of its own only for the mouse. */
+.file {
+  position: relative;
+  display: block;
+  padding: 0.75rem 1rem;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file:hover {
+  background: #fff;
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file:focus-within {
+  outline: 3px solid #ffb03a;
+  outline-offset: 2px;
 }

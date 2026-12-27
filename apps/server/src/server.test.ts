@@ -16,6 +16,8 @@ let web: string;
 beforeAll(async () => {
   web = await mkdtemp(join(tmpdir(), 'df3d-'));
   await writeFile(join(web, 'index.html'), '<p>game</p>');
+  await writeFile(join(web, 'worker.js'), '/* worker */');
+  await writeFile(join(web, 'manifest.webmanifest'), '{}');
   server = await startServer({
     lands,
     port: 0,
@@ -67,6 +69,15 @@ async function connect(name: string, address = '192.0.2.1') {
   await until(() => mail.some((m) => m.t === 'welcome'));
   return { socket, mail, mirror, say, until, closed, snapshots: () => snapshots };
 }
+
+it('lets nobody keep the worker, which brings new versions', async () => {
+  const headers = async (name: string): Promise<(string | null)[]> => {
+    const { headers: h } = await fetch(`http://127.0.0.1:${server.port}/${name}`);
+    return [h.get('content-type'), h.get('cache-control')];
+  };
+  expect(await headers('worker.js')).toEqual(['text/javascript; charset=utf-8', 'no-cache']);
+  expect(await headers('manifest.webmanifest')).toEqual(['application/manifest+json', 'no-cache']);
+});
 
 it('hands out the game, and nothing beside it', async () => {
   expect(await get('/')).toEqual({ status: 200, body: '<p>game</p>' });

@@ -10,13 +10,14 @@ const KINDS: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
   '.bin': 'application/octet-stream',
 };
-const PACKED = new Set(['.html', '.js', '.css', '.json', '.svg', '.bin']);
+const PACKED = new Set(['.html', '.js', '.css', '.json', '.svg', '.bin', '.webmanifest']);
 
 /** The page needs nothing from anywhere else, and the code of a room is nobody else's business. */
 const PAGE = {

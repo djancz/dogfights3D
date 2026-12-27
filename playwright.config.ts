@@ -26,6 +26,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 960, height: 540 },
     launchOptions: SOFTWARE,
+    // Only `offline.phone.spec.ts` wants the worker, which would answer in place of a test.
+    serviceWorkers: 'block',
   },
   webServer: {
     // The server hands out the built game, as it does for players.

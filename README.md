@@ -143,6 +143,10 @@ On a phone or tablet, lying on its side:
 | on the buttons beside the trigger  | bomb or missile, closer look, look at the target, decoys, next missile    |
 | on the buttons in the corners      | pause, view, table, time ×4; wheels, flaps, brakes, parachute when needed |
 
+From the home screen the game fills the whole display (Safari: Share, Add to Home Screen). Over HTTPS it also starts
+without a connection, with all maps if you fetch them in **App and offline**; only online battles need the server.
+There you can also save careers to a file and take them to another browser.
+
 On the ground the closed throttle brakes. The aim slows down near the point to shoot at, which can be switched off.
 
 ## Development

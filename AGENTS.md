@@ -28,7 +28,7 @@ node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"  
 
 GitHub runs the same checks and a build for every pull request (`.github/workflows/verify.yml`). It does not run
 the browser tests; run those before you open one. They need the engines of Chrome and Safari
-(`pnpm exec playwright install chromium webkit`); `e2e/phone.spec.ts` runs in both, at the size of a phone.
+(`pnpm exec playwright install chromium webkit`); `e2e/*phone.spec.ts` run in both, at the size of a phone.
 
 ## Rules that must hold
 

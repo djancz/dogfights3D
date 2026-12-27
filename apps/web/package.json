@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . && tsc -p tsconfig.node.json && tsc -p tsconfig.worker.json"
   },
   "dependencies": {
     "@df3d/aircraft": "workspace:*",

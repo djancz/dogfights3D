@@ -1,6 +1,6 @@
 import { DEFAULT_MATCH } from '@df3d/match';
 import { readCode, readName } from '@df3d/net';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { msg, t } from '../i18n.ts';
 import type { Line, Trouble } from '../net/line.ts';
 import { PublicRooms, useRooms } from './PublicRooms.tsx';
@@ -8,7 +8,7 @@ import { PublicRooms, useRooms } from './PublicRooms.tsx';
 const TROUBLES: Record<Trouble, string> = {
   unreachable: msg('The server for online battles does not answer.'),
   lost: msg('The connection to the server was lost.'),
-  outdated: msg('This page is older than the server. Load it again.'),
+  outdated: msg('This page is older than the server.'),
   name: msg('This name does not work. Use 2 to 16 letters or digits.'),
   rude: msg('Please choose another name.'),
   unknown: msg('There is no room with this code. Perhaps everybody has left it.'),
@@ -22,13 +22,29 @@ const TROUBLES: Record<Trouble, string> = {
   flood: msg('The server has ended the connection.'),
 };
 
-export function TroubleNote(p: { line: Line }) {
-  return p.line.trouble ? (
-    <p className="trouble" role="alert">
-      {t(TROUBLES[p.line.trouble])}
-    </p>
+/** `renew` changes to the version of the server; inside a room it is never needed. */
+export function TroubleNote(p: { line: Line; renew?(): void }) {
+  const { trouble } = p.line;
+  return trouble ? (
+    <>
+      <p className="trouble" role="alert">
+        {t(TROUBLES[trouble])}
+      </p>
+      {trouble === 'outdated' && p.renew && (
+        <button onClick={p.renew}>{t('Change to the new version')}</button>
+      )}
+    </>
   ) : null;
 }
+
+const listen = (change: () => void): (() => void) => {
+  for (const name of ['online', 'offline']) window.addEventListener(name, change);
+  return () => {
+    for (const name of ['online', 'offline']) window.removeEventListener(name, change);
+  };
+};
+/** There is a network at all; whether the server answers is another question. */
+const useNetwork = (): boolean => useSyncExternalStore(listen, () => navigator.onLine);
 
 /** The game does what it can by itself; the player only has to wait. */
 export function WayBack(p: { line: Line }) {
@@ -46,9 +62,12 @@ export function OnlinePage(p: {
   /** Code from the address the player came with. */
   invited: string;
   rename(nick: string): void;
+  /** Changes to the version of the server. */
+  renew(): void;
   back(): void;
 }) {
   const { line } = p;
+  const network = useNetwork();
   const listed = useRooms();
   const [name, setName] = useState(p.nick);
   const [code, setCode] = useState(p.invited);
@@ -58,7 +77,7 @@ export function OnlinePage(p: {
     p.rename(nick!);
     line.enter(nick!, wish);
   };
-  const ready = nick !== null && !line.connecting;
+  const ready = nick !== null && !line.connecting && network;
   const join = room && (
     <button disabled={!ready} onClick={() => go({ t: 'join', code: room })}>
       {t('Join room {code}', { code: room })}
@@ -67,7 +86,12 @@ export function OnlinePage(p: {
   return (
     <>
       <h2>{t('Online battle')}</h2>
-      <TroubleNote line={line} />
+      <TroubleNote line={line} renew={p.renew} />
+      {!network && (
+        <p className="trouble" role="status">
+          {t('There is no connection. Battles against others need one, everything else works.')}
+        </p>
+      )}
       <label className="field">
         {t('Your name')}
         <input

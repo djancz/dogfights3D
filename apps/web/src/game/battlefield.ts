@@ -15,7 +15,7 @@ import sommeFile from '@df3d/world/maps/somme.bin?url';
 import stewartFile from '@df3d/world/maps/stewart.bin?url';
 import type { Scenery } from '../scene/stage.ts';
 
-const FILES: Record<MapId, string> = {
+export const MAP_FILES: Record<MapId, string> = {
   dover: doverFile,
   guadalcanal: guadalcanalFile,
   somme: sommeFile,
@@ -33,7 +33,7 @@ export const landOf = (id: MapId): Land | undefined => lands.get(id);
 export function loadLand(id: MapId): Promise<Land> {
   let land = coming.get(id);
   if (!land) {
-    land = fetch(FILES[id])
+    land = fetch(MAP_FILES[id])
       .then(async (r) => {
         if (!r.ok) throw new Error(`map: HTTP ${r.status}`);
         const l = await readMap(MAPS[id], new Uint8Array(await r.arrayBuffer()));

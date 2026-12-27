@@ -42,8 +42,7 @@ export const CS_ONLINE: Record<string, string | readonly [string, string, string
   'Leave the battle': 'Opustit bitvu',
   'The server for online battles does not answer.': 'Server pro online bitvy neodpovídá.',
   'The connection to the server was lost.': 'Spojení se serverem se přerušilo.',
-  'This page is older than the server. Load it again.':
-    'Tahle stránka je starší než server. Načti ji znovu.',
+  'This page is older than the server.': 'Tahle stránka je starší než server. Načti ji znovu.',
   'This name does not work. Use 2 to 16 letters or digits.':
     'Tohle jméno nejde použít. Zadej 2 až 16 písmen nebo číslic.',
   'There is no room with this code. Perhaps everybody has left it.':

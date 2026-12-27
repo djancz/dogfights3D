@@ -59,6 +59,9 @@ DF3D_DOMAIN=dogfights.example.com \
 
 The game itself then has no port of its own to the outside.
 
+Only over HTTPS do browsers keep the game on the device, so that it starts without a connection. A proxy must not store
+`worker.js`, `/` and the manifest for long: they bring new versions. The server says so in its answers.
+
 With a proxy you already have, let the game listen only to it and pass connections on, here with nginx:
 
 ```nginx
