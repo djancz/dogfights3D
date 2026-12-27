@@ -19,7 +19,13 @@ const DEPTHS = { reversed: msg('depth reversed'), logarithmic: msg('depth logari
 export function BenchPanel(p: { report: BenchReport | null; progress: string; back(): void }) {
   const { report: r } = p;
   if (!r)
-    return <p className="notice">{t('Measuring the picture: {what}', { what: p.progress })}</p>;
+    return (
+      <p className="notice">
+        {p.progress
+          ? t('Measuring the picture: {what}', { what: p.progress })
+          : t('Turn the phone on its side')}
+      </p>
+    );
   return (
     <main className="panel bench">
       <h2>{t('Frames per second')}</h2>

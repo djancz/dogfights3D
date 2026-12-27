@@ -286,6 +286,26 @@ page shows how far it came.
 
 `tools/shoot.mjs` takes pictures of any situation in a headless browser.
 
+## Input
+
+`input/pilot.ts` puts mouse, keys, controller and fingers together into one `PilotCommand`; nothing behind it knows
+what the player holds. The mouse and a dragging finger move the frame of the aim (`game/aim-frame.ts`), and
+the instructor brings the nose there.
+
+- `input/touch.ts` follows the fingers without knowing the page, so tests need no browser. A slow finger moves the aim
+  about as far as the picture, a quick one more than three times as far. Taps are kept until they are read: a short one
+  may fall between two pictures.
+- `hud/touch-panel.ts` draws the buttons as elements of the page above the picture and hands every finger to `Touch`.
+  Each button has a place of its own, so none moves when another one comes or goes.
+- `game/touch-view.ts` decides by the data of the aircraft which buttons make sense at the moment.
+- `game/device.ts`: the last press says whether fingers or a mouse fly. Fingers count like a mouse that is held: the
+  flight does not stop for want of one. A phone that stands upright is asked to lie down, and the flight waits.
+- `hud/room.ts` says where the display may write: beside the camera and under the thumbs it may not. On a computer that
+  is the whole picture.
+
+Near the point to shoot at the aim follows a finger more slowly (`slowdown`). It never moves by itself, and neither the
+flight nor the bullets know about it, so it needs no rule on the server.
+
 ## Aircraft
 
 `scene/aircraft/shapes.ts` holds outlines read from three-view drawings, `plans.ts` turns them into

@@ -1,6 +1,6 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import type { Level, Wingman } from '@df3d/campaign';
-import { fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
+import { dot, fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
 import { mapOfMatch, type MatchSetup } from '@df3d/match';
 import { homeField, impactPoint, type PilotCommand, type Plane } from '@df3d/sim';
@@ -9,12 +9,14 @@ import type { Land, MapId } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
 import { CALL_TEXTS } from '../hud/calls.ts';
 import { Hud } from '../hud/hud.ts';
-import { chooseTarget, groundMarks, marks, type Mark } from '../hud/targets.ts';
+import { TouchPanel } from '../hud/touch-panel.ts';
+import { chooseTarget, groundMarks, marks, sightPoint, type Mark } from '../hud/targets.ts';
 import { t } from '../i18n.ts';
 import { Keys } from '../input/keys.ts';
 import { Mouse } from '../input/mouse.ts';
 import { Pad } from '../input/pad.ts';
 import { PilotInput, type PilotButton } from '../input/pilot.ts';
+import { slowdown, Touch } from '../input/touch.ts';
 import { placeCamera, type CameraPose, type View } from '../scene/camera.ts';
 import { Stage } from '../scene/stage.ts';
 import { QUALITIES, type QualityId } from '../scene/graphics.ts';
@@ -35,7 +37,7 @@ import {
   type BenchReport,
   type BenchRow,
 } from './bench.ts';
-import { handheld } from './device.ts';
+import { handheld, Pointing } from './device.ts';
 import { invitation, Line } from '../net/line.ts';
 import { RemoteSession } from '../net/remote-session.ts';
 import { matchHud, nameOf } from './match-view.ts';
@@ -46,6 +48,7 @@ import { Resolution } from './resolution.ts';
 import { LocalSession, type Online, type PlaneView, type Session } from './session.ts';
 import type { Settings } from './settings.ts';
 import { Sorties } from './sorties.ts';
+import { touchView } from './touch-view.ts';
 
 /** `waiting`: between two flights of an online battle. */
 export type Phase =
@@ -69,6 +72,11 @@ export class Game {
   private readonly keys = new Keys(window);
   private readonly mouse: Mouse;
   private readonly input: PilotInput;
+  private readonly pointing = new Pointing(window);
+  private readonly touch = new Touch();
+  private readonly panel: TouchPanel;
+  /** The phone has to be laid on its side before the flight goes on. */
+  upright = false;
   private readonly aim = new AimFrame();
   private readonly log = new BattleLog();
   private readonly sound = new Sound();
@@ -112,24 +120,22 @@ export class Game {
     host: HTMLElement,
     picture: HTMLCanvasElement,
     overlay: HTMLCanvasElement,
+    fingers: HTMLElement,
     s: Settings,
   ) {
     this.host = host;
     this.settings = s;
     this.stage = new Stage(picture, QUALITIES[s.quality]);
     this.hud = new Hud(overlay);
-    this.mouse = new Mouse(host, () => {
-      if (this.phase === 'flying') this.setPhase('paused');
-    });
-    this.input = new PilotInput(this.keys, this.mouse, new Pad());
+    this.mouse = new Mouse(host, () => this.pause());
+    this.input = new PilotInput(this.keys, this.mouse, new Pad(), this.touch);
+    this.panel = new TouchPanel(fingers, this.touch, (call) => this.line.say({ t: 'call', call }));
     // Without a graphics card there is nothing to see; most of the time it comes back soon.
-    picture.addEventListener('webglcontextlost', () => {
-      if (this.phase === 'flying') this.setPhase('paused');
-    });
+    picture.addEventListener('webglcontextlost', () => this.pause());
     // On a phone nothing else tells that the player has gone to another program.
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) return;
-      if (this.phase === 'flying') this.setPhase('paused');
+      this.pause();
       this.sound.sleep();
     });
     this.line.onChange = () => {
@@ -245,7 +251,7 @@ export class Game {
       this.grab();
       // Browsers give the mouse away only shortly after a click.
       setTimeout(() => {
-        if (this.session?.online && this.phase === 'flying' && !this.mouse.locked)
+        if (this.session?.online && this.phase === 'flying' && !this.holding)
           this.setPhase('paused');
       }, 400);
     });
@@ -288,7 +294,7 @@ export class Game {
       this.takeControls(this.player()!.plane);
       this.setPhase('flying');
       // Whoever has let go of the mouse while the map came is not ready yet.
-      if (late && !this.held && !this.mouse.locked) this.setPhase('paused');
+      if (late && !this.held && !this.holding) this.setPhase('paused');
     });
   }
 
@@ -317,6 +323,12 @@ export class Game {
     this.stage.setScale(1);
     // Whoever closes the page is not a browser that gives up.
     window.addEventListener('pagehide', () => noteBench([], null), { once: true });
+    // Upright it would measure another picture than the one that is flown in.
+    while (phone && this.pointing.upright(this.host.clientWidth, this.host.clientHeight)) {
+      this.progress = '';
+      this.setPhase('bench');
+      await wait(300);
+    }
     for (const quality of benchLevels(phone)) {
       noteBench(rows, quality);
       const row = await this.level(quality, settle, measure);
@@ -369,10 +381,31 @@ export class Game {
     this.setPhase('bench');
   }
 
-  /** Takes the mouse; must be called from a click. */
+  /** Takes the mouse, or shows the buttons for fingers; must be called from a click or a tap. */
   grab(): void {
     this.sound.start();
-    this.mouse.lock();
+    if (!this.pointing.fingers) this.mouse.lock();
+    if (this.handOver()) this.onPhase(this.phase);
+  }
+
+  /** The player has the controls: the mouse, or a display to fly on. */
+  private get holding(): boolean {
+    return this.pointing.fingers || this.mouse.locked;
+  }
+
+  /** Shows the buttons for fingers when they can be used; true = the phone has been turned. */
+  private handOver(): boolean {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    const flies = this.phase === 'flying';
+    const upright = flies && this.pointing.upright(w, h);
+    this.panel.show(flies && !upright && this.pointing.fingers);
+    const turned = upright !== this.upright;
+    this.upright = upright;
+    return turned;
+  }
+
+  pause(): void {
+    if (this.phase === 'flying') this.setPhase('paused');
   }
 
   resume(): void {
@@ -398,6 +431,7 @@ export class Game {
     this.keys.only = phase === 'over' ? ['restart', 'mute'] : null;
     this.awake.set(phase === 'flying' || phase === 'bench');
     if (phase !== 'flying') this.mouse.unlock();
+    this.handOver();
     this.onPhase(phase);
   }
 
@@ -405,6 +439,8 @@ export class Game {
     const { clientWidth: w, clientHeight: h } = this.host;
     this.stage.resize(w, h);
     this.hud.resize(w, h, window.devicePixelRatio);
+    if (this.handOver()) this.onPhase(this.phase);
+    this.panel.measure();
   }
 
   /** Stops the clock, so that a test can move the game with `run` and look with `paint`. */
@@ -441,12 +477,13 @@ export class Game {
     if (!session) return;
     const { online } = session;
     if (!own && !online) return;
+    if (own) input.aboard(own.plane);
     for (const b of input.update(dt, this.aim, this.settings)) this.button(b);
     // Another flight has begun; the old one has nothing more to tell.
     if (this.session !== session) return;
     for (const n of this.keys.takeDigits())
       if (online && CALLS[n - 1]) this.line.say({ t: 'call', call: CALLS[n - 1]! });
-    if (this.phase === 'paused' && !online) {
+    if ((this.phase === 'paused' || this.upright) && !online) {
       this.sound.rest();
       return;
     }
@@ -458,7 +495,7 @@ export class Game {
       input.command.throttle = 0.8;
       input.command.firePrimary = input.command.fireSecondary = false;
     }
-    if (online && this.phase !== 'flying') handsOff(input.command, own);
+    if (online && (this.phase !== 'flying' || this.upright)) handsOff(input.command, own);
     this.hurry = !online && this.phase === 'flying' && input.fast && quiet(session, own!.plane);
     for (let i = this.hurry ? FAST : 1; i > 0; i--) session.advance(dt, input.command);
     const events = session.drainEvents();
@@ -483,7 +520,7 @@ export class Game {
 
   private follow(online: Online, dt: number): void {
     if (this.phase !== 'flying' && this.phase !== 'paused' && this.phase !== 'waiting') return;
-    const news = this.sorties.advance(online, this.phase, dt);
+    const news = this.sorties.advance(online, this.upright ? 'paused' : this.phase, dt);
     if (news === 'down') this.setPhase('waiting');
     if (news !== 'up') return;
     this.takeControls(this.player()!.plane);
@@ -557,6 +594,11 @@ export class Game {
       dt,
     );
     this.stage.render(session, this.pose, view, dt, own.plane.id);
+    this.aid(own, target);
+    if (this.panel.on)
+      this.panel.update(
+        own === mine ? touchView(session, own.plane, input, this.panel.shown) : null,
+      );
     if (this.idle || this.phase === 'bench' || this.studio !== null) {
       this.hud.clear();
       return;
@@ -568,12 +610,14 @@ export class Game {
         session.time,
         mine?.plane,
         this.sorties.asked,
-        this.keys.isHeld('scores'),
+        this.keys.isHeld('scores') || this.touch.latched.has('scores'),
+        this.pointing.fingers,
       );
-    const mission = missionView(session, own.plane, own.position);
+    const mission = missionView(session, own.plane, own.position, this.pointing.fingers);
     // There is room for one note only, and what the player can do comes first.
     if (mission && (match?.note || match?.result)) mission.note = null;
     this.hud.draw({
+      room: this.panel.room,
       flight: s,
       plane: own.plane,
       position: own.position,
@@ -606,6 +650,15 @@ export class Game {
     });
   }
 
+  /** Slows the aim under a finger near the point to shoot at. */
+  private aid(own: PlaneView, target: Mark | null): void {
+    const at = this.settings.touchHelp && target && sightPoint(own.plane, target);
+    const to = at && normalize(vec(), sub(vec(), at, own.position));
+    this.input.slow = to
+      ? slowdown(Math.acos(Math.min(1, Math.max(-1, dot(to, this.aim.direction())))))
+      : 1;
+  }
+
   /** Turns the view from its frame of reference towards the target. */
   private lookAt(own: PlaneView, target: Mark, view: View): { x: number; y: number } {
     const to = sub(vec(), target.at, own.position);
@@ -619,8 +672,10 @@ export class Game {
   /** Opens or closes the air brakes, where there are any. */
   private dive(): void {
     const own = this.player()?.plane;
-    this.input.diving =
-      !this.input.diving && own !== undefined && !own.grounded && !!AIRCRAFT[own.type].airBrakes;
+    const spec = own && !own.grounded && AIRCRAFT[own.type];
+    // The key for those of a jet is held; nobody has a finger to spare for that.
+    const brakes = spec && (spec.airBrakes ?? (this.pointing.fingers && spec.drag.brakes));
+    this.input.diving = !this.input.diving && !!brakes;
     // They stay shut while the lever is down, and with fixed wheels nobody thinks of it.
     if (this.input.diving && AIRCRAFT[own!.type].gear.fixed) this.input.command.gear = false;
   }
@@ -628,7 +683,7 @@ export class Game {
   private button(b: PilotButton): void {
     // A controller is read in every menu, but there it has nothing to say.
     if (this.phase !== 'flying' && this.phase !== 'over' && this.phase !== 'waiting') return;
-    if (b === 'pause' && this.phase === 'flying') this.setPhase('paused');
+    if (b === 'pause') this.pause();
     if (b === 'view') this.view = this.view === 'outside' ? 'cockpit' : 'outside';
     if (b === 'gear') this.input.command.gear = !this.input.command.gear;
     if (b === 'brakes') this.dive();

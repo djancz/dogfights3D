@@ -33,6 +33,8 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
   figures; what missiles and radars can do is a guess and says so.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
+- **Fly on a phone**: one thumb steers, the other one shoots, and only the buttons the aircraft needs at the
+  moment are there. Missions, careers and online battles against players with a mouse are the same.
 - **Take off and land** on grass airfields: sprung wheels, brakes and a tail that wants to swing
   round. At home the ground crew repairs, refuels and rearms the aircraft.
 - **Dive on ships in a Dauntless**: perforated brakes hold it at 240 knots in a dive of seventy degrees,
@@ -91,7 +93,7 @@ pnpm dev            # http://localhost:5180
 
 Works in current Chrome, Edge, Firefox and Safari with WebGL 2. Four levels of picture quality run from
 integrated graphics to strong cards, a fifth one is made for phones; `http://localhost:5180/?bench` measures
-them. Controls for fingers are on their way.
+them.
 
 ## Online battles
 
@@ -129,6 +131,19 @@ settings and how to put the server behind HTTPS.
 | Pause, sound, instruments    | Esc, M, H          | Start               |
 
 The arrow keys fly without a mouse.
+
+On a phone or tablet, lying on its side:
+
+| Finger                             | What it does                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| anywhere on the left half          | drags the aim, or holds a stick that appears there (a choice in the help) |
+| on the trigger                     | fires, and aims as well when it moves                                     |
+| on the lever at the right edge     | sets the throttle; past its end emergency power or the afterburner        |
+| on the free part of the right half | looks around                                                              |
+| on the buttons beside the trigger  | bomb or missile, closer look, look at the target, decoys, next missile    |
+| on the buttons in the corners      | pause, view, table, time ×4; wheels, flaps, brakes, parachute when needed |
+
+On the ground the closed throttle brakes. The aim slows down near the point to shoot at, which can be switched off.
 
 ## Development
 

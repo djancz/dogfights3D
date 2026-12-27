@@ -6,6 +6,7 @@ import { CS as GAME } from './i18n-cs.ts';
 import { CS_MISSIONS } from './i18n-cs-missions.ts';
 import { CS_ONLINE } from './i18n-cs-online.ts';
 import { CS_RABAUL } from './i18n-cs-rabaul.ts';
+import { CS_TOUCH } from './i18n-cs-touch.ts';
 
 export const CS = {
   ...GAME,
@@ -16,6 +17,7 @@ export const CS = {
   ...CS_ONLINE,
   ...CS_CARRIERS,
   ...CS_RABAUL,
+  ...CS_TOUCH,
 };
 
 /**

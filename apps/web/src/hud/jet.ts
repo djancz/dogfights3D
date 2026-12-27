@@ -14,6 +14,7 @@ import { launchRange, type FlightState, type Missile, type Plane } from '@df3d/s
 import { speedOfSound, trueToIndicated } from '@df3d/world';
 import { fx, t } from '../i18n.ts';
 import type { Pen } from './mission.ts';
+import { CLUSTER, RADAR } from './room.ts';
 import type { Mark } from './targets.ts';
 
 const GREEN = '#7dff9a';
@@ -146,27 +147,28 @@ function threats(pen: Pen, f: JetHud): void {
   }
 }
 
-/** Radius (px) of the radar picture and how far (m) it reaches. */
-const SCOPE = 74;
+/** How far (m) the radar picture reaches. */
 const RANGE = 32_000;
 
 /** Everybody the pilot knows of, seen from above with the own nose up. */
 function scope(pen: Pen, f: JetHud): void {
-  const { g, width, height } = pen;
-  const x = width - 26 - SCOPE;
-  const y = height - 26 - SCOPE;
+  const { g, width, height, room } = pen;
+  // The corner belongs to the trigger when fingers fly; then it stands beside those buttons.
+  const size = room.touch ? RADAR : 74;
+  const x = width - size - (room.touch ? room.right + CLUSTER : 26);
+  const y = height - size - (room.touch ? room.bottom : 26);
   g.fillStyle = 'rgba(8,16,12,0.5)';
   g.beginPath();
-  g.arc(x, y, SCOPE, 0, Math.PI * 2);
+  g.arc(x, y, size, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = 'rgba(125,255,154,0.4)';
   g.lineWidth = 1;
-  for (const k of [1, 0.5]) circle(g, x, y, SCOPE * k);
+  for (const k of [1, 0.5]) circle(g, x, y, size * k);
   const half = degToRad(AIRCRAFT[f.plane.type].sensors!.halfAngleDeg);
   g.beginPath();
   for (const s of [-1, 1]) {
     g.moveTo(x, y);
-    g.lineTo(x + Math.sin(s * half) * SCOPE, y - Math.cos(half) * SCOPE);
+    g.lineTo(x + Math.sin(s * half) * size, y - Math.cos(half) * size);
   }
   g.stroke();
   const nose = rotate(vec(), f.attitude, vec(0, 0, -1));
@@ -175,7 +177,7 @@ function scope(pen: Pen, f: JetHud): void {
     const [dx, dz] = [at.x - f.position.x, at.z - f.position.z];
     const a = Math.atan2(dx, -dz) - heading;
     // Close things need more room than far ones.
-    const r = SCOPE * Math.min(1, Math.sqrt(Math.hypot(dx, dz) / RANGE));
+    const r = size * Math.min(1, Math.sqrt(Math.hypot(dx, dz) / RANGE));
     return { x: x + Math.sin(a) * r, y: y - Math.cos(a) * r };
   };
   for (const m of f.marks) {

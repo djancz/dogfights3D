@@ -3,12 +3,12 @@ import type { MatchHud, TableRow } from '../game/match-view.ts';
 import { t } from '../i18n.ts';
 import { CALL_TEXTS } from './calls.ts';
 import type { Pen } from './mission.ts';
+import { letters } from './room.ts';
 
 const INK = '#f4f0e2';
 const FRIEND = '#9fd0ff';
 const ENEMY = '#ff7a5c';
 const QUIET = 'rgba(244,240,226,0.72)';
-const ROW = 23;
 
 /** Aircraft left on both sides with the clock between them, or the place of the player. */
 function score({ g, width, text }: Pen, v: MatchHud): void {
@@ -32,12 +32,16 @@ function score({ g, width, text }: Pen, v: MatchHud): void {
   g.textAlign = 'left';
 }
 
-function table({ g, width, height, text }: Pen, rows: readonly TableRow[], v: MatchHud): void {
-  const wide = Math.min(560, width - 60);
+function table(pen: Pen, rows: readonly TableRow[], v: MatchHud): void {
+  const { g, width, height, room, text } = pen;
+  const { touch } = room;
+  const step = touch ? 17 : 23;
+  const wide = Math.min(560, width - 60 - room.left - room.right);
   const x = (width - wide) / 2;
-  // Below the rows there is room for the calls and the delay while the battle goes on.
-  const tall = (rows.length + 1) * ROW + (v.result ? 22 : 90);
-  let y = Math.max(96, (height - tall) / 2 - 20);
+  // Below the rows there is room for the calls and the delay while the battle goes on; on a phone
+  // the calls are buttons.
+  const tall = (rows.length + 1) * step + (v.result ? 22 : touch ? 34 : 90);
+  let y = touch ? 76 : Math.max(96, (height - tall) / 2 - 20);
   g.fillStyle = 'rgba(16,21,27,0.8)';
   g.fillRect(x - 16, y - 24, wide + 32, tall);
   const targets = rows[0]?.targets != null;
@@ -49,13 +53,13 @@ function table({ g, width, height, text }: Pen, rows: readonly TableRow[], v: Ma
       g.textAlign = i < 2 ? 'left' : 'right';
       text(c, columns[i]!, y, colour);
     });
-    y += ROW;
+    y += step;
   };
-  g.font = '500 13px system-ui, sans-serif';
+  g.font = letters(room, 13);
   const count = targets ? [t('Targets')] : [];
   row([t('Pilot'), t('Aircraft|table'), t('Victories'), ...count, t('Losses')], QUIET);
   for (const r of rows) {
-    g.font = `${r.mine ? 700 : 500} 15px system-ui, sans-serif`;
+    g.font = letters(room, 15, r.mine ? 700 : 500);
     g.globalAlpha = r.flying || v.result ? 1 : 0.6;
     row(
       [r.name, r.aircraft, ...[r.victories, ...(targets ? [r.targets] : []), r.losses].map(String)],
@@ -67,15 +71,18 @@ function table({ g, width, height, text }: Pen, rows: readonly TableRow[], v: Ma
   g.font = '500 13px system-ui, sans-serif';
   y += 10;
   if (!v.result) {
-    // Two lines of calls, with the keys that say them.
-    const calls = CALLS.map((c, i) => `${i + 1} ${t(CALL_TEXTS[c])}`);
-    for (const line of [calls.slice(0, 4), calls.slice(4)]) {
-      text(line.join('     '), width / 2, y, INK);
-      y += 20;
-    }
-    text(t('Delay {ms} ms', { ms: v.delay }), width / 2, y, QUIET);
+    if (!touch) calls(pen, y);
+    text(t('Delay {ms} ms', { ms: v.delay }), width / 2, y + (touch ? 0 : 40), QUIET);
   }
   g.textAlign = 'left';
+}
+
+/** Two lines of calls, with the keys that say them. */
+function calls({ g, width, text }: Pen, y: number): void {
+  g.textAlign = 'center';
+  const all = CALLS.map((c, i) => `${i + 1} ${t(CALL_TEXTS[c])}`);
+  text(all.slice(0, 4).join('     '), width / 2, y, INK);
+  text(all.slice(4).join('     '), width / 2, y + 20, INK);
 }
 
 /** The display of an online battle. */

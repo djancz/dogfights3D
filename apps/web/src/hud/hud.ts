@@ -1,26 +1,24 @@
-import { AIRCRAFT, BOMBS, hasCoolant, hasEmergency, TARGETS, WEAPONS } from '@df3d/aircraft';
+import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
 import { addScaled, clamp, rotate, smoothstep, vec, type Vec3 } from '@df3d/shared';
 import {
   hasTorpedo,
-  LOCKED,
   meetingPoint,
-  serviceDone,
   type FlightState,
   type Missile,
   type Plane,
   type Signal,
 } from '@df3d/sim';
-import { trueToIndicated } from '@df3d/world';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
-import { airCooled, engineCelsius } from '../readings.ts';
 import type { MatchHud } from '../game/match-view.ts';
 import type { MissionView, Pointer } from '../game/mission-view.ts';
-import { drawJet, jetWarnings, machOf, throttleText, weaponRows } from './jet.ts';
+import { drawInstruments, instrumentsEnd, torpedoNote } from './instruments.ts';
+import { drawJet } from './jet.ts';
 import { drawMatch } from './match.ts';
 import { drawMission, lastName, type Pen } from './mission.ts';
 import { THING_NAMES } from './names.ts';
 import { drawPaddles } from './paddles.ts';
+import { letters, RADAR, type Room } from './room.ts';
 import { sightOnThing, sightPoint, type GroundMark, type Mark } from './targets.ts';
 
 const INK = '#f4f0e2';
@@ -33,6 +31,8 @@ const GOOD = '#a9e08a';
 const NAMED = 1200;
 
 export interface HudFrame {
+  /** Where there is room beside the camera of a phone and the buttons for fingers. */
+  room: Room;
   flight: FlightState;
   position: Vec3;
   attitude: { x: number; y: number; z: number; w: number };
@@ -70,59 +70,6 @@ export interface HudFrame {
   /** Seconds since the last hit scored and the last hit taken. */
   scored: number;
   struck: number;
-}
-
-/** Wheels, brakes, and what a pilot on the ground may want to know. */
-function groundNotes(f: HudFrame): string[] {
-  const { flight: s, plane } = f;
-  const out: string[] = [];
-  const fixed = AIRCRAFT[s.type].gear.fixed ?? false;
-  if (s.health.legs.some((l) => l <= 0)) out.push(t('Undercarriage broken: land on the belly'));
-  else if (!fixed && s.gear > 0 && s.gear < LOCKED) out.push(t('Wheels moving'));
-  else if (s.gear >= LOCKED && !plane.grounded) {
-    const m = Math.max(0, Math.round(f.clearance - 1.8));
-    out.push(
-      fixed
-        ? t('Landing, {m} m to the ground', { m })
-        : t('Wheels down, {m} m to the ground', { m }),
-    );
-  }
-  if (!plane.grounded) {
-    // Only when it matters: low, or close to a ship.
-    const near = f.ground.some((m) => TARGETS[m.thing.kind].on === 'sea' && m.distance < 6000);
-    const note = near ? torpedoNote(f) : null;
-    if (note) out.push(note);
-    if (f.deck?.wheels)
-      out.push(
-        fixed
-          ? t(
-              'To land: throttle back, hook (key for the wheels) and flaps down, and follow the signals',
-            )
-          : t('To land: throttle back, wheels and flaps down, and follow the signals'),
-      );
-    return out;
-  }
-  if (plane.still > 1 && f.home) {
-    const done = serviceDone(plane);
-    if (done > 0 && done < 1)
-      out.push(t('The ground crew is at work: {p} %', { p: Math.round(done * 100) }));
-    else out.push(t('Open the throttle to take off'));
-  }
-  return out;
-}
-
-/** What keeps a torpedo on its rack for now: null = it may go. */
-function torpedoNote(f: HudFrame): string | null {
-  const load = AIRCRAFT[f.plane.type].bombs;
-  const spec = load && BOMBS[load.bomb].torpedo;
-  if (!spec || !hasTorpedo(f.plane)) return null;
-  const { velocity } = f.flight;
-  if (Math.hypot(velocity.x, velocity.z) > spec.fastest)
-    return t('Torpedo: slow down below {v} km/h', {
-      v: Math.floor((spec.fastest * 3.6) / 10) * 10,
-    });
-  if (f.clearance > spec.height) return t('Torpedo: go below {m} m', { m: spec.height });
-  return null;
 }
 
 /** The display over the picture, painted on its own canvas every frame. */
@@ -166,34 +113,37 @@ export class Hud {
         if (hasTorpedo(f.plane)) this.torpedoSight(f.impact, f);
         else this.bombSight(f.impact, f.camera);
       this.crosshair(f);
-      this.instruments(f);
+      // On a phone the table needs their place.
+      if (!f.room.touch || !f.match?.table) drawInstruments(this.pen(f), f);
       this.messages(f);
     }
     // Whoever waits for the next aircraft still wants to know how things are going.
     if (f.mission && (f.instruments || f.match)) {
-      drawMission(this.pen(), f.mission);
+      const phone = f.room.touch && f.instruments;
+      const radar = phone && f.plane.sensors ? 2 * RADAR + 10 : 0;
+      drawMission(this.pen(f), f.mission, phone ? instrumentsEnd(f) : 0, radar);
       if (f.mission.pointer && f.instruments) this.signpost(f.mission.pointer, f.camera);
     }
     if (f.instruments && f.deck) {
       if (f.deck.pointer) this.signpost(f.deck.pointer, f.camera);
-      if (f.deck.signal) drawPaddles(this.pen(), f.deck.signal, performance.now() / 1000);
+      if (f.deck.signal) drawPaddles(this.pen(f), f.deck.signal, performance.now() / 1000);
     }
     if (f.instruments && f.plane.sensors) this.jet(f);
     if (f.aim) this.aimRing(f);
     if (f.match) {
       if (!f.instruments) this.messages(f);
-      drawMatch(this.pen(), f.match);
+      drawMatch(this.pen(f), f.match);
     }
   }
 
-  private pen(): Pen {
+  private pen({ room }: HudFrame): Pen {
     const { g, width, height } = this;
-    return { g, width, height, text: (s, x, y, colour) => this.text(s, x, y, colour) };
+    return { g, width, height, room, text: (s, x, y, colour) => this.text(s, x, y, colour) };
   }
 
   private jet(f: HudFrame): void {
     const { camera } = f;
-    drawJet(this.pen(), {
+    drawJet(this.pen(f), {
       ...f,
       perRadian: this.height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2),
       project: (at) => this.project(at, camera),
@@ -430,13 +380,15 @@ export class Hud {
 
   private messages(f: HudFrame): void {
     const { g } = this;
+    const { touch, right, under } = f.room;
     g.textAlign = 'right';
-    g.font = '500 15px system-ui, sans-serif';
-    let y = 34;
-    for (const m of f.messages) {
+    g.font = letters(f.room, 15);
+    let y = touch ? under : 34;
+    // On a phone the buttons under the thumb begin a few lines below.
+    for (const m of touch ? f.messages.slice(0, 4) : f.messages) {
       g.globalAlpha = clamp((9 - m.age) / 2, 0, 1);
-      this.text(m.text, this.width - 26, y, m.good ? FRIEND : INK);
-      y += 23;
+      this.text(m.text, this.width - (touch ? right : 26), y, m.good ? FRIEND : INK);
+      y += touch ? 17 : 23;
     }
     g.globalAlpha = 1;
     g.textAlign = 'left';
@@ -490,106 +442,6 @@ export class Hud {
     g.moveTo(p.x, p.y + r * 0.92);
     g.lineTo(p.x, p.y + r * 0.38);
     g.stroke();
-  }
-
-  private instruments(f: HudFrame): void {
-    const { g } = this;
-    const s = f.flight;
-    const spec = AIRCRAFT[s.type];
-    const speed = Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z);
-    const indicated = trueToIndicated(speed, s.position.y);
-    const boost = s.boost && hasEmergency(spec);
-    const rows: [string, string, string][] = [
-      [
-        t('Speed'),
-        `${Math.round(indicated * 3.6)} km/h`,
-        indicated > spec.limits.neverExceed * 0.95 ? DANGER : s.stall > 0.2 ? WARN : INK,
-      ],
-      [
-        t('Altitude'),
-        `${Math.round(s.position.y)} m`,
-        f.clearance < 120 && s.velocity.y < -5 ? DANGER : INK,
-      ],
-      [
-        t('Throttle'),
-        f.plane.sensors
-          ? throttleText(s)
-          : boost && s.throttle > 0.97
-            ? t('EMERGENCY')
-            : `${Math.round(s.throttle * 100)} %`,
-        boost ? WARN : INK,
-      ],
-      [
-        airCooled(spec)
-          ? t('Cylinders')
-          : hasCoolant(spec)
-            ? t('Coolant')
-            : t('Engine|temperature'),
-        `${Math.round(engineCelsius(spec, s.heat))} °C`,
-        s.heat > 1 ? DANGER : s.heat > 0.93 ? WARN : INK,
-      ],
-      [t('Load'), `${fx(s.load, 1)} g`, Math.abs(s.blackout) > 0.35 ? WARN : INK],
-    ];
-    if (f.plane.sensors) {
-      // Nothing to cool, but fuel that the afterburner drinks, and the speed of sound to watch.
-      const fuel = s.fuel / spec.mass.fuel;
-      rows[3] = [
-        t('Fuel'),
-        `${Math.round(s.fuel / 50) * 50} kg`,
-        fuel < 0.12 ? DANGER : fuel < 0.25 ? WARN : INK,
-      ];
-      rows.splice(1, 0, ['Mach', fx(machOf(s), 2), INK]);
-    }
-    // The panel in front of the pilot shows all of this itself.
-    if (f.inside) rows.length = 0;
-    spec.guns.forEach((gun, i) => {
-      if (spec.guns.findIndex((o) => o.weapon === gun.weapon) !== i) return;
-      const left = spec.guns.reduce(
-        (sum, o, k) => sum + (o.weapon === gun.weapon ? f.plane.rounds[k]! : 0),
-        0,
-      );
-      rows.push([WEAPONS[gun.weapon].name, String(left), left < 60 ? WARN : INK]);
-    });
-    if (spec.turrets.length > 0) {
-      const left = f.plane.rounds.slice(spec.guns.length).reduce((a, b) => a + b, 0);
-      rows.push([t('Gunner'), String(left), left < 100 ? WARN : INK]);
-    }
-    rows.push(...weaponRows(f.plane, spec));
-    if (f.plane.bombs > 0)
-      rows.push([hasTorpedo(f.plane) ? t('Torpedo') : t('Bombs'), String(f.plane.bombs), INK]);
-    const x = 26;
-    let y = this.height - 26 - (rows.length - 1) * 24;
-    g.textBaseline = 'alphabetic';
-    for (const [name, value, colour] of rows) {
-      g.font = '500 13px system-ui, sans-serif';
-      this.text(name, x, y, 'rgba(244,240,226,0.9)');
-      g.font = '600 17px system-ui, sans-serif';
-      this.text(value, x + 112, y, colour);
-      y += 24;
-    }
-    const warnings: string[] = [];
-    warnings.push(...jetWarnings(f.plane));
-    const { damage } = f.plane;
-    const jumps = spec.parachute ?? true;
-    if (damage.fire > 0)
-      warnings.push(jumps ? t('Fire! Dive to put it out, or jump') : t('Fire! Dive to put it out'));
-    if (damage.coolantLeak > 0)
-      warnings.push(airCooled(spec) ? t('Oil is leaking') : t('Coolant is leaking'));
-    if (damage.fuelLeak > 0.04) warnings.push(t('Fuel is leaking'));
-    if (s.health.engines.some((h) => h <= 0.05)) warnings.push(t('Engine dead'));
-    if (s.pilot < 0.99) warnings.push(t('You are wounded'));
-    if (s.stall > 0.3 && !f.plane.grounded) warnings.push(t('Stall'));
-    if (s.starved > 0.35) warnings.push(t('Engine starved: stop pushing'));
-    if (indicated > spec.limits.neverExceed * 0.95) warnings.push(t('Too fast'));
-    warnings.push(...groundNotes(f));
-    if (s.flaps > 0.02 && spec.wing.flap.to > 0 && !f.plane.sensors) warnings.push(t('Flaps'));
-    if (s.airBrakes > 0.02) warnings.push(t('Dive brakes'));
-    if (f.hurry) warnings.push(t('Time runs four times faster'));
-    if (f.edge) warnings.push(t('You are leaving the battlefield: turn back'));
-    g.font = '600 16px system-ui, sans-serif';
-    g.textAlign = 'center';
-    warnings.forEach((w, i) => this.text(w, this.width / 2, this.height * 0.72 + i * 22, WARN));
-    g.textAlign = 'left';
   }
 
   private text(s: string, x: number, y: number, colour: string): void {

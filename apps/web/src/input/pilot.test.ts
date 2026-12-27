@@ -6,11 +6,14 @@ import type { Keys } from './keys.ts';
 import type { Mouse } from './mouse.ts';
 import type { Pad } from './pad.ts';
 import { PilotInput } from './pilot.ts';
+import { Touch } from './touch.ts';
 
 /** How far the dive brakes open in the air after a start from the deck, with the lever untouched. */
 const opened = (type: AircraftId): number => {
   const none = { clear: () => undefined, take: () => undefined };
-  const input = new PilotInput(none as unknown as Keys, none as unknown as Mouse, {} as Pad);
+  const input = new PilotInput(
+    ...[none as unknown as Keys, none as unknown as Mouse, {} as Pad, new Touch()],
+  );
   const spec = AIRCRAFT[type];
   input.reset(true, spec.gear.fixed);
   const flight = createFlight(type, vec(0, 2000, 0), vec(0, 0, -90), quat(), 300);

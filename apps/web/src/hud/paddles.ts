@@ -32,13 +32,16 @@ const WARN = '#ffb03a';
 const DANGER = '#ff5a3c';
 
 /** The landing signal officer: a man with two paddles, and what he means in words. */
-export function drawPaddles({ g, width, height, text }: Pen, s: Signal, now: number): void {
+export function drawPaddles(pen: Pen, s: Signal, now: number): void {
+  const { g, width, height, room, text } = pen;
+  // On a phone the goals reach farther into the picture.
+  const x0 = width / 2 - (room.touch ? 70 : 150);
   const colour = s === 'roger' || s === 'cut' ? GOOD : s === 'off' ? DANGER : WARN;
   const [left, right, lean] = POSE[s];
   // Whoever waves off, waves.
   const wave = s === 'off' ? Math.sin(now * 11) * 0.42 : 0;
   g.save();
-  g.translate(width / 2 - 150, height * 0.3);
+  g.translate(x0, height * 0.3);
   g.rotate(lean);
   g.strokeStyle = g.fillStyle = colour;
   g.lineCap = 'round';
@@ -68,5 +71,5 @@ export function drawPaddles({ g, width, height, text }: Pen, s: Signal, now: num
   g.restore();
   g.textAlign = 'left';
   g.font = '600 17px system-ui, sans-serif';
-  text(t(WORDS[s]), width / 2 - 104, height * 0.3 - 6, colour);
+  text(t(WORDS[s]), x0 + 46, height * 0.3 - 6, colour);
 }

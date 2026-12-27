@@ -32,6 +32,8 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
   světlicemi, dipóly a zatáčkou napříč paprskem. F-35A létá ve cvičení z dneška. Rychlosti odpovídají zveřejněným
   údajům; co umějí rakety a radary, je odhad a hra to přiznává.
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
+- **Létej na telefonu**: jeden palec řídí, druhý střílí a na displeji jsou jen tlačítka, která letadlo zrovna
+  potřebuje. Mise, kariéry i online bitvy proti hráčům s myší jsou stejné.
 - **Vzlétni a přistaň** na travnatých letištích: odpružená kola, brzdy a ocas, který se chce stočit
   dopředu. Doma mechanici letadlo opraví, natankují a nabijí.
 - **Střemhlav na lodě v Dauntlessu**: děrované brzdicí klapky ho při sklonu sedmdesáti stupňů udrží na
@@ -89,7 +91,6 @@ pnpm dev            # http://localhost:5180
 
 Běží v současném Chromu, Edgi, Firefoxu a Safari s WebGL 2. Čtyři úrovně kvality obrazu sahají od
 integrované grafiky po silné karty, pátá je pro telefony; `http://localhost:5180/?bench` je změří.
-Dotykové ovládání se připravuje.
 
 ## Online bitvy
 
@@ -127,6 +128,19 @@ stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
 | Pauza, zvuk, přístroje        | Esc, M, H               | Start               |
 
 Šipkami se dá létat i bez myši.
+
+Na telefonu nebo tabletu otočeném na šířku:
+
+| Prst                        | Co dělá                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| kdekoli na levé půlce       | posouvá zaměřovač, nebo drží páčku, která se tam objeví (volba v nápovědě)     |
+| na spoušti                  | střílí, a když se pohne, také míří                                             |
+| na páčce u pravého okraje   | nastavuje plyn; za jeho koncem je nouzový výkon nebo forsáž                    |
+| na volném místě pravé půlky | rozhlíží se                                                                    |
+| na tlačítkách vedle spouště | puma nebo raketa, přiblížení, pohled na cíl, klamné cíle, další raketa         |
+| na tlačítkách v rozích      | pauza, pohled, tabulka, čas ×4; podvozek, klapky, brzdy a padák, když je třeba |
+
+Na zemi stažený plyn brzdí. Zaměřovač se u místa, kam střílet, zpomalí; jde to vypnout.
 
 ## Vývoj
 

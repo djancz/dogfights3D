@@ -31,6 +31,7 @@ export function App() {
   const host = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  const fingers = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -46,7 +47,13 @@ export function App() {
 
   useEffect(() => {
     if (game.current) return;
-    const g = new Game(host.current!, picture.current!, overlay.current!, loadSettings());
+    const g = new Game(
+      host.current!,
+      picture.current!,
+      overlay.current!,
+      fingers.current!,
+      loadSettings(),
+    );
     g.onPhase = (next) => {
       if (next === 'over' && g.outcome?.career) book.enter(g.outcome.mission!);
       setPhase(next);
@@ -83,6 +90,16 @@ export function App() {
     <div ref={host} className="game">
       <canvas ref={picture} className="layer" />
       <canvas ref={overlay} className="layer" />
+      <div ref={fingers} className="touch" hidden />
+      {phase === 'flying' && game.current?.upright && (
+        <main className="panel turn">
+          <h2>{t('Turn the phone on its side')}</h2>
+          <p>{t('If the picture does not turn with it, switch off the rotation lock.')}</p>
+          <button className="quiet" onClick={() => game.current?.pause()}>
+            {t('Back to the menu')}
+          </button>
+        </main>
+      )}
       {phase === 'loading' && <p className="notice">{t('Loading the map…')}</p>}
       {phase === 'failed' && (
         <main className="panel">

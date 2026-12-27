@@ -70,7 +70,7 @@ export interface TestGame {
     };
   };
   view: 'outside' | 'cockpit';
-  aim: { turn(right: number, up: number): void; reset(q: object): void };
+  aim: { turn(right: number, up: number): void; reset(q: object): void; direction(): Vec };
   line: { room: { code: string } | null };
 }
 
@@ -84,6 +84,7 @@ interface TestSeat {
 export interface TestOnline {
   phase: string;
   run(seconds: number): void;
+  log: { messages: { text: string }[] };
   aim: { reset(q: object): void };
   player(): { plane: TestPlane } | undefined;
   line: {
