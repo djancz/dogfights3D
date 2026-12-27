@@ -26,6 +26,9 @@ docker compose up -d --build   # the same in a container, see docs/server.md
 node tools/shoot.mjs <folder> fly="game.freeFlight('spitfire1a'); game.run(2)"   # screenshots
 ```
 
+GitHub runs the same checks and a build for every pull request (`.github/workflows/verify.yml`). It does not run
+the browser tests; run those before you open one.
+
 ## Rules that must hold
 
 1. **The simulation is deterministic.** `shared`, `aircraft`, `world`, `sim`, `campaign`, `match` and `net`
