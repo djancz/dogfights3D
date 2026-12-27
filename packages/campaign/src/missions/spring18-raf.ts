@@ -1,7 +1,8 @@
 import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
 import { behind } from '../theatres/somme.ts';
-import { column, EAST, MAP, MARKS, over, SIGNALS, spot } from './somme-places.ts';
+import { allDone, lateOnes, ownVictory } from './own-victory.ts';
+import { column, EAST, LONER, loner, MAP, MARKS, over, SIGNALS, spot } from './somme-places.ts';
 
 /** Six missions of the spring of 1918 in the Royal Air Force. */
 export const SPRING_18_RAF: readonly Mission[] = [
@@ -39,6 +40,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
         at: over('axis', -1500, 6200, 2200),
         route: [over('axis', 500, 700, 2200), over('axis', -3500, 1500, 2300)],
       },
+      loner('axis', 'albatros5a', 0),
     ],
     goals: [
       {
@@ -49,6 +51,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
         tally: { group: 'scouts', of: [1, 1, 2] },
         shows: ['scouts'],
       },
+      ownVictory(LONER, ['scouts']),
       {
         id: 'together',
         text: msg('Lose none of your flight in the fight'),
@@ -58,6 +61,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(LONER, ['scouts']),
       {
         when: { kind: 'after', seconds: 3 },
         radio: { from: SIGNALS, text: msg('Black puffs in the east: their guns have seen us.') },
@@ -67,11 +71,15 @@ export const SPRING_18_RAF: readonly Mission[] = [
         radio: {
           from: SIGNALS,
           text: msg('Your wingman rocks his wings and points: V-struts, coming this way.'),
+          wing: true,
         },
       },
       {
-        when: { kind: 'done', goal: 'scouts' },
-        radio: { from: SIGNALS, text: msg('Nobody left up here. Home, and against the wind.') },
+        when: allDone('scouts', 'own'),
+        radio: {
+          from: SIGNALS,
+          text: msg('That is enough for today. Home as soon as they let you, against the wind.'),
+        },
       },
     ],
     limit: 600,
@@ -140,6 +148,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
         prefer: 'bomber',
         waits: true,
       },
+      loner('axis', 'albatros5a', 5000),
     ],
     goals: [
       {
@@ -150,18 +159,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
         done: { kind: 'after', seconds: 300 },
         shows: ['hunters', 'triplanes'],
       },
-      {
-        id: 'one',
-        text: msg('Shoot down one of the attackers'),
-        needed: true,
-        done: {
-          kind: 'any',
-          of: [
-            { kind: 'destroyed', group: 'hunters', count: 1 },
-            { kind: 'destroyed', group: 'triplanes', count: 1 },
-          ],
-        },
-      },
+      ownVictory(LONER, ['hunters', 'triplanes']),
       {
         id: 'three',
         text: msg('Let none of them get away'),
@@ -176,6 +174,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(LONER, ['hunters', 'triplanes']),
       {
         when: { kind: 'after', seconds: 6 },
         radio: { from: SIGNALS, text: msg('The observer waves: he has begun to signal.') },
@@ -185,7 +184,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
         enter: ['triplanes'],
         radio: {
           from: SIGNALS,
-          text: msg('White puffs over Morlancourt: our guns point at more of them.'),
+          text: msg('White puffs in the east: our guns point at more of them.'),
         },
       },
       {
@@ -320,6 +319,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
       at: over('allies', 6000, 7000, 3900),
       heading: 1.2,
       field: 'Bertangles',
+      high: 0.97,
       wing: { only: 'fighter' },
       duty: { prefer: 'bomber' },
     },
@@ -409,7 +409,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
     ),
     own: {
       type: 'camel',
-      wingmen: 1,
+      wingmen: [2, 2, 1],
       at: over('allies', 800, 1300, 2700),
       heading: EAST,
       field: 'Bertangles',
@@ -420,21 +420,22 @@ export const SPRING_18_RAF: readonly Mission[] = [
         side: 'axis',
         type: 'dr1',
         count: [2, 3, 4],
-        skill: 0.36,
+        skill: 0.3,
         at: over('axis', 2500, 5000, 2700),
         route: [over('axis', 500, 500, 2600), over('axis', -2000, 1000, 2600)],
-        ace: { name: 'Leutnant Viktor Rauch', skill: 0.66 },
+        ace: { name: 'Leutnant Viktor Rauch', skill: 0.6 },
       },
       {
         group: 'late',
         side: 'axis',
         type: 'albatros5a',
         count: [1, 1, 2],
-        skill: 0.36,
+        skill: 0.3,
         at: over('axis', -4500, 7000, 2900),
         route: [over('axis', 0, 500, 2500)],
         waits: true,
       },
+      loner('axis', 'albatros5a', -1500),
     ],
     goals: [
       {
@@ -445,6 +446,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
         tally: { group: 'circus', of: [1, 1, 2] },
         shows: ['circus', 'ace', 'late'],
       },
+      ownVictory(LONER, ['circus', 'ace', 'late']),
       {
         id: 'ace',
         text: msg('Shoot down their leader'),
@@ -453,6 +455,7 @@ export const SPRING_18_RAF: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(LONER, ['circus', 'late']),
       {
         when: { kind: 'after', seconds: 3 },
         radio: { from: SIGNALS, text: msg('Triplanes climbing out of the haze over the river.') },
@@ -541,7 +544,11 @@ export const SPRING_18_RAF: readonly Mission[] = [
       {
         when: { kind: 'after', seconds: 170 },
         enter: ['patrol'],
-        radio: { from: SIGNALS, text: msg('Your wingman points up: triplanes above us.') },
+        radio: {
+          from: SIGNALS,
+          text: msg('Your wingman points up: triplanes above us.'),
+          wing: true,
+        },
       },
       {
         when: { kind: 'done', goal: 'column' },

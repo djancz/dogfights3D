@@ -1,6 +1,7 @@
 import { msg } from '@df3d/shared';
 import type { Mission } from '../mission/types.ts';
 import { CONVOY } from '../theatres/dover.ts';
+import { allDone, lateOnes, ownVictory } from './own-victory.ts';
 import {
   BLUE_TWO,
   CONTROL,
@@ -9,7 +10,9 @@ import {
   from,
   GRIS_NEZ,
   HAWKINGE,
+  RAIDER,
   RED_LEADER,
+  STRAGGLER,
   SWINGATE,
   TOWNS,
 } from './places.ts';
@@ -383,13 +386,14 @@ export const SUMMER_40: readonly Mission[] = [
         orders: { group: 'radar', how: 'dive', runs: 0, thenHome: true },
         waits: true,
       },
+      STRAGGLER,
     ],
     goals: [
       {
         id: 'station',
         text: msg('Protect the radar station'),
         needed: true,
-        lost: { kind: 'destroyed', group: 'radar', count: [3, 2, 2] },
+        lost: { kind: 'destroyed', group: 'radar', count: [3, 3, 2] },
         done: {
           kind: 'for',
           seconds: 14,
@@ -401,9 +405,10 @@ export const SUMMER_40: readonly Mission[] = [
             ],
           },
         },
-        tally: { group: 'radar', of: [3, 2, 2] },
+        tally: { group: 'radar', of: [3, 3, 2] },
         shows: ['first wave', 'second wave'],
       },
+      ownVictory(RAIDER, ['first wave', 'second wave', 'cover']),
       {
         id: 'unhurt',
         text: msg('Not one hut destroyed'),
@@ -413,6 +418,7 @@ export const SUMMER_40: readonly Mission[] = [
       },
     ],
     triggers: [
+      lateOnes(RAIDER, ['first wave', 'second wave']),
       {
         when: { kind: 'after', seconds: 2 },
         radio: {
@@ -430,7 +436,7 @@ export const SUMMER_40: readonly Mission[] = [
         radio: { from: CONTROL, text: msg('We have been hit, but we are still on the air!') },
       },
       {
-        when: { kind: 'done', goal: 'station' },
+        when: allDone('station', 'own'),
         radio: {
           from: CONTROL,
           text: msg('Our screens are clear. We can see again thanks to you.'),

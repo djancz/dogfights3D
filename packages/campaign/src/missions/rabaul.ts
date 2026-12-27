@@ -182,7 +182,7 @@ export const RABAUL_MISSIONS: readonly Mission[] = [
       heading: ATTACK,
       field: 'Shokaku',
       scramble: true,
-      high: true,
+      high: 0.65,
       duty: { prefer: 'fighter' },
       wing: { prefer: 'fighter' },
     },
@@ -506,6 +506,7 @@ export const RABAUL_MISSIONS: readonly Mission[] = [
         radio: {
           from: SIGNALS,
           text: msg('Number two points ahead: the runway, and no smoke anywhere around it.'),
+          wing: true,
         },
       },
       {

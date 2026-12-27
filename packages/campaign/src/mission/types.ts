@@ -66,10 +66,10 @@ export interface OwnFlight {
   /** The mission begins on the ground, whatever the player prefers. */
   scramble?: boolean;
   /**
-   * After a take-off they climb in circles, and the action waits until they have most of the height of
-   * the meeting point. Of those who scramble it does not wait.
+   * After a take-off they climb in circles, and the action waits until they have this share of the
+   * height of the meeting point. Of those who scramble it does not wait.
    */
-  high?: boolean;
+  high?: number;
   bombs?: boolean;
   /** What the others do, and what a bot in the seat of the player would do. */
   wing?: {
@@ -131,7 +131,8 @@ export interface Goal {
 
 export interface Trigger {
   when: Test;
-  radio?: { from: string; text: string };
+  /** `wing`: somebody of the own flight shows or says it, so nobody does once all of them are down. */
+  radio?: { from: string; text: string; wing?: true };
   /** Groups that enter now. */
   enter?: readonly string[];
   /** New orders for a group. */

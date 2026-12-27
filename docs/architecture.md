@@ -72,7 +72,8 @@ changes.
 - `battle/arsenal.ts` keeps what is in the air for the `World`. Online only the server launches and decides; a `Mirror` steers the
   missiles on between two snapshots.
 - `battle/bot/jet.ts` lets bots choose and launch missiles, turn across the path of one that comes, and throw decoys. They know of a radar
-  missile from their receiver, of a heat seeker only when they see its smoke.
+  missile from their receiver, of a heat seeker only when they see its smoke: near enough, not behind a cloud or the
+  own tail, and for the first time only while the motor burns.
 - In the client `hud/jet.ts` draws lock, warnings, radar picture and head-up display, `audio/cues.ts` the growl of the seeker and
   the beeps of the receiver, `effects/jets.ts` smoke, flares and vapour.
 
@@ -161,12 +162,12 @@ anti-aircraft fire and what the wingman points at. Those of the marines (`cactus
 `cactus-october.ts`) stand at the end, after the jets.
 
 Those of 1989 and of our days (`autumn89.ts`) belong to no career; `SERIES` lists them. That war never came, and their texts say
-so. `FlightPlan.unarmed` leaves the missiles at home. Wingmen with missiles would win some of them alone, so these ask
-for a victory of the player as well. When a mission is flown together, `victories` and `hits` count for the whole crew.
+so. `FlightPlan.unarmed` leaves the missiles at home. Wingmen would win some of them alone, as well as some of 1918, so
+these ask for a victory of the player as well. When a mission is flown together, `victories` and `hits` count for the whole crew.
 
 Those of the Japanese side (`rabaul.ts`) come last. Hardly anybody relied on the radio of a Zero, so what is heard there
-are signs of the others, as in 1918. A victory of the player's own is asked for in the same way on both sides of the island
-(`missions/own-victory.ts`): if the others have shot down everybody before him, two more come for him alone.
+are signs of the others, as in 1918. A victory of the player's own is asked for in the same way in all these missions
+(`missions/own-victory.ts`): if the others have shot down everybody before him, somebody else comes for him alone.
 
 ## Career
 
@@ -181,8 +182,8 @@ about it. It accepts only the next mission, and only when it was won, so a lost 
 
 Pilots of the wing enter a mission with their names and skills. `fateOf` decides what became of those
 who were lost: who jumped or came down in one piece is back when the nearest airfield is his own, and
-a prisoner when it is not. Where only one side has airfields, the theatre says where each side picks up its
-pilots (`havens`); whoever comes down elsewhere is missing.
+a prisoner when it is not. Over the Somme the trenches decide it (`holder` of the theatre). Where only one side has
+airfields, the theatre says where each side picks up its pilots (`havens`); whoever comes down elsewhere is missing.
 
 `saved.ts` reads a saved career item by item and makes anew what is damaged. A change that old
 records cannot follow needs a new version number there. The client keeps the record in the storage of

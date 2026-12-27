@@ -127,6 +127,39 @@ describe('a mission', () => {
     expect(o).toMatchObject({ outcome: 'won', landed: true, alive: true });
   });
 
+  it('pays for no landing to somebody who has never left the ground', () => {
+    const mission = MISSIONS[number('cappy') - 1]!;
+    const run = new MissionRun(mission, { level: 0, start: 'field', seed: 1 });
+    const world = new World({ seed: 1, ground: lands.somme, ...run.setup(lands.somme) });
+    world.planes[0]!.command.throttle = 0;
+    for (let i = 0; i < 60 * 120; i++) {
+      world.step();
+      run.watch(world);
+    }
+    // The others did everything meanwhile.
+    for (const g of run.goals) g.state = 'done';
+    for (let i = 0; i < 240; i++) {
+      world.step();
+      run.watch(world);
+    }
+    expect(world.planes[0]!).toMatchObject({ status: 'flying', grounded: true });
+    expect(run.outcome).toBe('won');
+    expect(run.landed).toBe(false);
+  });
+
+  it('is over at some time when nobody wants to take off', () => {
+    const mission = MISSIONS[number('patrol') - 1]!;
+    const run = new MissionRun(mission, { level: 1, start: 'field', seed: 2 });
+    const world = new World({ seed: 2, ground: land, ...run.setup(land) });
+    world.planes[0]!.command.throttle = 0;
+    while (!run.outcome && world.time < 1000) {
+      world.step();
+      run.watch(world);
+    }
+    expect(resultOf(run, world)).toMatchObject({ won: false, failure: 'late' });
+    expect(world.time).toBeGreaterThan(890);
+  });
+
   it('counts what the player shot down himself, and lets cameras fly without missiles', () => {
     const run = new MissionRun(MISSIONS[number('last-autumn') - 1]!, {
       level: 1,

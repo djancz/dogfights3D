@@ -24,6 +24,8 @@ export interface Theatre {
    * airfields on the map. Whoever comes down elsewhere is missing.
    */
   havens?: Readonly<Record<Side, readonly { x: number; z: number; within: number }[]>>;
+  /** Whose ground a place is where a front runs across the map; else the nearest airfield tells. */
+  holder?(at: { x: number; z: number }): Side;
 }
 
 /** Position of a place or an airfield of a map by its name. */

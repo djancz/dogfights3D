@@ -30,7 +30,7 @@ export const CACTUS_AUGUST: readonly Mission[] = [
       at: out(15_500, 900, 4300),
       heading: NORTH_WEST,
       field: 'Henderson Field',
-      high: true,
+      high: 0.65,
     },
     flights: [
       {
@@ -222,7 +222,7 @@ export const CACTUS_AUGUST: readonly Mission[] = [
       at: out(7500, 1800, 5700),
       heading: NORTH_WEST,
       field: 'Henderson Field',
-      high: true,
+      high: 0.65,
       wing: { prefer: 'fighter' },
       duty: { prefer: 'bomber' },
     },
