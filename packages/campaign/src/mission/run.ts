@@ -2,6 +2,7 @@ import { AIRCRAFT, eraOf, TARGETS, type Role, type Side } from '@df3d/aircraft';
 import { clamp, createRng, msg, vec, type Rng } from '@df3d/shared';
 import {
   besideLeader,
+  faded,
   homeField,
   type Entry,
   type Placement,
@@ -198,7 +199,7 @@ export class MissionRun {
               own.at.z - Math.cos(a) * HOLDING,
             );
           })
-        : [vec(own.at.x, own.at.y, own.at.z)];
+        : (own.route ?? [own.at]).map((p) => vec(p.x, p.y, p.z));
     this.first.set('player', 0).set('wing', 1);
     const field = this.onField ? own.field : undefined;
     if (field !== undefined) this.parked.set(field, count);
@@ -222,6 +223,7 @@ export class MissionRun {
         ...(plan?.prefer ? { prefer: plan.prefer } : {}),
         ...(plan?.only ? { only: plan.only } : {}),
         ...((i === 0 ? own.bombs : own.wing?.bombs) ? { bombs: true } : {}),
+        ...(i === 0 && own.special ? { special: own.special } : {}),
         ...(field === undefined ? {} : { parked: { field, slot: i } }),
       } satisfies Entry;
     });
@@ -260,6 +262,7 @@ export class MissionRun {
         ...(f.orders ? { orders: f.orders } : {}),
         ...(f.prefer ? { prefer: f.prefer } : {}),
         ...(f.bombs ? { bombs: true } : {}),
+        ...(f.special ? { special: f.special } : {}),
         ...(f.unarmed ? { unarmed: true } : {}),
         ...(f.only ? { only: f.only } : {}),
         ...(f.field === undefined ? {} : { parked: { field: f.field, slot: slot + i } }),
@@ -587,6 +590,25 @@ export class MissionRun {
         );
       case 'done':
         return this.goals.some((g) => g.goal.id === t.goal && g.state === 'done');
+      case 'falling':
+        return world.bombs.some((b) => b.kt > 0);
+      case 'burst': {
+        const { over } = t;
+        return world.bursts.list.some(
+          ({ at }) =>
+            !over || Math.hypot(at.x - over.at.x, at.z - over.at.z) < scaled(over.within, level),
+        );
+      }
+      case 'passed': {
+        const { list } = world.bursts;
+        const flying = this.planes(t.group, world).filter((p) => p.status === 'flying');
+        // Whoever fell from the sky has not come through.
+        return (
+          list.length > 0 &&
+          flying.length > 0 &&
+          list.every((b) => faded(b) || flying.every((p) => b.struck.includes(p.id)))
+        );
+      }
       case 'for': {
         if (!this.test(t.test, world)) {
           this.since.delete(t);

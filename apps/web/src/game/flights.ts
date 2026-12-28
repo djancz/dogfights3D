@@ -13,7 +13,7 @@ import {
 } from '@df3d/campaign';
 import { mapOfMatch, type MatchSetup } from '@df3d/match';
 import { vec } from '@df3d/shared';
-import type { Placement, WorldSetup } from '@df3d/sim';
+import type { Placement, WorldSetup, Special } from '@df3d/sim';
 import type { Conditions, Land, MapId } from '@df3d/world';
 import type { Scenery } from '../scene/stage.ts';
 import { sightIn } from './battlefield.ts';
@@ -22,7 +22,14 @@ import { carrierEntries, deckName } from './quick-carriers.ts';
 
 /** What the player chose to fly. */
 export type Flight =
-  | { kind: 'free'; aircraft: AircraftId; map: MapId; parked: boolean; bombs: boolean }
+  | {
+      kind: 'free';
+      aircraft: AircraftId;
+      map: MapId;
+      parked: boolean;
+      bombs: boolean;
+      special?: Special | null;
+    }
   | { kind: 'battle'; battle: QuickBattle }
   | {
       kind: 'mission';
@@ -124,6 +131,7 @@ export function prepare(
                 heading: tour.heading,
                 speed: 118 * eraOf(f.aircraft).pace,
                 bombs: f.bombs,
+                special: f.special ?? null,
                 ...(field ? { parked: { field, slot: 0 } } : {}),
               },
             ],

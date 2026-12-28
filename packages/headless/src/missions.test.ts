@@ -1,4 +1,4 @@
-import { AIRCRAFT, TARGETS } from '@df3d/aircraft';
+import { AIRCRAFT, flewIn, TARGETS, type Year } from '@df3d/aircraft';
 import {
   fateOf,
   landOfMission,
@@ -21,6 +21,7 @@ const lands = {
   harz: await loadLand('harz'),
   guadalcanal: await loadLand('guadalcanal'),
   stewart: await loadLand('stewart'),
+  novaya: await loadLand('novaya'),
 };
 const number = (id: string): number => MISSIONS.findIndex((m) => m.id === id) + 1;
 
@@ -83,7 +84,7 @@ describe.each(MISSIONS.map((m) => [m.id, m] as const))('mission %s', (_, m) => {
     expect(world.planes.every((p) => p.status === 'flying')).toBe(true);
     expect(run.outcome).toBeNull();
     // The player leads aircraft of the year of the mission.
-    expect(AIRCRAFT[m.own.type].year).toBe(Number(m.date.slice(0, 4)));
+    expect(flewIn(AIRCRAFT[m.own.type], Number(m.date.slice(0, 4)) as Year)).toBe(true);
   });
 });
 

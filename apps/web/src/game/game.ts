@@ -3,7 +3,7 @@ import type { Level, Wingman } from '@df3d/campaign';
 import { distance, fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
 import { mapOfMatch, type MatchSetup } from '@df3d/match';
-import { homeField, impactPoint, type Plane } from '@df3d/sim';
+import { foresee, homeField, impactPoint, warningFor, type Plane, type Special } from '@df3d/sim';
 import { deckView } from './deck-view.ts';
 import type { Land, MapId } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
@@ -217,8 +217,14 @@ export class Game {
     this.stage.setQuality(QUALITIES[s.quality]);
   }
 
-  freeFlight(aircraft: AircraftId, parked = false, bombs = false, map: MapId = 'dover'): void {
-    this.flight = { kind: 'free', aircraft, map, parked, bombs };
+  freeFlight(
+    aircraft: AircraftId,
+    parked = false,
+    bombs = false,
+    map: MapId = 'dover',
+    special: Special | null = null,
+  ): void {
+    this.flight = { kind: 'free', aircraft, map, parked, bombs, special };
     this.start();
   }
 
@@ -683,6 +689,9 @@ export class Game {
       target,
       ground: groundMarks(session, own.plane, own.position),
       impact: own.plane.bombs > 0 ? (impactPoint(own.plane, session.ground)?.at ?? null) : null,
+      warning: warningFor(own.plane, session.bombs, session.bursts, session.ground),
+      foreseen: foresee(own.plane, session.ground),
+      flash: this.stage.glareIn(this.settings.softFlash),
       home: own.plane.grounded && homeField(own.plane, session.ground) !== null,
       // Those without an airfield here are meant to leave.
       edge:

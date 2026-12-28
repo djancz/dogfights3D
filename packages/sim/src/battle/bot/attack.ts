@@ -337,6 +337,11 @@ export function aimBombs(p: Plane, mind: BotMind, s: Surroundings): void {
   const c = p.command;
   c.dropBomb = false;
   if (!a || p.bombs === 0) return;
+  // One nuclear bomb is enough, also for all who fly behind.
+  if (p.special && s.planes.some((o) => o.side === p.side && o.special && o.bombs < o.load)) {
+    mind.attack = null;
+    return;
+  }
   if (a.stage === 'dive') {
     c.dropBomb = true;
     return;

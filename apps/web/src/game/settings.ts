@@ -22,6 +22,8 @@ export interface Settings {
   /** Marks around aircraft, and the point to aim at. */
   showMarks: boolean;
   showLead: boolean;
+  /** The flash of nuclear explosions is dimmed, for eyes that do not bear it. */
+  softFlash: boolean;
   quality: QualityId;
   /** 0…1. */
   volume: number;
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   flying: 'assisted',
   showMarks: true,
   showLead: true,
+  softFlash: false,
   quality: 'medium',
   volume: 0.7,
   nick: '',
@@ -50,7 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
 const KEY = 'df3d-settings';
 const SWITCHES = [
   ...(['invertMouse', 'invertKeys', 'invertPad', 'invertTouch'] as const),
-  ...(['autoFire', 'showMarks', 'showLead'] as const),
+  ...(['autoFire', 'showMarks', 'showLead', 'softFlash'] as const),
 ];
 
 /** What somebody begins with who has not chosen anything yet. */

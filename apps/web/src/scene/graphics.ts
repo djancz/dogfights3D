@@ -17,6 +17,8 @@ export interface Quality {
   clouds: CloudQuality;
   /** Trees and houses around the camera. */
   scatter: { distance: number; density: number };
+  /** How finely a mushroom cloud is divided: around, and along its outline. */
+  mushroom: readonly [number, number];
 }
 
 export const QUALITIES: Record<QualityId, Quality> = {
@@ -31,6 +33,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     sheet: 1024,
     clouds: { scale: 0.25, steps: 26, lightSteps: 2, detail: false },
     scatter: { distance: 1600, density: 0.35 },
+    mushroom: [72, 84],
   },
   low: {
     id: 'low',
@@ -42,6 +45,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     sheet: 1024,
     clouds: { scale: 0.25, steps: 26, lightSteps: 2, detail: false },
     scatter: { distance: 1600, density: 0.35 },
+    mushroom: [72, 84],
   },
   medium: {
     id: 'medium',
@@ -53,6 +57,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     sheet: 2048,
     clouds: { scale: 0.34, steps: 40, lightSteps: 3, detail: true },
     scatter: { distance: 2800, density: 0.7 },
+    mushroom: [112, 128],
   },
   high: {
     id: 'high',
@@ -64,6 +69,7 @@ export const QUALITIES: Record<QualityId, Quality> = {
     sheet: 2048,
     clouds: { scale: 0.5, steps: 60, lightSteps: 4, detail: true },
     scatter: { distance: 4200, density: 1 },
+    mushroom: [160, 176],
   },
   ultra: {
     id: 'ultra',
@@ -75,5 +81,6 @@ export const QUALITIES: Record<QualityId, Quality> = {
     sheet: 4096,
     clouds: { scale: 0.6, steps: 96, lightSteps: 5, detail: true },
     scatter: { distance: 6000, density: 1.4 },
+    mushroom: [224, 240],
   },
 };

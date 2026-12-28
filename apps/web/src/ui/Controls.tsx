@@ -105,6 +105,7 @@ export function Controls(p: {
         list={[
           ['showMarks', t('Mark other aircraft')],
           ['showLead', t('Show where to aim')],
+          ['softFlash', t('Dim the flash of nuclear explosions')],
         ]}
       />
       <label>

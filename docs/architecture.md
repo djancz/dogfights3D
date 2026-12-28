@@ -126,6 +126,11 @@ them on the map: convoy, radar station, balloons with their cables, airfields an
 - An explosion hurts everything around it, and what goes up with it can set off more.
 - `battle/bot/attack.ts` dives with bombs, steeply where the type has air brakes, strafes, chases flying bombs, and aims the sticks of level
   bombers.
+- `battle/nuke.ts` knows the laws of nuclear explosions, `battle/bursts.ts` lets their waves run and strikes whoever they reach, and
+  `battle/warning.ts` tells a crew in advance whether it gets away. `Plane.special` is the nuclear bomb in place of the usual load, `loadOf`
+  what an aircraft carries in either case. The reasons stand in `docs/adr/0007-nuclear-explosions.md`. In the client
+  `scene/effects/mushroom.ts` says how an explosion looks after some seconds and `blasts.ts` draws it; the land reads burnt earth, wave and
+  flash from the same uniforms.
 - `battle/bot/lead.ts` hands the lead of a formation on when its leader is lost.
 
 Numbers of things start at 1001, so that a bullet's owner is always clear. In the client each kind is

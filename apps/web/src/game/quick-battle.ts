@@ -10,7 +10,7 @@ import {
 } from '@df3d/aircraft';
 import { atSea, mapsOf, THEATRES } from '@df3d/campaign';
 import { createRng, vec } from '@df3d/shared';
-import { besideLeader, SKILLS, type Entry } from '@df3d/sim';
+import { besideLeader, SKILLS, type Entry, type Special } from '@df3d/sim';
 import {
   indicatedToTrue,
   type DayTime,
@@ -41,6 +41,8 @@ export interface QuickBattle {
   time: DayTime;
   /** Takes off with bombs, when the type can carry any. */
   bombs: boolean;
+  /** A nuclear bomb in their place, if the type was made to carry it. */
+  special?: Special | null;
   /** Anti-aircraft guns on land and on the ships. */
   guns: boolean;
 }
@@ -138,6 +140,7 @@ export function battleEntries(
         ...(i > 0 ? { leader: first } : {}),
         ...(bomber ? { bombs: true, orders: { group: prey[side], how: 'level' } } : {}),
         ...(playerFirst && i === 0 && b.bombs ? { bombs: true } : {}),
+        ...(playerFirst && i === 0 && b.special ? { special: b.special } : {}),
       });
   };
 

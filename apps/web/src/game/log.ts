@@ -1,6 +1,7 @@
 import { AIRCRAFT } from '@df3d/aircraft';
 import { distance } from '@df3d/shared';
-import type { BattleEvent, Plane } from '@df3d/sim';
+import { SHAKEN, type BattleEvent, type Plane } from '@df3d/sim';
+import { powerText } from '../readings.ts';
 import { THING_NAMES } from '../hud/names.ts';
 import { t } from '../i18n.ts';
 import type { Session } from './session.ts';
@@ -67,6 +68,12 @@ export class BattleLog {
           });
       } else if (e.kind === 'strike') {
         if (e.by === own?.id) this.scored = 0;
+      } else if (e.kind === 'burst') {
+        this.add(t('Nuclear explosion: {power}', { power: powerText(e.kt) }), e.by === own?.id);
+      } else if (e.kind === 'shock') {
+        if (e.plane !== own?.id) continue;
+        if (e.share > SHAKEN) this.struck = 0;
+        this.add(t('The shock wave has reached you'), e.share <= SHAKEN);
       } else if (e.kind === 'plunge') {
         if (e.by === own?.id && !e.runs) this.add(t('Your torpedo has broken up'), false);
       } else if (e.kind === 'serviced') {

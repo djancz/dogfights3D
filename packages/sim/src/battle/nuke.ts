@@ -79,6 +79,10 @@ export function arrival(kt: number, distance: number, burstHeight: number): numb
   return t;
 }
 
+/** A wave weaker than this (share of the pressure around) shakes nobody any more. */
+export const FAINT = 0.004;
+export const faded = (b: Burst): boolean => overpressure(b.kt, b.radius, 0) < FAINT;
+
 /** Radius (m) of the fireball when it breaks away from the wave, and the largest, twice as wide. */
 export const fireball = (kt: number): number => 33.5 * kt ** 0.4;
 
@@ -147,6 +151,18 @@ export function safeDistance(kt: number, height: number, heavy: boolean): number
     const middle = (low + high) / 2;
     const safe = overpressure(kt, middle, height) < limit && heatAt(kt, middle) * soaks < HOT.bears;
     if (safe) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
+/** Distance (m) from which on the flash alone does an aircraft no harm. */
+export function coolDistance(kt: number, heavy: boolean): number {
+  const soaks = heavy ? SOAKS.heavy : SOAKS.fighter;
+  let [low, high] = [50, 400_000];
+  for (let i = 0; i < 26; i++) {
+    const middle = (low + high) / 2;
+    if (heatAt(kt, middle) * soaks < HOT.bears) high = middle;
     else low = middle;
   }
   return high;

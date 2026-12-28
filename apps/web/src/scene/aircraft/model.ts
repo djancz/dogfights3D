@@ -1,5 +1,5 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
-import { WING_BREAK, type FlightState, type Part } from '@df3d/sim';
+import { loadOf, type Special, WING_BREAK, type FlightState, type Part } from '@df3d/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Air } from '../air/air.ts';
@@ -72,7 +72,7 @@ export class AircraftModel {
   readonly veil = createVeil();
 
   /** `sheetColumns`: width of the painted drawings in pixels. */
-  constructor(id: AircraftId, air: Air, sheetColumns: number) {
+  constructor(id: AircraftId, air: Air, sheetColumns: number, special: Special | null = null) {
     this.air = air;
     const shape = (this.shape = SHAPES[id]);
     const spec = AIRCRAFT[id];
@@ -167,10 +167,10 @@ export class AircraftModel {
       }
     }
 
-    const load = spec.bombs;
+    const load = loadOf({ type: id, special });
     if (load && load.cd > 0) {
       const bomb = bombShape(load.bomb);
-      const iron = inAir(bombPaint(), air, this.veil, 'bomb');
+      const iron = inAir(bombPaint(!!special), air, this.veil, 'bomb');
       for (const [x, y, z] of load.places) {
         const mesh = new THREE.Mesh(bomb, iron);
         mesh.position.set(x, y, z);

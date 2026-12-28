@@ -73,7 +73,6 @@ export const TICK_RATE = 120;
 export const TICK = 1 / TICK_RATE;
 /** Bots decide every so many steps, instruments too; bots look around less often still. */
 const THINK_EVERY = 6;
-const SENSE_EVERY = 6;
 const LOOK_EVERY = 30;
 
 export interface WorldSetup {
@@ -358,7 +357,7 @@ export class World {
       missiles: this.missiles,
       sight: this.sight,
     };
-    if (this.tick % SENSE_EVERY === 0) this.arsenal.sense(SENSE_EVERY * TICK);
+    if (this.tick % THINK_EVERY === 0) this.arsenal.sense(THINK_EVERY * TICK);
     for (const p of this.planes) {
       if (p.status === 'down' && this.sea) this.stow(p);
       if (p.status === 'gone' || p.status === 'down') continue;

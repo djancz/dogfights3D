@@ -202,8 +202,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   'You are leaving the battlefield: turn back': 'Opouštíš bojiště: obrať se',
   'Too fast': 'Příliš rychle',
   Missions: 'Mise',
-  'The missions of both world wars follow what happened in those places and years. The squadrons, their pilots and the enemy aces are fictional, and so is everything in the missions of 1989.':
-    'Mise obou světových válek vycházejí z toho, co se v těch letech na těch místech dělo. Letky, jejich piloti i nepřátelská esa jsou smyšlení, a stejně tak všechno v misích roku 1989.',
+  'The missions of both world wars follow what happened in those places and years. The squadrons, their pilots and the enemy aces are fictional, and so is everything in the missions of 1989. Of those of 1961 only the first flight took place.':
+    'Mise obou světových válek vycházejí z toho, co se v těch letech na těch místech dělo. Letky, jejich piloti i nepřátelská esa jsou smyšlení, a stejně tak všechno v misích roku 1989. Z misí roku 1961 se odehrál jen první let.',
   'Map: your way in blue, the enemy in red': 'Mapa: tvoje cesta modře, nepřítel červeně',
   'for more points': 'body navíc',
   Difficulty: 'Obtížnost',

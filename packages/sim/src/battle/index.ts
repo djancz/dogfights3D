@@ -21,6 +21,7 @@ export {
 } from './bombs.ts';
 export { Bursts } from './bursts.ts';
 export * from './nuke.ts';
+export { burstOf, foresee, harmless, warningFor, type Warning } from './warning.ts';
 export {
   alongTrack,
   heartOf,

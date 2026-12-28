@@ -4,6 +4,7 @@ import {
   LEVELS,
   mapOf,
   missionById,
+  isNuclearMission,
   MISSIONS,
   scaled,
   type Level,
@@ -24,6 +25,9 @@ import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scen
  * a mission together; `assault`: one side attacks something, the other one defends it; `carriers`:
  * each side has a carrier, and tries to sink the other one.
  */
+/** Missions that several can fly together: the server does not send nuclear explosions yet. */
+export const TOGETHER = MISSIONS.filter((m) => !isNuclearMission(m));
+
 export const MODES = ['team', 'free', 'mission', 'assault', 'carriers'] as const;
 export type ModeId = (typeof MODES)[number];
 
@@ -116,7 +120,7 @@ export function readSetup(raw: unknown): MatchSetup {
     scenario: one('scenario', SCENARIO_IDS),
     mission: one(
       'mission',
-      MISSIONS.map((m) => m.id),
+      TOGETHER.map((m) => m.id),
     ),
     level: one('level', LEVELS),
     start: one('start', ['air', 'field']),

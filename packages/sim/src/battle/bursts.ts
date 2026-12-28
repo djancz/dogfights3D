@@ -8,6 +8,8 @@ import {
   birth,
   brightest,
   catchesFire,
+  FAINT,
+  faded,
   givenOff,
   groundPressure,
   heatAt,
@@ -24,8 +26,6 @@ import {
 import type { Thing } from './things.ts';
 import type { BattleEvent, Plane } from './types.ts';
 
-/** A wave weaker than this (share of the pressure around) shakes nobody any more. */
-const FAINT = 0.004;
 /** Damage that ends an aircraft, in units of what its hull bears. */
 const FATAL = 2.4;
 
@@ -72,7 +72,7 @@ export class Bursts {
     for (const b of this.list) {
       const before = b.age;
       const reached = b.radius;
-      const faint = overpressure(b.kt, b.radius, 0) < FAINT;
+      const faint = faded(b);
       if (faint) b.age += dt;
       else spread(b, dt);
       const glows = before < 12 * brightest(b.kt);

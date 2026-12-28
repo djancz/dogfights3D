@@ -4,6 +4,7 @@ import {
   CHOICES,
   SCENARIO_IDS,
   SCENARIOS,
+  TOGETHER,
   type BotLevel,
   type MatchSetup,
   type ModeId,
@@ -59,7 +60,7 @@ function MissionPick(p: { setup: MatchSetup; change: Change }) {
       <Choice
         label={t('Mission')}
         value={s.mission}
-        options={MISSIONS.map((m, i) => [m.id, `${i + 1} ${t(m.title)}`] as const)}
+        options={TOGETHER.map((m) => [m.id, `${MISSIONS.indexOf(m) + 1} ${t(m.title)}`] as const)}
         change={(mission) => change({ mission })}
       />
       <MissionChoices

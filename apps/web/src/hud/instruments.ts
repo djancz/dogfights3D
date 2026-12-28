@@ -2,11 +2,12 @@ import { AIRCRAFT, BOMBS, hasCoolant, hasEmergency, TARGETS, WEAPONS } from '@df
 import { hasTorpedo, LOCKED, serviceDone } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
 import { fx, t } from '../i18n.ts';
-import { airCooled, engineCelsius } from '../readings.ts';
+import { airCooled, engineCelsius, powerText } from '../readings.ts';
 import type { HudFrame } from './hud.ts';
 import { jetWarnings, machOf, throttleText, weaponRows } from './jet.ts';
 import { wrap, type Pen } from './mission.ts';
 import { CLUSTER, CORNER, letters } from './room.ts';
+import { escape } from './warning.ts';
 
 const INK = '#f4f0e2';
 const WARN = '#ffb03a';
@@ -118,6 +119,13 @@ function flightRows(f: HudFrame): Row[] {
   return rows;
 }
 
+/** The usual bombs are counted; a nuclear one is called by its name and power. */
+function bombRow(p: HudFrame['plane']): Row {
+  const { special, bombs } = p;
+  if (special) return [BOMBS[special.weapon].name, `${bombs}× ${powerText(special.kt)}`, WARN];
+  return [hasTorpedo(p) ? t('Torpedo') : t('Bombs'), String(bombs), INK];
+}
+
 /** What is left for the guns and under the wings. */
 function weapons(f: HudFrame): Row[] {
   const spec = AIRCRAFT[f.plane.type];
@@ -132,8 +140,8 @@ function weapons(f: HudFrame): Row[] {
   });
   rows.push(...gunner(f));
   rows.push(...weaponRows(f.plane, spec));
-  if (f.plane.bombs > 0)
-    rows.push([hasTorpedo(f.plane) ? t('Torpedo') : t('Bombs'), String(f.plane.bombs), INK]);
+  if (f.plane.bombs > 0) rows.push(bombRow(f.plane));
+  if (f.foreseen) rows.push([t('Escape'), ...escape(f.foreseen)]);
   return rows;
 }
 

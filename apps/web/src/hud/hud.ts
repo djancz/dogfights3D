@@ -7,12 +7,14 @@ import {
   type Missile,
   type Plane,
   type Signal,
+  type Warning,
 } from '@df3d/sim';
 import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
 import type { MatchHud } from '../game/match-view.ts';
 import type { MissionView, Pointer } from '../game/mission-view.ts';
 import { bombRun } from './bomb-run.ts';
+import { drawWarning, escape } from './warning.ts';
 import { drawInstruments, instrumentsEnd, torpedoNote } from './instruments.ts';
 import { drawJet } from './jet.ts';
 import { drawMatch } from './match.ts';
@@ -50,6 +52,12 @@ export interface HudFrame {
   ground: readonly GroundMark[];
   /** Where a bomb dropped now would fall. */
   impact: Vec3 | null;
+  /** A nuclear bomb falls, or its wave is on its way here. */
+  warning: Warning | null;
+  /** What the own nuclear bomb would do to the own aircraft if it were dropped now. */
+  foreseen: Warning | null;
+  /** Share of the picture that a flash takes. */
+  flash: number;
   /** Standing on a strip of the own side. */
   home: boolean;
   /** Close to the edge of the map. */
@@ -104,7 +112,12 @@ export class Hud {
     const { g } = this;
     this.clear();
     g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    if (f.flash > 0.004) {
+      g.fillStyle = `rgba(255,252,244,${f.flash.toFixed(3)})`;
+      g.fillRect(0, 0, this.width, this.height);
+    }
     this.sight(f.flight, f.struck);
+    if (f.instruments && f.warning) drawWarning(this.pen(f), f.warning);
     if (f.instruments) {
       if (f.showMarks) {
         this.groundMarkers(f);
@@ -258,6 +271,11 @@ export class Hud {
       y + 24,
       metres < 60 ? '#9fe0a8' : '#f3efe2',
     );
+    // Elsewhere it stands beside the other instruments, for which a phone has no room.
+    if (f.foreseen && f.room.touch) {
+      const [words, colour] = escape(f.foreseen);
+      this.text(`${t('Escape')}: ${words}`, x, y + 44, colour);
+    }
     g.textAlign = 'left';
   }
 

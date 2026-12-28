@@ -309,6 +309,13 @@ export class Sound {
         const loud = flak ? 1.6 : 2 + e.radius / 14;
         this.burst(e.at, ear, loud, flak ? 0.5 : 2.4, flak ? 330 : 150, P.delayOf(far));
         this.thump(e.at, ear, loud * 0.6, flak ? 70 : 42, flak ? 0.25 : 0.9, P.delayOf(far));
+      } else if (e.kind === 'shock') {
+        // It is heard when it is felt: a blow, and a rumble that goes on for many seconds.
+        if (e.plane !== session.playerId) continue;
+        const loud = 1.2 + Math.min(4, e.share * 26);
+        this.burst(ear.position, ear, loud * 1.5, 7, 120, 0, true);
+        this.burst(ear.position, ear, loud * 0.6, 14, 60, 0.4, true);
+        this.thump(ear.position, ear, loud, 34, 2.6, 0);
       } else if (e.kind === 'plunge') {
         const far = distance(e.at, ear.position);
         if (far < 2500) this.burst(e.at, ear, 1.1, 0.7, 900, P.delayOf(far));

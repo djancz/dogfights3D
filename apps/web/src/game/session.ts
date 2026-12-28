@@ -8,6 +8,7 @@ import {
   World,
   type BattleEvent,
   type Bomb,
+  type Burst,
   type Missile,
   type PilotCommand,
   type Plane,
@@ -61,6 +62,7 @@ export interface Session {
   /** What stands on the ground, sails, or hangs in the air; and bombs on their way down. */
   readonly things: readonly Thing[];
   readonly bombs: readonly Bomb[];
+  readonly bursts: readonly Burst[];
   /** Guided missiles on their way. */
   readonly missiles: readonly Missile[];
   /** Advances by real time and hands the player's command to the simulation. */
@@ -122,6 +124,10 @@ export class LocalSession implements Session {
 
   get bombs(): readonly Bomb[] {
     return this.world.bombs;
+  }
+
+  get bursts(): readonly Burst[] {
+    return this.world.bursts.list;
   }
 
   get missiles(): readonly Missile[] {

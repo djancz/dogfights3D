@@ -100,6 +100,35 @@ A torpedo that enters the water runs at its own speed in the direction in which 
 faster than its limits it breaks up; closer than its arming distance it does nothing. Depth, spread and failures of the early Mark 13, of which there
 were many, are left out.
 
+### Nuclear explosions
+
+`battle/nuke.ts` follows S. Glasstone and P. J. Dolan, _The Effects of Nuclear Weapons_, third edition of 1977. Everything grows with the
+power by the laws given there: distances of the wave with its cube root, the radius of the fireball with its power 0.4.
+
+- **Wave.** Overpressure over distance is the fit of G. F. Kinney and K. J. Graham, _Explosive Shocks in Air_, scaled to the thinner air
+  at height (Sachs). Its speed follows from its strength: faster than sound at first, with the speed of sound far away. On the ground it meets its
+  echo and becomes stronger.
+- **Heat.** 35 % of the power leaves as light, thinned by the square of the distance and by haze. Large bombs give it off over many seconds.
+- **What it does.** Below 3.5 % of the pressure around an aircraft is only shaken. A fighter breaks up at about 30 %, a large bomber at
+  19 %. The wind behind the wave throws it about. The skin of a bomber bears about 120 cal/cm² of light, that of a fighter 44. These limits are
+  estimates. Buildings, ships and vehicles have limits of their own by the tables of chapter 5.
+- **Bombs** are listed in `packages/aircraft/src/nuclear.ts` with their sources. Heights of the bursts, drag and parachutes are game values;
+  those of the AN602 are fitted to the 188 seconds of its only flight.
+- **Left out:** fallout, radiation, the pulse that disturbs radios, the second wave that comes back from the ground to an aircraft, and wind.
+
+| Compared with the handbook                                   | Book       | Game       |
+| ------------------------------------------------------------ | ---------- | ---------- |
+| 1 kt in free air, 1360 ft away (§ 3.72)                      | 4.2 psi    | 4.9 psi    |
+| 2 Mt, burst 40,000 ft away from 60,000 ft of height (§ 3.72) | 0.30 psi   | 0.35 psi   |
+| 1 kt burst at 1100 ft, on the ground 2600 ft away (§ 3.73)   | 4 psi      | 4.0 psi    |
+| 100 kt burst at 2320 ft, 1860 ft away (§ 3.73)               | 50 psi     | 50 psi     |
+| 20 kt, wave after one and two miles (§ 3.04)                 | 3, 7.5 s   | 3.3, 7.8 s |
+| 1 Mt, wave after one and two miles (§ 3.04)                  | 1.4, 4.5 s | 1.5, 5.0 s |
+
+Compared with the flight of 30 October 1961: the bomb goes off 187 seconds after the drop (188), with the aircraft 45 km away (39 to 54 by
+source). The wave catches up later than it did, after 130 to 170 km instead of 115, because the Tu-95 of the game keeps its full speed on the way
+out, and the aircraft falls by some hundred metres instead of a thousand.
+
 ## Pilot
 
 Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints within seconds.

@@ -1,5 +1,5 @@
 import type { AircraftId, Role, Side, TargetId } from '@df3d/aircraft';
-import type { Orders, Placement } from '@df3d/sim';
+import type { Orders, Placement, Special } from '@df3d/sim';
 import type { DayTime, Ground, MapId, WeatherId } from '@df3d/world';
 
 /** 0 = easy, 1 = medium, 2 = hard. */
@@ -36,6 +36,8 @@ export interface FlightPlan {
   escorts?: string;
   orders?: Orders;
   bombs?: boolean;
+  /** Nuclear bombs in place of the usual ones. */
+  special?: Special;
   /** Cameras hang where others have their missiles. */
   unarmed?: boolean;
   prefer?: Role;
@@ -71,6 +73,8 @@ export interface OwnFlight {
    */
   high?: number;
   bombs?: boolean;
+  /** A nuclear bomb for the player. */
+  special?: Special;
   /** What the others do, and what a bot in the seat of the player would do. */
   wing?: {
     orders?: Orders;
@@ -82,6 +86,8 @@ export interface OwnFlight {
     against?: string;
   };
   duty?: { orders?: Orders; prefer?: Role; only?: Role };
+  /** Way of a bot in the seat of the player, unless it is to stay where the action begins. */
+  route?: readonly Spot[];
 }
 
 /** Something that is true or not at a moment of the mission. */
@@ -107,6 +113,12 @@ export type Test =
   /** The player stands on a strip of his side. */
   | { kind: 'landed' }
   | { kind: 'done'; goal: string }
+  /** A nuclear bomb is on its way down. */
+  | { kind: 'falling' }
+  /** A nuclear bomb has gone off; with `over`, no farther than `within` metres from there. */
+  | { kind: 'burst'; over?: { at: { x: number; z: number }; within: Scaled } }
+  /** One has, and its wave has passed everybody of the group who is still in the air. */
+  | { kind: 'passed'; group: string }
   /** The inner test has been true for so many seconds. */
   | { kind: 'for'; seconds: number; test: Test }
   | { kind: 'not'; test: Test }
