@@ -336,22 +336,39 @@ arming distances, air drag and blast. Store mass is added only while carried.
 
 ## Checks of the jets
 
-Pilots' manuals with curves of turning performance are not used here, so the four jets are checked only against figures that
+Pilots' manuals with curves of turning performance are not used here, so the jets are checked only against figures that
 are published everywhere: highest speeds and climb. Turning, stalling and rolling are estimates, and so is almost
-everything about the F-35. Climb is worked out from how fast the aircraft gains speed in level flight. The weights behind the
+everything about the F-35 and the Su-57. Climb is worked out from how fast the aircraft gains speed in level flight. The weights behind the
 published climbs are unknown and surely lower than the weights flown here, hence the wide tolerance.
 
 One thing is made up on purpose: a European F-16A of 1989 carried heat seekers only. The two radar missiles it has here
 came with a later version, and without them it would have no answer to its opponents at a distance.
 
-| Aircraft | Figure             | Reference | Tolerance | Source                          |
-| -------- | ------------------ | --------- | --------- | ------------------------------- |
-| F-16A    | speed at sea level | 405.6 m/s | 5 %       | F-16C figures, aerospaceweb.org |
-| F-16A    | speed at 12 192 m  | 604 m/s   | 6 %       | F-16C figures, aerospaceweb.org |
-| F-16A    | climb at sea level | 254 m/s   | 25 %      | F-16C figures, aerospaceweb.org |
-| MiG-29   | speed at 11 000 m  | 679 m/s   | 6 %       | aerospaceweb.org and Wikipedia  |
-| MiG-29   | climb at sea level | 330 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
-| Su-27    | speed at sea level | 388.9 m/s | 5 %       | aerospaceweb.org and Wikipedia  |
-| Su-27    | speed at 11 000 m  | 694.4 m/s | 6 %       | aerospaceweb.org and Wikipedia  |
-| Su-27    | climb at sea level | 300 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
-| F-35A    | speed at 11 000 m  | 472 m/s   | 5 %       | Wikipedia                       |
+| Aircraft  | Figure             | Reference | Tolerance | Source                          |
+| --------- | ------------------ | --------- | --------- | ------------------------------- |
+| F-16A     | speed at sea level | 405.6 m/s | 5 %       | F-16C figures, aerospaceweb.org |
+| F-16A     | speed at 12 192 m  | 604 m/s   | 6 %       | F-16C figures, aerospaceweb.org |
+| F-16A     | climb at sea level | 254 m/s   | 25 %      | F-16C figures, aerospaceweb.org |
+| MiG-29    | speed at 11 000 m  | 679 m/s   | 6 %       | aerospaceweb.org and Wikipedia  |
+| MiG-29    | climb at sea level | 330 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
+| Su-27     | speed at sea level | 388.9 m/s | 5 %       | aerospaceweb.org and Wikipedia  |
+| Su-27     | speed at 11 000 m  | 694.4 m/s | 6 %       | aerospaceweb.org and Wikipedia  |
+| Su-27     | climb at sea level | 300 m/s   | 25 %      | aerospaceweb.org and Wikipedia  |
+| F-35A     | speed at 11 000 m  | 472 m/s   | 5 %       | Wikipedia                       |
+| F-15C     | speed at sea level | 408 m/s   | 5 %       | aerospaceweb.org                |
+| F-15C     | speed at 11 000 m  | 737 m/s   | 6 %       | aerospaceweb.org                |
+| F-15C     | climb at sea level | 254 m/s   | 30 %      | aerospaceweb.org                |
+| MiG-21bis | speed at sea level | 361.1 m/s | 5 %       | airwar.ru and Wikipedia         |
+| MiG-21bis | speed at 13 000 m  | 605 m/s   | 6 %       | airwar.ru and Wikipedia         |
+| JAS 39C   | speed at sea level | 408 m/s   | 5 %       | Saab and Wikipedia              |
+| JAS 39C   | speed at 15 000 m  | 590 m/s   | 6 %       | Saab and Wikipedia              |
+| Su-57     | speed at sea level | 375 m/s   | 6 %       | Wikipedia, not confirmed        |
+| Su-57     | speed at 11 000 m  | 590 m/s   | 7 %       | Wikipedia, not confirmed        |
+
+- **MiG-21bis.** Its climb of 225 to 235 m/s was reached with a special afterburner for low heights, which is left out here;
+  without it the model climbs at about two thirds of that. Its engine is a turbojet, but its thrust changes like that of the others.
+  It carries two old radar missiles beside its four heat seekers.
+- **Gripen.** The foreplanes ahead of the wing are its tailplane in the model: they lift when the stick is pulled and do not stand
+  in the downwash. The Czech aircraft carry Sidewinders and AMRAAMs.
+  [Czech army](https://acr.mo.gov.cz/scripts/detail.php?id=6100),
+  [roundel](https://www.crwflags.com/fotw/flags/cz%5Eround.html)
