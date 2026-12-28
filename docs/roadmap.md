@@ -23,7 +23,7 @@
 - `[x]` **9 Phones** — a level of picture quality for phones, controls for fingers, and the game as an app on the home
   screen that also flies without a connection; careers travel in a file.
 - `[~]` **10 More aircraft** — two more for every time and an era between them. Done: SPAD XIII and Fokker D.VII,
-  Hurricane and Ju 87, Corsair and Ki-43, Fw 190 and Me 262, F-15 and MiG-21, Gripen and Su-57. To come: Korea with the F-86 and
-  the MiG-15; B-52 and Tu-95 over Novaya Zemlya.
+  Hurricane and Ju 87, Corsair and Ki-43, Fw 190 and Me 262, F-15 and MiG-21, Gripen and Su-57; Korea with the F-86 and
+  the MiG-15. To come: B-52 and Tu-95 over Novaya Zemlya.
 - `[ ]` **11 Nuclear weapons** — blasts of true size from less than a kiloton to a hundred megatons, over test ranges
   and in battles whose founder allows them.

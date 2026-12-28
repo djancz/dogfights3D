@@ -31,6 +31,8 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
   brzdami, které ho udrží ve střemhlavém letu, a střelcem za zády pilota.
 - **Později ve válce**: nad Guadalcanalem Corsair se zalomeným křídlem a mrštný Ki-43, nad kanálem Fw 190, který se otáčí
   kolem osy rychleji než kdokoli, a proudový Me 262, kterého nikdo nedohoní a který na páku plynu odpovídá dlouho.
+- **Podzim 1952**: F-86F Sabre a MiG-15bis v Aleji MiGů, kde Ja-lu ústí do Žlutého moře. MiG ustoupá, Sabre ho dohoní ve
+  střemhlavém letu a řízení mu slouží i blízko rychlosti zvuku. Pod nimi rýžoviště, mosty u Antungu a přehrada Supung.
 - **Podzim 1989**: F-16A, F-15C, MiG-29, Su-27 a starý MiG-21bis nad hranicí dvou německých států, s forsáží, rázovými vlnami
   a betonovými drahami.
   Tepelné hlavy raket vrčí ve sluchátkách, radarové rakety letí za odrazem tvého nebo vlastního radaru a setřeseš je
