@@ -3,9 +3,11 @@ import {
   AIRCRAFT_IDS,
   BOMBS,
   MISSILE_IDS,
+  NUCLEAR_IDS,
   TARGETS,
   type AircraftId,
   type BombId,
+  type NuclearId,
   type Side,
   type TargetId,
 } from '@df3d/aircraft';
@@ -15,12 +17,14 @@ import {
   noDamage,
   type BattleEvent,
   type Bomb,
+  type Burst,
   type Damage,
   sensorsFor,
   type FlightState,
   type Missile,
   type Plane,
   type Sensors,
+  type Special,
   type Thing,
   type Track,
 } from '@df3d/sim';
@@ -44,6 +48,7 @@ export interface Self {
   rounds: number[];
   bombs: number;
   load: number;
+  special: Special | null;
   still: number;
   grounded: boolean;
   shots: number;
@@ -62,6 +67,8 @@ export interface Intro {
   /** Empty = nobody with a name. */
   name: string;
   group: string;
+  /** The nuclear bomb one can see below it; nobody can see how it is set. */
+  special: NuclearId | null;
 }
 
 /** Another aircraft, as much as one can see of it. */
@@ -128,6 +135,8 @@ export interface Snapshot {
   things: ThingState[];
   bombs: Bomb[];
   missiles: Missile[];
+  /** Those that are new to the receiver, or whose waves are still under way. */
+  bursts: Burst[];
   events: BattleEvent[];
 }
 
@@ -141,6 +150,7 @@ export interface Parts {
   things: readonly Uint8Array[];
   bombs: readonly Uint8Array[];
   missiles: readonly Uint8Array[];
+  bursts: readonly Uint8Array[];
   events: readonly Uint8Array[];
 }
 
@@ -155,8 +165,8 @@ export function writeSnapshot(
   w.u16(head.own);
   w.u8(parts.self ? 1 : 0);
   if (parts.self) w.bytes(parts.self);
-  const { intros, planes, things, bombs, missiles, events } = parts;
-  for (const list of [intros, planes, things, bombs, missiles, events]) {
+  const { intros, planes, things, bombs, missiles, bursts, events } = parts;
+  for (const list of [intros, planes, things, bombs, missiles, bursts, events]) {
     w.u16(list.length);
     for (const b of list) w.bytes(b);
   }
@@ -179,6 +189,7 @@ export function readSnapshot(bytes: Uint8Array): Snapshot {
     things: list(readThing),
     bombs: list(readBomb),
     missiles: list(readMissile),
+    bursts: list(readBurst),
     events: list(readEvent),
   };
 }
@@ -209,6 +220,8 @@ export const packSelf = (p: Plane): Uint8Array =>
     for (const n of p.rounds) w.u16(n);
     w.u8(p.bombs);
     w.u8(p.load);
+    w.u8(p.special ? NUCLEAR_IDS.indexOf(p.special.weapon) + 1 : 0);
+    w.f32(p.special?.kt ?? 0);
     w.f32(p.still);
     w.flags(p.grounded);
     w.u16(p.shots);
@@ -231,6 +244,7 @@ function readSelf(r: Reader): Self {
     rounds: Array.from({ length: r.u8() }, () => r.u16()),
     bombs: r.u8(),
     load: r.u8(),
+    special: specialOf(NUCLEAR_IDS[r.u8() - 1], r.f32()),
     still: r.f32(),
     grounded: r.flags()(0),
     shots: r.u16(),
@@ -250,7 +264,11 @@ export const packIntro = (p: Plane): Uint8Array =>
     w.flags(p.pilot === 'player');
     w.text(p.name === AIRCRAFT[p.type].shortName ? '' : p.name);
     w.text(p.group);
+    w.u8(p.special ? NUCLEAR_IDS.indexOf(p.special.weapon) + 1 : 0);
   });
+
+const specialOf = (weapon: NuclearId | undefined, kt: number): Special | null =>
+  weapon ? { weapon, kt } : null;
 
 const readIntro = (r: Reader): Intro => ({
   id: r.u16(),
@@ -260,6 +278,7 @@ const readIntro = (r: Reader): Intro => ({
   player: r.flags()(0),
   name: r.text(),
   group: r.text(),
+  special: NUCLEAR_IDS[r.u8() - 1] ?? null,
 });
 
 /** Finest steps of speed (m/s), turning (rad/s) and load. */
@@ -475,6 +494,31 @@ const readBomb = (r: Reader): Bomb => ({
   delay: r.f32(),
   run: r.f32(),
   kt: r.f32(),
+});
+
+export const packBurst = (b: Burst): Uint8Array =>
+  bytesOf(48, (w) => {
+    w.u16(b.id);
+    w.u8(BOMB_IDS.indexOf(b.kind));
+    w.u16(b.by);
+    w.place(b.at);
+    w.f32(b.kt);
+    w.f32(b.age);
+    w.f32(b.radius);
+    w.u8(b.struck.length);
+    for (const id of b.struck) w.u16(id);
+  });
+
+const readBurst = (r: Reader): Burst => ({
+  id: r.u16(),
+  kind: BOMB_IDS[r.u8()] ?? BOMB_IDS[0]!,
+  by: r.u16(),
+  at: r.place(),
+  kt: r.f32(),
+  age: r.f32(),
+  radius: r.f32(),
+  struck: Array.from({ length: r.u8() }, () => r.u16()),
+  heat: {},
 });
 
 export const packMissile = (m: Missile): Uint8Array =>

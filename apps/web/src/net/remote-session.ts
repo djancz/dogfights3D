@@ -68,9 +68,8 @@ export class RemoteSession implements Session, Online {
     return this.mirror.things;
   }
 
-  /** The founder of a room cannot allow nuclear bombs yet. */
   get bursts(): readonly Burst[] {
-    return [];
+    return this.mirror.bursts;
   }
 
   get bombs(): readonly Bomb[] {

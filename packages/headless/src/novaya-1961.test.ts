@@ -1,5 +1,5 @@
 import { MISSIONS, MissionRun } from '@df3d/campaign';
-import { vec } from '@df3d/shared';
+import { normalize, vec } from '@df3d/shared';
 import { foresee, harmless, idleCommand, warningFor, World } from '@df3d/sim';
 import { describe, expect, it } from 'vitest';
 import { loadLand } from './land.ts';
@@ -27,14 +27,19 @@ function go(run: MissionRun, world: World, until: () => boolean, most: number): 
   }
 }
 
-/** Straight on over the range at the height at which the mission begins, and a drop above its middle. */
-function flyOn(id: string, late = 0): { run: MissionRun; world: World; promised: boolean | null } {
+/** Straight on over the range, with the nose this much up, and a drop above its middle. */
+function flyOn(
+  id: string,
+  late = 0,
+  climb = 0,
+): { run: MissionRun; world: World; promised: boolean | null } {
   const { run, world } = start(id);
   const p = world.planes[0]!;
   const zero = world.things.find((t) => t.group === 'zero')!.position;
   const { x, z } = p.flight.position;
   const far = Math.hypot(zero.x - x, zero.z - z);
-  const aim = vec((zero.x - x) / far, 0, (zero.z - z) / far);
+  const way = vec((zero.x - x) / far, 0, (zero.z - z) / far);
+  const aim = normalize(vec(), vec(way.x, climb, way.z));
   const command = { ...idleCommand(), throttle: 1, boost: true, aim };
   world.command(p.id, command);
   let promised: boolean | null = null;
@@ -46,7 +51,7 @@ function flyOn(id: string, late = 0): { run: MissionRun; world: World; promised:
       const w = foresee(p, land)!;
       const { position: o } = p.flight;
       // Where it goes off, seen along the way.
-      const before = (zero.x - o.x) * aim.x + (zero.z - o.z) * aim.z;
+      const before = (zero.x - o.x) * way.x + (zero.z - o.z) * way.z;
       const falls = Math.sqrt(Math.max(w.away ** 2 - (o.y - 4000) ** 2, 0));
       if (before + late > falls) return false;
       promised = harmless(w);
@@ -70,6 +75,12 @@ describe('the range on Novaya Zemlya', () => {
     expect(promised).toBe(false);
     expect(state(run, 'drop')).toBe('done');
     expect(run).toMatchObject({ outcome: 'lost', failure: 'down' });
+  });
+
+  it('lets a crew live that climbs on the way', () => {
+    const { run, promised } = flyOn('as-designed', 0, 0.06);
+    expect(promised).toBe(true);
+    expect(run.outcome).toBe('won');
   });
 
   it('is content with the same way at half the power from higher up', () => {

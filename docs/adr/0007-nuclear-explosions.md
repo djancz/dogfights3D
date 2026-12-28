@@ -32,6 +32,12 @@ of the weather, the flash brighter than the sun, and both have to be drawn on a 
 
 - Ground and wave remember four explosions at a time in the picture; the simulation remembers all.
 - A single skin looks solid from close by. That is the price for a cloud of 60 kilometres on a phone.
-- The server has to send bursts before anybody can use these weapons online. Until then rooms do not offer the missions
-  in which they occur.
+- Online the founder decides: nothing, which is the default, bombs up to 50 kilotons, or everything there was. A team has two
+  for the whole battle, somebody who fights for himself has one. Bots never drop any, and whoever kills his own people loses
+  points. Megatons are left to the maps with room to get away, the full 100 to Novaya Zemlya.
+- The rules are read on the server from the same data, so a changed client gets nothing that was not offered. It learns what hangs
+  below an enemy, which anybody could see, but not how it is set.
+- The server says when a bomb goes off. A client is told of every explosion at once and then every second, and lets the wave
+  run on by itself in between; so somebody who joins in the middle of it sees the same cloud as the others.
+- Nobody starts where a wave would catch him, and nobody leaves the battle from under his own bomb.
 - An aircraft of the other side that was not warned is hurt as well. That is how it is meant.

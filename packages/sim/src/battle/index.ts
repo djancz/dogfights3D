@@ -10,7 +10,9 @@ export { homeField, mayJump, serviceDone } from './landing.ts';
 export { besideLeader } from './formation.ts';
 export { CONVERGENCE, leadPoint, stepGuns } from './gunnery.ts';
 export { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
+export { isHeavy } from './bot/safety.ts';
 export {
+  burdenOf,
   burstHeight,
   fall,
   impactPoint,

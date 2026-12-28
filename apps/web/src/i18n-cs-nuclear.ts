@@ -18,6 +18,14 @@ export const CS_NUCLEAR: Record<string, string> = {
   'The shock wave has reached you': 'Dorazila k tobě tlaková vlna',
   'Dim the flash of nuclear explosions': 'Ztlumit záblesk atomových výbuchů',
 
+  'Nuclear weapons': 'Atomové zbraně',
+  'None|nuclear weapons': 'Žádné',
+  'Up to {power}': 'Do {power}',
+  'Without a limit': 'Bez omezení',
+  'Nuclear bombs your team has left: {n}. Whoever kills his own people loses points.':
+    'Atomové pumy, které tvému týmu zbývají: {n}. Kdo zabije vlastní lidi, přijde o body.',
+  '{name} has dropped a nuclear bomb: {power}': '{name}: shozená atomová puma, {power}',
+
   'Test range': 'Střelnice',
   Navigator: 'Navigátor',
   'Drop the bomb over the middle of the range': 'Shoď pumu nad střed střelnice',
@@ -43,8 +51,8 @@ export const CS_NUCLEAR: Record<string, string> = {
   'As It Was Designed': 'Jak ji navrhli',
   'What if nobody had asked for less? The same bomb once more, this time with its full 100 megatons. Nobody has ever tried that.':
     'Co kdyby se nikdo nespokojil s polovinou? Stejná puma ještě jednou, tentokrát s plnými 100 megatunami. To nikdy nikdo nezkusil.',
-  'You come in at seven and a half kilometres, and from there the flash alone would burn the aircraft. Climb before you drop: the higher you are, the longer the bomb falls and the farther you get. The display tells you whether the height is enough.':
-    'Přilétáš v sedmi a půl kilometru a odtud by letadlo spálil už samotný záblesk. Před shozem vystoupej: čím výš jsi, tím déle puma padá a tím dál se dostaneš. Jestli výška stačí, ti řekne displej.',
+  'You come in at seven and a half kilometres, and from there the flash alone would burn the aircraft. Climb to about ten kilometres before you drop, but do not lose your speed over it: the higher you are, the longer the bomb falls and the farther you get. The display tells you whether it is enough.':
+    'Přilétáš v sedmi a půl kilometru a odtud by letadlo spálil už samotný záblesk. Před shozem vystoupej asi do deseti kilometrů, ale neztrať přitom rychlost: čím výš jsi, tím déle puma padá a tím dál se dostaneš. Jestli to stačí, ti řekne displej.',
   'The bomb was designed for 100 megatons. For the test its makers replaced the outer layer of uranium with lead. That halved the power and spared the north most of the fallout, and the crew had a better chance to come home. A bomb of 100 megatons was never set off. This flight is made up.':
     'Puma byla navržená na 100 megatun. Pro zkoušku v ní konstruktéři nahradili vnější vrstvu uranu olovem. Síla tím klesla na polovinu, sever ušetřili většiny spadu a posádka měla větší naději na návrat. Puma o síle 100 megatun nikdy nevybuchla. Tenhle let je vymyšlený.',
   'We are too low for this one. Climb, or it will be our last flight.':

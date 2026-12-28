@@ -32,7 +32,9 @@ import { flyBomber, stepTurrets } from './bot/bomber.ts';
 import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
 import { createGunner, createMind, takeOrders, type Orders } from './bot/mind.ts';
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
+import { dread, flee } from './bot/flee.ts';
 import { nearEdge } from './bot/safety.ts';
+import { warningFor } from './warning.ts';
 import { burdenOf, burstHeight, dropBomb, fall, loadOf, specialFor, type Bomb } from './bombs.ts';
 import { Bursts } from './bursts.ts';
 import { Arsenal } from './arsenal.ts';
@@ -348,15 +350,8 @@ export class World {
 
   step(): void {
     this.tick++;
-    const around: Surroundings = {
-      now: this.time,
-      planes: this.planes,
-      ground: this.ground,
-      rng: this.rng,
-      things: this.things,
-      missiles: this.missiles,
-      sight: this.sight,
-    };
+    const { planes, ground, rng, things, missiles, sight } = this;
+    const around: Surroundings = { now: this.time, planes, ground, rng, things, missiles, sight };
     if (this.tick % THINK_EVERY === 0) this.arsenal.sense(THINK_EVERY * TICK);
     for (const p of this.planes) {
       if (p.status === 'down' && this.sea) this.stow(p);
@@ -399,10 +394,14 @@ export class World {
   private think(p: Plane, s: Surroundings): void {
     const mind = p.mind!;
     const turn = this.tick + p.id * 7;
-    if (turn % LOOK_EVERY === 0) lookAround(p, mind, this.planes, this.sight, this.rng, s.now);
+    if (turn % LOOK_EVERY === 0) {
+      lookAround(p, mind, this.planes, this.sight, this.rng, s.now);
+      dread(p, mind, warningFor(p, this.bombs, this.bursts.list, this.ground));
+    }
     if (turn % THINK_EVERY !== 0) return;
     followWithEyes(p, mind, this.planes, this.sight, s.now);
     if (!mayJump(p) && !running(p)) return glideDown(p, mind, s, this.frame(p));
+    if (flee(p, mind, s)) return;
     if (mind.mode === 'home') {
       if (!mind.afar) mind.task ??= headHome(p, this.ground);
       // Those without an airfield here fly on beyond the edge of the map.
@@ -572,7 +571,7 @@ export class World {
     this.bombs.push(bomb);
     p.bombPause = loadOf(p)!.every;
     p.flight.burden = burdenOf(p);
-    this.report({ kind: 'bomb', plane: p.id, at: { ...bomb.at } });
+    this.report({ kind: 'bomb', plane: p.id, at: { ...bomb.at }, kt: bomb.kt });
   }
 
   private stepThings(): void {

@@ -154,7 +154,7 @@ export const NOVAYA_61: readonly Mission[] = [
         'What if nobody had asked for less? The same bomb once more, this time with its full 100 megatons. Nobody has ever tried that.',
       ),
       msg(
-        'You come in at seven and a half kilometres, and from there the flash alone would burn the aircraft. Climb before you drop: the higher you are, the longer the bomb falls and the farther you get. The display tells you whether the height is enough.',
+        'You come in at seven and a half kilometres, and from there the flash alone would burn the aircraft. Climb to about ten kilometres before you drop, but do not lose your speed over it: the higher you are, the longer the bomb falls and the farther you get. The display tells you whether it is enough.',
       ),
     ],
     history: msg(

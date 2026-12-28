@@ -68,6 +68,17 @@ export class BattleLog {
           });
       } else if (e.kind === 'strike') {
         if (e.by === own?.id) this.scored = 0;
+      } else if (e.kind === 'bomb') {
+        // Everybody has to know that it is time to leave.
+        const by = e.kt > 0 && e.plane !== own?.id && find(e.plane);
+        if (by)
+          this.add(
+            t('{name} has dropped a nuclear bomb: {power}', {
+              name: by.name,
+              power: powerText(e.kt),
+            }),
+            false,
+          );
       } else if (e.kind === 'burst') {
         this.add(t('Nuclear explosion: {power}', { power: powerText(e.kt) }), e.by === own?.id);
       } else if (e.kind === 'shock') {

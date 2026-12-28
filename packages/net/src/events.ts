@@ -66,7 +66,7 @@ const KINDS: { readonly [K in BattleEvent['kind']]: Fields<K> } = {
   bailout: { plane: ID, at: AT, velocity: SPEED },
   strike: { thing: ID, by: ID, weapon: WEAPON, at: AT },
   gunfire: { thing: ID, at: AT },
-  bomb: { plane: ID, at: AT },
+  bomb: { plane: ID, at: AT, kt: AMOUNT },
   plunge: { by: ID, runs: ON, at: AT },
   launch: { plane: ID, missile: MISSILE, target: ID, at: AT },
   decoy: { plane: ID, decoy: DECOY, at: AT, velocity: SPEED },

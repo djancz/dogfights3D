@@ -19,8 +19,10 @@ import {
 } from '@df3d/shared';
 import {
   buildAirframe,
+  burstHeight,
   carry,
   createFlight,
+  faded,
   fall,
   hasDeck,
   idleCommand,
@@ -33,6 +35,8 @@ import {
   Projectiles,
   runOn,
   Sea,
+  specialFor,
+  spread,
   stepControls,
   stepFlight,
   stepGuns,
@@ -42,6 +46,7 @@ import {
   type Airframe,
   type BattleEvent,
   type Bomb,
+  type Burst,
   type Missile,
   type FlightState,
   type PilotCommand,
@@ -109,6 +114,7 @@ export class Mirror {
   readonly things: Thing[] = [];
   bombs: Bomb[] = [];
   missiles: Missile[] = [];
+  readonly bursts: Burst[] = [];
   readonly shots = new Projectiles();
   /** The step the copy is at; −1 = nothing has arrived yet. */
   tick = -1;
@@ -181,7 +187,10 @@ export class Mirror {
       if (known) Object.assign(known, { name, pilot, group: i.group });
       else {
         const flight = createFlight(i.type, vec(), vec(), quat(), AIRCRAFT[i.type].mass.fuel);
-        this.track(newPlane(i.id, { ...i, name, pilot }, flight));
+        const { special: weapon, ...rest } = i;
+        const plane = newPlane(i.id, { ...rest, name, pilot }, flight);
+        plane.special = specialFor(i.type, weapon && { weapon, kt: 0 });
+        this.track(plane);
       }
     }
     for (const id of this.tracks.keys()) if (!present.has(id)) this.tracks.delete(id);
@@ -195,6 +204,7 @@ export class Mirror {
     if (s.self) this.correct(s.self, s.tick);
     this.takeBombs(s);
     this.takeMissiles(s);
+    this.takeBursts(s);
     for (const e of s.events) this.happen(e);
   }
 
@@ -229,6 +239,7 @@ export class Mirror {
     this.sea?.sail();
     for (const b of this.bombs) this.drop(b, TICK);
     for (const m of this.missiles) this.pursue(m, TICK);
+    for (const b of this.bursts) runWave(b, TICK);
     this.shots.move(TICK);
     this.land();
   }
@@ -293,6 +304,7 @@ export class Mirror {
     for (const t of this.things)
       for (let k = Math.abs(skipped); k > 0 && t.speed > 0; k--)
         moveThing(t, this.ground, Math.sign(skipped) * TICK);
+    for (const b of this.bursts) b.age = Math.max(0, b.age + skipped * TICK);
     this.tick = this.since = tick;
     this.slacks = [];
     this.history.length = 0;
@@ -345,6 +357,7 @@ export class Mirror {
     p.damage = o.damage;
     p.bombs = o.bombs;
     p.load = o.load;
+    p.special = o.special;
     p.still = o.still;
     p.grounded = o.grounded;
     p.hits = o.hits;
@@ -425,6 +438,16 @@ export class Mirror {
         this.pursue(m, Math.min(left, STRIDE));
   }
 
+  private takeBursts(s: Snapshot): void {
+    for (const b of s.bursts) {
+      for (let left = (this.tick - s.tick) * TICK; left > 1e-6; left -= STRIDE)
+        runWave(b, Math.min(left, STRIDE));
+      const i = this.bursts.findIndex((o) => o.id === b.id);
+      if (i < 0) this.bursts.push(b);
+      else this.bursts[i] = b;
+    }
+  }
+
   /** Between two snapshots a missile steers here as it does on the server, as far as one knows. */
   private pursue(m: Missile, dt: number): void {
     const q = m.fooled ? undefined : this.tracks.get(m.target)?.plane;
@@ -438,8 +461,13 @@ export class Mirror {
       runOn(b, this.ground, dt);
       return;
     }
-    fall(b.kind, b.at, b.velocity, dt);
+    fall(b.kind, b.at, b.velocity, dt, b.age);
     const h = this.ground.height(b.at.x, b.at.z);
+    if (b.kt > 0) {
+      // The server says when it goes off; until then it stays where that will be.
+      b.landed = b.at.y <= h + burstHeight(b.kind);
+      return;
+    }
     if (b.at.y > h) return;
     b.at.y = h;
     if (torpedoOf(b.kind) && this.ground.isWater(b.at.x, b.at.z)) plunge(b);
@@ -448,6 +476,9 @@ export class Mirror {
 
   private happen(e: BattleEvent): void {
     this.events.push(e);
+    if (e.kind === 'shock')
+      for (const b of this.bursts)
+        if (b.by === e.by && !b.struck.includes(e.plane)) b.struck.push(e.plane);
     if (e.kind === 'shot' && e.velocity) this.shots.add(e.weapon, e.plane, true, e.at, e.velocity);
   }
 
@@ -470,6 +501,12 @@ export class Mirror {
       shots.remove(i);
     }
   }
+}
+
+/** Lets the wave of a nuclear explosion run on as the server does. */
+function runWave(b: Burst, dt: number): void {
+  if (faded(b)) b.age += dt;
+  else spread(b, dt);
 }
 
 const STILL = quat();

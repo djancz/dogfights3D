@@ -4,10 +4,10 @@ import {
   LEVELS,
   mapOf,
   missionById,
-  isNuclearMission,
   MISSIONS,
   scaled,
   type Level,
+  type Mission,
 } from '@df3d/campaign';
 import { TEAM } from '@df3d/sim';
 import {
@@ -18,6 +18,7 @@ import {
   type MapId,
   type WeatherId,
 } from '@df3d/world';
+import { NUCLEAR_RULES, rulesFor, weaponsFor, type NuclearRule } from './nuclear.ts';
 import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scenarios.ts';
 
 /**
@@ -25,11 +26,11 @@ import { ASSAULT_PLANES, SCENARIO_IDS, SCENARIOS, type ScenarioId } from './scen
  * a mission together; `assault`: one side attacks something, the other one defends it; `carriers`:
  * each side has a carrier, and tries to sink the other one.
  */
-/** Missions that several can fly together: the server does not send nuclear explosions yet. */
-export const TOGETHER = MISSIONS.filter((m) => !isNuclearMission(m));
-
 export const MODES = ['team', 'free', 'mission', 'assault', 'carriers'] as const;
 export type ModeId = (typeof MODES)[number];
+
+/** Missions that several can fly together: those with a wing. */
+export const TOGETHER = MISSIONS.filter((m) => scaled(m.own.wingmen, 0) > 0);
 
 export type BotLevel = 0 | 1 | 2 | 3;
 
@@ -52,6 +53,8 @@ export interface MatchSetup {
   time: DayTime;
   /** Anti-aircraft guns on land and on the ships. */
   guns: boolean;
+  /** Nuclear bombs that players may take along; bots never do. */
+  nuclear: NuclearRule;
   /** What is attacked and defended. */
   scenario: ScenarioId;
   /** The mission flown together, how hard it is, and where it begins. */
@@ -72,6 +75,7 @@ export const DEFAULT_MATCH: MatchSetup = {
   weather: 'scattered',
   time: 'morning',
   guns: true,
+  nuclear: 'none',
   scenario: 'convoy',
   mission: 'convoy',
   level: 1,
@@ -117,6 +121,7 @@ export function readSetup(raw: unknown): MatchSetup {
     weather: one('weather', WEATHER_IDS),
     time: one('time', DAY_TIME_IDS),
     guns: one('guns', [true, false]),
+    nuclear: one('nuclear', NUCLEAR_RULES),
     scenario: one('scenario', SCENARIO_IDS),
     mission: one(
       'mission',
@@ -127,8 +132,16 @@ export function readSetup(raw: unknown): MatchSetup {
   });
 }
 
+/** Not every aircraft was new in the year in which it flies. */
+const yearOfMission = (m: Mission): Year => {
+  const year = Number(m.date.slice(0, 4)) as Year;
+  return flewIn(AIRCRAFT[m.own.type], year) ? year : AIRCRAFT[m.own.type].year;
+};
+
 /** A mission or a scenario brings its own year, time and weather along. */
-function settled(s: MatchSetup): MatchSetup {
+function settled(raw: MatchSetup): MatchSetup {
+  const allowed = rulesFor(raw, mapOfMatch(raw)).includes(raw.nuclear);
+  const s: MatchSetup = allowed ? raw : { ...raw, nuclear: 'none' };
   if (s.mode === 'assault') {
     const { year, minutes } = SCENARIOS[s.scenario];
     return { ...s, year, minutes, guns: true };
@@ -138,7 +151,7 @@ function settled(s: MatchSetup): MatchSetup {
   const m = missionById(s.mission)!;
   return {
     ...s,
-    year: AIRCRAFT[m.own.type].year,
+    year: yearOfMission(m),
     planes: 1 + scaled(m.own.wingmen, s.level),
     weather: m.weather,
     time: m.time,
@@ -190,7 +203,7 @@ export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
           // Only there is something afloat for the torpedoes of both sides.
           (AIRCRAFT[id].role !== 'torpedoBomber' || setup.mode === 'carriers') &&
           (AIRCRAFT[id].gear.hook === true || setup.mode !== 'carriers') &&
-          // Heavy bombers have nothing to do in a battle of fighters.
-          AIRCRAFT[id].role !== 'bomber' &&
+          // Heavy bombers have nothing to do in a battle of fighters, unless for one bomb.
+          (AIRCRAFT[id].role !== 'bomber' || weaponsFor(setup, mapOfMatch(setup), id).length > 0) &&
           (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
       );

@@ -350,3 +350,26 @@ it('calls on the radio do not drown everything else', () => {
   ada.say({ t: 'call', call: 'yes' });
   expect(ada.mail.filter((m) => m.t === 'call').length).toBe(2);
 });
+
+it('tells nobody else who takes a nuclear bomb along, and gives only what was allowed', () => {
+  const rooms = open();
+  const ada = player(rooms, 1, 'Ada');
+  const bo = player(rooms, 2, 'Bo');
+  const setup: MatchSetup = { ...SMALL, year: 1989, altitude: 4000, nuclear: 'tactical' };
+  ada.say({ t: 'create', open: false, setup });
+  bo.say({ t: 'join', code: ada.room().code });
+  const special = { weapon: 'b61', kt: 10 };
+  ada.say({ t: 'wish', wish: { team: 1, type: 'f16a', special } });
+  bo.say({ t: 'wish', wish: { team: 2, special } });
+  const seen = (p: typeof ada) => p.room().members.map((m) => m.special);
+  expect(seen(ada)).toEqual([special, null]);
+  expect(seen(bo)[0]).toBeNull();
+  ada.say({ t: 'begin' });
+  run(rooms, 1);
+  // One of two is taken, by Ada; the aircraft of Bo never carried a B61.
+  expect(bo.last('match')!.match.nukes).toEqual([
+    [1, 1],
+    [2, 2],
+  ]);
+  expect(JSON.stringify(bo.last('match'))).not.toContain('b61');
+});

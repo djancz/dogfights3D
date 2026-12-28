@@ -1,9 +1,10 @@
-import { PLAYER_IDS, type AircraftId } from '@df3d/aircraft';
+import { BOMBS, NUCLEAR_IDS, PLAYER_IDS, type AircraftId } from '@df3d/aircraft';
 import { readSetup, type Choice, type MatchSetup } from '@df3d/match';
+import type { Special } from '@df3d/sim';
 import type { MatchView } from './view.ts';
 
 /** Changes whenever client and server would no longer understand each other. */
-export const VERSION = 15;
+export const VERSION = 16;
 /** Players in one room, whatever the number of aircraft. */
 export const MOST_PLAYERS = 8;
 /** Longest message about anything but flying. */
@@ -125,6 +126,16 @@ export function readCode(raw: unknown): string | null {
     : null;
 }
 
+/** Whether the rules of the battle allow it is up to the battle. */
+function readSpecial(raw: unknown): Special | null {
+  const o = record(raw);
+  const weapon = NUCLEAR_IDS.find((id) => id === o?.['weapon']);
+  const kt = o?.['kt'];
+  return weapon && typeof kt === 'number' && BOMBS[weapon].nuclear!.yields.includes(kt)
+    ? { weapon, kt }
+    : null;
+}
+
 function readWish(raw: unknown): Partial<Wish> {
   const o = record(raw) ?? {};
   const wish: Partial<Wish> = {};
@@ -132,6 +143,7 @@ function readWish(raw: unknown): Partial<Wish> {
   if (PLAYER_IDS.includes(o['type'] as AircraftId)) wish.type = o['type'] as AircraftId;
   if (o['start'] === 'air' || o['start'] === 'field') wish.start = o['start'];
   if (typeof o['bombs'] === 'boolean') wish.bombs = o['bombs'];
+  if (o['special'] !== undefined) wish.special = readSpecial(o['special']);
   return wish;
 }
 

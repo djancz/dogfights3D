@@ -110,7 +110,8 @@ export type BattleEvent =
   | { kind: 'bailout'; plane: number; at: Vec3; velocity: Vec3 }
   | { kind: 'strike'; thing: number; by: number; weapon: WeaponId; at: Vec3 }
   | { kind: 'gunfire'; thing: number; at: Vec3 }
-  | { kind: 'bomb'; plane: number; at: Vec3 }
+  /** `kt`: power of a nuclear bomb, 0 for all others. */
+  | { kind: 'bomb'; plane: number; at: Vec3; kt: number }
   /** A torpedo meets the water: it runs, or it has broken up. */
   | { kind: 'plunge'; by: number; runs: boolean; at: Vec3 }
   | { kind: 'launch'; plane: number; missile: MissileId; target: number; at: Vec3 }

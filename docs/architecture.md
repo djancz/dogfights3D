@@ -228,6 +228,9 @@ a server it comes with the table, so the display draws both in the same way.
   another aircraft. The middle of the battle moves with the ships. `EXPERIENCE` and what the ships take make it even;
   measured with `pnpm match mode=carriers`.
 
+`nuclear.ts` holds the rules for nuclear bombs in teams and when everybody fights for himself: which bombs the founder and the map allow,
+how many a team has, and where somebody can start while a wave is under way.
+
 `pnpm match [mode=team|free] [year=1944] [planes=4] [battles=8] …` lets bots fight such battles, also
 `mode=assault scenario=ramp` and `mode=mission mission=convoy`. Between equal bots the tighter turning
 types win, so in a battle of teams the bots of the Luftwaffe are more experienced (`EXPERIENCE` in
