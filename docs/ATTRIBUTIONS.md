@@ -16,6 +16,8 @@ with a notice. Every item is listed here before it is committed.
 | Heights in `packages/world/maps/stewart.bin`        | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | The atoll of the Stewart Islands     | 2026-12-26 |
 | Land cover in `packages/world/maps/stewart.bin`     | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where its palms and beaches are      | 2026-12-26 |
 | Heights in `packages/world/maps/yalu.bin`           | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of the mouth of the Yalu      | 2026-12-28 |
+| Heights in `packages/world/maps/novaya.bin`         | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of Novaya Zemlya              | 2026-12-28 |
+| Land cover in `packages/world/maps/novaya.bin`      | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where tundra, rock and ice are       | 2026-12-28 |
 | Land cover in `packages/world/maps/yalu.bin`        | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where rice, woods and towns stand    | 2026-12-28 |
 
 The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
@@ -28,14 +30,14 @@ Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defenc
 organisations in charge of the Copernicus programme by law or by delegation do not incur any
 liability for any use of the Copernicus WorldDEM-30.
 
-The heights were resampled to 42 m (84 m around the Harz and at the Yalu), smoothed and rounded to quarters of a metre.
+The heights were resampled to 42 m (84 m around the Harz and at the Yalu, 168 m on Novaya Zemlya), smoothed and rounded to quarters of a metre.
 
 ## ESA WorldCover
 
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
 WorldCover consortium.
 
-The classes were resampled to 42 m (84 m around the Harz and at the Yalu), joined into seven, and the towns reduced towards their size
+The classes were resampled to 42 m (84 m around the Harz and at the Yalu, 168 m on Novaya Zemlya), joined into seven, and the towns reduced towards their size
 in 1940; around the Harz they kept the size of today. On the
 Somme the ground along the front and on the battlefield of 1916 was turned into torn earth.
 On Guadalcanal the towns, fields and ponds of today were taken away; plantations by the sea and grass on
@@ -83,6 +85,10 @@ For Korea: figures of the F-86F after Wikipedia, those of the MiG-15bis after ai
 and Dadonggou are those of the runways in OpenStreetMap today (© OpenStreetMap contributors); their length is made up. The bridges
 and the dam stand at their real places in a simple form. That the MiGs were based at Antung follows J. T. Correll, "MiG Alley", Air Force
 Magazine, April 2010.
+
+For the bombers of 1961: figures of the B-52G after the fact sheets of the US Air Force and the Pima Air & Space Museum, those of the Tu-95M
+after Wikipedia, FAS and others, which differ from one another. The runway of Rogachevo is the one in OpenStreetMap (© OpenStreetMap
+contributors), a little longer. The snow is drawn from the relief: no picture of that day was used.
 
 The notes "What really happened" in the missions follow battleofbritain1940.com (11, 12 and 15 August
 and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar
