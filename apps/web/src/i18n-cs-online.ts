@@ -5,6 +5,7 @@ export const CS_ONLINE: Record<string, string | readonly [string, string, string
   Luftwaffe: 'Luftwaffe',
   'US Air Force': 'Americké letectvo',
   'Regiments of the MiGs': 'Pluky MiGů',
+  'Soviet Air Force': 'Sovětské letectvo',
   'Warsaw Pact': 'Varšavská smlouva',
   Blue: 'Modří',
   Red: 'Červení',

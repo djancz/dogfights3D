@@ -11,6 +11,7 @@ import {
 import doverFile from '@df3d/world/maps/dover.bin?url';
 import guadalcanalFile from '@df3d/world/maps/guadalcanal.bin?url';
 import harzFile from '@df3d/world/maps/harz.bin?url';
+import novayaFile from '@df3d/world/maps/novaya.bin?url';
 import sommeFile from '@df3d/world/maps/somme.bin?url';
 import stewartFile from '@df3d/world/maps/stewart.bin?url';
 import yaluFile from '@df3d/world/maps/yalu.bin?url';
@@ -23,6 +24,7 @@ export const MAP_FILES: Record<MapId, string> = {
   harz: harzFile,
   stewart: stewartFile,
   yalu: yaluFile,
+  novaya: novayaFile,
 };
 
 const lands = new Map<MapId, Land>();

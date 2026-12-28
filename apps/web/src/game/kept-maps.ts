@@ -9,6 +9,7 @@ export const SIZES: Readonly<Record<MapId, number>> = {
   harz: 2.6,
   stewart: 0,
   yalu: 2.5,
+  novaya: 1.4,
 };
 export const megabytes = (ids: readonly MapId[]): number =>
   Math.ceil(ids.reduce((sum, id) => sum + SIZES[id], 0));

@@ -85,7 +85,8 @@ export function impactPoint(
     rotate(vec(), p.flight.attitude, vec(0, -1.5, 0)),
     1,
   );
-  for (let time = 0; time < 45; time += step) {
+  // From eleven kilometres it takes almost a minute.
+  for (let time = 0; time < 75; time += step) {
     fall(load.bomb, at, velocity, step);
     const h = ground.height(at.x, at.z);
     if (at.y > h) continue;

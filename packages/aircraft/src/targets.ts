@@ -13,7 +13,9 @@ export type BombId =
   | 'gp1000'
   | 'no25'
   | 'mk13'
-  | 'type91';
+  | 'type91'
+  | 'm117'
+  | 'fab1500';
 
 /**
  * An explosion. Damage is counted in rifle bullets like that of all weapons; it falls with the
@@ -67,6 +69,26 @@ export const BOMBS: Record<BombId, BombSpec> = {
     diameter: 0.33,
     drag: 0.00006,
     blast: { damage: 1400, radius: 44 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  m117: {
+    id: 'm117',
+    name: '750 lb M117',
+    mass: 373,
+    length: 2.16,
+    diameter: 0.41,
+    drag: 0.00005,
+    blast: { damage: 2500, radius: 55 },
+    source: { provenance: 'derived', note: GAME },
+  },
+  fab1500: {
+    id: 'fab1500',
+    name: 'FAB-1500',
+    mass: 1550,
+    length: 3,
+    diameter: 0.63,
+    drag: 0.000035,
+    blast: { damage: 9500, radius: 105 },
     source: { provenance: 'derived', note: GAME },
   },
   sc500: {

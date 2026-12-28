@@ -110,3 +110,30 @@ test('a Sabre meets MiGs over the Yalu', async ({ page }) => {
   await page.keyboard.up('Space');
   expect(seen).toEqual({ map: 'yalu', shots: true, types: ['f86f', 'mig15bis'] });
 });
+
+test('a B-52 drops its load over Novaya Zemlya', async ({ page }) => {
+  test.setTimeout(240_000);
+  await open(page);
+  await page.getByRole('button', { name: 'Quick battle' }).click();
+  await page.getByText('Autumn 1961', { exact: true }).click();
+  await page.getByText('B-52G', { exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Fighters of your escort' })).toBeVisible();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  await expect.poll(() => play(page, (g) => g.phase), { timeout: 90_000 }).toBe('flying');
+  await play(page, (g) => g.hold());
+  const before = await play(page, (g) => {
+    g.run(0.5);
+    g.paint();
+    return { map: g.session.ground.map, bombs: g.player().plane.bombs };
+  });
+  expect(before).toEqual({ map: 'novaya', bombs: 27 });
+  await page.keyboard.down('KeyT');
+  const left = await play(page, (g) => {
+    g.run(2);
+    g.paint();
+    return { bombs: g.player().plane.bombs, falling: g.session.bombs.length };
+  });
+  await page.keyboard.up('KeyT');
+  expect(left.bombs).toBeLessThan(20);
+  expect(left.falling).toBe(27 - left.bombs);
+});

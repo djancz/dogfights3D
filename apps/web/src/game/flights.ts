@@ -67,18 +67,19 @@ function tourOf(map: MapId, id: AircraftId): Theatre['tour'] {
   return { x: x - Math.sin(heading) * back, y: 500, z: z + Math.cos(heading) * back, heading };
 }
 
-/** How far (m) south of its target the battle of a dive bomber has its middle. */
-const BEFORE = 4600;
+/** How far (m) south of its target the battle of a dive bomber, and of a heavy one, has its middle. */
+const BEFORE = { diveBomber: 4600, bomber: 27_000 };
 
-/** A dive bomber begins its battle on the way to what it is meant to sink. */
+/** A bomber begins its battle on the way to what it is meant to hit. */
 function placeOf(
   id: AircraftId,
   things: readonly Placement[],
   prey: Theatre['prey'],
 ): { x: number; z: number } | null {
   const { role, side } = AIRCRAFT[id];
-  const goal = role === 'diveBomber' && things.find((t) => t.group === prey[side]);
-  return goal ? { x: goal.position.x, z: goal.position.z + BEFORE } : null;
+  if (role !== 'diveBomber' && role !== 'bomber') return null;
+  const goal = things.find((t) => t.group === prey[side]);
+  return goal ? { x: goal.position.x, z: goal.position.z + BEFORE[role] } : null;
 }
 
 /** Puts everybody in place; a mission also brings the run that watches over it. */

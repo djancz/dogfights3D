@@ -9,7 +9,7 @@ import type { Surroundings } from './fighter.ts';
 import { escapes } from './jet.ts';
 import type { BotMind } from './mind.ts';
 import { landOnDeck, spotOnDeck } from './deck.ts';
-import { avoidOthers, clearGround } from './safety.ts';
+import { avoidOthers, clearGround, isHeavy, respectLimits } from './safety.ts';
 
 /** A bot's business with a strip: leaving it, or coming home to it. */
 export interface FieldTask {
@@ -153,7 +153,8 @@ export function useField(p: Plane, mind: BotMind, s: Surroundings, frame: Airfra
   c.mode = 'assisted';
   c.pitch = c.roll = c.yaw = 0;
   c.boost = c.firePrimary = c.fireSecondary = false;
-  c.effort = 0.8;
+  // A giant may not be loaded with much anyway, and needs all of that to get out of the way.
+  c.effort = isHeavy(AIRCRAFT[p.type]) ? 1 : 0.8;
   if (escapes(p, mind, s)) {
     if (p.flight.touch.clearance > 300) return true;
     // Too low to turn away: it lands, and trusts in its decoys.
@@ -224,8 +225,20 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   // Without flaps the speed has to be gone before the last leg.
   const spec = AIRCRAFT[p.type];
   // A jet needs its speed for the turns, and its engine takes seconds to answer.
-  const jet = spec.engine.kind === 'jet';
-  const easy = jet ? (t.stage === 'outbound' ? 2.9 : 2.2) : spec.wing.flap.to > 0 ? 1.85 : 1.5;
+  // A giant is flown like one with propellers. It gathers speed on the way down, and keeps it.
+  const heavy = isHeavy(spec);
+  const jet = spec.engine.kind === 'jet' && !heavy;
+  const easy = heavy
+    ? t.stage === 'outbound'
+      ? 2.2
+      : 1.65
+    : jet
+      ? t.stage === 'outbound'
+        ? 2.9
+        : 2.2
+      : spec.wing.flap.to > 0
+        ? 1.85
+        : 1.5;
 
   if (t.stage === 'outbound' || t.stage === 'inbound') {
     const slow = speed < (jet ? 1.85 : 1.4) * stall;
@@ -265,7 +278,10 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const height =
       base.y + (cruise ? 600 : Math.min(left, final + 400 * reach) * glide + 40) + stack;
     const steepest = slow ? 0.07 : 0.15;
-    const drop = clamp(height - position.y, -0.16 * flat, steepest * flat);
+    // The nose of a B-52 points down in level flight: what counts for a giant is its path.
+    const nose = heavy ? p.flight.angle - frame.wingRigging : 0;
+    const drop =
+      clamp(height - position.y, (heavy ? -0.085 : -0.16) * flat, steepest * flat) + nose * flat;
     const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
     c.aim = clearGround(p, s, aim, mind.skill);
     if (cruise && !slow) c.gear = false;
@@ -276,9 +292,11 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
           ? 0.88
           : clamp(
               0.55 + ((easy * stall - speed) * 0.04) / pace,
-              jet ? 0.25 : fast ? 0 : 0.15,
+              jet ? 0.25 : fast || heavy ? 0 : 0.15,
               0.85,
             );
+    if (heavy) c.aim = respectLimits(p, c.aim);
+    c.brakes = heavy && speed > Math.min((easy + 0.2) * stall, 0.8 * spec.limits.neverExceed);
     const lined = left < final + 900 * reach && Math.abs(place.across - t.lane) < 260;
     const high = position.y - (base.y + left * glide);
     const near = high > -70 * reach && high < 170 * Math.sqrt(reach);
@@ -321,7 +339,8 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const slow = speed < approach - 3 * pace && touch.clearance > 60;
   const most = slow || left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
   // An engine that takes long to answer is kept turning: from idle it would help too late.
-  const least = keptTurning(spec);
+  const least = heavy && speed > approach + 8 ? 0 : keptTurning(spec);
+  c.brakes = heavy && !over && speed > approach + 12;
   c.throttle = over
     ? 0
     : clamp(0.4 + ((approach - speed) * 0.1) / pace, least, Math.max(most, least));

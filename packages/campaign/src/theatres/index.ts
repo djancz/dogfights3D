@@ -6,6 +6,7 @@ import type { Theatre, TheatreOptions } from './common.ts';
 import { STRAIT } from './dover.ts';
 import { LUNGA } from './guadalcanal.ts';
 import { BORDER } from './harz.ts';
+import { RANGE } from './novaya.ts';
 import { FRONT } from './somme.ts';
 import { CARRIERS } from './stewart.ts';
 import { ALLEY } from './yalu.ts';
@@ -23,6 +24,7 @@ export const THEATRES: Readonly<Record<MapId, Theatre>> = {
   harz: BORDER,
   stewart: CARRIERS,
   yalu: ALLEY,
+  novaya: RANGE,
 };
 
 /** Where the battles of a year were fought, the usual place first. */
@@ -32,6 +34,7 @@ const MAPS_OF: Readonly<Record<Year, readonly [MapId, ...MapId[]]>> = {
   1942: ['guadalcanal', 'stewart'],
   1944: ['dover'],
   1952: ['yalu'],
+  1961: ['novaya'],
   1989: ['harz'],
   2020: ['harz'],
 };

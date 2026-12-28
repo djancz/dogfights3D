@@ -49,6 +49,10 @@ export function servicePaint(s: Scheme): { extent: Extent; painter: Painter } {
     top: s.top,
     height: s.height,
   };
+  // Giants are drawn with a broader brush, or it would take half a minute.
+  const grain = Math.max(0.025, extent.width / 700);
+  // Rivets farther apart than on a fighter, too.
+  const loose = Math.max(1, extent.width / 16);
   const w = guide(wing);
   const h = guide(tailplane);
   const half = extent.width / 2;
@@ -60,10 +64,10 @@ export function servicePaint(s: Scheme): { extent: Extent; painter: Painter } {
     for (const side of [1, -1]) {
       for (const c of s.spars) {
         d.seam(w.along(side, 0.1, 0.97, c), 0.6);
-        d.rivets(w.along(side, 0.1, 0.97, c + 0.014), 0.07);
+        d.rivets(w.along(side, 0.1, 0.97, c + 0.014), 0.07 * loose);
       }
       for (let i = 2; i < 18; i++) {
-        d.rivets(w.across(side, i / 18.5, 0.03, 0.74), 0.06);
+        d.rivets(w.across(side, i / 18.5, 0.03, 0.74), 0.06 * loose);
         if (i % 4 === 0) d.seam(w.across(side, i / 18.5, 0.1, 0.76), 0.6);
       }
       // Gaps in front of the flaps and ailerons.
@@ -71,7 +75,8 @@ export function servicePaint(s: Scheme): { extent: Extent; painter: Painter } {
       d.seam(w.along(side, aileron.from, aileron.to, hinge.aileron), 1.1);
       d.seam(w.across(side, aileron.from, hinge.aileron, 1), 1.1);
       d.seam(h.along(side, 0.06, 0.94, hinge.elevator), 1);
-      for (let i = 1; i < 6; i++) d.rivets(h.across(side, i * 0.16, 0.05, hinge.elevator), 0.06);
+      for (let i = 1; i < 6; i++)
+        d.rivets(h.across(side, i * 0.16, 0.05, hinge.elevator), 0.06 * loose);
       if (below && s.wells) {
         const { from, to, chord, wheel } = s.wells;
         outline(
@@ -94,7 +99,13 @@ export function servicePaint(s: Scheme): { extent: Extent; painter: Painter } {
     const random = (): number => rng.next();
     if (view === 'above' || view === 'below') {
       const below = view === 'below';
-      camouflage(d, [-half, s.front], [half, s.back], (x, z) => (below ? s.lower : s.upper(x, z)));
+      camouflage(
+        d,
+        [-half, s.front],
+        [half, s.back],
+        (x, z) => (below ? s.lower : s.upper(x, z)),
+        grain,
+      );
       surfaces(d, below, random);
       for (const z of s.frames) {
         const { half: wide } = hullAt(z);
@@ -108,11 +119,17 @@ export function servicePaint(s: Scheme): { extent: Extent; painter: Painter } {
       return;
     }
     const right = view === 'right';
-    camouflage(d, [s.front, s.top - s.height], [s.back, s.top], (z, y) => {
-      const hull = hullAt(z);
-      const edge = hull.bottom + s.border(z) * (hull.top - hull.bottom);
-      return y < edge ? s.lower : s.side(z, y, right);
-    });
+    camouflage(
+      d,
+      [s.front, s.top - s.height],
+      [s.back, s.top],
+      (z, y) => {
+        const hull = hullAt(z);
+        const edge = hull.bottom + s.border(z) * (hull.top - hull.bottom);
+        return y < edge ? s.lower : s.side(z, y, right);
+      },
+      grain,
+    );
     for (const z of s.frames) {
       const { top, bottom } = hullAt(z);
       d.seam([

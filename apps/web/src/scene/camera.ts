@@ -49,9 +49,10 @@ const direction = vec();
 const up = vec();
 const eye = vec();
 
-/** How much farther behind a jet, which is half as long again or twice as long as a Spitfire. */
+/** How much farther behind a jet, which is half as long again or twice as long as a Spitfire, or a giant. */
 function farther(id: AircraftId): number {
   const { engine, length } = AIRCRAFT[id];
+  if (length > 30) return length / 12;
   return engine.kind === 'jet' ? clamp(length / 10.8, 1.3, 1.9) : 1;
 }
 

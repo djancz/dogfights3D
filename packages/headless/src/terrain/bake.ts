@@ -41,7 +41,7 @@ function memo(open: (lat: number, lon: number) => Promise<Raster | null>) {
   };
 }
 
-/** Classes of ESA WorldCover → ours. */
+/** Classes of ESA WorldCover → ours; ice (70) is found in the arctic only. */
 const CLASS: Record<number, number> = {
   10: COVER.trees,
   20: COVER.grass,
@@ -49,9 +49,11 @@ const CLASS: Record<number, number> = {
   40: COVER.crops,
   50: COVER.town,
   60: COVER.bare,
+  70: COVER.crops,
   80: COVER.water,
   90: COVER.marsh,
   95: COVER.marsh,
+  100: COVER.grass,
 };
 
 /** Samples both data sets once; the result is kept, so that the steps after it can be tried out. */

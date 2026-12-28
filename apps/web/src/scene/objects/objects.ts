@@ -33,6 +33,7 @@ const YEARS: Partial<Record<MapId, readonly Year[]>> = {
   somme: [1918],
   harz: [1989, 2020],
   yalu: [1952],
+  novaya: [1961],
 };
 
 const SOUND = new THREE.Color(1, 1, 1);

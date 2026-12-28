@@ -150,7 +150,7 @@ export function battleEntries(
     group(own, b.aircraft, b.friends + 1, 0, here, ahead, 0, 0.45, cruise(here), patrol, true);
   else {
     // A dive bomber has an escort of fighters above it.
-    const slow = indicatedToTrue(85, here);
+    const slow = indicatedToTrue(85 * pace, here);
     group(own, b.aircraft, 1, 0, here, ahead, 0, 0.45, slow, patrol, true);
     if (b.friends > 0)
       group(

@@ -30,6 +30,7 @@ export const years = (): [Year, string][] => [
   [1942, t('Autumn 1942')],
   [1944, t('Summer 1944')],
   [1952, t('Autumn 1952')],
+  [1961, t('Autumn 1961')],
   [1989, t('Autumn 1989')],
   [2020, t('Exercise of our days')],
 ];
@@ -41,6 +42,7 @@ export const MAP_NAMES: Readonly<Record<MapId, string>> = {
   harz: msg('The Harz'),
   stewart: msg('Carriers near the Stewart Islands'),
   yalu: msg('MiG Alley at the Yalu'),
+  novaya: msg('Novaya Zemlya'),
 };
 
 export type Load = 'none' | 'bombs';

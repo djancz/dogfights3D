@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { fx, t } from '../i18n.ts';
 import type { MatchHud } from '../game/match-view.ts';
 import type { MissionView, Pointer } from '../game/mission-view.ts';
+import { bombRun } from './bomb-run.ts';
 import { drawInstruments, instrumentsEnd, torpedoNote } from './instruments.ts';
 import { drawJet } from './jet.ts';
 import { drawMatch } from './match.ts';
@@ -111,7 +112,10 @@ export class Hud {
       }
       if (f.impact && f.showLead && !f.plane.grounded)
         if (hasTorpedo(f.plane)) this.torpedoSight(f.impact, f);
-        else this.bombSight(f.impact, f.camera);
+        else {
+          this.bombSight(f.impact, f.camera);
+          this.bombAimer(f, f.impact);
+        }
       this.crosshair(f);
       // On a phone the table needs their place.
       if (!f.room.touch || !f.match?.table) drawInstruments(this.pen(f), f);
@@ -223,6 +227,38 @@ export class Hud {
       g.lineTo(p.x + x * 17, p.y + y * 17);
     }
     g.stroke();
+  }
+
+  /** What the bomb aimer says, below the middle of the picture. */
+  private bombAimer(f: HudFrame, impact: Vec3): void {
+    const run = bombRun(f.plane, impact, f.ground);
+    if (!run) return;
+    const { g } = this;
+    const { seconds, aside } = run;
+    const now = seconds < 0.6;
+    const metres = Math.round(Math.abs(aside) / 10) * 10;
+    const x = this.width / 2;
+    const y = this.height * 0.68;
+    g.textAlign = 'center';
+    g.font = `700 ${now ? 26 : 20}px system-ui, sans-serif`;
+    this.text(
+      now ? t('Bombs away now') : t('Bombs in {s} s', { s: Math.round(seconds) }),
+      x,
+      y,
+      WARN,
+    );
+    g.font = '600 15px system-ui, sans-serif';
+    this.text(
+      metres < 60
+        ? t('On course')
+        : aside < 0
+          ? t('{m} m farther to the right', { m: metres })
+          : t('{m} m farther to the left', { m: metres }),
+      x,
+      y + 24,
+      metres < 60 ? '#9fe0a8' : '#f3efe2',
+    );
+    g.textAlign = 'left';
   }
 
   /**
@@ -400,7 +436,8 @@ export class Hud {
     const p = this.project(addScaled(vec(), f.position, nose, 300), f.camera);
     if (!p) return;
     const { g } = this;
-    if (f.inside && !f.plane.sensors) this.reflector(p, f.camera);
+    const { guns } = AIRCRAFT[f.plane.flight.type];
+    if (f.inside && !f.plane.sensors && guns.length > 0) this.reflector(p, f.camera);
     g.strokeStyle = f.flight.stall > 0.25 ? DANGER : INK;
     g.lineWidth = 1.6;
     g.beginPath();

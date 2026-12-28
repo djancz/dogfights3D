@@ -21,6 +21,7 @@ const TIMBRE = {
   radial: { bright: 1.32, rough: 0.24 },
   inline: { bright: 1.45, rough: 0.13 },
   rotary: { bright: 1.3, rough: 0.13 },
+  turbine: { bright: 1.6, rough: 0.1 },
 } as const;
 
 /**
@@ -36,6 +37,8 @@ export function partials(spec: AircraftSpec): Float32Array {
   // The blades of a compressor sing one note with a few above it.
   if (spec.engine.kind === 'jet') return Float32Array.of(0, 1, 0.3, 0.12, 0.2, 0.06);
   const { cylinders, layout } = spec.engine;
+  // A turbine hums far below the drone of its propellers.
+  if (layout === 'turbine') return Float32Array.of(0, 0.5, 0.2, 0.3, 0.1, 0.16, 0.05, 0.08);
   const circle = cylinders % 2 === 1;
   const strokes = circle ? cylinders : cylinders / 2;
   const { bright, rough } = TIMBRE[layout];

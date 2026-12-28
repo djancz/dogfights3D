@@ -14,6 +14,7 @@ import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { F16_PAINT } from './paint/f16.ts';
 import { F35_PAINT } from './paint/f35.ts';
 import { F15_PAINT, GRIPEN_PAINT, MIG21_PAINT, SU57_PAINT } from './paint/jets-late.ts';
+import { BEAR_PAINT, STRATOFORTRESS_PAINT } from './paint/giants.ts';
 import { FAGOT_PAINT, SABRE_PAINT } from './paint/korea.ts';
 import { MIG29_PAINT } from './paint/mig29.ts';
 import { SU27_PAINT } from './paint/su27.ts';
@@ -72,6 +73,8 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   su57: SU57_PAINT,
   f86f: SABRE_PAINT,
   mig15bis: FAGOT_PAINT,
+  b52g: STRATOFORTRESS_PAINT,
+  tu95m: BEAR_PAINT,
 };
 
 const sheets = new Sheets(400e6);

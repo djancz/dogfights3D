@@ -205,10 +205,9 @@ function assist(
   const most = Math.min(pulled, 0.7 * spec.limits.loadPositive);
   const largest = Math.min(stallAngle, (most * effort ** 1.5 * weight) / liftPerAngle);
   const float = spec.engine.kind !== 'jet' && spec.engine.carburettor === 'float';
-  const smallest = Math.max(
-    -0.5 * frame.stallAngle,
-    ((float ? 0.12 : -1.2) * weight) / liftPerAngle,
-  );
+  // Nobody pushes a giant until its crew floats under the roof.
+  const lightest = pulled < 3 ? 0.35 : float ? 0.12 : -1.2;
+  const smallest = Math.max(-0.5 * frame.stallAngle, (lightest * weight) / liftPerAngle);
   // Rotation of the flight path; holding an angle of attack means turning with it.
   const path = ((s.load - up.y) * GRAVITY) / speed;
   const jet = spec.engine.kind === 'jet';
@@ -274,7 +273,9 @@ function assist(
     const eager = spec.controls.eager ?? EAGER;
     const urge = Math.min(eager, 2 * eager * rollMost);
     const miss = Math.sqrt(missRight * missRight + missAbove * missAbove);
-    const turn = Math.min(speed * urge * miss, pulled * GRAVITY * 1.5);
+    // An airliner of its time that may not be loaded with two g has to turn with less bank.
+    const hardest = pulled < 3 ? Math.sqrt(pulled * pulled - 1) : pulled * 1.5;
+    const turn = Math.min(speed * urge * miss, hardest * GRAVITY);
     let liftRight = up.x * GRAVITY + speed * aimRight;
     let liftUp = up.y * GRAVITY + speed * aimUp;
     if (miss > 1e-6) {
