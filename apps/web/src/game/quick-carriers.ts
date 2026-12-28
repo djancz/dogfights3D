@@ -105,7 +105,7 @@ export function carrierEntries(b: QuickBattle, seed: number): Entry[] {
   if (b.fighters > 0)
     group(
       other,
-      fighterOf(other, 1942, seed),
+      fighterOf(other, 1942),
       b.fighters,
       attacks
         ? at(far - GUARD, rng.range(-900, 900), b.altitude + 300)

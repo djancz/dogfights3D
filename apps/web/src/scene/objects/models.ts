@@ -82,22 +82,35 @@ function parked(side: Side, year: Year, n: number): Part[] {
   const id = fighterOf(side, year, n);
   if (year === 1918) return parked1918(id);
   const spec = AIRCRAFT[id];
-  if (year === 1989 || year === 2020 || spec.engine.kind === 'jet') return parkedJet(id);
   const shape = SHAPES[id];
-  const spinner = shape.spinner!;
+  if (shape.jet || year === 1989 || year === 2020) return parkedJet(id);
+  const { spinner } = shape;
   const { standing, standingPitch } = buildAirframe(spec).gear;
   const top = PARKED[year][side];
   const dark = 0x1c1c1a;
   const parts: Part[] = [
     paint(loftBody(shape.fuselage, 18, 14), top),
     paint(loftBody(shape.canopy, 8, 10), 0x7f8c90),
-    paint(
-      new THREE.ConeGeometry(spinner.radius, 0.6, 12)
-        .rotateX(-Math.PI / 2)
-        .translate(0, 0, spinner.base - 0.3),
-      dark,
-    ),
   ];
+  if (spinner)
+    parts.push(
+      paint(
+        new THREE.ConeGeometry(spinner.radius, 0.6, 12)
+          .rotateX(-Math.PI / 2)
+          .translate(0, 0, spinner.base - 0.3),
+        dark,
+      ),
+    );
+  else
+    for (const m of spec.engine.mounts)
+      parts.push(
+        paint(
+          new THREE.CylinderGeometry(0.42, 0.34, 3.6, 12)
+            .rotateX(-Math.PI / 2)
+            .translate(m.x, m.y, m.z - 1.85),
+          top,
+        ),
+      );
   if (shape.cowl) {
     const { front, radius } = shape.cowl;
     const deep = shape.fuselage[0]!.z - front;
@@ -131,7 +144,9 @@ function parked(side: Side, year: Year, n: number): Part[] {
       side === 'axis' && year === 1940 ? 0xb08a2a : top,
     ),
   );
-  const { diameter, blades } = spec.engine.propeller;
+  const { engine } = spec;
+  const { diameter, blades } =
+    engine.kind === 'jet' ? { diameter: 0, blades: 0 } : engine.propeller;
   const r = diameter / 2;
   for (let i = 0; i < blades; i++)
     parts.push(
@@ -139,7 +154,7 @@ function parked(side: Side, year: Year, n: number): Part[] {
         new THREE.BoxGeometry(0.2, r, 0.05)
           .translate(0, r / 2, 0)
           .rotateZ((i * Math.PI * 2) / blades + 0.4)
-          .translate(0, 0, spinner.base - 0.2),
+          .translate(0, 0, (spinner?.base ?? 0) - 0.2),
         dark,
       ),
     );

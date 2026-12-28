@@ -75,7 +75,9 @@ test('a battle of 1942 is fought over Guadalcanal', async ({ page }) => {
   });
   await page.keyboard.up('Space');
   expect(seen.map).toBe('guadalcanal');
-  expect(seen.types.sort()).toEqual(['a6m2', 'a6m2', 'f4f4', 'f4f4']);
+  // The Zero and its wingman against two of one type of the Americans.
+  expect(seen.types.slice(0, 2)).toEqual(['a6m2', 'a6m2']);
+  expect(['f4f4,f4f4', 'f4u1,f4u1']).toContain(seen.types.slice(2).join());
   expect(seen.shots).toBeGreaterThan(10);
 });
 

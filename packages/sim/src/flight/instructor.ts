@@ -114,9 +114,13 @@ export function stepControls(s: FlightState, frame: Airframe, cmd: PilotCommand,
   // Fly-by-wire lowers the flaps together with the wheels.
   const lowered = cmd.flaps || (spec.engine.kind === 'jet' && cmd.gear);
   const slowly = speed < (spec.limits.flapsTo ?? 90);
-  s.flaps = moveTowards(s.flaps, lowered && slowly ? 1 : 0, dt / 1.5);
-  // The lever is locked while the legs carry weight.
   const { wheels } = s.touch;
+  // Once down for a landing they stay there, whatever the throttle does.
+  const { start = 1 } = spec.wing.flap;
+  const leaving = cmd.throttle > LEAVING && (wheels[0] + wheels[1] > 0 || s.flaps <= start);
+  const down = leaving && !cmd.flaps ? start : 1;
+  s.flaps = moveTowards(s.flaps, lowered && slowly ? down : 0, dt / 1.5);
+  // The lever is locked while the legs carry weight.
   if (wheels[0] + wheels[1] === 0 || cmd.gear)
     s.gear = moveTowards(s.gear, cmd.gear ? 1 : 0, dt / 6);
   // With the throttle closed the instructor brakes once the wings no longer carry.
@@ -362,8 +366,8 @@ function nearGround(
   // The faster it sinks, the higher the round-out has to begin.
   const jet = frame.gear.nose;
   const low = jet ? 24 : 13;
-  // A gust or too much speed may lift a jet once more; it still wants to land.
-  if (high < Math.max(low, -2.6 * s.velocity.y) && s.velocity.y < (jet ? 4 : 0.5)) return 'flare';
+  // A gust or too much speed may lift it once more; it still wants to land.
+  if (high < Math.max(low, -2.6 * s.velocity.y) && s.velocity.y < (jet ? 4 : 2)) return 'flare';
   return s.flaps > 0.5 && up < 0.12 ? 'approach' : 'flight';
 }
 

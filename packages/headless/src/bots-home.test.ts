@@ -23,6 +23,9 @@ describe('bots', () => {
     ['he111h3', 'axis'],
     ['mustang3', 'allies'],
     ['bf109g6', 'axis'],
+    ['hurricane1', 'allies'],
+    ['ju87b2', 'axis'],
+    ['fw190a8', 'axis'],
   ] as const)('take the %s off in a group and bring it home', (type, side) => {
     const field = own(side)[0]!.name;
     const entries = Array.from({ length: 4 }, (_, slot): Entry => ({
@@ -54,6 +57,8 @@ describe('bots', () => {
     ['se5a', 'allies'],
     ['dr1', 'axis'],
     ['albatros5a', 'axis'],
+    ['spad13', 'allies'],
+    ['fokker7', 'axis'],
   ] as const)('land the %s without flaps and brakes', (type, side) => {
     for (const seed of [1, 2, 3]) {
       const rng = createRng(seed);
@@ -74,6 +79,25 @@ describe('bots', () => {
           },
         ],
       });
+      const p = world.planes[0]!;
+      p.mind!.mode = 'home';
+      until(world, 700, () => p.status !== 'flying');
+      expect([seed, p.status, p.lost]).toEqual([seed, 'down', false]);
+    }
+  });
+
+  it('land the Me 262 on grass, although its engines answer slowly', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const rng = createRng(seed);
+      const f = own('axis')[seed % 2]!;
+      const x = f.x + rng.range(-9000, 9000);
+      const z = f.z + rng.range(-9000, 9000);
+      const position = vec(x, land.height(x, z) + 1200, z);
+      const entry: Entry = {
+        ...{ side: 'axis', type: 'me262', pilot: 'bot', position },
+        ...{ heading: rng.range(-3, 3), speed: 130 },
+      };
+      const world = new World({ seed, ground: land, entries: [entry] });
       const p = world.planes[0]!;
       p.mind!.mode = 'home';
       until(world, 700, () => p.status !== 'flying');

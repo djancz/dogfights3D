@@ -149,7 +149,11 @@ test('in 1942 the teams meet over Guadalcanal, where only one of them has airfie
     map: g.session.ground.map,
     types: [...new Set(g.session.views().map((v) => v.plane.type))].sort(),
   }));
-  expect(seen).toEqual({ team: 2, map: 'guadalcanal', types: ['a6m2', 'f4f4'] });
+  expect(seen).toEqual({
+    team: 2,
+    map: 'guadalcanal',
+    types: ['a6m2', 'f4f4', 'f4u1', 'ki43'],
+  });
 });
 
 test('a Dauntless with its bomb and its gunner joins the attack on the transports', async ({

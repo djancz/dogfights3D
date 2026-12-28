@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId, type Nation } from '@df3d/aircraft';
+import { AIRCRAFT, type AircraftId, type AircraftSpec, type Nation } from '@df3d/aircraft';
 import { rotate, vec } from '@df3d/shared';
 import type { FlightState } from '@df3d/sim';
 import { trueToIndicated } from '@df3d/world';
@@ -56,6 +56,25 @@ export const FITTINGS: Record<
   fokker7: { wall: 0x7f7452, grip: 'pistol', boost: '', speeds: [40, 80, 120, 160, 200, 240] },
   hurricane1: { wall: 0x56634a, grip: 'ring', boost: '+12', speeds: [80, 160, 240, 320, 400] },
   ju87b2: { wall: 0x4a5054, grip: 'pistol', boost: '1.4', speeds: [100, 200, 300, 400, 500, 600] },
+  f4u1: {
+    wall: 0x5d6a4c,
+    grip: 'pistol',
+    boost: '54',
+    speeds: [50, 100, 150, 200, 250, 300, 350, 400],
+  },
+  ki43: { wall: 0x6a7350, grip: 'ring', boost: '+30', speeds: [100, 200, 300, 400, 500, 600] },
+  fw190a8: {
+    wall: 0x44494c,
+    grip: 'pistol',
+    boost: '1.4',
+    speeds: [100, 200, 300, 400, 500, 600, 700, 800],
+  },
+  me262: {
+    wall: 0x44494c,
+    grip: 'pistol',
+    boost: '',
+    speeds: [100, 200, 300, 400, 500, 600, 700, 800, 900],
+  },
   a6m2: { wall: 0x5f7560, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
 };
 
@@ -144,13 +163,9 @@ function ring(from: number, to: number, values: readonly number[], max: number) 
 /** The panel in front of the pilot: six flying instruments and those of the engine. */
 function dials(s0: FlightState): Dial[] {
   const spec = AIRCRAFT[s0.type];
-  const { engine } = spec;
-  if (engine.kind === 'jet') return [];
-  const { speed, height, climb, turn, pressure, fuel } = panelOf(spec.nation);
-  const { speeds, boost } = FITTINGS[s0.type];
+  const { speed, height, climb, turn } = panelOf(spec.nation);
+  const { speeds } = FITTINGS[s0.type];
   const most = speeds.at(-1)! + speeds[0]!;
-  // The gauge of the engine begins at 40 °C for its coolant, at 0 °C for its cylinders.
-  const [coldest, hottest] = airCooled(spec) ? [0, 300] : [40, 140];
   const heading = (s: FlightState): number => {
     const n = rotate(vec(), s.attitude, vec(0, 0, -1));
     return Math.atan2(n.x, -n.z) / (2 * Math.PI);
@@ -207,6 +222,56 @@ function dials(s0: FlightState): Dial[] {
       second: (s) => Math.max(-0.1, Math.min(0.1, s.sideslip * 0.8)),
       marks: [[0.5, '|']],
     },
+    ...engineDials(spec),
+  ];
+}
+
+/** The small ones at both ends of the panel: engine and fuel. */
+function engineDials(spec: AircraftSpec): Dial[] {
+  const { engine } = spec;
+  const { pressure, fuel } = panelOf(spec.nation);
+  const tank: Dial = {
+    x: 158,
+    y: 402,
+    r: 62,
+    title: fuel,
+    needle: (s) => 0.62 + (0.76 * s.fuel) / spec.mass.fuel,
+    marks: [
+      [0.62, '0'],
+      [1, '½'],
+      [1.38, '1'],
+    ],
+  };
+  if (engine.kind === 'jet')
+    return [
+      tank,
+      // Thousands of turns, for the left and the right engine; their exhaust must not get hotter than 700 °C.
+      ...[110, 256].map((y, i): Dial => ({
+        x: 866,
+        y,
+        r: 62,
+        title: 'U/min',
+        needle: (s) =>
+          0.6 + 0.8 * Math.min(1.05, (s.health.engines[i] ?? 1) > 0 ? s.rpm / 5000 : 0),
+        marks: ring(0.6, 1.4, [0, 2, 4, 6, 8], 8.7),
+      })),
+      {
+        x: 866,
+        y: 402,
+        r: 62,
+        title: '°C',
+        needle: (s) => 0.62 + 0.76 * Math.min(1, s.heat * 0.92),
+        marks: [
+          [0.62, '0'],
+          [1, '400'],
+          [1.38, '800'],
+        ],
+      },
+    ];
+  const { boost } = FITTINGS[spec.id];
+  // The gauge of the engine begins at 40 °C for its coolant, at 0 °C for its cylinders.
+  const [coldest, hottest] = airCooled(spec) ? [0, 300] : [40, 140];
+  return [
     {
       x: 866,
       y: 110,
@@ -242,18 +307,7 @@ function dials(s0: FlightState): Dial[] {
         (k) => [0.62 + 0.76 * k, String(coldest + k * (hottest - coldest))] as const,
       ),
     },
-    {
-      x: 158,
-      y: 402,
-      r: 62,
-      title: fuel,
-      needle: (s) => 0.62 + (0.76 * s.fuel) / spec.mass.fuel,
-      marks: [
-        [0.62, '0'],
-        [1, '½'],
-        [1.38, '1'],
-      ],
-    },
+    tank,
     {
       x: 158,
       y: 256,

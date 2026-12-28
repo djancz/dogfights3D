@@ -13,7 +13,11 @@ import { jetTail, jetWings } from './jet-frame.ts';
 import { Joints } from './joints.ts';
 import { SHAPES } from './shapes.ts';
 
-const JETS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].engine.kind === 'jet');
+/** Those with an afterburner; the first jets are built like aircraft with a propeller. */
+const JETS = AIRCRAFT_IDS.filter((id) => {
+  const { engine } = AIRCRAFT[id];
+  return engine.kind === 'jet' && engine.wet !== undefined;
+});
 
 const boxOf = (o: THREE.Object3D): THREE.Box3 => {
   o.updateMatrixWorld(true);

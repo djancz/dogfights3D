@@ -31,6 +31,8 @@ export interface Surface {
   rudder: number;
   flap: number;
   flapDrag: number;
+  /** How far (m) behind `at` the lift of the flaps acts. */
+  flapBack: number;
   /** Share of the surface standing in the slipstream. */
   slipstream: number;
   /** The tail flies in the downwash of the wing. */
@@ -171,6 +173,7 @@ function wingStrips(spec: AircraftSpec, slope: number, induced: number): Surface
       rudder: 0,
       flap: (overlap(t0, t1, 0, w.flap.to) * w.flap.clGain) / slope,
       flapDrag: overlap(t0, t1, 0, w.flap.to) * w.flap.cdGain,
+      flapBack: w.flap.back ?? 0,
       slipstream: wash,
       behindWing: false,
     });
@@ -203,6 +206,7 @@ function tail(
     aileron: 0,
     flap: 0,
     flapDrag: 0,
+    flapBack: 0,
   };
   if (part === 'fin') {
     const aspect = (1.55 * spec.span ** 2) / spec.area;
@@ -285,6 +289,7 @@ export function buildAirframe(spec: AircraftSpec): Airframe {
     rudder: 0,
     flap: 0,
     flapDrag: 0,
+    flapBack: 0,
     slipstream: 0,
     behindWing: false,
   };

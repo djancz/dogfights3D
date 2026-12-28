@@ -25,7 +25,7 @@ it('takes a setup from outside item by item', () => {
 it('lets the members of a team fly only its aircraft', () => {
   expect(typesFor(DEFAULT_MATCH, 1)).toEqual(['spitfire1a', 'hurricane1']);
   expect(typesFor(DEFAULT_MATCH, 2)).toEqual(['bf109e4', 'ju87b2']);
-  expect(typesFor({ ...DEFAULT_MATCH, year: 1944 }, 2)).toEqual(['bf109g6']);
+  expect(typesFor({ ...DEFAULT_MATCH, year: 1944 }, 2)).toEqual(['bf109g6', 'fw190a8', 'me262']);
   expect(typesFor({ ...DEFAULT_MATCH, mode: 'free' }, 12).sort()).toEqual([
     'bf109e4',
     'hurricane1',
@@ -38,8 +38,8 @@ it('offers a start from an airfield only to a side that has one', () => {
   const island = { ...DEFAULT_MATCH, year: 1942 } as const;
   expect(readSetup(island)).toEqual(island);
   // Torpedo planes need ships to attack.
-  expect(typesFor(island, 1)).toEqual(['f4f4', 'sbd3']);
-  expect(typesFor(island, 2)).toEqual(['a6m2', 'd3a1']);
+  expect(typesFor(island, 1)).toEqual(['f4f4', 'sbd3', 'f4u1']);
+  expect(typesFor(island, 2)).toEqual(['a6m2', 'd3a1', 'ki43']);
   const sea = readSetup({ ...DEFAULT_MATCH, mode: 'carriers' });
   expect(typesFor(sea, 1)).toEqual(['f4f4', 'sbd3', 'tbf1']);
   expect(typesFor(sea, 2)).toEqual(['a6m2', 'd3a1', 'b5n2']);
@@ -47,6 +47,10 @@ it('offers a start from an airfield only to a side that has one', () => {
   expect(fromFields(island, 'f4f4')).toBe(true);
   expect(fromFields(island, 'a6m2')).toBe(false);
   expect(fromFields(DEFAULT_MATCH, 'bf109e4')).toBe(true);
+  // A jet needs more than grass.
+  expect(fromFields({ ...DEFAULT_MATCH, year: 1944 }, 'fw190a8')).toBe(true);
+  expect(fromFields({ ...DEFAULT_MATCH, year: 1944 }, 'me262')).toBe(false);
+  expect(fromFields({ ...DEFAULT_MATCH, year: 1989 }, 'f16a')).toBe(true);
   expect(fromFields({ ...island, mode: 'assault' }, 'f4f4')).toBe(false);
 });
 

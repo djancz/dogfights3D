@@ -299,7 +299,11 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   c.aim = towards(position, ahead.x, over ? position.y - far * 0.04 : path, ahead.z);
   const approach = stall * (left > 1500 * reach ? 1.45 : jet ? 1.27 : 1.18);
   const most = left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
-  c.throttle = over ? 0 : clamp(0.4 + ((approach - speed) * 0.1) / pace, 0, most);
+  // An engine that takes long to answer is kept turning: from idle it would help too late.
+  const least = spec.engine.kind === 'jet' && (spec.engine.spool ?? 0) > 5 ? 0.42 : 0;
+  c.throttle = over
+    ? 0
+    : clamp(0.4 + ((approach - speed) * 0.1) / pace, least, Math.max(most, least));
   // Too far beside or past the strip, or too fast to stop on it: once more.
   if (
     (left < 350 * reach && speed > 1.5 * stall) ||

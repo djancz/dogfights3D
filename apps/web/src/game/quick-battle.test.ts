@@ -49,7 +49,8 @@ it('gives height to the side that has the advantage', () => {
 it('gives a dive bomber an escort of fighters, and its bomb', () => {
   const b = { ...DEFAULT_BATTLE, aircraft: 'sbd3', friends: 3, fighters: 2, bombs: true } as const;
   const e = battleEntries(b, ground, 1);
-  expect(e.map((x) => x.type)).toEqual(['sbd3', 'f4f4', 'f4f4', 'f4f4', 'a6m2', 'a6m2']);
+  expect(e.map((x) => x.type).slice(0, 4)).toEqual(['sbd3', 'f4f4', 'f4f4', 'f4f4']);
+  for (const x of e.slice(4)) expect(['a6m2', 'ki43']).toContain(x.type);
   expect(e[0]).toMatchObject({ pilot: 'player', bombs: true });
   expect(e.slice(1).every((x) => !x.bombs)).toBe(true);
 });
@@ -57,7 +58,7 @@ it('gives a dive bomber an escort of fighters, and its bomb', () => {
 it('sends the bombers of the year against the target of their side', () => {
   expect(FIGHTER_IDS.map((id) => bombersAgainst(id))).toEqual(
     FIGHTER_IDS.map((id) => {
-      if (id === 'f4f4') return 'g4m1';
+      if (id === 'f4f4' || id === 'f4u1') return 'g4m1';
       return id === 'spitfire1a' || id === 'hurricane1' ? 'he111h3' : null;
     }),
   );

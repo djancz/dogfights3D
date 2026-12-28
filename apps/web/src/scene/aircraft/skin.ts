@@ -8,6 +8,7 @@ import { MESSERSCHMITT_EXTENT, paintMesserschmitt } from './paint/bf109.ts';
 import { BETTY_EXTENT, paintBetty } from './paint/betty.ts';
 import { AVENGER_PAINT, KATE_PAINT, VAL_PAINT } from './paint/carrier.ts';
 import { DAUNTLESS_EXTENT, paintDauntless } from './paint/dauntless.ts';
+import { CORSAIR_PAINT, HAYABUSA_PAINT, SCHWALBE_PAINT, WUERGER_PAINT } from './paint/later-war.ts';
 import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { F16_PAINT } from './paint/f16.ts';
@@ -55,6 +56,10 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   fokker7: FOKKER7_PAINT,
   hurricane1: HURRICANE_PAINT,
   ju87b2: STUKA_PAINT,
+  f4u1: CORSAIR_PAINT,
+  ki43: HAYABUSA_PAINT,
+  fw190a8: WUERGER_PAINT,
+  me262: SCHWALBE_PAINT,
   f16a: F16_PAINT,
   mig29: MIG29_PAINT,
   su27: SU27_PAINT,

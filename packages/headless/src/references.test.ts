@@ -53,6 +53,20 @@ describe('the fighters of 1944 differ as the tactical trials found', () => {
     expect(g!).toBeGreaterThan(m!);
   });
 
+  it('the Focke-Wulf rolls faster than all others, and nobody is as fast as the Me 262', () => {
+    const others = FIGHTER_IDS.filter((id) => eraOf(id).pace === 1 && id !== 'fw190a8');
+    for (const speed of [100, 130])
+      for (const id of others)
+        expect(rollRate('fw190a8', speed), `${id} at ${speed}`).toBeGreaterThan(
+          rollRate(id, speed),
+        );
+    for (const id of others)
+      if (id !== 'me262') {
+        expect(levelSpeed('me262', 6000) - levelSpeed(id, 6000)).toBeGreaterThan(30);
+        expect(bestTurn('me262', 3000).radius).toBeGreaterThan(bestTurn(id, 3000).radius);
+      }
+  });
+
   it('neither engine stops in a push', () => {
     for (const id of both) expect(AIRCRAFT[id].engine).toMatchObject({ carburettor: 'injection' });
   });

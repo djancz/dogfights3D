@@ -56,7 +56,7 @@ export interface TakeOff {
   /** Metres rolled and seconds until the wheels left the ground for good. */
   run: number;
   time: number;
-  /** Farthest from the middle of the strip while rolling, and the height after 40 s. */
+  /** Farthest from the middle while rolling; the height after 40 s, or 15 s in the air. */
   aside: number;
   height: number;
   speed: number;
@@ -69,7 +69,8 @@ export function takeOff(id: AircraftId, ground: Ground, f = TEST_FIELD): TakeOff
   const start = { ...s.position };
   const r: TakeOff = { run: 0, time: 0, aside: 0, height: 0, speed: 0, whole: true };
   cmd.throttle = 1;
-  for (let i = 0; i < 40 / DT; i++) {
+  // Early jets need almost as long before they fly.
+  for (let i = 0; i < clamp(r.time + 15, 40, 90) / DT; i++) {
     const high = s.touch.clearance - frame.gear.standing;
     // A look at the horizon first, a gentle climb once the aircraft flies.
     cmd.aim = forward(f, i > 0 && high > 12 ? 0.12 : 0);

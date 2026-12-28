@@ -3,7 +3,11 @@ import { createRng, normalize, quat, vec } from '@df3d/shared';
 import { buildAirframe, createFlight, idleCommand, stepControls, stepFlight } from '@df3d/sim';
 import { expect, it } from 'vitest';
 
-const JETS = FIGHTER_IDS.filter((id) => AIRCRAFT[id].engine.kind === 'jet');
+/** The Me 262 had no computer between its pilot and its rudders. */
+const JETS = FIGHTER_IDS.filter((id) => {
+  const { engine } = AIRCRAFT[id];
+  return engine.kind === 'jet' && engine.wet !== undefined;
+});
 const STEP = 1 / 120;
 
 /** Longest time (s) the wings are stalled while the pilot throws the aim about. */
