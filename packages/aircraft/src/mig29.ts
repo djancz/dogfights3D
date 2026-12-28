@@ -85,6 +85,7 @@ export const mig29: AircraftSpec = {
   guns: [{ weapon: 'gsh301', x: -0.72, y: 0.24, z: -4.55, rounds: 150, group: 'primary' }],
   turrets: [],
   bombs: null,
+  nuclear: [{ weapon: 'rn40', places: [[-2.7, -0.62, 0.6]] }],
   missiles: [
     {
       missile: 'r73',

@@ -10,7 +10,17 @@ export { homeField, mayJump, serviceDone } from './landing.ts';
 export { besideLeader } from './formation.ts';
 export { CONVERGENCE, leadPoint, stepGuns } from './gunnery.ts';
 export { LONGEST_FLIGHT, Projectiles, WEAPON_LIST } from './projectiles.ts';
-export { fall, impactPoint, type Bomb } from './bombs.ts';
+export {
+  burstHeight,
+  fall,
+  impactPoint,
+  loadOf,
+  specialFor,
+  type Bomb,
+  type Special,
+} from './bombs.ts';
+export { Bursts } from './bursts.ts';
+export * from './nuke.ts';
 export {
   alongTrack,
   heartOf,

@@ -1,7 +1,8 @@
-import type { AircraftId, MissileId, Role, Side, WeaponId } from '@df3d/aircraft';
+import type { AircraftId, BombId, MissileId, Role, Side, WeaponId } from '@df3d/aircraft';
 import type { Vec3 } from '@df3d/shared';
 import type { FlightState, Part, PilotCommand } from '../flight/index.ts';
 import type { BotMind, Lookout, Orders } from './bot/mind.ts';
+import type { Special } from './bombs.ts';
 import type { Damage } from './damage.ts';
 import type { Decoy } from './missiles.ts';
 import type { Sensors } from './sensors.ts';
@@ -41,6 +42,8 @@ export interface Plane {
   bombs: number;
   load: number;
   bombPause: number;
+  /** Those are nuclear, and set to this power; null = the usual ones. */
+  special: Special | null;
   /** Missiles, decoys and what the instruments tell; null without them. */
   sensors: Sensors | null;
   /** Gets no missiles, at home neither. */
@@ -84,6 +87,8 @@ export interface Entry {
   leader?: number;
   /** Takes off with bombs, if the type can carry any. */
   bombs?: boolean;
+  /** Takes off with this nuclear bomb instead, if the type was made to carry it. */
+  special?: Special | null;
   /** Carries no missiles, only its guns and decoys. */
   unarmed?: boolean;
   /** Bots: what they are sent to attack. */
@@ -118,6 +123,10 @@ export type BattleEvent =
       radius: number;
       surface: BlastPlace;
     }
+  /** A nuclear bomb went off; `height` over the ground below. */
+  | { kind: 'burst'; by: number; bomb: BombId; kt: number; at: Vec3; height: number }
+  /** Its shock wave has reached an aircraft, with this overpressure as a share of the air around. */
+  | { kind: 'shock'; plane: number; by: number; share: number; from: Vec3 }
   | { kind: 'destroyed'; thing: number; by: number; at: Vec3 }
   | { kind: 'away'; thing: number }
   /** Flew off the battlefield, unharmed enough to get home. */

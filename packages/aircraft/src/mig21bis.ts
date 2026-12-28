@@ -85,6 +85,7 @@ export const mig21bis: AircraftSpec = {
   guns: [{ weapon: 'gsh23', x: 0, y: -0.72, z: -2.3, rounds: 200, group: 'primary' }],
   turrets: [],
   bombs: null,
+  nuclear: [{ weapon: 'rn24', places: [[0, -1.05, 0.4]] }],
   missiles: [
     {
       missile: 'r60',

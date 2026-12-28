@@ -81,6 +81,16 @@ export const f35a: AircraftSpec = {
   guns: [{ weapon: 'gau22', x: -0.95, y: 0.55, z: -1.8, rounds: 182, group: 'primary' }],
   turrets: [],
   bombs: null,
+  nuclear: [
+    {
+      weapon: 'b61m12',
+      places: [
+        [0.75, -0.6, -0.2],
+        [-0.75, -0.6, -0.2],
+      ],
+      inside: true,
+    },
+  ],
   // The radar missiles hang in the bays, the others under the wings.
   missiles: [
     {

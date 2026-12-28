@@ -82,6 +82,7 @@ export const f16a: AircraftSpec = {
   guns: [{ weapon: 'm61', x: -0.8, y: 0.28, z: -3.75, rounds: 511, group: 'primary' }],
   turrets: [],
   bombs: null,
+  nuclear: [{ weapon: 'b61', places: [[0, -1.15, 0.2]] }],
   // A European F-16A of 1989 had Sidewinders only. The Sparrows are fiction: they came with the
   // version for the Air National Guard, so that both sides can fight at a distance.
   missiles: [

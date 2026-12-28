@@ -10,7 +10,7 @@ import {
   vec,
   type Vec3,
 } from '@df3d/shared';
-import { impactPoint } from '../bombs.ts';
+import { impactPoint, loadOf } from '../bombs.ts';
 import { barrel, leadDirection } from '../gunnery.ts';
 import { heartOf, type Thing } from '../things.ts';
 import type { Plane } from '../types.ts';
@@ -357,7 +357,7 @@ export function aimBombs(p: Plane, mind: BotMind, s: Surroundings): void {
     const along = dx * heading.x + dz * heading.z + a.bias.x;
     const across = Math.abs(-dx * heading.z + dz * heading.x);
     // Half of the stick falls before the target, half behind it.
-    const load = AIRCRAFT[p.type].bombs!;
+    const load = loadOf(p)!;
     const stick = (length(p.flight.velocity) * load.every * p.bombs) / 2;
     if (along < stick && along > -120 && across < 260) {
       a.stage = 'dive';

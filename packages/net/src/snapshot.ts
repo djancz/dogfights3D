@@ -460,6 +460,7 @@ export const packBomb = (b: Bomb): Uint8Array =>
     w.f32(b.age);
     w.f32(b.delay);
     w.f32(b.run);
+    w.f32(b.kt);
   });
 
 const readBomb = (r: Reader): Bomb => ({
@@ -473,6 +474,7 @@ const readBomb = (r: Reader): Bomb => ({
   age: r.f32(),
   delay: r.f32(),
   run: r.f32(),
+  kt: r.f32(),
 });
 
 export const packMissile = (m: Missile): Uint8Array =>

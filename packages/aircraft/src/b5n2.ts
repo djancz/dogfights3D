@@ -1,4 +1,4 @@
-import { BOMBS } from './targets.ts';
+import { BOMBS } from './bombs.ts';
 import type { AircraftSpec } from './types.ts';
 import { hp, kmh, knots } from './units.ts';
 
