@@ -560,7 +560,9 @@ function mikoyan(id: AircraftId, board: string): Board {
 
 /** One sheet of glass from wall to wall, divided into windows. */
 function lightning(id: AircraftId): Board {
-  const fuel = AIRCRAFT[id].mass.fuel;
+  const { nation, mass } = AIRCRAFT[id];
+  const fuel = mass.fuel;
+  const metric = nation === 'SU';
   const [top, bottom] = [70, 540];
   const windows = [
     [14, 236],
@@ -604,7 +606,16 @@ function lightning(id: AircraftId): Board {
       g.textBaseline = 'middle';
       g.font = '700 21px Arial, sans-serif';
       g.fillStyle = '#d6ecf3';
-      row(g, 26, 39, 210, 'FUEL', `${Math.round((s.fuel * 2.20462) / 100) * 100} LB`);
+      row(
+        g,
+        26,
+        39,
+        210,
+        'FUEL',
+        metric
+          ? `${Math.round(s.fuel / 10) * 10} KG`
+          : `${Math.round((s.fuel * 2.20462) / 100) * 100} LB`,
+      );
       row(g, 276, 39, 200, 'MACH', machOf(s).toFixed(2));
       row(g, 532, 39, 200, 'G', s.load.toFixed(1));
       row(g, 788, 39, 206, 'ENG', `${Math.round(turns(s, 0))} %`);
@@ -660,10 +671,13 @@ function lightning(id: AircraftId): Board {
       g.clip();
       ball(g, s, hx + hw / 2, top + hh / 2, 132, '#1f5f86', '#5b4127');
       g.restore();
-      for (const [x, name, value] of [
-        [hx + 12, 'KT', String(Math.round(speedOf(s) * KNOTS))],
-        [hx + hw - 122, 'FT', thousands(s)],
-      ] as const) {
+      const speed = metric
+        ? ([hx + 12, 'KM/H', String(Math.round(speedOf(s) * 3.6))] as const)
+        : ([hx + 12, 'KT', String(Math.round(speedOf(s) * KNOTS))] as const);
+      const height = metric
+        ? ([hx + hw - 122, 'M', String(Math.round(s.position.y / 10) * 10)] as const)
+        : ([hx + hw - 122, 'FT', thousands(s)] as const);
+      for (const [x, name, value] of [speed, height]) {
         g.fillStyle = 'rgba(3,12,16,0.78)';
         g.fillRect(x, top + hh / 2 - 24, 110, 48);
         g.strokeStyle = SOFT;
@@ -714,6 +728,10 @@ const BOARDS: Partial<Record<AircraftId, (id: AircraftId) => Board>> = {
   mig29: (id) => mikoyan(id, '#4c8d89'),
   su27: (id) => mikoyan(id, '#4a8c92'),
   f35a: lightning,
+  f15c: falcon,
+  mig21bis: (id) => mikoyan(id, '#4d8f88'),
+  jas39c: lightning,
+  su57: lightning,
 };
 
 export const boardOf = (id: AircraftId): Board => BOARDS[id]!(id);

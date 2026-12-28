@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { loadLand } from './land.ts';
 
 const land = await loadLand('harz');
-const JETS = ['f16a', 'mig29', 'su27', 'f35a'] as const;
+const JETS = ['f16a', 'mig29', 'su27', 'f35a', 'f15c', 'mig21bis', 'jas39c', 'su57'] as const;
 
 function until(world: World, seconds: number, done: () => boolean): void {
   while (world.time < seconds && !done()) {

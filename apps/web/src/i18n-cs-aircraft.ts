@@ -10,6 +10,14 @@ export const CS_AIRCRAFT: Record<string, string> = {
     'Japonská armáda ho na Šalamouny přivezla až v posledních dnech roku 1942.',
   'Its engines take long to answer the lever. Keep the speed, and never turn with anybody.':
     'Motory na páku odpovídají dlouho. Drž rychlost a s nikým se netoč.',
+  'In 1989 a wing of them stood at Bitburg, west of the Rhine.':
+    'V roce 1989 jich celé křídlo stálo v Bitburgu na západ od Rýna.',
+  'Older than all others here: a short-sighted radar, and it loses its speed in a turn. Strike once and leave.':
+    'Starší než všichni ostatní: radar vidí jen nablízko a v zatáčce přijde o rychlost. Udeř jednou a zmiz.',
+  'The 211th Tactical Squadron at Čáslav has flown it since 2005.':
+    'Od roku 2005 na něm létá 211. taktická letka z Čáslavi.',
+  'Little is known about it for certain. Nearly all its numbers are estimates.':
+    'Jistého se o něm ví málo. Skoro všechna jeho čísla jsou odhady.',
   'It dives at its target from high up. Slow as it is, it needs an escort.':
     'Na cíl padá střemhlav z velké výšky. Je pomalý a potřebuje doprovod.',
 };

@@ -22,6 +22,9 @@ const COATS: Partial<Record<AircraftId, Coat>> = {
   mig29: { top: 0x737d6b, tail: 0x7c8578 },
   su27: { top: 0x7e95a5, tail: 0x6a8496 },
   f35a: { top: 0x5f666b, tail: 0x5a6166 },
+  mig21bis: { top: 0xa4abaa, tail: 0x959d9b },
+  jas39c: { top: 0x8d969b, tail: 0x848d93 },
+  su57: { top: 0x7b8890, tail: 0x5f6b73 },
 };
 
 /** The same part on the right and, when it does not stand in the middle, on the left as well. */

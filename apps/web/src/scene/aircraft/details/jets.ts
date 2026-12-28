@@ -2,54 +2,12 @@ import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import * as THREE from 'three';
 import { loftBody } from '../body.ts';
 import { loftHollow, mirrored } from '../hollow.ts';
-import { upright } from '../jet-frame.ts';
-import { drawnPlan, type Shape } from '../plans.ts';
-import { surfacePiece } from '../surface.ts';
+import type { Shape } from '../plans.ts';
+import { aerial, belowFins, probe, SIDES } from './jet-fittings.ts';
 import { jetPilot, nozzle, patch, plate } from './jet-parts.ts';
+import { eagle, felon, fishbed, gripen } from './jets-late.ts';
 import { pylons } from './jet-stores.ts';
 import { bar, Bench, HOLE, hoop, rail, STEEL, type Trim } from './parts.ts';
-
-const SIDES = [1, -1] as const;
-
-/** Small fins below the hull. */
-function belowFins(
-  b: Bench,
-  edges: readonly (readonly [number, number, number])[],
-  span: number,
-  at: { x: number; y: number },
-  lean: number,
-): void {
-  const plan = drawnPlan({ span, straight: true, thickness: 0.04, edges });
-  for (const side of SIDES)
-    b.skinned.push(
-      upright(
-        surfacePiece(plan, { side: 1, t0: 0, t1: 1, c0: 0, c1: 1, spanSteps: 4, chordSteps: 8 }),
-        at,
-        lean,
-        side,
-        true,
-      ),
-    );
-}
-
-/** Pitot tube at the tip of the nose. */
-function probe(b: Bench, y: number, from: number, to: number): void {
-  const middle = to + (from - to) * 0.55;
-  b.add(0x9a9e9e, bar({ x: 0, y, z: from }, { x: 0, y, z: middle }, 0.032, 0.02));
-  b.add(STEEL, bar({ x: 0, y, z: middle }, { x: 0, y, z: to }, 0.012, 0.008));
-}
-
-/** Blade aerial standing on (or hanging from) the hull. */
-const aerial = (x: number, y: number, z: number, high: number): THREE.BufferGeometry =>
-  plate(
-    [
-      [x, y, z],
-      [x, y, z + 0.24],
-      [x, y + high, z + 0.3],
-      [x, y + high, z + 0.18],
-    ],
-    0.018,
-  );
 
 /** What the pilot looks at, seen from outside: panel hood, screens and the glass above them. */
 function office({ eye }: Shape, wide: number, glass: boolean): Trim[] {
@@ -288,6 +246,10 @@ const JETS: Partial<
   mig29: { build: fulcrum, pylon: 0x97a5a8, back: 0.25, panel: 0.62, glass: true },
   su27: { build: flanker, pylon: 0x9fb4c2, back: 0.25, panel: 0.74, glass: true },
   f35a: { build: lightning, pylon: 0x565c5f, back: 0.35, panel: 0.7, glass: false },
+  f15c: { build: eagle, pylon: 0x8d979d, back: 0.25, panel: 0.74, glass: true },
+  mig21bis: { build: fishbed, pylon: 0xa3aba8, back: 0.25, panel: 0.56, glass: false },
+  jas39c: { build: gripen, pylon: 0x99a1a6, back: 0.45, panel: 0.64, glass: true },
+  su57: { build: felon, pylon: 0x8f9ba3, back: 0.35, panel: 0.76, glass: true },
 };
 
 /** Everything of a jet but its fuselage, wings, tail and undercarriage. */

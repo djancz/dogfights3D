@@ -31,6 +31,20 @@ const FINS: Readonly<Record<MissileId, readonly (readonly [number, number, numbe
     [0.5, 0.1, 3],
     [0.88, 0.09, 3.5],
   ],
+  r60: [
+    [0.08, 0.05, 2],
+    [0.17, 0.07, 3],
+    [0.8, 0.19, 3.4],
+  ],
+  r3r: [
+    [0.14, 0.08, 4],
+    [0.84, 0.15, 4.6],
+  ],
+  // The grids at its end are drawn as short fins.
+  r77: [
+    [0.42, 0.28, 2.2],
+    [0.93, 0.03, 4.2],
+  ],
 };
 
 /** A missile with its nose at −z, the middle at the origin and two or three sets of four fins. */

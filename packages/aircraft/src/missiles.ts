@@ -2,7 +2,7 @@ import type { BlastSpec } from './targets.ts';
 import type { Source } from './types.ts';
 
 /** Guided missiles as data. */
-export type MissileId = 'aim9l' | 'r73' | 'aim7m' | 'r27r' | 'aim120';
+export type MissileId = 'aim9l' | 'r73' | 'aim7m' | 'r27r' | 'aim120' | 'r60' | 'r3r' | 'r77';
 
 /**
  * `heat` follows what is hot by itself; `semi` follows the echo of the radar of the aircraft that
@@ -150,6 +150,70 @@ export const MISSILES: Readonly<Record<MissileId, MissileSpec>> = {
     wise: 0.72,
     fuse: 9,
     blast: { damage: 520, radius: 14 },
+    source: { provenance: 'estimated', note: NOTE },
+  },
+  r60: {
+    id: 'r60',
+    name: 'R-60M',
+    guidance: 'heat',
+    mass: 44,
+    length: 2.09,
+    diameter: 0.12,
+    motor: [[190, 3]],
+    drag: 0.00014,
+    load: 30,
+    battery: 23,
+    offNose: 20,
+    gimbal: 35,
+    sees: 8000,
+    settles: 0.8,
+    wise: 0.3,
+    fuse: 5,
+    blast: { damage: 260, radius: 7 },
+    source: { provenance: 'estimated', note: NOTE },
+  },
+  r3r: {
+    id: 'r3r',
+    name: 'R-3R',
+    guidance: 'semi',
+    mass: 84,
+    length: 3.12,
+    diameter: 0.127,
+    motor: [[210, 2.8]],
+    drag: 0.00009,
+    load: 16,
+    battery: 22,
+    offNose: 20,
+    gimbal: 30,
+    sees: 14_000,
+    settles: 1.8,
+    wise: 0.4,
+    fuse: 8,
+    blast: { damage: 420, radius: 11 },
+    source: { provenance: 'estimated', note: NOTE },
+  },
+  r77: {
+    id: 'r77',
+    name: 'R-77',
+    guidance: 'active',
+    mass: 175,
+    length: 3.6,
+    diameter: 0.2,
+    motor: [
+      [185, 5],
+      [30, 4],
+    ],
+    // Its fins are grids, which brake more than plates.
+    drag: 0.000075,
+    load: 32,
+    battery: 80,
+    offNose: 60,
+    gimbal: 60,
+    sees: 13_000,
+    settles: 1.5,
+    wise: 0.68,
+    fuse: 9,
+    blast: { damage: 560, radius: 15 },
     source: { provenance: 'estimated', note: NOTE },
   },
 };

@@ -46,6 +46,15 @@ export const FITTINGS: Record<
   f35a: { wall: 0x3c4042, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
   mig29: { wall: 0x4f8a86, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   su27: { wall: 0x4f8f90, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
+  f15c: { wall: 0x4b5052, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
+  mig21bis: { wall: 0x4f8f8a, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
+  jas39c: {
+    wall: 0x43494c,
+    grip: 'pistol',
+    boost: '',
+    speeds: [100, 200, 300, 400, 500, 600, 700],
+  },
+  su57: { wall: 0x3f474b, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   f4f4: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   sbd3: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
   g4m1: { wall: 0x5f7560, grip: 'ring', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
@@ -94,7 +103,7 @@ interface Panel {
 const KNOTS = 1.94384;
 const FEET = 3.28084;
 /** Jets have a panel of their own, and those of 1918 another one. */
-const PANELS: Record<Exclude<Nation, 'NL' | 'SU' | 'FR'>, Panel> = {
+const PANELS: Record<Exclude<Nation, 'NL' | 'SU' | 'FR' | 'CZ'>, Panel> = {
   GB: {
     speed: { title: 'M.P.H.', per: 2.23694 },
     height: { title: 'FEET', per: FEET },
@@ -139,7 +148,7 @@ const PANELS: Record<Exclude<Nation, 'NL' | 'SU' | 'FR'>, Panel> = {
 };
 
 const panelOf = (n: Nation): Panel =>
-  n === 'NL' || n === 'SU' || n === 'FR' ? PANELS.DE : PANELS[n];
+  n === 'NL' || n === 'SU' || n === 'FR' || n === 'CZ' ? PANELS.DE : PANELS[n];
 
 export interface Dial {
   x: number;

@@ -59,6 +59,8 @@ export interface Airframe {
   weathercock: number;
   /** What full flaps add to the mean angle of the wing. */
   flapAngle: number;
+  /** Foreplanes carry their share: lift per radian and unit of dynamic pressure, and their full turn (rad). */
+  foreplanes: { lift: number; turn: number } | null;
   gear: Undercarriage;
 }
 
@@ -227,6 +229,7 @@ function tail(
     ];
   }
   const aspect = spec.span ** 2 / spec.area;
+  const ahead = spec.back < 0;
   return [-1, 1].map((side) => ({
     ...base,
     at: vec((side * spec.span) / 4.4, spec.up, spec.back),
@@ -234,11 +237,11 @@ function tail(
     area: spec.area / 2,
     slope: finite(aspect, 0.9),
     induced: 1 / (Math.PI * aspect * 0.9),
-    // Pulling the stick pushes the tail down.
-    elevator: -effect,
+    // Pulling the stick pushes the tail down and foreplanes up.
+    elevator: ahead ? effect : -effect,
     rudder: 0,
     slipstream: blown ? 0.7 : 0,
-    behindWing: true,
+    behindWing: !ahead,
   }));
 }
 
@@ -260,7 +263,8 @@ export function buildAirframe(spec: AircraftSpec): Airframe {
 
   // Put the wing where the whole aircraft gets its static margin.
   const tailSlope = tailplane[0]!.slope;
-  const tailLift = spec.tailplane.area * tailSlope * (1 - downwash(aspect) * slope);
+  const washed = spec.tailplane.back < 0 ? 0 : downwash(aspect);
+  const tailLift = spec.tailplane.area * tailSlope * (1 - washed * slope);
   const wingLift = w.area * slope;
   const wingBack =
     (spec.staticMargin * meanChord * (wingLift + tailLift) - tailLift * spec.tailplane.back) /
@@ -272,8 +276,7 @@ export function buildAirframe(spec: AircraftSpec): Airframe {
   const cruise = 0.18;
   const body = cruise / slope - wingRigging;
   const tailAngle = -(w.area * cruise * wingBack) / (spec.tailplane.area * tailSlope);
-  for (const s of tailplane)
-    s.rigging = tailAngle / spec.tailplane.back - body + downwash(aspect) * cruise;
+  for (const s of tailplane) s.rigging = tailAngle / spec.tailplane.back - body + washed * cruise;
 
   const side: Surface = {
     part: 'fuselage',
@@ -311,6 +314,10 @@ export function buildAirframe(spec: AircraftSpec): Airframe {
     rollPerSpeed: (2 * spec.controls.rollHelix) / w.span,
     weathercock: sum((s) => s.normal.x ** 2 * s.area * s.slope * s.at.z),
     flapAngle: mean((s) => s.flap),
+    foreplanes:
+      spec.tailplane.back < 0
+        ? { lift: spec.tailplane.area * tailSlope, turn: tailplane[0]!.elevator }
+        : null,
     gear: buildGear(spec),
   };
 }

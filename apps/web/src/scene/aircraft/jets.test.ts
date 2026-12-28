@@ -94,7 +94,8 @@ describe.each(JETS)('%s', (id) => {
   it('hangs every missile on something', () => {
     const b = details(id, shape);
     const seen = (spec.missiles ?? []).filter((m) => !hidden(id, m.missile));
-    expect(seen.length).toBeGreaterThan(0);
+    // The Su-57 carries all of them inside.
+    expect(seen.length).toBeGreaterThan(id === 'su57' ? -1 : 0);
     for (const { places } of seen)
       for (const [x] of places) {
         const holder = holderOf(id, x);
@@ -143,7 +144,8 @@ describe.each(JETS)('%s', (id) => {
     const { tailplane, rightWing, leftWing, fin } = loose;
     const up = rear(tailplane, (f) => (f.controls.pitch = 1)).y;
     const down = rear(tailplane, (f) => (f.controls.pitch = -1)).y;
-    expect(up).toBeGreaterThan(down + 0.2);
+    // Foreplanes stand on the other side of the centre of gravity and turn the other way.
+    expect((up - down) * Math.sign(spec.tailplane.back)).toBeGreaterThan(0.2);
     const rolled = (g: THREE.Group, roll: number) => rear(g, (f) => (f.controls.roll = roll)).y;
     expect(rolled(rightWing, 1)).toBeGreaterThan(rolled(rightWing, -1));
     expect(rolled(leftWing, 1)).toBeLessThan(rolled(leftWing, -1));

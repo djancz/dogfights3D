@@ -71,6 +71,45 @@ const GEARS: Partial<Record<AircraftId, Undercarriage>> = {
       { hull: 'fuselage', z: [-5.5, -4.1], turn: [-0.3, 0.3] },
     ],
   },
+  f15c: {
+    stow: [1.1, -0.5, -0.7],
+    nose: { pivot: [0, -0.6, -4.75], stow: [0, -0.3, -6.1] },
+    doors: [
+      { x: 1.5, y: -0.82, z: [-1, 0.9], wide: 0.55 },
+      { x: 0.22, y: -0.74, z: [-6.1, -4.6], wide: 0.22 },
+    ],
+    wells: [{ hull: 'fuselage', z: [-6.1, -4.6], turn: [-0.3, 0.3] }],
+  },
+  mig21bis: {
+    stow: [0.42, -0.25, 0.2],
+    nose: { pivot: [0, -0.55, -4.3], stow: [0, -0.25, -5.4] },
+    doors: [
+      { x: 0.62, y: -0.42, z: [-0.2, 0.9], wide: 0.35 },
+      { x: 0.16, y: -0.62, z: [-5.5, -4.2], wide: 0.16 },
+    ],
+    wells: [
+      { hull: 'fuselage', z: [-5.5, -4.2], turn: [-0.24, 0.24] },
+      { hull: 'fuselage', z: [-0.15, 0.85], turn: [0.35, 0.95] },
+    ],
+  },
+  jas39c: {
+    stow: [0.75, -0.35, -0.6],
+    nose: { pivot: [0, -0.55, -4.45], stow: [0, -0.35, -3.2], twin: true },
+    doors: [
+      { x: 0.9, y: -0.52, z: [-0.85, 0.85], wide: 0.42 },
+      { x: 0.2, y: -0.62, z: [-4.4, -3.1], wide: 0.2 },
+    ],
+    wells: [{ hull: 'fuselage', z: [-4.4, -3.1], turn: [-0.32, 0.32] }],
+  },
+  su57: {
+    stow: [1.9, -0.1, -0.6],
+    nose: { pivot: [0, -0.42, -5.2], stow: [0, -0.15, -6.6], twin: true },
+    doors: [
+      { x: 2.45, y: -0.3, z: [-0.9, 0.9], wide: 0.65 },
+      { x: 0.25, y: -0.48, z: [-6.6, -5.1], wide: 0.25 },
+    ],
+    wells: [{ hull: 'fuselage', z: [-6.6, -5.1], turn: [-0.34, 0.34] }],
+  },
 };
 
 const LEG = 0xd2d5d3;
