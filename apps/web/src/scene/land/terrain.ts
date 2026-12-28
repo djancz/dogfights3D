@@ -315,7 +315,7 @@ void main() {
 
   float ragged = px < 60.0 ? (vnoise(vWorld.xz / 19.0) - 0.5) * 0.1 : 0.0;
   float wet = smoothstep(0.49, 0.53, shape.z + ragged);
-#ifndef MODERN
+#if !defined(MODERN) && !defined(PADDIES)
   wet *= 1.0 - smoothstep(0.7, 1.6, vHeight);
 #endif
   vec3 c = vec3(0.0);
@@ -340,6 +340,10 @@ void main() {
     /* surf */
     float line = shape.z + ragged * 0.6 + 0.025 * sin(uTime * 0.6 + vWorld.x * 0.02);
     float foam = smoothstep(0.62, 0.55, line) * (0.45 + 0.55 * vnoise(vWorld.xz / 5.0 + uTime * 0.2));
+#ifdef PADDIES
+    /* Tides without surf, and lakes high above the sea. */
+    foam *= 0.25 * (1.0 - smoothstep(0.7, 1.6, vHeight));
+#endif
     s = mix(s, vec3(0.75) * (uSunLight * max(uSunDir.y, 0.0) * shade * 0.3183 + uSkyAmbient), foam * 0.8 * (1.0 - river) * (1.0 - smoothstep(30.0, 110.0, px)));
     c = mix(c, s, wet);
   }

@@ -32,19 +32,22 @@ export function arenaOf(ground: Ground): Arena {
   return best ?? farFrom(ground);
 }
 
-/** Only the allies have airfields here: the battle is over the usual place, the axis flies in. */
+/** Only one side has airfields here: the battle is over the usual place, the other one flies in. */
 function farFrom(ground: Ground): Arena {
-  const heading = ground.homeward?.axis;
-  if (heading === undefined || !ground.map)
-    throw new Error('a battle needs a way in for each side');
-  const { x, z } = THEATRES[ground.map].centre;
+  const { map, homeward, fields } = ground;
+  const guest = homeward?.axis === undefined ? 'allies' : 'axis';
+  const heading = homeward?.[guest];
+  if (heading === undefined || !map) throw new Error('a battle needs a way in for each side');
+  const { x, z } = THEATRES[map].centre;
   const away = (f: Field): number => Math.hypot(f.x - x, f.z - z);
-  const allies = [...ground.fields].sort((a, b) => away(a) - away(b))[0] ?? null;
+  const home = [...fields].sort((a, b) => away(a) - away(b))[0] ?? null;
+  // Guests go home to where they came from.
+  const s = guest === 'axis' ? 1 : -1;
   return {
     x,
     z,
-    way: { x: Math.sin(heading), z: -Math.cos(heading) },
-    home: { allies, axis: null },
+    way: { x: s * Math.sin(heading), z: -s * Math.cos(heading) },
+    home: guest === 'axis' ? { allies: home, axis: null } : { allies: null, axis: home },
   };
 }
 

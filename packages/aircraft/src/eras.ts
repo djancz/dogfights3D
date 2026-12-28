@@ -34,6 +34,7 @@ export const ERAS: Readonly<Record<Year, Era>> = {
   // The Zero reaches its highest speed sooner than anybody else, and its ailerons are stiff by then.
   1942: { ...SECOND_WAR, dive: 0.85 },
   1944: SECOND_WAR,
+  1952: { pace: 1.55, reach: 1.5, sight: 1.25, altitudes: [2000, 5000, 9000] },
   1989: JETS,
   2020: JETS,
 };

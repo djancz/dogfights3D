@@ -86,3 +86,27 @@ test('missions of 1989 stand in the list and begin over the Harz', async ({ page
   });
   expect(seen).toEqual({ own: 'f16a', enemies: 2, heard: 1 });
 });
+
+test('a Sabre meets MiGs over the Yalu', async ({ page }) => {
+  test.setTimeout(240_000);
+  await open(page);
+  await page.getByRole('button', { name: 'Quick battle' }).click();
+  await page.getByText('Autumn 1952', { exact: true }).click();
+  await page.getByText('F-86F', { exact: true }).click();
+  await page.getByRole('button', { name: 'Take off' }).click();
+  await expect.poll(() => play(page, (g) => g.phase), { timeout: 90_000 }).toBe('flying');
+  await play(page, (g) => g.hold());
+  await page.keyboard.down('Space');
+  const seen = await play(page, (g) => {
+    g.run(1);
+    g.paint();
+    const { ground, shots, world } = g.session;
+    return {
+      map: ground.map,
+      shots: shots.count > 10,
+      types: [...new Set(world.planes.map((p) => p.type))].sort(),
+    };
+  });
+  await page.keyboard.up('Space');
+  expect(seen).toEqual({ map: 'yalu', shots: true, types: ['f86f', 'mig15bis'] });
+});

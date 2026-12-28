@@ -10,6 +10,10 @@ export const CS_AIRCRAFT: Record<string, string> = {
     'Japonská armáda ho na Šalamouny přivezla až v posledních dnech roku 1942.',
   'Its engines take long to answer the lever. Keep the speed, and never turn with anybody.':
     'Motory na páku odpovídají dlouho. Drž rychlost a s nikým se netoč.',
+  'It dives faster and rolls better than the MiG, which climbs away from it. Do not follow one upwards.':
+    'Padá rychleji a otáčí se kolem osy líp než MiG, který mu ale ustoupá. Nahoru za ním neleť.',
+  'It climbs and turns up high like nobody else. In a fast dive its controls turn stiff, and it has few rounds.':
+    'Ve výšce stoupá a točí jako nikdo jiný. V rychlém pádu ale ztuhne řízení a střel má málo.',
   'In 1989 a wing of them stood at Bitburg, west of the Rhine.':
     'V roce 1989 jich celé křídlo stálo v Bitburgu na západ od Rýna.',
   'Older than all others here: a short-sighted radar, and it loses its speed in a turn. Strike once and leave.':

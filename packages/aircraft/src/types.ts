@@ -40,14 +40,16 @@ export type AircraftId =
   | 'f15c'
   | 'mig21bis'
   | 'jas39c'
-  | 'su57';
+  | 'su57'
+  | 'f86f'
+  | 'mig15bis';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU' | 'FR' | 'CZ';
 /**
  * The spring over the Somme, the two summers over the Channel and the autumn over Guadalcanal, the last
- * year of the divided Germany, and an exercise of our days.
+ * year of the divided Germany, and an exercise of our days. Between them the jets over the Yalu.
  */
-export type Year = 1918 | 1940 | 1942 | 1944 | 1989 | 2020;
+export type Year = 1918 | 1940 | 1942 | 1944 | 1952 | 1989 | 2020;
 
 /** How far a group of numbers can be trusted. */
 export type Provenance = 'verified' | 'derived' | 'estimated';
@@ -323,6 +325,9 @@ export type WeaponId =
   | 'gau22'
   | 'gsh23'
   | 'bk27'
+  | 'browning50m3'
+  | 'nr23'
+  | 'n37'
   | 'browning303'
   | 'browning50'
   | 'mg17'

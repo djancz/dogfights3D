@@ -51,6 +51,9 @@ it('offers a start from an airfield only to a side that has one', () => {
   expect(fromFields({ ...DEFAULT_MATCH, year: 1944 }, 'fw190a8')).toBe(true);
   expect(fromFields({ ...DEFAULT_MATCH, year: 1944 }, 'me262')).toBe(false);
   expect(fromFields({ ...DEFAULT_MATCH, year: 1989 }, 'f16a')).toBe(true);
+  // Over the Yalu only the MiGs are at home.
+  expect(fromFields({ ...DEFAULT_MATCH, year: 1952 }, 'mig15bis')).toBe(true);
+  expect(fromFields({ ...DEFAULT_MATCH, year: 1952 }, 'f86f')).toBe(false);
   expect(fromFields({ ...island, mode: 'assault' }, 'f4f4')).toBe(false);
 });
 

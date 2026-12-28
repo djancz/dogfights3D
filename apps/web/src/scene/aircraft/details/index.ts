@@ -12,6 +12,7 @@ import { armament } from './guns-1918.ts';
 import { buildHeinkel } from './he111.ts';
 import { buildHurricane } from './hurricane.ts';
 import { jetDetails } from './jets.ts';
+import { buildFagot, buildSabre } from './korea.ts';
 import { buildMustang } from './mustang.ts';
 import { Bench, FRAME, pilot, type Trim } from './parts.ts';
 import { buildCorsair, buildHayabusa, buildWuerger } from './radials.ts';
@@ -42,6 +43,8 @@ const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = 
   ki43: buildHayabusa,
   fw190a8: buildWuerger,
   me262: buildSchwalbe,
+  f86f: buildSabre,
+  mig15bis: buildFagot,
 };
 
 /** Engines that show outside of the hull, except the rotaries under their cowlings. */

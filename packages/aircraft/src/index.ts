@@ -8,6 +8,7 @@ import { dr1 } from './dr1.ts';
 import { ERAS, type Era } from './eras.ts';
 import { f15c } from './f15c.ts';
 import { f16a } from './f16a.ts';
+import { f86f } from './f86f.ts';
 import { f35a } from './f35a.ts';
 import { f4f4 } from './f4f4.ts';
 import { f4u1 } from './f4u1.ts';
@@ -20,6 +21,7 @@ import { jas39c } from './jas39c.ts';
 import { ju87b2 } from './ju87b2.ts';
 import { ki43 } from './ki43.ts';
 import { me262 } from './me262.ts';
+import { mig15bis } from './mig15bis.ts';
 import { mig21bis } from './mig21bis.ts';
 import { mig29 } from './mig29.ts';
 import { mustang3 } from './mustang3.ts';
@@ -78,6 +80,8 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   mig21bis,
   jas39c,
   su57,
+  f86f,
+  mig15bis,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');

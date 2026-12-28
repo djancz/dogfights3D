@@ -71,10 +71,11 @@ function fuelStore(): Part[] {
 }
 
 /** Upper side of the fighters that stand around, seen from far away. */
-const PARKED: Readonly<Record<1940 | 1942 | 1944, Readonly<Record<Side, number>>>> = {
+const PARKED: Readonly<Record<1940 | 1942 | 1944 | 1952, Readonly<Record<Side, number>>>> = {
   1940: { allies: 0x46483a, axis: 0x5a5e55 },
   1942: { allies: 0x5b6972, axis: 0x8e907a },
   1944: { allies: 0x4b5254, axis: 0x4b5254 },
+  1952: { allies: 0xa9adab, axis: 0xa9adab },
 };
 
 /** A fighter of the side on its wheels, simple enough to stand there by the dozen. */
