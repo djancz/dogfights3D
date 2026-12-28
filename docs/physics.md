@@ -145,6 +145,21 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 | Bf 109 G-6     | climb at sea level            | 17.5 m/s  | 10 %      | Messerschmitt, G variants     |
 | Bf 109 G-6     | climb at 2700 m               | 17.3 m/s  | 10 %      | RAF Middle East               |
 | Bf 109 G-6     | quickest turn at 1000 m       | 21.2 s    | 10 %      | NII VVS, quoted second-hand   |
+| Fw 190 A-8     | speed at sea level, emergency | 155.0 m/s | 5 %       | published, 1.42 ata           |
+| Fw 190 A-8     | speed at 5920 m, emergency    | 181.1 m/s | 5 %       | published                     |
+| Fw 190 A-8     | climb, height open            | 15.0 m/s  | 12 %      | published                     |
+| Me 262 A-1a    | speed at sea level            | 228.5 m/s | 5 %       | published data sheet          |
+| Me 262 A-1a    | speed at 3000 m               | 236.1 m/s | 5 %       | published data sheet          |
+| Me 262 A-1a    | speed at 6000 m               | 240.3 m/s | 5 %       | published data sheet          |
+| Me 262 A-1a    | speed at 10,000 m             | 226.4 m/s | 6 %       | published data sheet          |
+| Me 262 A-1a    | climb at sea level            | 20.0 m/s  | 15 %      | published data sheet          |
+| Me 262 A-1a    | climb at 6000 m               | 11.0 m/s  | 25 %      | published data sheet          |
+| F4U-1 Corsair  | speed at sea level            | 155.6 m/s | 5 %       | published after Navy trials   |
+| F4U-1 Corsair  | speed at 6949 m               | 176.6 m/s | 5 %       | published after Navy trials   |
+| F4U-1 Corsair  | climb, height open            | 14.7 m/s  | 12 %      | published after Navy trials   |
+| Ki-43-II       | speed at 4000 m               | 147.2 m/s | 5 %       | published                     |
+| Ki-43-II       | climb at 300 m                | 16.5 m/s  | 12 %      | published                     |
+| Ki-43-II       | climb to 5000 m, mean         | 14.3 m/s  | 12 %      | published                     |
 | F4F-4 Wildcat  | speed at sea level            | 122.5 m/s | 5 %       | US Navy trials, published     |
 | F4F-4 Wildcat  | speed at 5913 m               | 142.2 m/s | 5 %       | US Navy trials, published     |
 | F4F-4 Wildcat  | climb at 1524 m, climb rating | 9.1 m/s   | 10 %      | BuAer sheet, July 1943        |
@@ -252,6 +267,23 @@ than those of the fighters.
   the climb is flown here with the bomb. The dive settles inside the published range of 500 to 600 km/h. One SC 500 hangs
   under the hull; the four small bombs under the wings are left out. The bent wing counts in the flight with its mean dihedral.
   [Data sheet](https://airpages.ru/eng/lw/ju87b2.shtml)
+
+### Later fighters of the Second World War
+
+- **Corsair.** No report of the Navy could be read itself; its figures come from a later compilation: 348 mph at sea level and
+  395 mph at 22,800 ft at military power, 2890 ft/min of climb without a height. Other authors give 417 mph. It has no hook here:
+  the marines flew it from land, and from February 1943 on only.
+- **Ki-43-II.** 530 km/h at 4000 m and 5 min 49 s to 5000 m are published by several authors, take-off powers between 1105 and
+  1300 hp. The first ones came to the Solomons at the end of 1942.
+- **Fw 190 A-8.** 652 km/h at 5920 m and 15 m/s are published without the power they were flown with, and taken here as those of
+  1.42 ata. The later boost of 1.65 ata is left out.
+- **Me 262.** The data sheet for 6475 kg gives speeds and climbs at four heights. It is the only turbojet here: the thrust changes
+  with the Mach number after Mattingly's rule for engines without a bypass, falls faster with height than that of modern ones, and
+  needs nine seconds from idle to full power. Consumption and that time are estimates. The climb is worked out from the gain
+  of speed in level flight, which leaves out that the speed grows in a climb. Its flaps stand on the inner, foremost part of a
+  swept wing. Their lift acts behind the quarter chord (`back`), otherwise they would lift the nose. It takes off with a part of
+  them; that share is an estimate.
+  [Data sheet](https://airpages.ru/eng/lw/me262.shtml)
 
 ### Carrier aircraft of 1942
 
