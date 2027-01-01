@@ -1,5 +1,5 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { clamp, createRng, dot, rotate, vec, type Rng, type Vec3 } from '@df3d/shared';
+import { clamp, createRng, dot, normalize, rotate, vec, type Rng, type Vec3 } from '@df3d/shared';
 import { onField, type Ground } from '@df3d/world';
 import { buildAirframe, type Airframe, type PilotCommand } from '../../flight/index.ts';
 import { groundSpeed, homeField, running } from '../landing.ts';
@@ -14,8 +14,8 @@ export type Scene = Pick<Surroundings, 'now' | 'planes' | 'ground' | 'things'>;
 
 /** Seconds of standing still after which the job is done. */
 const PARKED = 1.5;
-/** Speed (m/s) at which he turns around on a strip. */
-const TAXI = 5;
+/** Speed (m/s) at which he turns around on a strip; any slower the wheels are not steered yet. */
+const TAXI = 7.5;
 
 const noseOf = (p: Plane): Vec3 => rotate(vec(), p.flight.attitude, vec(0, 0, -1));
 
@@ -29,6 +29,15 @@ function wayBack(p: Plane, ground: Ground): Vec3 | null {
   const { x, z } = p.flight.position;
   const back = onField(f, x, z).along > 0 ? -1 : 1;
   return vec(Math.sin(f.heading) * back, 0, -Math.cos(f.heading) * back);
+}
+
+/** Where to steer while turning to `back`: over the middle of the strip, where there is room. */
+function roundTo(back: Vec3, p: Plane, ground: Ground): Vec3 {
+  const f = homeField(p, ground);
+  if (!f || dot(noseOf(p), back) > 0.2) return back;
+  const side = onField(f, p.flight.position.x, p.flight.position.z).across > 0 ? -1 : 1;
+  const [x, z] = [Math.cos(f.heading) * side, Math.sin(f.heading) * side];
+  return normalize(vec(), vec(back.x + x, 0, back.z + z));
 }
 
 /**
@@ -112,7 +121,7 @@ export class Copilot {
     c.pitch = c.roll = c.yaw = 0;
     c.boost = c.brakes = c.flaps = false;
     c.gear = true;
-    c.aim = back;
+    c.aim = roundTo(back, p, ground);
     c.throttle = clamp(0.3 + (TAXI - groundSpeed(p, ground)) * 0.08, 0, 0.6);
     return true;
   }

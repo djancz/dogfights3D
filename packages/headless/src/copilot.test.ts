@@ -56,6 +56,7 @@ describe.concurrent('the copilot', () => {
   it.each([
     ['spitfire1a', 'dover'],
     ['bf109e4', 'dover'],
+    ['me262', 'dover'],
     ['camel', 'somme'],
     ['f16a', 'harz'],
     ['f4f4', 'guadalcanal'],
@@ -75,7 +76,7 @@ describe.concurrent('the copilot', () => {
       ]);
       expect(copilot.busy).toBeNull();
       // On a grass strip he may have to turn around first.
-      work(100);
+      work(120);
       expect([seed, plane.status, plane.grounded]).toEqual([seed, 'flying', false]);
       expect(copilot.busy).toBeNull();
     }
