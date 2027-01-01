@@ -13,8 +13,12 @@ has saved when nobody has used it for a while.
 
 - Fingers write the same `PilotCommand` as every other device. A dragging finger moves the aim like a mouse; a stick
   under the thumb is a choice. No server, no snapshot and no rule of a battle knows how a player steers.
-- Help for fingers may change what a finger does, never what the aircraft or its bullets do: near the point to shoot at
-  the aim moves more slowly. So nothing about it has to be judged online.
+- Help for fingers may change where the aim is, never what the aircraft or its bullets do. The first version only slowed
+  the aim down near the point to shoot at. That was not enough: a target flies away under the finger, and a thumb has
+  to be lifted again and again to follow it. Now the aim goes along with a target close to it. Online the help is
+  limited to what makes a thumb the equal of a mouse, as measured with `apps/web/src/game/virtual-player.ts`.
+- Whoever finds a landing too hard can leave it to the bots' way of doing it (`Copilot`). It runs in the client and only
+  writes commands, so the server needs to know nothing about it either.
 - Buttons are elements of the page, not drawings on the canvas: the browser tells which finger rests on which of them,
   and a screen reader finds them. Which ones there are is decided by the data of the aircraft.
 - A worker of our own, without a library, keeps the files of one version. Names of built files change with their

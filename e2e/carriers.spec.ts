@@ -107,3 +107,36 @@ test('a Kate brings a torpedo to the enemy carrier', async ({ page }) => {
   expect(seen).toMatchObject({ running: [true], bombs: 0 });
   expect(seen.damage).toBeGreaterThan(4000);
 });
+
+test('one key flies home to the ship and lands there', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Free flight' }).click();
+  await page.getByText('Carriers near the Stewart Islands', { exact: true }).click();
+  await page.getByRole('button', { name: /Wildcat/ }).click();
+  await expect.poll(() => play(page, (g) => g.phase), { timeout: 60_000 }).toBe('flying');
+  await page.keyboard.press('KeyL');
+  const down = await play(page, (g) => {
+    g.run(1);
+    let held = 0;
+    for (let i = 0; i < 6000 && g.player().plane.still < 3; i++) {
+      g.run(0.1);
+      held = Math.max(held, g.player().plane.flight.held);
+    }
+    g.paint();
+    const { grounded, status, flight } = g.player().plane;
+    return { grounded, status, held, legs: flight.health.legs };
+  });
+  expect(down).toMatchObject({ grounded: true, status: 'flying', legs: [1, 1] });
+  expect(down.held).toBeGreaterThan(0);
+  // Off again, until a key takes the controls back.
+  await page.keyboard.press('KeyL');
+  await play(page, (g) => g.run(4));
+  await page.keyboard.down('ArrowLeft');
+  const banks = await play(page, (g) => {
+    for (let i = 0; i < 300 && g.player().plane.grounded; i++) g.run(0.1);
+    g.run(1);
+    return Math.abs(g.player().plane.flight.controls.roll);
+  });
+  await page.keyboard.up('ArrowLeft');
+  expect(banks).toBeGreaterThan(0.1);
+});

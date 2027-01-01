@@ -303,8 +303,14 @@ the instructor brings the nose there.
 - `hud/room.ts` says where the display may write: beside the camera and under the thumbs it may not. On a computer that
   is the whole picture.
 
-Near the point to shoot at the aim follows a finger more slowly (`slowdown`). It never moves by itself, and neither the
-flight nor the bullets know about it, so it needs no rule on the server.
+`game/assist.ts` joins the two kinds of help a player can get. Neither the flight nor the bullets know about them, so they
+need no rule on the server.
+
+- `game/aim-help.ts` lets the aim of a finger go along with the point to shoot at while it is close to it, pulls it gently
+  there, and slows the finger down. How much comes from `game/virtual-player.ts`: a simple pilot whose hand is late and never
+  quite right, once with a mouse and once with a thumb. With the level `light` both win as often; online nobody gets more.
+- `Copilot` (`packages/sim/src/battle/bot/copilot.ts`) lands and takes off the way the bots do. He works on a copy of the
+  aircraft and only writes commands, in the page as well as ahead of a server. Whoever moves the controls has them back.
 
 ## The game as an app
 

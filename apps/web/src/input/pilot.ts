@@ -9,9 +9,13 @@ import type { Pad } from './pad.ts';
 import { LEVER_END, STOP, type Latch, type Touch } from './touch.ts';
 
 /** Radians per pixel of mouse travel at sensitivity 1. */
-const MOUSE_RATE = 0.0016;
+export const MOUSE_RATE = 0.0016;
 /** Radians per point of the page under a slow finger: the picture moves about as far as it does. */
-const TOUCH_RATE = 0.0026;
+export const TOUCH_RATE = 0.0026;
+/** A mouse that is only touched moves less than this (pixels) in a moment. */
+const SHOVE = 60;
+/** Seconds a hand needs to come to rest after it has given the controls away. */
+const LETS_GO = 0.7;
 
 const BUTTONS = [
   'view',
@@ -23,6 +27,7 @@ const BUTTONS = [
   'pause',
   'restart',
   'finish',
+  'copilot',
 ] as const;
 export type PilotButton = (typeof BUTTONS)[number];
 
@@ -40,6 +45,15 @@ export class PilotInput {
   tracking = false;
   /** Share of the way of a finger that the aim follows. */
   slow = 1;
+  /** A finger moves the aim or rests on the trigger, and its way (points) since the last picture. */
+  held = false;
+  drag = { x: 0, y: 0 };
+  /** The guns fire without a finger on the trigger. */
+  trigger = false;
+  /** Somebody has moved the controls since the last picture. */
+  steered = false;
+  private shoved = 0;
+  private lettingGo = 0;
   look = { x: 0, y: 0 };
   private readonly keys: Keys;
   private readonly mouse: Mouse;
@@ -98,6 +112,11 @@ export class PilotInput {
     this.touch.latched.clear();
   }
 
+  /** The player has just given the controls away: what his hands still do does not take them back. */
+  letGo(): void {
+    this.lettingGo = LETS_GO;
+  }
+
   /** Changes to the next kind of missile, from a button that does something else as well. */
   nextMissile(): void {
     this.changing = 0.06;
@@ -125,6 +144,10 @@ export class PilotInput {
     this.keyRoll = moveTowards(this.keyRoll, side, dt * (side === 0 ? 9 : 4.5));
 
     const dragged = f.dx !== 0 || f.dy !== 0;
+    this.held = touch.holds('steer') || touch.holds('fire');
+    this.drag = { x: f.dx, y: settings.invertTouch ? -f.dy : f.dy };
+    this.shoved = Math.max(0, this.shoved - 4 * SHOVE * dt);
+    if (mouse.locked && !keys.isHeld('look')) this.shoved += Math.abs(m.dx) + Math.abs(m.dy);
     if (pad?.touched || upDown !== 0 || f.stick) this.scheme = 'stick';
     else if ((moved && mouse.locked) || dragged) this.scheme = 'mouse';
 
@@ -169,6 +192,12 @@ export class PilotInput {
     command.roll = clamp(this.keyRoll + (pad?.roll ?? 0) + thumbRoll, -1, 1);
     const rudder = keys.axis('rudderLeft', 'rudderRight') + (this.rolling ? thumbRoll : 0);
     command.yaw = clamp(rudder + (pad?.yaw ?? 0), -1, 1);
+    const sticks = Math.abs(command.pitch) + Math.abs(command.roll) + Math.abs(command.yaw) > 0.1;
+    const levers = f.throttle !== null || keys.axis('throttleDown', 'throttleUp') !== 0;
+    const pressed = buttons.some((b) => b === 'gear' || b === 'flaps' || b === 'brakes');
+    this.lettingGo -= dt;
+    this.steered =
+      this.lettingGo <= 0 && (dragged || this.shoved > SHOVE || sticks || levers || pressed);
     const throttle = keys.axis('throttleDown', 'throttleUp') * 0.7 + (pad?.throttle ?? 0) * 0.7;
     command.throttle = clamp(command.throttle + throttle * dt - m.wheel * 0.05, 0, 1);
     if (f.throttle !== null) {
@@ -183,7 +212,8 @@ export class PilotInput {
     if (this.rolling) this.diving = false;
     command.brakes = this.diving || keys.isHeld('brakes') || (pad?.brakes ?? false);
     if (keys.isHeld('bailOut') || f.jump) command.bailOut = true;
-    const fire = mouse.fire || f.fire || keys.isHeld('fire') || (pad?.fire ?? false);
+    const fire =
+      this.trigger || mouse.fire || f.fire || keys.isHeld('fire') || (pad?.fire ?? false);
     command.firePrimary = fire;
     command.fireSecondary = fire;
     command.dropBomb = keys.isHeld('bomb') || mouse.release || f.drop || (pad?.bomb ?? false);

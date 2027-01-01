@@ -123,6 +123,7 @@ stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
 | Podvozek, všechny brzdy       | G, B                    | kříž vlevo, vpravo  |
 | Klapky, padák                 | F, J                    | B, –                |
 | Čas ×4 daleko od nepřítele    | N (držet)               | –                   |
+| Přistát nebo vzlétnout samo   | L                       | –                   |
 | Ukončit splněnou misi         | Enter                   | –                   |
 | Online: tabulka, rádio        | Tab, 1–8                | –                   |
 | Pauza, zvuk, přístroje        | Esc, M, H               | Start               |
@@ -131,20 +132,22 @@ stejné místo a mezitím za něj letí bot. Nastavení a cestu k HTTPS popisuje
 
 Na telefonu nebo tabletu otočeném na šířku:
 
-| Prst                        | Co dělá                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------ |
-| kdekoli na levé půlce       | posouvá zaměřovač, nebo drží páčku, která se tam objeví (volba v nápovědě)     |
-| na spoušti                  | střílí, a když se pohne, také míří                                             |
-| na páčce u pravého okraje   | nastavuje plyn; za jeho koncem je nouzový výkon nebo forsáž                    |
-| na volném místě pravé půlky | rozhlíží se                                                                    |
-| na tlačítkách vedle spouště | puma nebo raketa, přiblížení, pohled na cíl, klamné cíle, další raketa         |
-| na tlačítkách v rozích      | pauza, pohled, tabulka, čas ×4; podvozek, klapky, brzdy a padák, když je třeba |
+| Prst                        | Co dělá                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| kdekoli na levé půlce       | posouvá zaměřovač, nebo drží páčku, která se tam objeví (volba v nápovědě)                                  |
+| na spoušti                  | střílí, a když se pohne, také míří                                                                          |
+| na páčce u pravého okraje   | nastavuje plyn; za jeho koncem je nouzový výkon nebo forsáž                                                 |
+| na volném místě pravé půlky | rozhlíží se                                                                                                 |
+| na tlačítkách vedle spouště | puma nebo raketa, přiblížení, pohled na cíl, klamné cíle, další raketa                                      |
+| na tlačítkách v rozích      | pauza, přistát nebo vzlétnout samo, pohled, tabulka, čas ×4; podvozek, klapky, brzdy a padák, když je třeba |
 
 Z plochy hra zabere celý displej (v Safari Sdílet, Přidat na plochu). Přes HTTPS se spustí i bez připojení, a to se
 všemi mapami, když si je stáhneš v **Aplikace a offline**; server potřebují jen online bitvy. Tam si také uložíš
 kariéry do souboru a vezmeš je do jiného prohlížeče.
 
-Na zemi stažený plyn brzdí. Zaměřovač se u místa, kam střílet, zpomalí; jde to vypnout.
+Na zemi stažený plyn brzdí. Zaměřovač se blízkého cíle drží sám a palec jen dolaďuje; jak pevně, si vybereš v nápovědě
+a online jen tak, aby se palec vyrovnal myši. Zbraně můžou střílet samy, když nos míří na cíl. Na každém zařízení umí
+letadlo samo doletět domů a přistát, i na palubě letadlové lodi; kdo sáhne na řízení, má ho hned zpátky.
 
 ## Vývoj
 

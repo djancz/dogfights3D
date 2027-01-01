@@ -10,7 +10,8 @@ import { BUTTON_NAMES } from './touch-names.ts';
 /** Every button has a place of its own, so none moves when another one comes or goes. */
 const BUTTONS = [
   ...(['fire', 'drop', 'zoom', 'track', 'decoy', 'cycle'] as const),
-  ...(['pause', 'view', 'scores', 'fast', 'finish', 'jump', 'gear', 'flaps', 'brakes'] as const),
+  ...(['pause', 'copilot', 'view', 'scores', 'fast', 'finish', 'jump'] as const),
+  ...(['gear', 'flaps', 'brakes'] as const),
 ] satisfies readonly Part[];
 type Button = (typeof BUTTONS)[number];
 

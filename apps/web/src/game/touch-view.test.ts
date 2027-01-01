@@ -3,6 +3,7 @@ import { quat, vec } from '@df3d/shared';
 import { createFlight, idleCommand, noDamage, sensorsFor, type Plane } from '@df3d/sim';
 import { expect, it } from 'vitest';
 import type { PilotInput } from '../input/pilot.ts';
+import type { Assist } from './assist.ts';
 import type { Part } from '../input/touch.ts';
 import type { Session } from './session.ts';
 import { touchView } from './touch-view.ts';
@@ -15,6 +16,9 @@ interface Flown {
   plane?: Partial<Plane>;
   session?: object;
   before?: Part[];
+  /** What the copilot could do, and does. */
+  offers?: 'home' | 'leave';
+  flies?: 'home' | 'leave';
 }
 
 function view(type: AircraftId, o: Flown = {}) {
@@ -35,12 +39,19 @@ function view(type: AircraftId, o: Flown = {}) {
   } as unknown as Plane;
   const session = { online: null, story: null, things: [], views: () => [], ...o.session };
   const input = {
-    ...{ command: idleCommand(), latched: new Set(), lever: 1, forced: false, diving: false },
+    ...{
+      command: { ...idleCommand(), throttle: o.grounded ? 0 : 1 },
+      latched: new Set(),
+      lever: 1,
+      forced: false,
+      diving: false,
+    },
     emergency: true,
   };
+  const assist = { offers: () => o.offers ?? null, flies: o.flies ?? null } as unknown as Assist;
   return touchView(
     ...[session as unknown as Session, plane, input as unknown as PilotInput],
-    new Set(o.before),
+    ...[new Set(o.before), assist],
   );
 }
 const extra = (type: AircraftId, o?: Flown): Part[] => {
@@ -73,6 +84,20 @@ it('does not let the flaps flicker around their greatest speed', () => {
   const at = (before: Part[]) => extra('spitfire1a', { height: 20, speed: most * 1.02, before });
   expect(at([])).not.toContain('flaps');
   expect(at(['flaps'])).toContain('flaps');
+});
+
+it('lets the aircraft land and take off by itself, but not with an enemy near', () => {
+  const home: Flown = { offers: 'home' };
+  expect(extra('spitfire1a', home)).toContain('copilot');
+  expect(extra('spitfire1a')).not.toContain('copilot');
+  const near = { session: { views: () => [enemy(900)] } };
+  expect(extra('spitfire1a', { ...home, ...near })).not.toContain('copilot');
+  // Whoever flies low and slow is about to land anyway.
+  expect(extra('spitfire1a', { ...home, ...near, speed: 60, height: 200 })).toContain('copilot');
+  expect(extra('spitfire1a', { offers: 'leave', grounded: true })).toContain('copilot');
+  const v = view('spitfire1a', { flies: 'home', ...near });
+  expect(v.shown).toContain('copilot');
+  expect(v.lit).toContain('copilot');
 });
 
 it('gives a jet its missiles, decoys and brakes, and tells how many are left', () => {

@@ -17,6 +17,7 @@ export const BUTTON_NAMES: Readonly<Record<Exclude<Icon, 'torpedo' | 'missile'> 
     brakes: msg('Air brakes'),
     jump: msg('Jump with the parachute (hold)'),
     fast: msg('Let time run faster, away from the enemy'),
+    copilot: msg('Land, or take off, by itself'),
     finish: msg('End a mission that is won; online, fly home from outside the battle'),
     scores: msg('Table and radio calls of an online battle'),
     pause: msg('Pause'),
