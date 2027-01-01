@@ -176,6 +176,12 @@ function weak({ engine: e, mass }: AircraftSpec): boolean {
   return e.dry * e.mounts.length * 1000 < 0.55 * mass.loaded * GRAVITY;
 }
 
+/** Lowest throttle on the approach for an engine that answers slowly: less where it is strong. */
+function keptTurning({ engine: e, mass }: AircraftSpec): number {
+  if (e.kind !== 'jet' || (e.spool ?? 0) <= 5) return 0;
+  return Math.min(0.42, (0.12 * mass.loaded * GRAVITY) / (e.dry * e.mounts.length * 1000));
+}
+
 function leave(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame: Airframe): boolean {
   const f = used(s.ground, t);
   const { position, touch } = p.flight;
@@ -315,7 +321,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const slow = speed < approach - 3 * pace && touch.clearance > 60;
   const most = slow || left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
   // An engine that takes long to answer is kept turning: from idle it would help too late.
-  const least = spec.engine.kind === 'jet' && (spec.engine.spool ?? 0) > 5 ? 0.42 : 0;
+  const least = keptTurning(spec);
   c.throttle = over
     ? 0
     : clamp(0.4 + ((approach - speed) * 0.1) / pace, least, Math.max(most, least));
