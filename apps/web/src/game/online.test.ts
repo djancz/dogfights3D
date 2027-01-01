@@ -1,8 +1,9 @@
 import { DEFAULT_MATCH, type MatchSetup } from '@df3d/match';
-import { vec } from '@df3d/shared';
-import type { Plane } from '@df3d/sim';
+import { fromHeading, quat, vec } from '@df3d/shared';
+import { idleCommand, type Plane } from '@df3d/sim';
 import type { MatchView, SeatView } from '@df3d/net';
 import { describe, expect, it } from 'vitest';
+import { handsOff } from './hands-off.ts';
 import { clockOf, matchHud, resultOfMatch, rowsOf } from './match-view.ts';
 import type { Online, PlaneView, Session } from './session.ts';
 import { Sorties } from './sorties.ts';
@@ -47,6 +48,8 @@ const online = (
   } as MatchView,
   seat: seats.find((s) => s.id === 2) ?? null,
   flying: true,
+  taken: 1,
+  handed: 0,
   mayGoHome: false,
   delay: 41.7,
   lost: false,
@@ -182,8 +185,15 @@ describe('between two flights', () => {
     expect(s.advance(lost, 'waiting', 1)).toBeNull();
     s.asked = true;
     expect(s.advance(lost, 'flying', 1)).toBeNull();
-    expect(s.advance(o({}), 'flying', 0.1)).toBe('up');
+    expect(s.advance(o({ taken: 2 }), 'flying', 0.1)).toBe('up');
     expect(s.asked).toBe(false);
+  });
+
+  it('takes over anew when a bot flew while the page hung, though nobody saw it', () => {
+    const s = new Sorties();
+    expect(s.advance(o({}), 'flying', 0.1)).toBe('up');
+    expect(s.advance(o({ taken: 2 }), 'flying', 14)).toBe('up');
+    expect(s.advance(o({ taken: 2 }), 'flying', 0.1)).toBeNull();
   });
 
   it('comes up in place of an open menu, too, but not when the mission is over', () => {
@@ -223,5 +233,29 @@ describe('between two flights', () => {
     // Nobody jumps from one to the other while the first one flies.
     all.unshift(view(5, 1, 'player'));
     expect(s.watched(session, undefined)?.plane.id).toBe(4);
+  });
+});
+
+describe('with a menu open', () => {
+  const fly = (grounded: boolean, throttle: number): ReturnType<typeof idleCommand> => {
+    const c = Object.assign(idleCommand(), { throttle: 0.3, roll: 1, firePrimary: true });
+    const plane = { grounded, flight: { throttle } } as Plane;
+    handsOff(c, { plane, position: vec(), attitude: fromHeading(quat(), Math.PI / 2, 0.6) });
+    return c;
+  };
+
+  it('goes straight on and level, and holds its fire', () => {
+    const c = fly(false, 0.2);
+    expect(c).toMatchObject({ throttle: 0.85, roll: 0, firePrimary: false });
+    expect(c.aim!.x).toBeCloseTo(1, 3);
+    expect(c.aim!.y).toBeCloseTo(0.02, 2);
+  });
+
+  it('stands still on the ground, but does not break off a take-off', () => {
+    expect(fly(true, 0).throttle).toBe(0);
+    expect(fly(true, 0.3).throttle).toBe(0);
+    expect(fly(true, 1).throttle).toBe(1);
+    // Just over the edge of a deck it needs all it has.
+    expect(fly(false, 1).throttle).toBe(1);
   });
 });

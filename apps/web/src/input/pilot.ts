@@ -97,12 +97,13 @@ export class PilotInput {
   }
 
   /**
-   * Starts anew; `parked` = on the wheels with the throttle closed. Wheels that are `fixed` need no
-   * lever: it would only keep the hook down and the dive brakes shut after the start.
+   * Starts anew; `onWheels` = with the throttle closed, unless the aircraft `rolls` to take off
+   * already. Wheels that are `fixed` need no lever: it would only keep the hook down and the dive
+   * brakes shut after the start.
    */
-  reset(parked: boolean, fixed = false): void {
-    const gear = parked && !fixed;
-    Object.assign(this.command, idleCommand(), { gear, throttle: parked ? 0 : 1 });
+  reset(onWheels: boolean, fixed = false, rolls = false): void {
+    const gear = onWheels && !fixed;
+    Object.assign(this.command, idleCommand(), { gear, throttle: onWheels && !rolls ? 0 : 1 });
     this.look = { x: 0, y: 0 };
     this.lever = this.command.throttle;
     this.diving = false;

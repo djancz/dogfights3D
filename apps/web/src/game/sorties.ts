@@ -11,14 +11,15 @@ const UNDECIDED = 25;
 export class Sorties {
   /** The player wants to fly again as soon as he may. */
   asked = false;
-  private flew = false;
+  /** Which of the flights this is: a page that hangs never sees that a bot flew in between. */
+  private taken = 0;
   private down = 0;
   private idle = 0;
   private guest = 0;
 
   reset(): void {
-    this.asked = this.flew = false;
-    this.down = this.idle = this.guest = 0;
+    this.asked = false;
+    this.taken = this.down = this.idle = this.guest = 0;
   }
 
   /**
@@ -29,13 +30,12 @@ export class Sorties {
     this.idle = phase === 'flying' ? 0 : this.idle + dt;
     o.silent = this.idle > (phase === 'paused' ? HANDS_OFF : UNDECIDED);
     if (o.flying) {
-      const up = !this.flew;
-      this.flew = true;
+      const up = o.taken !== this.taken;
+      this.taken = o.taken;
       this.asked = false;
       this.down = 0;
       return up ? 'up' : null;
     }
-    this.flew = false;
     if (!o.seat || o.seat.flying) return null;
     this.down += dt;
     // Nothing is left to choose once it is over, or once the mission is.

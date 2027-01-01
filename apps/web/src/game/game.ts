@@ -1,9 +1,9 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import type { Level, Wingman } from '@df3d/campaign';
-import { distance, fromHeading, normalize, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
+import { distance, fromHeading, quat, rotate, sub, unrotate, vec } from '@df3d/shared';
 import { CALLS } from '@df3d/net';
 import { mapOfMatch, type MatchSetup } from '@df3d/match';
-import { homeField, impactPoint, type PilotCommand, type Plane } from '@df3d/sim';
+import { homeField, impactPoint, type Plane } from '@df3d/sim';
 import { deckView } from './deck-view.ts';
 import type { Land, MapId } from '@df3d/world';
 import { Sound, type Ear } from '../audio/sound.ts';
@@ -24,6 +24,7 @@ import { AimFrame } from './aim-frame.ts';
 import { Assist } from './assist.ts';
 import { landOf, loadLand, scenery } from './battlefield.ts';
 import { conditionsOf, mapFor, prepare, type Flight } from './flights.ts';
+import { handsOff } from './hands-off.ts';
 import { BattleLog } from './log.ts';
 import { Awake } from './awake.ts';
 import {
@@ -310,9 +311,9 @@ export class Game {
     this.assist.clear();
   }
 
-  /** The player gets an aircraft into his hands. */
-  private takeControls({ grounded, flight, type }: Plane): void {
-    this.input.reset(grounded, AIRCRAFT[type].gear.fixed);
+  /** The player gets an aircraft into his hands, maybe while a bot `rolls` along with it. */
+  private takeControls({ grounded, flight, type }: Plane, rolls = false): void {
+    this.input.reset(grounded, AIRCRAFT[type].gear.fixed, rolls);
     this.assist.clear();
     // On the ground the nose points at the sky, but the pilot looks along the strip.
     const nose = rotate(vec(), flight.attitude, vec(0, 0, -1));
@@ -506,6 +507,8 @@ export class Game {
     const { flies } = this.assist;
     const away = this.phase !== 'flying' || this.upright;
     if (online && away && !flies) handsOff(input.command, own);
+    // While a bot flies the lever goes along with its own, so that nothing jerks when it lets go.
+    if (online && own && !online.flying) input.command.throttle = own.plane.flight.throttle;
     if (own && flies && input.steered && !away) this.handBack(own);
     this.hurry = !online && this.phase === 'flying' && input.fast && quiet(session, own!.plane);
     for (let i = this.hurry ? FAST : 1; i > 0; i--) {
@@ -573,7 +576,7 @@ export class Game {
     const news = this.sorties.advance(online, this.upright ? 'paused' : this.phase, dt);
     if (news === 'down') this.setPhase('waiting');
     if (news !== 'up') return;
-    this.takeControls(this.player()!.plane);
+    this.takeControls(this.player()!.plane, online.handed > 0.5);
     if (this.phase === 'waiting') this.setPhase('flying');
   }
 
@@ -749,14 +752,4 @@ export class Game {
       this.grab();
     }
   }
-}
-
-/** Straight on and level while the player has a menu open; on the ground it stands still. */
-function handsOff(c: PilotCommand, own: PlaneView | undefined): void {
-  const nose = rotate(vec(), own?.attitude ?? quat(), vec(0, 0, -1));
-  c.aim = normalize(vec(), vec(nose.x, 0.02, nose.z));
-  c.pitch = c.roll = c.yaw = 0;
-  c.throttle = own?.plane.grounded ? 0 : 0.85;
-  c.boost = c.brakes = c.firePrimary = c.fireSecondary = c.dropBomb = c.bailOut = false;
-  c.launch = c.cycle = c.decoy = false;
 }

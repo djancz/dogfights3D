@@ -33,6 +33,9 @@ export interface Online {
   readonly seat: SeatView | null;
   /** The player holds the controls: he is in the air and no bot flies for him. */
   readonly flying: boolean;
+  /** How often he was given the controls, and how far (0…1) the throttle stood open then. */
+  readonly taken: number;
+  readonly handed: number;
   /** The flight may end here without a loss. */
   readonly mayGoHome: boolean;
   /** There and back (ms). */

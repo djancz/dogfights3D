@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { open, type TestGame } from './game.ts';
 import { ask, chase, player, reload, take } from './players.ts';
 
@@ -192,8 +192,8 @@ test('a Dauntless with its bomb and its gunner joins the attack on the transport
   });
 });
 
-test('a battle of the carriers begins on the deck', async ({ browser }) => {
-  test.setTimeout(240_000);
+/** An Avenger on the deck of its carrier, in a battle of its own. */
+async function onDeck(browser: Browser): Promise<Page> {
   const page = await player(browser, '/?test', 'en');
   await page.getByRole('button', { name: 'Online battle' }).click();
   await page.getByLabel('Your name').fill('Ada');
@@ -206,6 +206,12 @@ test('a battle of the carriers begins on the deck', async ({ browser }) => {
   await expect
     .poll(() => ask(page, (g) => g.player()?.plane.type), { timeout: 90_000 })
     .toBe('tbf1');
+  return page;
+}
+
+test('a battle of the carriers begins on the deck', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const page = await onDeck(browser);
   const seen = await ask(page, (g) => ({
     map: g.session.ground.map,
     bombs: g.player()!.plane.bombs,
@@ -228,6 +234,33 @@ test('a battle of the carriers begins on the deck', async ({ browser }) => {
   // The ship sails on, and the aircraft on its deck with it.
   await page.waitForTimeout(4000);
   expect(await ask(page, (g) => g.player()!.plane.flight.position.y)).toBeGreaterThan(17);
+});
+
+test('whoever takes over from a bot that rolls along the deck goes on with the take-off', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const page = await onDeck(browser);
+  // With a menu open for some seconds nobody is thought to fly, and a bot is let in.
+  if ((await ask(page, (g) => g.phase)) === 'flying') await page.keyboard.press('Escape');
+  const rolls = (): Promise<unknown> =>
+    ask(page, (g) => {
+      const { x, z } = g.player()!.plane.flight.velocity;
+      return !g.session.online!.flying && Math.hypot(x, z) > 20;
+    });
+  await expect.poll(rolls, { timeout: 90_000, intervals: [100] }).toBe(true);
+  await page.getByRole('button', { name: 'Take the controls' }).click();
+  await expect.poll(() => ask(page, (g) => g.session.online!.flying)).toBe(true);
+  // With a closed throttle it would roll over the edge and into the sea.
+  await expect
+    .poll(() => ask(page, (g) => g.player()!.plane.grounded), { timeout: 60_000 })
+    .toBe(false);
+  await page.waitForTimeout(6000);
+  const after = await ask(page, (g) => {
+    const { status, flight } = g.player()!.plane;
+    return { status, high: flight.position.y > 17 };
+  });
+  expect(after).toEqual({ status: 'flying', high: true });
 });
 
 test('a public room is found in the list, and its founder may send somebody away', async ({
