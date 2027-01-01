@@ -16,7 +16,8 @@ function until(world: World, seconds: number, done: () => boolean): void {
 
 const fieldsOf = (type: AircraftId) => land.fields.filter((f) => f.side === AIRCRAFT[type].side);
 
-describe.concurrent.each(JETS)('bots in the %s', (type) => {
+// They share one thread, so each of them also waits for the others.
+describe.concurrent.each(JETS)('bots in the %s', { timeout: 400_000 }, (type) => {
   const { side } = AIRCRAFT[type];
 
   it('take off in pairs, keep together and come home', () => {

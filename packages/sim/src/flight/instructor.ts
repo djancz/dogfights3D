@@ -345,7 +345,9 @@ export function stallSpeed(frame: Airframe, rho: number, burden = 0): number {
 
 /** How far (rad) the nose of a jet is raised to leave the runway. */
 const ROTATION = 0.2;
-const raisedNose = ({ gear }: Airframe): number => Math.min(ROTATION, gear.scrape - 0.045);
+/** Angle (rad) that stays between the tail and the runway. */
+const CLEAR = 0.045;
+const raisedNose = ({ gear }: Airframe): number => Math.min(ROTATION, gear.scrape - CLEAR);
 
 /** Throttle above which a pilot near the ground wants to climb away. */
 const LEAVING = 0.62;
@@ -495,5 +497,6 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const path = ((s.load - up.y) * GRAVITY) / speed;
   want.pitch = clamp(path + ANGLE_RATE * (angle - s.flaps * frame.flapAngle - s.angle), -0.3, 0.5);
   // Higher than this a jet would strike the runway with its nozzles.
-  if (frame.gear.nose) want.pitch = Math.min(want.pitch, 2 * (raisedNose(frame) - noseOver(s)));
+  if (frame.gear.nose)
+    want.pitch = Math.min(want.pitch, 2 * (frame.gear.scrape - CLEAR - noseOver(s)));
 }

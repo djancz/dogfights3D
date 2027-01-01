@@ -170,7 +170,7 @@ export function useField(p: Plane, mind: BotMind, s: Surroundings, frame: Airfra
   return true;
 }
 
-/** Jets that hardly climb without their afterburner take off with it. */
+/** Jets that hardly climb without their afterburner take off with it, and fly their circuits so. */
 function weak({ engine: e, mass }: AircraftSpec): boolean {
   if (e.kind !== 'jet' || e.wet === undefined) return false;
   return e.dry * e.mounts.length * 1000 < 0.55 * mass.loaded * GRAVITY;
@@ -228,6 +228,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const fast = speed > (jet ? 2.5 : 2) * stall;
     c.gear = t.stage === 'inbound' && speed > 1.75 * stall && speed < 2.6 * stall;
     c.brakes = false;
+    c.boost = t.stage === 'outbound' && speed < 2.4 * stall && weak(spec);
     // After a missed approach the flaps carry until there is speed again.
     c.flaps = slow && p.flight.flaps > 0.3;
     let goal: { x: number; y: number; z: number };
@@ -262,11 +263,16 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
     c.aim = clearGround(p, s, aim, mind.skill);
     if (cruise && !slow) c.gear = false;
-    c.throttle = slow
-      ? 1
-      : cruise
-        ? 0.88
-        : clamp(0.55 + ((easy * stall - speed) * 0.04) / pace, jet ? 0.25 : fast ? 0 : 0.15, 0.85);
+    c.throttle =
+      slow || c.boost
+        ? 1
+        : cruise
+          ? 0.88
+          : clamp(
+              0.55 + ((easy * stall - speed) * 0.04) / pace,
+              jet ? 0.25 : fast ? 0 : 0.15,
+              0.85,
+            );
     const lined = left < final + 900 * reach && Math.abs(place.across - t.lane) < 260;
     const high = position.y - (base.y + left * glide);
     const near = high > -70 * reach && high < 170 * Math.sqrt(reach);
