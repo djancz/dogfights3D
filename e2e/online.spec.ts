@@ -312,8 +312,13 @@ test('whoever loses the connection comes back to the same aircraft', async ({ br
 
   // The line breaks. The battle stays on the screen, and goes on as soon as the way back is found.
   const phase = await ask(page, (g) => {
-    g.line.socket.close();
-    return new Promise((resolve) => setTimeout(() => resolve([g.phase, g.line.returning]), 100));
+    const { socket } = g.line;
+    // The game hears of the end first. It may take a while, because the server has to answer.
+    const ended = new Promise((resolve) =>
+      socket.addEventListener('close', () => resolve([g.phase, g.line.returning])),
+    );
+    socket.close();
+    return ended;
   });
   expect(phase).toEqual(['flying', true]);
   await expect.poll(place).toEqual(before);
