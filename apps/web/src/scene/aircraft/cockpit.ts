@@ -52,6 +52,10 @@ export const FITTINGS: Record<
   d3a1: { wall: 0x646e50, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
   b5n2: { wall: 0x5d6b57, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
   tbf1: { wall: 0x5d6a4c, grip: 'pistol', boost: '50', speeds: [50, 100, 150, 200, 250, 300, 350] },
+  spad13: { wall: 0x8a7650, grip: 'pistol', boost: '', speeds: [50, 100, 150, 200, 250] },
+  fokker7: { wall: 0x7f7452, grip: 'pistol', boost: '', speeds: [40, 80, 120, 160, 200, 240] },
+  hurricane1: { wall: 0x56634a, grip: 'ring', boost: '+12', speeds: [80, 160, 240, 320, 400] },
+  ju87b2: { wall: 0x4a5054, grip: 'pistol', boost: '1.4', speeds: [100, 200, 300, 400, 500, 600] },
   a6m2: { wall: 0x5f7560, grip: 'pistol', boost: '+25', speeds: [50, 100, 150, 200, 250, 300] },
 };
 
@@ -70,8 +74,8 @@ interface Panel {
 
 const KNOTS = 1.94384;
 const FEET = 3.28084;
-/** Jets have a panel of their own, and no other aircraft of these nations flies here. */
-const PANELS: Record<Exclude<Nation, 'NL' | 'SU'>, Panel> = {
+/** Jets have a panel of their own, and those of 1918 another one. */
+const PANELS: Record<Exclude<Nation, 'NL' | 'SU' | 'FR'>, Panel> = {
   GB: {
     speed: { title: 'M.P.H.', per: 2.23694 },
     height: { title: 'FEET', per: FEET },
@@ -115,7 +119,8 @@ const PANELS: Record<Exclude<Nation, 'NL' | 'SU'>, Panel> = {
   },
 };
 
-const panelOf = (n: Nation): Panel => (n === 'NL' || n === 'SU' ? PANELS.DE : PANELS[n]);
+const panelOf = (n: Nation): Panel =>
+  n === 'NL' || n === 'SU' || n === 'FR' ? PANELS.DE : PANELS[n];
 
 export interface Dial {
   x: number;

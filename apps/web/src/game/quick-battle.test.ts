@@ -18,7 +18,9 @@ it('puts exactly one player in front and everybody apart from each other', () =>
 it('fights against the other side whatever the player flies', () => {
   const e = battleEntries({ ...DEFAULT_BATTLE, aircraft: 'bf109e4' }, ground, 1);
   expect(e[0]!.side).toBe('axis');
-  expect(e.some((x) => x.type === 'spitfire1a' && x.side === 'allies')).toBe(true);
+  const others = e.filter((x) => x.side === 'allies').map((x) => x.type);
+  expect(others.length).toBeGreaterThan(0);
+  for (const type of others) expect(['spitfire1a', 'hurricane1']).toContain(type);
 });
 
 it('meets only aircraft of its own year', () => {
@@ -54,7 +56,10 @@ it('gives a dive bomber an escort of fighters, and its bomb', () => {
 
 it('sends the bombers of the year against the target of their side', () => {
   expect(FIGHTER_IDS.map((id) => bombersAgainst(id))).toEqual(
-    FIGHTER_IDS.map((id) => ({ spitfire1a: 'he111h3', f4f4: 'g4m1' })[id as string] ?? null),
+    FIGHTER_IDS.map((id) => {
+      if (id === 'f4f4') return 'g4m1';
+      return id === 'spitfire1a' || id === 'hurricane1' ? 'he111h3' : null;
+    }),
   );
   const goal = (aircraft: 'spitfire1a' | 'f4f4', map: 'dover' | 'guadalcanal') =>
     battleEntries({ ...DEFAULT_BATTLE, aircraft, bombers: 1 }, { ...ground, map }, 1).at(-1)!

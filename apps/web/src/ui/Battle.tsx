@@ -77,6 +77,12 @@ export function SkyChoice(p: Conditions & { change(next: Partial<Conditions>): v
   );
 }
 
+/** What a player should know about an aircraft before he takes it. */
+export function Remark({ of }: { of: AircraftId }) {
+  const { remark } = AIRCRAFT[of];
+  return remark ? <p className="remark">{t(remark)}</p> : null;
+}
+
 export function BattlePage(p: {
   battle: QuickBattle;
   change(next: Partial<QuickBattle>): void;
@@ -143,6 +149,7 @@ export function BattlePage(p: {
         )}
         change={(id) => fly(id)}
       />
+      <Remark of={b.aircraft} />
       <Choice
         label={role === 'fighter' ? t('Friends beside you') : t('Fighters of your escort')}
         value={b.friends}
@@ -259,14 +266,21 @@ export function FreeFlightPage(p: {
         change={(v) => setStart(v)}
       />
       <Choice label={t('Load|weapons')} value={load} options={loads()} change={(v) => setLoad(v)} />
-      {PLAYER_IDS.map((id) => (
-        <button
-          key={id}
-          disabled={(load === 'bombs' && !AIRCRAFT[id].bombs) || (start === 'field' && !parks(id))}
-          onClick={() => p.start(id, start === 'field', load === 'bombs', map)}
-        >
-          {AIRCRAFT[id].name}
-        </button>
+      {years().map(([year, name]) => (
+        <section key={year} className="hangar">
+          <h3>{name}</h3>
+          {PLAYER_IDS.filter((id) => AIRCRAFT[id].year === year).map((id) => (
+            <button
+              key={id}
+              disabled={
+                (load === 'bombs' && !AIRCRAFT[id].bombs) || (start === 'field' && !parks(id))
+              }
+              onClick={() => p.start(id, start === 'field', load === 'bombs', map)}
+            >
+              {AIRCRAFT[id].name}
+            </button>
+          ))}
+        </section>
       ))}
       <button className="quiet" onClick={p.back}>
         {t('Back')}

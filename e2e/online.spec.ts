@@ -108,13 +108,15 @@ test('attack and defence shows each side what it has to do', async ({ browser })
   await page.getByText('Guns and bombs', { exact: true }).click();
   await page.getByRole('button', { name: 'Begin the battle' }).click();
   await expect.poll(() => ask(page, (g) => g.player()?.plane.bombs)).toBe(2);
-  const seen = await ask(page, (g) => ({
-    team: g.session.online?.seat?.team,
-    type: g.player()?.plane.type,
-    stock: g.session.online?.table?.stock.length,
-    goals: g.session.story?.goals.map((o) => [o.team, o.guards, o.now]),
-  }));
-  expect(seen).toEqual({
+  // The table comes on a way of its own, sometimes after the first aircraft.
+  const seen = () =>
+    ask(page, (g) => ({
+      team: g.session.online?.seat?.team,
+      type: g.player()?.plane.type,
+      stock: g.session.online?.table?.stock.length,
+      goals: g.session.story?.goals.map((o) => [o.team, o.guards, o.now]),
+    }));
+  await expect.poll(seen).toEqual({
     team: 1,
     type: 'mustang3',
     stock: 2,

@@ -24,9 +24,11 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
   potlačení vynechá, Messerschmitt ne; Zero vytočí každého, ale ve střemhlavém letu tuhne a snadno
   hoří, Wildcat svého pilota dostane domů; Mustang je rychlejší a křidélka mu slouží i ve střemhlavém
   letu, Gustav mu ustoupá.
-- **Jaro 1918**: Sopwith Camel, S.E.5a, Fokker Dr.I a Albatros D.Va se dvěma a třemi křídly, rotační motory,
+- **Jaro 1918**: Sopwith Camel, S.E.5a, SPAD XIII, Fokker Dr.I, Fokker D.VII a Albatros D.Va se dvěma a třemi křídly, rotační motory,
   které stáčejí čumák stranou, dřevěné vrtule, žádné klapky, žádné brzdy a Britové ani padák. Pod nimi
   zákopy od Hébuterne po Hangard, pustina z roku 1916 a pozorovací balony.
+- **Léto 1940**: vedle Spitfiru a Bf 109 E i Hurricane, pomalejší, ale v zatáčkách jako doma, a Ju 87 s půltunovou pumou,
+  brzdami, které ho udrží ve střemhlavém letu, a střelcem za zády pilota.
 - **Podzim 1989**: F-16A, MiG-29 a Su-27 nad hranicí dvou německých států, s forsáží, rázovými vlnami a betonovými drahami.
   Tepelné hlavy raket vrčí ve sluchátkách, radarové rakety letí za odrazem tvého nebo vlastního radaru a setřeseš je
   světlicemi, dipóly a zatáčkou napříč paprskem. F-35A létá ve cvičení z dneška. Rychlosti odpovídají zveřejněným

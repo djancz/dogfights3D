@@ -145,6 +145,72 @@ export function viper(b: Bench, shape: Shape): void {
   );
 }
 
+/** Round radiator with shutters, humps over the cylinder heads, and pipes along the hull. */
+export function hispano(b: Bench, shape: Shape): void {
+  const front = shape.fuselage[0]!.z;
+  const y = 0.035;
+  b.add(
+    BRASS,
+    new THREE.TorusGeometry(0.4, 0.038, 12, 40).scale(1, 1.05, 1).translate(0, y, front - 0.01),
+  );
+  b.add(
+    HOLE,
+    new THREE.CylinderGeometry(0.385, 0.385, 0.02, 36)
+      .rotateX(Math.PI / 2)
+      .scale(1, 1.05, 1)
+      .translate(0, y, front - 0.012),
+  );
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 0.066;
+    const high = 2 * Math.sqrt(Math.max(0, 0.38 ** 2 - x * x));
+    b.add(
+      FIN,
+      new THREE.BoxGeometry(0.05, high, 0.012).rotateY(0.35).translate(x, y, front - 0.03),
+    );
+  }
+  for (const side of [-1, 1]) {
+    b.add(
+      0x9a9a92,
+      new THREE.CapsuleGeometry(0.1, 0.72, 8, 18)
+        .rotateX(Math.PI / 2)
+        .scale(0.8, 0.75, 1)
+        .translate(side * 0.23, 0.47, -1.18),
+    );
+    const a = new THREE.Vector3(side * 0.47, 0.19, -1.55);
+    const c = new THREE.Vector3(side * 0.44, 0.17, 1.15);
+    b.add(IRON, bar(a, c, 0.043, 0.036));
+    b.add(HOLE, bar(c, c.clone().add(new THREE.Vector3(0, 0, 0.005)), 0.028));
+    for (let k = 0; k < 4; k++) {
+      const z = a.z + 0.04 + k * 0.2;
+      b.add(IRON, bar({ x: side * 0.4, y: 0.27, z }, { x: side * 0.47, y: 0.19, z }, 0.028));
+    }
+  }
+}
+
+/** Car radiator in the nose, and the heads of an upright engine above the cowling. */
+export function upright(b: Bench, shape: Shape): void {
+  const front = shape.fuselage[0]!.z;
+  b.add(BRASS, new THREE.BoxGeometry(0.66, 0.79, 0.05).translate(0, -0.015, front - 0.012));
+  b.add(HOLE, new THREE.BoxGeometry(0.58, 0.69, 0.02).translate(0, -0.02, front - 0.042));
+  for (let i = 0; i < 17; i++)
+    b.add(
+      FIN,
+      new THREE.BoxGeometry(0.57, 0.012, 0.02).translate(0, -0.35 + i * 0.041, front - 0.052),
+    );
+  b.add(BRASS, new THREE.CylinderGeometry(0.05, 0.055, 0.03, 14).translate(0, 0.4, front + 0.03));
+  const pipe = new THREE.Vector3(0.3, 0.46, -1.75);
+  const mouth = new THREE.Vector3(0.45, 0.4, -0.5);
+  b.add(IRON, bar(pipe, mouth, 0.048, 0.055));
+  b.add(HOLE, bar(mouth, mouth.clone().add(new THREE.Vector3(0.001, 0, 0.006)), 0.043));
+  for (let i = 0; i < 6; i++) {
+    const z = -1.78 + i * 0.185;
+    b.add(DARK, new THREE.CylinderGeometry(0.08, 0.084, 0.14, 16).translate(0, 0.5, z));
+    b.add(FIN, new THREE.BoxGeometry(0.12, 0.034, 0.09).translate(0, 0.58, z));
+    b.add(IRON, bar({ x: 0.05, y: 0.54, z }, { x: 0.3, y: 0.455, z: z + 0.05 }, 0.027));
+  }
+  b.add(STEEL, bar({ x: 0, y: 0.61, z: -1.9 }, { x: 0, y: 0.61, z: -0.8 }, 0.022));
+}
+
 export function mercedes(b: Bench, shape: Shape): void {
   const x = 0.205;
   const collector = new THREE.Vector3(x, 0.64, -1.82);

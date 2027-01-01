@@ -62,6 +62,11 @@ export interface Scenario {
   convoy?: boolean;
   things?(ground: Ground): Placement[];
   raid?: Raid;
+  /**
+   * Bots attack with bombs under their fighters, although their side had a dive bomber then: with so
+   * few escorts hardly one of them would get through. Players may choose it all the same.
+   */
+  strikers?: 'fighter';
 }
 
 /** More huts of the radar station than stand there in other battles. */
@@ -186,6 +191,7 @@ export const SCENARIOS: Readonly<Record<ScenarioId, Scenario>> = {
     stock: { attack: 3, defend: 3 },
     at: SWINGATE,
     things: moreHuts,
+    strikers: 'fighter',
   },
   henderson: {
     title: msg('Noon over Henderson'),

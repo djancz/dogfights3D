@@ -17,6 +17,7 @@ import { SU27_PAINT } from './paint/su27.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
 import { Sheets } from './paint/sheets.ts';
 import { paintSpitfire, SPITFIRE_EXTENT } from './paint/spitfire.ts';
+import { HURRICANE_PAINT, STUKA_PAINT } from './paint/summer-1940.ts';
 import {
   ALBATROS_PAINT,
   DFW5_PAINT,
@@ -25,6 +26,8 @@ import {
   DR1_PAINT,
   paintDeck,
   SE5A_PAINT,
+  FOKKER7_PAINT,
+  SPAD_PAINT,
 } from './paint/spring-1918.ts';
 import { paintWildcat, WILDCAT_EXTENT } from './paint/wildcat.ts';
 import { paintZero, ZERO_EXTENT } from './paint/zero.ts';
@@ -48,6 +51,10 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   d3a1: VAL_PAINT,
   b5n2: KATE_PAINT,
   tbf1: AVENGER_PAINT,
+  spad13: SPAD_PAINT,
+  fokker7: FOKKER7_PAINT,
+  hurricane1: HURRICANE_PAINT,
+  ju87b2: STUKA_PAINT,
   f16a: F16_PAINT,
   mig29: MIG29_PAINT,
   su27: SU27_PAINT,

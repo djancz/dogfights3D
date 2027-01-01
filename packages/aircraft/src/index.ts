@@ -9,13 +9,17 @@ import { ERAS, type Era } from './eras.ts';
 import { f16a } from './f16a.ts';
 import { f35a } from './f35a.ts';
 import { f4f4 } from './f4f4.ts';
+import { fokker7 } from './fokker7.ts';
 import { g4m1 } from './g4m1.ts';
 import { he111h3 } from './he111h3.ts';
+import { hurricane1 } from './hurricane1.ts';
+import { ju87b2 } from './ju87b2.ts';
 import { mig29 } from './mig29.ts';
 import { mustang3 } from './mustang3.ts';
 import { re8 } from './re8.ts';
 import { se5a } from './se5a.ts';
 import { sbd3 } from './sbd3.ts';
+import { spad13 } from './spad13.ts';
 import { spitfire1a } from './spitfire1a.ts';
 import { su27 } from './su27.ts';
 import { d3a1 } from './d3a1.ts';
@@ -40,8 +44,9 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   a6m2,
   camel,
   se5a,
-  dr1,
+  // The first of a side and a year is the one most of its pilots flew.
   albatros5a,
+  dr1,
   re8,
   dfw5,
   sbd3,
@@ -53,6 +58,10 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   d3a1,
   b5n2,
   tbf1,
+  spad13,
+  fokker7,
+  hurricane1,
+  ju87b2,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');

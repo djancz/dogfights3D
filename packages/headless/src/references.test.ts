@@ -73,6 +73,19 @@ describe('the fighters of 1918 differ as their pilots described', () => {
     expect(Math.min(...speeds)).toBe(speeds[1]);
   });
 
+  it('the SPAD is faster low down, the Fokker D.VII leaves the Albatros behind in everything', () => {
+    for (const id of types)
+      expect(levelSpeed('spad13', 1000)).toBeGreaterThan(levelSpeed(id, 1000));
+    expect(bestTurn('fokker7', 1500).radius).toBeLessThan(
+      bestTurn('albatros5a', 1500).radius * 0.9,
+    );
+    expect(levelSpeed('fokker7', 1500)).toBeGreaterThan(levelSpeed('albatros5a', 1500));
+    for (const height of [500, 2500, 3500])
+      expect(climbRate('fokker7', height, 'combat')).toBeGreaterThan(
+        climbRate('albatros5a', height, 'combat'),
+      );
+  });
+
   it('a wooden propeller holds the engine back in a climb', () => {
     const rpm = (speed: number): number => {
       const t = airborne('camel', 1000, speed);
@@ -111,7 +124,15 @@ function powerInPush(id: AircraftId): number {
   return least;
 }
 
-describe('the two fighters of 1940 differ as their pilots described', () => {
+describe('the fighters of 1940 differ as their pilots described', () => {
+  it('the Hurricane is slower than both others and turns inside the Messerschmitt', () => {
+    const speed = (id: AircraftId): number => levelSpeed(id, 5000);
+    expect(speed('spitfire1a') - speed('hurricane1')).toBeGreaterThan(8);
+    expect(speed('bf109e4') - speed('hurricane1')).toBeGreaterThan(8);
+    const radius = (id: AircraftId): number => bestTurn(id, 3000).radius;
+    expect(radius('hurricane1')).toBeLessThan(radius('bf109e4') * 0.9);
+  });
+
   it('the Merlin cuts out in a push, the injected engine runs on', () => {
     expect(powerInPush('spitfire1a')).toBeLessThan(200_000);
     expect(powerInPush('bf109e4')).toBeGreaterThan(600_000);

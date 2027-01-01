@@ -109,57 +109,64 @@ Sustained load above about 4.3 g narrows the sight, above 8 g the pilot faints w
 `pnpm flight` flies every aircraft with a simple test pilot through the same model as the game.
 `references.test.ts` fails when a figure leaves its tolerance.
 
-| Aircraft       | Figure                        | Reference | Tolerance | Source                      |
-| -------------- | ----------------------------- | --------- | --------- | --------------------------- |
-| Spitfire Mk Ia | speed at 3048 m               | 143.3 m/s | 5 %       | A&AEE, N.3171               |
-| Spitfire Mk Ia | speed at 5761 m               | 158.3 m/s | 5 %       | A&AEE, N.3171               |
-| Spitfire Mk Ia | speed at 7925 m               | 152.7 m/s | 5 %       | A&AEE, N.3171               |
-| Spitfire Mk Ia | climb at 610 m                | 14.3 m/s  | 10 %      | A&AEE, N.3171               |
-| Spitfire Mk Ia | climb at 3048 m               | 14.7 m/s  | 10 %      | A&AEE, N.3171               |
-| Spitfire Mk Ia | climb at 6096 m               | 9.3 m/s   | 10 %      | A&AEE, N.3171               |
-| Spitfire Mk Ia | tightest turn at 3658 m       | 212 m     | 10 %      | RAE, R&M 2361               |
-| Bf 109 E       | speed at sea level            | 138.9 m/s | 5 %       | Messerschmitt data sheet    |
-| Bf 109 E       | speed at 2000 m               | 147.2 m/s | 5 %       | Messerschmitt data sheet    |
-| Bf 109 E       | speed at 5000 m               | 158.3 m/s | 5 %       | Messerschmitt data sheet    |
-| Bf 109 E       | climb at 1500 m               | 17.5 m/s  | 10 %      | Messerschmitt data sheet    |
-| Bf 109 E       | climb at 4500 m               | 15.2 m/s  | 12 %      | Messerschmitt data sheet    |
-| Bf 109 E       | tightest turn at 3658 m       | 270 m     | 10 %      | RAE, R&M 2361               |
-| Bf 109 E       | quickest turn, sea level      | 18.9 s    | 10 %      | Messerschmitt calculation   |
-| Mustang III    | speed at sea level            | 160.9 m/s | 5 %       | A&AEE, +18 lb/sq in         |
-| Mustang III    | speed at sea level, emergency | 174.3 m/s | 5 %       | A&AEE, +25 lb/sq in         |
-| Mustang III    | speed at 4724 m               | 189.5 m/s | 5 %       | A&AEE, FX.953               |
-| Mustang III    | speed at 8534 m               | 201.2 m/s | 5 %       | A&AEE, FX.953               |
-| Mustang III    | speed at 6279 m, climb rating | 181.5 m/s | 5 %       | A&AEE, FX.953               |
-| Mustang III    | climb at 3231 m               | 18.3 m/s  | 10 %      | A&AEE, FX.953               |
-| Mustang III    | climb at 7132 m               | 13.7 m/s  | 10 %      | A&AEE, FX.953               |
-| Mustang III    | climb at 5090 m, climb rating | 10.5 m/s  | 10 %      | A&AEE, FX.953               |
-| Bf 109 G-6     | speed at sea level            | 136.1 m/s | 5 %       | Augsburg, W.Nr. 16476       |
-| Bf 109 G-6     | speed at 6420 m               | 169.4 m/s | 5 %       | Augsburg, W.Nr. 16476       |
-| Bf 109 G-6     | climb at sea level            | 17.5 m/s  | 10 %      | Messerschmitt, G variants   |
-| Bf 109 G-6     | climb at 2700 m               | 17.3 m/s  | 10 %      | RAF Middle East             |
-| Bf 109 G-6     | quickest turn at 1000 m       | 21.2 s    | 10 %      | NII VVS, quoted second-hand |
-| F4F-4 Wildcat  | speed at sea level            | 122.5 m/s | 5 %       | US Navy trials, published   |
-| F4F-4 Wildcat  | speed at 5913 m               | 142.2 m/s | 5 %       | US Navy trials, published   |
-| F4F-4 Wildcat  | climb at 1524 m, climb rating | 9.1 m/s   | 10 %      | BuAer sheet, July 1943      |
-| A6M2 Zero      | speed at sea level            | 120.7 m/s | 5 %       | US Navy, captured A6M2      |
-| A6M2 Zero      | speed at 3048 m               | 136.3 m/s | 5 %       | US Navy, captured A6M2      |
-| A6M2 Zero      | speed at 4877 m               | 145.7 m/s | 5 %       | US Navy, captured A6M2      |
-| A6M2 Zero      | speed at 7620 m               | 140.8 m/s | 5 %       | US Navy, captured A6M2      |
-| A6M2 Zero      | climb at 457 m                | 13.8 m/s  | 10 %      | US Navy, captured A6M2      |
-| A6M2 Zero      | climb at 4572 m               | 12.1 m/s  | 10 %      | US Navy, captured A6M2      |
-| A6M2 Zero      | climb at 6096 m               | 9.2 m/s   | 10 %      | US Navy, captured A6M2      |
-| A6M2 Zero      | stalling speed                | 34.9 m/s  | 5 %       | US Navy, captured A6M2      |
-| SBD-3          | speed at 4877 m               | 111.8 m/s | 5 %       | US Navy museum              |
-| SBD-3          | climb at 300 m, climb rating  | 6.0 m/s   | 10 %      | SBD-4, published            |
-| SBD-3          | dive at 70°, brakes open      | 123.5 m/s | 5 %       | US Naval Institute          |
-| D3A1 Val       | speed at 3000 m               | 107.5 m/s | 5 %       | Francillon, D3A1            |
-| D3A1 Val       | loaded climb to 3000 m, mean  | 7.8 m/s   | 10 %      | Francillon, D3A1            |
-| B5N2 Kate      | speed at 3600 m, with torpedo | 104.9 m/s | 5 %       | Francillon, B5N2            |
-| B5N2 Kate      | loaded climb to 3000 m, mean  | 6.5 m/s   | 10 %      | Francillon, B5N2            |
-| TBF-1 Avenger  | speed at 3658 m               | 121.1 m/s | 5 %       | Profile and Swanborough     |
-| TBF-1 Avenger  | loaded initial climb          | 7.3 m/s   | 10 %      | Profile and Swanborough     |
-| G4M1           | speed at 4200 m               | 118.9 m/s | 5 %       | published, 9500 kg          |
-| G4M1           | climb at 300 m, climb rating  | 9.2 m/s   | 10 %      | published, 9500 kg          |
+| Aircraft       | Figure                        | Reference | Tolerance | Source                        |
+| -------------- | ----------------------------- | --------- | --------- | ----------------------------- |
+| Spitfire Mk Ia | speed at 3048 m               | 143.3 m/s | 5 %       | A&AEE, N.3171                 |
+| Spitfire Mk Ia | speed at 5761 m               | 158.3 m/s | 5 %       | A&AEE, N.3171                 |
+| Spitfire Mk Ia | speed at 7925 m               | 152.7 m/s | 5 %       | A&AEE, N.3171                 |
+| Spitfire Mk Ia | climb at 610 m                | 14.3 m/s  | 10 %      | A&AEE, N.3171                 |
+| Spitfire Mk Ia | climb at 3048 m               | 14.7 m/s  | 10 %      | A&AEE, N.3171                 |
+| Spitfire Mk Ia | climb at 6096 m               | 9.3 m/s   | 10 %      | A&AEE, N.3171                 |
+| Spitfire Mk Ia | tightest turn at 3658 m       | 212 m     | 10 %      | RAE, R&M 2361                 |
+| Bf 109 E       | speed at sea level            | 138.9 m/s | 5 %       | Messerschmitt data sheet      |
+| Bf 109 E       | speed at 2000 m               | 147.2 m/s | 5 %       | Messerschmitt data sheet      |
+| Bf 109 E       | speed at 5000 m               | 158.3 m/s | 5 %       | Messerschmitt data sheet      |
+| Bf 109 E       | climb at 1500 m               | 17.5 m/s  | 10 %      | Messerschmitt data sheet      |
+| Bf 109 E       | climb at 4500 m               | 15.2 m/s  | 12 %      | Messerschmitt data sheet      |
+| Bf 109 E       | tightest turn at 3658 m       | 270 m     | 10 %      | RAE, R&M 2361                 |
+| Bf 109 E       | quickest turn, sea level      | 18.9 s    | 10 %      | Messerschmitt calculation     |
+| Hurricane Mk I | speed at sea level            | 113.5 m/s | 6 %       | published, Merlin III         |
+| Hurricane Mk I | speed at 4755 m               | 144.8 m/s | 5 %       | published, Merlin III         |
+| Hurricane Mk I | speed at 6096 m               | 146.6 m/s | 5 %       | published, Merlin III         |
+| Hurricane Mk I | tightest turn at 3048 m       | 202 m     | 10 %      | Ackroyd and Lamont            |
+| Ju 87 B-2      | speed at 4090 m               | 105.6 m/s | 5 %       | published data sheet          |
+| Ju 87 B-2      | loaded climb to 4000 m, mean  | 5.6 m/s   | 12 %      | published data sheet          |
+| Ju 87 B-2      | dive at 70°, brakes open      | 152.8 m/s | 10 %      | published range, 500–600 km/h |
+| Mustang III    | speed at sea level            | 160.9 m/s | 5 %       | A&AEE, +18 lb/sq in           |
+| Mustang III    | speed at sea level, emergency | 174.3 m/s | 5 %       | A&AEE, +25 lb/sq in           |
+| Mustang III    | speed at 4724 m               | 189.5 m/s | 5 %       | A&AEE, FX.953                 |
+| Mustang III    | speed at 8534 m               | 201.2 m/s | 5 %       | A&AEE, FX.953                 |
+| Mustang III    | speed at 6279 m, climb rating | 181.5 m/s | 5 %       | A&AEE, FX.953                 |
+| Mustang III    | climb at 3231 m               | 18.3 m/s  | 10 %      | A&AEE, FX.953                 |
+| Mustang III    | climb at 7132 m               | 13.7 m/s  | 10 %      | A&AEE, FX.953                 |
+| Mustang III    | climb at 5090 m, climb rating | 10.5 m/s  | 10 %      | A&AEE, FX.953                 |
+| Bf 109 G-6     | speed at sea level            | 136.1 m/s | 5 %       | Augsburg, W.Nr. 16476         |
+| Bf 109 G-6     | speed at 6420 m               | 169.4 m/s | 5 %       | Augsburg, W.Nr. 16476         |
+| Bf 109 G-6     | climb at sea level            | 17.5 m/s  | 10 %      | Messerschmitt, G variants     |
+| Bf 109 G-6     | climb at 2700 m               | 17.3 m/s  | 10 %      | RAF Middle East               |
+| Bf 109 G-6     | quickest turn at 1000 m       | 21.2 s    | 10 %      | NII VVS, quoted second-hand   |
+| F4F-4 Wildcat  | speed at sea level            | 122.5 m/s | 5 %       | US Navy trials, published     |
+| F4F-4 Wildcat  | speed at 5913 m               | 142.2 m/s | 5 %       | US Navy trials, published     |
+| F4F-4 Wildcat  | climb at 1524 m, climb rating | 9.1 m/s   | 10 %      | BuAer sheet, July 1943        |
+| A6M2 Zero      | speed at sea level            | 120.7 m/s | 5 %       | US Navy, captured A6M2        |
+| A6M2 Zero      | speed at 3048 m               | 136.3 m/s | 5 %       | US Navy, captured A6M2        |
+| A6M2 Zero      | speed at 4877 m               | 145.7 m/s | 5 %       | US Navy, captured A6M2        |
+| A6M2 Zero      | speed at 7620 m               | 140.8 m/s | 5 %       | US Navy, captured A6M2        |
+| A6M2 Zero      | climb at 457 m                | 13.8 m/s  | 10 %      | US Navy, captured A6M2        |
+| A6M2 Zero      | climb at 4572 m               | 12.1 m/s  | 10 %      | US Navy, captured A6M2        |
+| A6M2 Zero      | climb at 6096 m               | 9.2 m/s   | 10 %      | US Navy, captured A6M2        |
+| A6M2 Zero      | stalling speed                | 34.9 m/s  | 5 %       | US Navy, captured A6M2        |
+| SBD-3          | speed at 4877 m               | 111.8 m/s | 5 %       | US Navy museum                |
+| SBD-3          | climb at 300 m, climb rating  | 6.0 m/s   | 10 %      | SBD-4, published              |
+| SBD-3          | dive at 70°, brakes open      | 123.5 m/s | 5 %       | US Naval Institute            |
+| D3A1 Val       | speed at 3000 m               | 107.5 m/s | 5 %       | Francillon, D3A1              |
+| D3A1 Val       | loaded climb to 3000 m, mean  | 7.8 m/s   | 10 %      | Francillon, D3A1              |
+| B5N2 Kate      | speed at 3600 m, with torpedo | 104.9 m/s | 5 %       | Francillon, B5N2              |
+| B5N2 Kate      | loaded climb to 3000 m, mean  | 6.5 m/s   | 10 %      | Francillon, B5N2              |
+| TBF-1 Avenger  | speed at 3658 m               | 121.1 m/s | 5 %       | Profile and Swanborough       |
+| TBF-1 Avenger  | loaded initial climb          | 7.3 m/s   | 10 %      | Profile and Swanborough       |
+| G4M1           | speed at 4200 m               | 118.9 m/s | 5 %       | published, 9500 kg            |
+| G4M1           | climb at 300 m, climb rating  | 9.2 m/s   | 10 %      | published, 9500 kg            |
 
 For 1918 the figures come from times to a height, so climbs are means between two heights. They are flown
 at full throttle.
@@ -186,6 +193,18 @@ at full throttle.
 | Albatros D.Va | climb at 1500 m    | 3.5 m/s   | 10 %      | type test, after Herris         |
 | Albatros D.Va | climb at 2500 m    | 2.8 m/s   | 12 %      | type test, after Herris         |
 | Albatros D.Va | climb at 3500 m    | 2.1 m/s   | 20 %      | type test, after Herris         |
+| SPAD S.XIII   | speed at 1000 m    | 58.6 m/s  | 5 %       | after Davilla and Soltan        |
+| SPAD S.XIII   | speed at 2000 m    | 57.9 m/s  | 5 %       | after Davilla and Soltan        |
+| SPAD S.XIII   | speed at 4000 m    | 55.8 m/s  | 5 %       | after Davilla and Soltan        |
+| SPAD S.XIII   | climb at 500 m     | 7.1 m/s   | 12 %      | after Davilla and Soltan        |
+| SPAD S.XIII   | climb at 1500 m    | 5.6 m/s   | 10 %      | after Davilla and Soltan        |
+| SPAD S.XIII   | climb at 2500 m    | 4.8 m/s   | 12 %      | after Davilla and Soltan        |
+| SPAD S.XIII   | climb at 3500 m    | 3.8 m/s   | 15 %      | after Davilla and Soltan        |
+| Fokker D.VII  | speed, height open | 52.8 m/s  | 5 %       | after Herris and Leckscheid     |
+| Fokker D.VII  | climb at 500 m     | 5.6 m/s   | 10 %      | after Herris and Leckscheid     |
+| Fokker D.VII  | climb at 1500 m    | 4.8 m/s   | 10 %      | after Herris and Leckscheid     |
+| Fokker D.VII  | climb at 2500 m    | 3.7 m/s   | 12 %      | after Herris and Leckscheid     |
+| Fokker D.VII  | climb at 3500 m    | 2.6 m/s   | 20 %      | after Herris and Leckscheid     |
 | R.E.8         | speed at 1524 m    | 46.0 m/s  | 5 %       | Martlesham Heath, M.108B        |
 | R.E.8         | speed at 3048 m    | 43.1 m/s  | 5 %       | Martlesham Heath, M.108B        |
 | R.E.8         | climb at 762 m     | 2.2 m/s   | 12 %      | Martlesham Heath, M.108B        |
@@ -196,7 +215,9 @@ at full throttle.
 
 Only the report on the triplane was read itself, in the translation of the NACA; the others are quoted from
 later authors. Measured turns, rolls and dives of these types are not known. How they compare follows from
-the model and agrees with what pilots wrote: the rotaries turn tighter, the S.E.5a is the fastest.
+the model and agrees with what pilots wrote: the rotaries turn tighter, the SPAD is the fastest low down, and
+the Fokker D.VII does everything better than the Albatros. The first D.VII reached the front in May 1918, a few weeks after the battles
+shown here; it has the Mercedes of the first ones and not the stronger BMW of the summer.
 
 Stalling speeds are checked against the measured lift coefficients of 1.36 and 1.4. The RAE turning
 figures and the Messerschmitt turn time were calculated by their authors from measured performance.
@@ -219,6 +240,18 @@ No test report of the SBD-3 or the G4M1 was found. Their figures are published o
 conditions they were measured under: for the Dauntless the height of its highest speed is taken from the
 second gear of its supercharger, and its climb from the SBD-4 with the same engine. Both are less certain
 than those of the fighters.
+
+### Hurricane and Stuka of 1940
+
+- **Hurricane.** No trial of the aircraft with the constant speed propeller could be read. Published highest speeds
+  lie between 316 and 328 mph; the model follows 254 mph at sea level, 324 mph at 15,600 ft and 328 mph at 20,000 ft, and
+  its climb comes out of that. The museum of the Canadian air force gives weights and wing area.
+  [Technical specifications](https://www.canada.ca/en/air-force/services/aircraft/hawker-hurricane.html),
+  [speeds](https://www.historyofwar.org/articles/weapons_hawker_hurricaneI.html)
+- **Ju 87 B-2.** 380 km/h at 4090 m and 12 minutes to 4000 m are published without the load they were measured with;
+  the climb is flown here with the bomb. The dive settles inside the published range of 500 to 600 km/h. One SC 500 hangs
+  under the hull; the four small bombs under the wings are left out. The bent wing counts in the flight with its mean dihedral.
+  [Data sheet](https://airpages.ru/eng/lw/ju87b2.shtml)
 
 ### Carrier aircraft of 1942
 

@@ -93,6 +93,8 @@ export function armament(id: AircraftId, b: Bench, shape: Shape): void {
       );
     }
     if (id === 'dr1') receiver(b, s * 0.14, 0.535, -1.27, -0.06, true);
+    if (id === 'fokker7') receiver(b, s * 0.17, 0.57, -1.3, 0.06, true);
+    if (id === 'spad13') receiver(b, s * 0.17, 0.56, -1.3, 0, false);
     if (id === 'albatros5a') receiver(b, s * 0.192, 0.56, -1.49, 0.05, true);
   }
 }

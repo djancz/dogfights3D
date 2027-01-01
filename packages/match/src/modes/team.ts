@@ -19,8 +19,8 @@ const ASIDE = [0, -3500, 3500, -7000, 7000];
  * measured with `pnpm match`. In 1989 it is the other way round.
  */
 const EXPERIENCE: Readonly<Record<Year, number>> = {
-  1918: 0.5,
-  1940: 0.22,
+  1918: 0.35,
+  1940: 0.24,
   1942: 0.15,
   1944: 0.15,
   1989: -0.1,

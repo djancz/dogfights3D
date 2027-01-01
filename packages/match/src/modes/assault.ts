@@ -52,7 +52,9 @@ export class Assault implements Mode {
       Array.from({ length: this.planes }, (_, i) => ({
         team: TEAM[side],
         type:
-          (this.isStriker(TEAM[side], i) && typeOf('diveBomber', side, this.scenario.year)) ||
+          (this.isStriker(TEAM[side], i) &&
+            this.scenario.strikers !== 'fighter' &&
+            typeOf('diveBomber', side, this.scenario.year)) ||
           fighterOf(side, this.scenario.year),
       })),
     );
