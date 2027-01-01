@@ -359,6 +359,8 @@ is a guess and says so.
   earlier battles (`terrain/front.ts`, land cover `waste`). The client turns the line into a small texture with
   the distance to it (`scene/land/front-texture.ts`); the shader draws trenches, wire and craters from it
   (`front-glsl.ts`). Other maps pay nothing for it.
+- A map with `paddies` has rice fields between low banks, muddy water and lakes above the sea (`PADDIES` in `ground-glsl.ts`); the
+  bake leaves only the cores of its towns.
 - A side without an airfield on a map has a `homewardDeg` instead: it flies in from there, and whoever
   goes home leaves over the edge of the map without a loss.
 - A map that is `modern` has a ground shader of its own (`modern-glsl.ts`, `concrete-glsl.ts`). The border, motorways and power lines of

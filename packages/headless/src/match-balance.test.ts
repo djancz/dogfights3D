@@ -7,9 +7,9 @@ import { flyMatches } from './match.ts';
  * Battles for one year. Chance decides between a handful of losses, so there have to be enough of them:
  * aircraft of the Second World War are lost seldom, those of 1918 and jets in nearly every fight.
  */
-const BATTLES = { 1918: 3, 1940: 12, 1942: 12, 1944: 12, 1989: 3, 2020: 3 } as const;
+const BATTLES = { 1918: 3, 1940: 12, 1942: 12, 1944: 12, 1952: 8, 1989: 3, 2020: 3 } as const;
 
-it.concurrent.each([1918, 1940, 1942, 1944, 1989, 2020] as const)(
+it.concurrent.each([1918, 1940, 1942, 1944, 1952, 1989, 2020] as const)(
   'bots of both teams have a chance in %i',
   async (year) => {
     const altitude = ERAS[year].altitudes[1];

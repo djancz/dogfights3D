@@ -285,6 +285,23 @@ than those of the fighters.
   them; that share is an estimate.
   [Data sheet](https://airpages.ru/eng/lw/me262.shtml)
 
+### The jets over the Yalu
+
+| Aircraft  | Figure             | Reference | Tolerance | Source                   |
+| --------- | ------------------ | --------- | --------- | ------------------------ |
+| F-86F     | speed at sea level | 307.2 m/s | 4 %       | Wikipedia, after a sheet |
+| F-86F     | speed at 35,000 ft | 267.8 m/s | 5 %       | Wikipedia, after a sheet |
+| F-86F     | climb at sea level | 45.7 m/s  | 15 %      | Wikipedia, after a sheet |
+| MiG-15bis | speed at sea level | 298.9 m/s | 4 %       | airwar.ru                |
+| MiG-15bis | climb at sea level | 50.0 m/s  | 25 %      | airwar.ru                |
+
+- **Drag near the speed of sound** decides who gets away in a dive. The MiG was not safe beyond Mach 0.92, and its drag rises steeply
+  there; that of the Sabre does so later. Both curves are estimates that pass through the published speeds.
+- **Controls.** Ailerons and tailplane of the Sabre are moved by hydraulics and stay light. The MiG was reported as heavy at high speed.
+  No measured rates of roll were found.
+- **Weapons.** Six machine guns with 1800 rounds against three cannon with 200. One hit of the 37 mm gun does the most, but it fires
+  slowly and its shells drop early.
+
 ### Carrier aircraft of 1942
 
 - **Val.** Francillon and Profile No. 241 give the production proportions and 209 knots at 3000 m.

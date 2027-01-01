@@ -1,0 +1,158 @@
+import { msg } from '@df3d/shared';
+import type { AircraftSpec } from './types.ts';
+import { kmh } from './units.ts';
+
+const DATA = 'published figures of the MiG-15bis, airwar.ru';
+const LEVEL =
+  'measured here from the gain of speed in level flight, which leaves out that the speed grows in a climb';
+
+export const mig15bis: AircraftSpec = {
+  id: 'mig15bis',
+  name: 'MiG-15bis',
+  shortName: 'MiG-15',
+  nation: 'SU',
+  side: 'axis',
+  role: 'fighter',
+  year: 1952,
+  remark: msg(
+    'It climbs and turns up high like nobody else. In a fast dive its controls turn stiff, and it has few rounds.',
+  ),
+  length: 10.11,
+  height: 3.7,
+  mass: { loaded: 4900, fuel: 1100, inertia: { pitch: 15_500, yaw: 19_500, roll: 6300 } },
+  wing: {
+    span: 10.08,
+    area: 20.6,
+    plan: { kind: 'taper', tipOverRoot: 0.62 },
+    dihedralDeg: -2,
+    incidenceDeg: 1,
+    washoutDeg: 0,
+    zeroLiftDeg: -0.6,
+    clMaxRoot: 1.24,
+    clMaxTip: 1.05,
+    efficiency: 0.84,
+    aileron: { from: 0.58, to: 0.95 },
+    flap: { to: 0.55, clGain: 0.75, cdGain: 0.1, back: 0.45, start: 0.5 },
+    rootY: 0.05,
+    quarterZ: -1.63,
+    sweepDeg: 35,
+    thickness: { root: 0.11, tip: 0.1 },
+  },
+  tailplane: { area: 3, span: 3.16, back: 4.55, up: 1.15, clMax: 1.05 },
+  fin: { area: 4, span: 2.2, back: 3.9, up: 1.15, clMax: 1.05 },
+  fuselage: { sideArea: 10, sideCentreBack: -0.4 },
+  staticMargin: 0.08,
+  drag: {
+    cd0: 0.0188,
+    gear: 0.032,
+    machCritical: 0.84,
+    waves: [
+      [0, 0],
+      [0.8, 0],
+      [0.84, 0.0006],
+      [0.88, 0.0034],
+      [0.92, 0.024],
+      [0.95, 0.046],
+      [1, 0.075],
+      [1.1, 0.09],
+    ],
+  },
+  airBrakes: { cd: 0.022, opens: 1.6 },
+  gear: {
+    main: { x: 1.9, y: -1.56, z: 0.5, radius: 0.33 },
+    tail: { y: -1.56, z: -2.68, radius: 0.24 },
+    tailRetracts: true,
+    nose: true,
+    stroke: 0.26,
+    sink: 3.8,
+  },
+  engine: {
+    kind: 'jet',
+    name: 'Klimov VK-1',
+    mounts: [{ x: 0, y: 0.02, z: 3.95 }],
+    dry: 26.5,
+    burnsDry: 0.109,
+    spool: 8,
+    lapse: 0.8,
+  },
+  controls: {
+    rollHelix: 0.072,
+    aileronReversal: kmh(1350),
+    elevatorDeg: 30,
+    rudderDeg: 22,
+    fullAileronTo: kmh(720),
+    fullElevatorTo: kmh(520),
+    fullRudderTo: kmh(480),
+  },
+  limits: {
+    neverExceed: kmh(1090),
+    loadPositive: 12,
+    loadNegative: -4.5,
+    flown: 8,
+    flapsTo: kmh(400),
+  },
+  guns: [
+    { weapon: 'nr23', x: -0.32, y: -0.56, z: -2.9, rounds: 80, group: 'primary' },
+    { weapon: 'nr23', x: -0.52, y: -0.44, z: -2.9, rounds: 80, group: 'primary' },
+    { weapon: 'n37', x: 0.38, y: -0.54, z: -3, rounds: 40, group: 'secondary' },
+  ],
+  turrets: [],
+  bombs: null,
+  hull: [
+    { module: 'engine', a: [0, 0, 0.5], b: [0, 0.02, 3.2], r: 0.45 },
+    { module: 'tank', a: [0, -0.05, -0.8], b: [0, 0, 0.4], r: 0.5 },
+    { module: 'pilot', a: [0, 0.66, -1.5], b: [0, 0.05, -1.6], r: 0.22 },
+    { module: 'body', a: [0, 0, -3.9], b: [0, 0, -1.8], r: 0.55 },
+    { module: 'body', a: [0, 0, -1.8], b: [0, 0, 1.6], r: 0.7 },
+    { module: 'body', a: [0, 0, 1.6], b: [0, 0.02, 3.8], r: 0.52 },
+  ],
+  toughness: {
+    engine: 19,
+    tank: 13,
+    radiator: 4,
+    pilot: 3,
+    body: 72,
+    wing: 44,
+    tail: 36,
+    armour: 0.65,
+  },
+  references: [
+    { kind: 'speed', altitude: 0, value: kmh(1076), within: 0.04, source: DATA },
+    {
+      kind: 'climb',
+      altitude: 0,
+      value: 50,
+      rating: 'combat',
+      within: 0.25,
+      source: `${DATA}; ${LEVEL}`,
+    },
+  ],
+  sources: {
+    dimensions: {
+      provenance: 'derived',
+      note: 'published span, length, height and wing area; tail read from drawings',
+    },
+    mass: {
+      provenance: 'derived',
+      note: '4960 kg at take-off with 1400 litres as published, less some of the fuel',
+    },
+    inertia: { provenance: 'estimated', note: 'radii of gyration usual for fighters of the class' },
+    aerodynamics: {
+      provenance: 'derived',
+      note: 'fitted to the figures in `references`; the steep rise of drag stands for the limit at Mach 0.92, beyond which it could not be flown safely; the largest lift is an estimate',
+    },
+    gear: { provenance: 'estimated', note: 'read from drawings, strength usual' },
+    engine: {
+      provenance: 'derived',
+      note: '2700 kgf as published; change with speed and height after Mattingly; consumption and the time to full power are estimates',
+    },
+    controls: {
+      provenance: 'estimated',
+      note: 'reported as heavy at high speed; no measured roll was found',
+    },
+    guns: {
+      provenance: 'verified',
+      note: 'one N-37 with 40 and two NR-23 with 80 rounds each; places read from drawings',
+    },
+  },
+};

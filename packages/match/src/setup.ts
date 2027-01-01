@@ -76,7 +76,7 @@ export const DEFAULT_MATCH: MatchSetup = {
 
 /** Values the menu offers; nothing else is accepted from outside either. */
 export const CHOICES = {
-  year: [1918, 1940, 1942, 1944, 1989, 2020],
+  year: [1918, 1940, 1942, 1944, 1952, 1989, 2020],
   planes: {
     team: [1, 2, 3, 4, 5, 6, 8],
     free: [2, 3, 4, 6, 8, 10, 12],

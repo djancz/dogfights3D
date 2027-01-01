@@ -41,6 +41,9 @@ export function teamName(team: number, year: Year, mode?: ModeId): string {
   const allies = team === TEAM.allies;
   if (mode === 'carriers' && allies) return t('US Navy');
   if (year === 1942) return allies ? t('Marine Corps') : t('Japanese Navy');
+  if (year === 1952) return allies ? t('US Air Force') : t('Regiments of the MiGs');
+  if (year === 1989) return allies ? 'NATO' : t('Warsaw Pact');
+  if (year === 2020) return allies ? t('Blue') : t('Red');
   if (allies) return t('RAF');
   return year === 1918 ? t('German Air Service') : t('Luftwaffe');
 }

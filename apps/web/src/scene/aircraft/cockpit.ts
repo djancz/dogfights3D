@@ -46,6 +46,8 @@ export const FITTINGS: Record<
   f35a: { wall: 0x3c4042, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
   mig29: { wall: 0x4f8a86, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   su27: { wall: 0x4f8f90, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
+  f86f: { wall: 0x3f4344, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
+  mig15bis: { wall: 0x7f8c8b, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   f15c: { wall: 0x4b5052, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
   mig21bis: { wall: 0x4f8f8a, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   jas39c: {

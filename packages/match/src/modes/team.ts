@@ -23,6 +23,7 @@ const EXPERIENCE: Readonly<Record<Year, number>> = {
   1940: 0.24,
   1942: 0.06,
   1944: 0.15,
+  1952: -0.03,
   1989: -0.1,
   2020: 0.08,
 };

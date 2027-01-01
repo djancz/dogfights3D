@@ -29,7 +29,11 @@ const WAKES: Partial<Record<TargetId, { long: number; wide: number; stern: numbe
 };
 
 /** The years of the maps that belong to one time only, the usual one first. */
-const YEARS: Partial<Record<MapId, readonly Year[]>> = { somme: [1918], harz: [1989, 2020] };
+const YEARS: Partial<Record<MapId, readonly Year[]>> = {
+  somme: [1918],
+  harz: [1989, 2020],
+  yalu: [1952],
+};
 
 const SOUND = new THREE.Color(1, 1, 1);
 const BURNT = new THREE.Color(0.16, 0.15, 0.14);

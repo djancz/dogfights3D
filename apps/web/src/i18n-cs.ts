@@ -66,6 +66,8 @@ export const CS: Record<string, string | [string, string, string]> = {
   LAUNCH: 'ODPAL',
   'Out of range': 'Mimo dostřel',
   AFTERBURNER: 'FORSÁŽ',
+  'Autumn 1952': 'Podzim 1952',
+  'MiG Alley at the Yalu': 'Alej MiGů u řeky Ja-lu',
   'Autumn 1989': 'Podzim 1989',
   'Exercise of our days': 'Současné cvičení',
   'The Harz': 'Harz',

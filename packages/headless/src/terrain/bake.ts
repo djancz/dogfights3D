@@ -137,6 +137,8 @@ function tidy(spec: MapSpec, heights: Float32Array, classes: Uint8Array): void {
     return hits / all;
   };
   const before = classes.slice();
+  // Cities at the Yalu have grown the most since then.
+  const core = spec.paddies ? 0.8 : 0.42;
   for (let k = 0; k < classes.length; k++) {
     if (before[k] === COVER.water) {
       // Inland water keeps its level, the sea lies at zero.
@@ -146,9 +148,9 @@ function tidy(spec: MapSpec, heights: Float32Array, classes: Uint8Array): void {
       if (
         !spec.modern &&
         before[k] === COVER.town &&
-        around(k, 7, (n) => before[n] === COVER.town) < 0.42
+        around(k, 7, (n) => before[n] === COVER.town) < core
       )
-        classes[k] = COVER.grass;
+        classes[k] = spec.paddies ? COVER.crops : COVER.grass;
     }
   }
   // Trees and roofs are part of the measured surface; soften single spikes.

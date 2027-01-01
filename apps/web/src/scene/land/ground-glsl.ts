@@ -44,6 +44,16 @@ vec3 runway(vec3 turf, vec2 q, vec2 size, float px) {
   float seam = 1.0 - smoothstep(0.03, 0.03 + max(px, 0.05), abs(fract(q.y / 3.05 + 0.5 * step(0.5, fract(q.x / 0.76))) - 0.5) * 3.05);
   vec3 mats = vec3(0.20, 0.185, 0.16) * (0.85 + 0.3 * vnoise(q / 4.0)) * (1.0 - 0.3 * seam * (1.0 - smoothstep(0.2, 0.8, px)));
   gravel = mix(gravel, mats, step(size.y * 0.3, q.y + 2.0 * ragged * step(1.0, px)));
+#ifdef PADDIES
+  /* here it is concrete, cast in slabs */
+  vec2 joint = abs(fract(q / 7.5) - 0.5) * 7.5;
+  float gap = 1.0 - smoothstep(0.08, 0.08 + max(px, 0.05), 3.75 - max(joint.x, joint.y));
+  gravel = vec3(0.40, 0.385, 0.35) * (0.88 + 0.24 * vnoise(q / vec2(9.0, 47.0)));
+  gravel *= 1.0 - 0.35 * gap * (1.0 - smoothstep(0.4, 1.6, px));
+  gravel *= 1.0 - 0.28 * (1.0 - smoothstep(2.0, 11.0, abs(abs(q.x) - 3.0))) * smoothstep(0.35, 0.85, abs(q.y) / size.y);
+  ragged *= 0.12;
+  beside = abs(q.x);
+#endif
   float on = (1.0 - smoothstep(22.0, 23.5, beside)) * (1.0 - smoothstep(-6.0, 0.0, abs(q.y) - size.y + ragged));
   return mix(turf, gravel, on);
 }
@@ -104,10 +114,18 @@ struct Ground {
 
 /** Fields with hedges, woods, towns, chalk cliffs and beaches. */
 const TEMPERATE_GLSL = /* glsl */ `
+#ifdef PADDIES
+/* A shallow sea full of the silt of its rivers. */
+const vec3 SEA_DEEP = vec3(0.013, 0.036, 0.038);
+const vec3 SEA_SHALLOW = vec3(0.105, 0.125, 0.085);
+const vec3 RIVER = vec3(0.034, 0.058, 0.047);
+const float RIVERS = 1.0;
+#else
 const vec3 SEA_DEEP = vec3(0.0045, 0.022, 0.034);
 const vec3 SEA_SHALLOW = vec3(0.055, 0.13, 0.125);
 const vec3 RIVER = SEA_SHALLOW;
 const float RIVERS = 0.0;
+#endif
 /* Irregular fields: distance to the nearest border (m) and a number of the field. */
 vec4 fields(vec2 p, float size) {
   vec2 q = p / size;
@@ -136,6 +154,15 @@ vec4 fields(vec2 p, float size) {
   return vec4(edge * size * 0.6, hash1(cell + 7.3), cell);
 }
 vec3 crop(float n) {
+#ifdef PADDIES
+  /* Rice in every state from green to gold, a little maize, and a few fields that lie bare. */
+  if (n < 0.30) return vec3(0.150, 0.190, 0.045);
+  if (n < 0.55) return vec3(0.215, 0.215, 0.060);
+  if (n < 0.76) return vec3(0.105, 0.165, 0.038);
+  if (n < 0.90) return vec3(0.290, 0.245, 0.085);
+  if (n < 0.96) return vec3(0.085, 0.120, 0.035);
+  return vec3(0.215, 0.165, 0.110);
+#endif
 #ifdef SPRING
   vec3 spring;
   if (n < 0.20) spring = vec3(0.109, 0.172, 0.048);
@@ -167,11 +194,19 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   float fine = px < 6.0 ? vnoise(p / 3.1) : 0.5;
 
   /* pasture and arable land in fields */
+#ifdef PADDIES
+  vec4 f = fields(p, mix(120.0, 62.0, step(0.5, cover.r)));
+  float seen = 1.0 - smoothstep(12.0, 45.0, px);
+#else
   vec4 f = fields(p, mix(150.0, 250.0, step(0.5, cover.r)));
   float seen = 1.0 - smoothstep(35.0, 130.0, px);
+#endif
   float arable = clamp(cover.r * 1.6 - 0.3 + (f.y - 0.5) * 0.9, 0.0, 1.0);
   vec3 grass = mix(vec3(0.095, 0.155, 0.035), vec3(0.17, 0.205, 0.06), broad * 0.7 + f.y * 0.3 * seen);
   vec3 meanField = vec3(0.27, 0.235, 0.09);
+#ifdef PADDIES
+  meanField = vec3(0.172, 0.190, 0.056) * (0.86 + 0.28 * broad);
+#endif
 #ifdef SPRING
   meanField = mix(meanField, vec3(0.145, 0.167, 0.062), SPRING);
 #endif
@@ -188,7 +223,14 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
   float hedge = (1.0 - smoothstep(wide, wide + max(1.5, px), f.x)) * (1.0 - smoothstep(9.0, 40.0, px));
   hedge *= step(0.3, vnoise(p / 140.0 + 3.0));
   vec3 leaf = vec3(0.03, 0.058, 0.014) * (0.7 + 0.6 * vnoise(p / 6.0));
+#ifdef PADDIES
+  /* low banks of trodden earth, with a path on the broader ones */
+  hedge = (1.0 - smoothstep(1.1, 1.1 + max(0.6, px), f.x)) * (1.0 - smoothstep(3.0, 14.0, px));
+  c = mix(c, vec3(0.235, 0.205, 0.120), hedge * 0.75);
+  hedge = 0.0;
+#else
   c = mix(c, leaf, hedge * 0.9);
+#endif
 
   /* woods: crowns of different size and colour */
   float crowns = vnoise(p / 11.0) * 0.6 + vnoise(p / 5.0) * 0.4;
@@ -213,10 +255,17 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
     vec2 in_ = abs(fract(q / lot) - 0.5);
     float roof = step(in_.x, 0.4) * step(in_.y, 0.3) * step(0.25, hash1(id));
     vec3 tile = mix(vec3(0.24, 0.095, 0.055), vec3(0.15, 0.145, 0.15), step(0.62, hash1(id + 5.0)));
+#ifdef PADDIES
+    /* thatch and grey tiles */
+    tile = mix(vec3(0.25, 0.205, 0.125), vec3(0.115, 0.115, 0.12), step(0.55, hash1(id + 5.0)));
+#endif
     tile *= 0.75 + 0.5 * hash1(id + 11.0);
     vec3 built = mix(vec3(0.09, 0.12, 0.045), tile, roof);
     built = mix(built, vec3(0.135, 0.13, 0.12), street);
     vec3 mean = vec3(0.15, 0.115, 0.085);
+#ifdef PADDIES
+    mean = vec3(0.135, 0.130, 0.085);
+#endif
     c = mix(c, mix(built, mean, smoothstep(4.0, 16.0, px)), town);
   }
 
@@ -228,12 +277,21 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
 #endif
   c = mix(c, vec3(0.36, 0.31, 0.22) * (0.85 + 0.3 * middle), smoothstep(0.3, 0.7, bare));
   float beach = smoothstep(0.42, 0.5, coast) * (1.0 - smoothstep(2.5, 7.0, height));
+#ifdef PADDIES
+  /* mud that the tide lays bare */
+  c = mix(c, vec3(0.215, 0.185, 0.135) * (0.8 + 0.3 * middle), beach);
+#else
   c = mix(c, vec3(0.42, 0.37, 0.27) * (0.85 + 0.25 * fine), beach);
+#endif
 
   /* chalk where the land breaks off into the sea */
   float cliff = smoothstep(0.1, 0.24, slope + (middle - 0.5) * 0.06) * smoothstep(0.12, 0.3, coast);
   float bands = 0.88 + 0.12 * sin(height * 0.9 + middle * 5.0) - 0.14 * vnoise(vec2(p.x + p.y, height * 0.4) / 9.0);
+#ifdef PADDIES
+  c = mix(c, vec3(0.31, 0.28, 0.24) * bands, cliff);
+#else
   c = mix(c, vec3(0.78, 0.77, 0.7) * bands, cliff);
+#endif
   g.bump = (vec2(vnoise(p / 11.0 + 0.7), vnoise(p / 11.0 + 9.7)) - 0.5) * (wood * 1.1 + hedge * 0.8) * (1.0 - smoothstep(8.0, 40.0, px));
   float level = 0.0;
   g.albedo = c;
@@ -268,7 +326,7 @@ export function groundGlsl(spec: MapSpec): string {
     ${MODERN_GLSL}`;
   const spring = Math.max(0, Math.min(1, (day - 45) / 45, (190 - day) / 65));
   return `
-    ${spec.front ? '#define FRONT' : '#define CHALK'}
+    ${spec.front ? '#define FRONT' : spec.paddies ? '#define PADDIES' : '#define CHALK'}
     ${spring > 0 ? `#define SPRING ${spring.toFixed(3)}` : ''}
     ${NOISE_GLSL}
     ${STRIP_GLSL}

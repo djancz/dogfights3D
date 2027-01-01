@@ -13,6 +13,7 @@ import guadalcanalFile from '@df3d/world/maps/guadalcanal.bin?url';
 import harzFile from '@df3d/world/maps/harz.bin?url';
 import sommeFile from '@df3d/world/maps/somme.bin?url';
 import stewartFile from '@df3d/world/maps/stewart.bin?url';
+import yaluFile from '@df3d/world/maps/yalu.bin?url';
 import type { Scenery } from '../scene/stage.ts';
 
 export const MAP_FILES: Record<MapId, string> = {
@@ -21,6 +22,7 @@ export const MAP_FILES: Record<MapId, string> = {
   somme: sommeFile,
   harz: harzFile,
   stewart: stewartFile,
+  yalu: yaluFile,
 };
 
 const lands = new Map<MapId, Land>();

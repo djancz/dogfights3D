@@ -15,6 +15,8 @@ with a notice. Every item is listed here before it is committed.
 | Land cover in `packages/world/maps/harz.bin`        | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where fields, woods and towns stand  | 2026-12-25 |
 | Heights in `packages/world/maps/stewart.bin`        | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | The atoll of the Stewart Islands     | 2026-12-26 |
 | Land cover in `packages/world/maps/stewart.bin`     | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where its palms and beaches are      | 2026-12-26 |
+| Heights in `packages/world/maps/yalu.bin`           | Copernicus DEM GLO-30, https://copernicus-dem-30m.s3.amazonaws.com | Copernicus WorldDEM-30 licence, see below | Relief of the mouth of the Yalu      | 2026-12-28 |
+| Land cover in `packages/world/maps/yalu.bin`        | ESA WorldCover 2021 v200, https://esa-worldcover.org               | CC BY 4.0, see below                      | Where rice, woods and towns stand    | 2026-12-28 |
 
 The MIT licence of this repository does not cover the map files. Whoever passes them on is bound by
 the terms below.
@@ -26,18 +28,20 @@ Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defenc
 organisations in charge of the Copernicus programme by law or by delegation do not incur any
 liability for any use of the Copernicus WorldDEM-30.
 
-The heights were resampled to 42 m (84 m around the Harz), smoothed and rounded to quarters of a metre.
+The heights were resampled to 42 m (84 m around the Harz and at the Yalu), smoothed and rounded to quarters of a metre.
 
 ## ESA WorldCover
 
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
 WorldCover consortium.
 
-The classes were resampled to 42 m (84 m around the Harz), joined into seven, and the towns reduced towards their size
+The classes were resampled to 42 m (84 m around the Harz and at the Yalu), joined into seven, and the towns reduced towards their size
 in 1940; around the Harz they kept the size of today. On the
 Somme the ground along the front and on the battlefield of 1916 was turned into torn earth.
 On Guadalcanal the towns, fields and ponds of today were taken away; plantations by the sea and grass on
 the ridges were added from the relief.
+
+At the Yalu only the cores of the towns were kept, and the land around them turned into fields.
 
 ## Historical figures
 
@@ -74,6 +78,11 @@ For the jets: figures of the F-16C, MiG-29, Su-27 and F-35A as published at aero
 engines as published by their makers, change of thrust after J. D. Mattingly, _Aircraft Engine Design_. Numbers of radars,
 seekers and missiles are game values. The airfields around the Harz are real places; that fighters were based at them, and
 the length of their runways, is made up. The course of the border is drawn by hand after the articles on it.
+
+For Korea: figures of the F-86F after Wikipedia, those of the MiG-15bis after airwar.ru. Direction and place of the runways of Langtou
+and Dadonggou are those of the runways in OpenStreetMap today (© OpenStreetMap contributors); their length is made up. The bridges
+and the dam stand at their real places in a simple form. That the MiGs were based at Antung follows J. T. Correll, "MiG Alley", Air Force
+Magazine, April 2010.
 
 The notes "What really happened" in the missions follow battleofbritain1940.com (11, 12 and 15 August
 and 15 September 1940), naval-history.net (convoy CW8), the Kent heritage records of the Swingate radar
