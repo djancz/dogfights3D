@@ -91,6 +91,14 @@ export class RemoteSession implements Session, Online {
     return this.mirror.flying;
   }
 
+  get taken(): number {
+    return this.mirror.taken;
+  }
+
+  get handed(): number {
+    return this.mirror.handed;
+  }
+
   get delay(): number {
     return this.line.delay;
   }

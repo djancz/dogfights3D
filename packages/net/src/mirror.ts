@@ -117,6 +117,9 @@ export class Mirror {
   /** Step of the newest snapshot, and the size (m) of the last correction of the own aircraft. */
   latest = -1;
   correction = 0;
+  /** How often the player was given the controls of an aircraft, and where its throttle stood then. */
+  taken = 0;
+  handed = 0;
   private flies = false;
   private readonly tracks = new Map<number, Tracked>();
   private readonly history: TimedCommand[] = [];
@@ -167,6 +170,7 @@ export class Mirror {
     this.latest = s.tick;
     this.setClock(s);
     this.takeThings(s);
+    const flew = this.flies && this.own === s.own;
     this.own = s.own;
     const present = new Set(s.planes.map((p) => p.id));
     if (s.self) present.add(s.self.id);
@@ -184,6 +188,10 @@ export class Mirror {
     this.planes.splice(0, this.planes.length, ...[...this.tracks.values()].map((t) => t.plane));
     for (const o of s.planes) this.follow(o, s.tick);
     this.flies = s.self !== null;
+    if (s.self && !flew) {
+      this.taken++;
+      this.handed = s.self.flight.throttle;
+    }
     if (s.self) this.correct(s.self, s.tick);
     this.takeBombs(s);
     this.takeMissiles(s);

@@ -201,15 +201,20 @@ describe('the host of a battle', () => {
   });
 
   it('lets a bot fly for a player who has fallen silent, until he is back', () => {
-    const { match, seat, run } = begin();
+    const { match, seat, mirror, run } = begin();
     run(1);
     expect(match.planeOf(seat)!.pilot).toBe('player');
+    expect(mirror.taken).toBe(1);
     run(4, false);
     expect(seat.away).toBe(true);
     expect(match.planeOf(seat)!.pilot).toBe('bot');
+    const { throttle } = match.planeOf(seat)!.flight;
     run(0.5);
     expect(seat.away).toBe(false);
     expect(match.planeOf(seat)!.pilot).toBe('player');
+    // The page learns of it even if it has looked neither before nor meanwhile.
+    expect(mirror.taken).toBe(2);
+    expect(Math.abs(mirror.handed - throttle)).toBeLessThan(0.3);
   });
 
   it('is found again by a page that has slept, whatever has piled up meanwhile', () => {
