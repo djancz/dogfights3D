@@ -29,6 +29,8 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
   Below them the trenches from Hébuterne to Hangard, the wasteland of 1916, and observation balloons.
 - **Summer 1940**: beside the Spitfire and the Bf 109 E the Hurricane, slower but at home in every turn, and the Ju 87 with a
   bomb of half a ton, brakes that hold it in a steep dive, and a gunner behind the pilot.
+- **Later in the war**: the bent-winged Corsair and the nimble Ki-43 over Guadalcanal; over the Channel the Fw 190, which rolls
+  faster than anybody, and the Me 262, a jet that nobody catches and that takes a long time to answer the lever.
 - **Autumn 1989**: F-16A, MiG-29 and Su-27 over the border between the two German states, with afterburners, shock waves
   and concrete runways. Heat seekers growl in the headphones, radar missiles follow the echo of your radar or their own,
   and flares, chaff and a turn across the beam shake them off. The F-35A flies in an exercise of our days. Speeds follow published

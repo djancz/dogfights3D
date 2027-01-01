@@ -1,0 +1,193 @@
+import { msg } from '@df3d/shared';
+import type { AircraftSpec, GunSpec } from './types.ts';
+import { feet, feetPerMinute, hp, mph, pounds, squareFeet } from './units.ts';
+
+const DATA = 'F4U-1 with the R-2800-8 at military power, as published after the trials of the Navy';
+
+const guns: GunSpec[] = [2.72, 2.95, 3.18].flatMap((x, i) =>
+  [-1, 1].map((side) => ({
+    weapon: 'browning50' as const,
+    x: side * x,
+    y: -0.5,
+    z: -1.05,
+    rounds: i < 2 ? 400 : 375,
+    group: 'primary' as const,
+  })),
+);
+
+export const f4u1: AircraftSpec = {
+  id: 'f4u1',
+  name: 'Vought F4U-1 Corsair',
+  shortName: 'Corsair',
+  nation: 'US',
+  side: 'allies',
+  role: 'fighter',
+  year: 1942,
+  remark: msg('The marines flew it from Henderson Field only from February 1943 on.'),
+  length: feet(33.34),
+  height: feet(15.32),
+  mass: {
+    loaded: pounds(11_194),
+    fuel: 645,
+    inertia: { pitch: 15_800, yaw: 24_500, roll: 10_900 },
+  },
+  wing: {
+    span: feet(40.98),
+    area: squareFeet(314),
+    plan: { kind: 'taper', tipOverRoot: 0.62 },
+    dihedralDeg: 3,
+    incidenceDeg: 2,
+    washoutDeg: 1,
+    zeroLiftDeg: -1.8,
+    clMaxRoot: 1.48,
+    clMaxTip: 1.36,
+    efficiency: 0.82,
+    aileron: { from: 0.58, to: 0.95 },
+    flap: { to: 0.56, clGain: 0.8, cdGain: 0.09 },
+    rootY: -0.6,
+    quarterZ: -0.18,
+    thickness: { root: 0.18, tip: 0.09 },
+  },
+  tailplane: { area: 5.4, span: 5.04, back: 5.35, up: 0.35, clMax: 1.05 },
+  fin: { area: 2.2, span: 1.75, back: 5.1, up: 1, clMax: 1.05 },
+  fuselage: { sideArea: 9.6, sideCentreBack: -0.35 },
+  staticMargin: 0.07,
+  drag: { cd0: 0.0176, gear: 0.022, machCritical: 0.72 },
+  gear: {
+    main: { x: 1.86, y: -2.28, z: -0.85, radius: 0.41 },
+    tail: { y: -0.7, z: 4.75, radius: 0.16 },
+    tailRetracts: true,
+    stroke: 0.32,
+    sink: 4.8,
+  },
+  engine: {
+    name: 'Pratt & Whitney R-2800-8',
+    cylinders: 18,
+    layout: 'radial',
+    mounts: [{ x: 0, y: 0, z: -2.75 }],
+    // Three steps: neutral, and the low and the high gear of the auxiliary blower.
+    climb: {
+      power: [
+        [0, hp(1675)],
+        [1680, hp(1675)],
+        [2900, hp(1500)],
+        [4900, hp(1625)],
+        [5600, hp(1480)],
+        [6550, hp(1550)],
+        [8500, hp(1190)],
+        [11_000, hp(800)],
+      ],
+      rpm: 2550,
+      heat: 0.88,
+    },
+    combat: {
+      power: [
+        [0, hp(2000)],
+        [530, hp(2000)],
+        [2600, hp(1690)],
+        [4800, hp(1800)],
+        [5700, hp(1620)],
+        [6400, hp(1650)],
+        [8500, hp(1260)],
+        [11_000, hp(850)],
+      ],
+      rpm: 2700,
+      heat: 1.04,
+    },
+    // Water injection came a year later.
+    emergency: {
+      power: [
+        [0, hp(2000)],
+        [530, hp(2000)],
+        [2600, hp(1690)],
+        [4800, hp(1800)],
+        [5700, hp(1620)],
+        [6400, hp(1650)],
+        [8500, hp(1260)],
+        [11_000, hp(850)],
+      ],
+      rpm: 2700,
+      heat: 1.04,
+    },
+    carburettor: 'injection',
+    propeller: {
+      diameter: feet(13.33),
+      blades: 3,
+      gear: 0.5,
+      efficiency: 0.79,
+      direction: 1,
+      inertia: 34,
+    },
+  },
+  controls: {
+    rollHelix: 0.088,
+    aileronReversal: mph(680),
+    elevatorDeg: 26,
+    rudderDeg: 27,
+    fullAileronTo: mph(260),
+    fullElevatorTo: mph(300),
+    fullRudderTo: mph(220),
+  },
+  limits: { neverExceed: mph(480), loadPositive: 10.5, loadNegative: -5 },
+  guns,
+  turrets: [],
+  bombs: null,
+  hull: [
+    { module: 'engine', a: [0, 0, -2.75], b: [0, 0, -1.85], r: 0.62 },
+    { module: 'tank', a: [0, 0.1, -1.25], b: [0, 0.1, -0.35], r: 0.48 },
+    { module: 'pilot', a: [0, 0.92, 0.95], b: [0, 0.2, 0.85], r: 0.2 },
+    { module: 'body', a: [0, 0, -1.7], b: [0, 0.05, 1.6], r: 0.6 },
+    { module: 'body', a: [0, 0.05, 1.6], b: [0, 0.18, 3.5], r: 0.42 },
+    { module: 'body', a: [0, 0.18, 3.5], b: [0, 0.25, 5.4], r: 0.22 },
+  ],
+  toughness: {
+    engine: 24,
+    tank: 15,
+    radiator: 4,
+    pilot: 2.5,
+    body: 66,
+    wing: 42,
+    tail: 38,
+    armour: 0.85,
+  },
+  references: [
+    { kind: 'speed', altitude: 0, value: mph(348), within: 0.05, source: DATA },
+    { kind: 'speed', altitude: feet(22_800), value: mph(395), within: 0.05, source: DATA },
+    {
+      kind: 'climb',
+      altitude: 0,
+      value: feetPerMinute(2890),
+      rating: 'climb',
+      within: 0.12,
+      source: `${DATA}; its height is not given and taken as sea level`,
+    },
+  ],
+  sources: {
+    dimensions: {
+      provenance: 'derived',
+      note: 'published dimensions; the bent wing counts with its mean dihedral; tail read from drawings',
+    },
+    mass: { provenance: 'verified', note: `${DATA}; 237 US gallons inside` },
+    inertia: { provenance: 'estimated', note: 'radii of gyration usual for fighters of the class' },
+    aerodynamics: {
+      provenance: 'derived',
+      note: 'fitted to the figures in `references`; the largest lift is an estimate',
+    },
+    gear: {
+      provenance: 'estimated',
+      note: 'heights read from drawings; the hook is left out, since the marines had no ships for it',
+    },
+    engine: {
+      provenance: 'derived',
+      note: '2000 hp to 1750 ft, 1800 hp at 15,750 ft and 1650 hp at 21,000 ft; 1675 hp for the climb; between them interpolated',
+    },
+    controls: {
+      provenance: 'estimated',
+      note: 'pilots praised its ailerons at high speed; the amount is an estimate',
+    },
+    guns: {
+      provenance: 'derived',
+      note: 'six guns with 2350 rounds together; places read from drawings',
+    },
+  },
+};

@@ -35,6 +35,8 @@ const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
   mg151: colour(0xff9444, 17),
   mg15: colour(0xb8ffa8, 9),
   flak38: colour(0xffb060, 15),
+  ho103: colour(0xffd890, 13),
+  mk108: colour(0xff9444, 20),
   type97: colour(0xffe2a0, 11),
   type99: colour(0xff9040, 16),
   browning30: colour(0xffcf8a, 11),

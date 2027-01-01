@@ -2,11 +2,13 @@ import type { AircraftId } from '@df3d/aircraft';
 import { drawnPlan, tailPlan, wingPlan, type Shape } from './plans.ts';
 import { albatros, biplane7, camel, dr1, se5a, spad } from './shapes-1918.ts';
 import { hurricane, stuka } from './shapes-1940.ts';
+import { schwalbe } from './shapes-early-jets.ts';
 import { flanker, fulcrum } from './shapes-jets-east.ts';
 import { f16, lightning } from './shapes-jets.ts';
 import { dfw5, re8 } from './shapes-two-seat.ts';
 import { betty, dauntless } from './shapes-bombers.ts';
 import { avenger, kate, val } from './shapes-carrier.ts';
+import { corsair, hayabusa, wuerger } from './shapes-radial.ts';
 
 const spitfire: Shape = {
   fuselage: [
@@ -479,6 +481,10 @@ export const SHAPES: Record<AircraftId, Shape> = {
   fokker7: biplane7,
   hurricane1: hurricane,
   ju87b2: stuka,
+  f4u1: corsair,
+  ki43: hayabusa,
+  fw190a8: wuerger,
+  me262: schwalbe,
   f16a: f16,
   mig29: fulcrum,
   su27: flanker,

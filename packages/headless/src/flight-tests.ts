@@ -137,7 +137,9 @@ export function climbRate(
  */
 export function zoomRate(id: AircraftId, altitude: number, rating = 'emergency'): number {
   let best = -Infinity;
-  for (const speed of [220, 250, 280, 300, 320]) {
+  const { engine } = AIRCRAFT[id];
+  const early = engine.kind === 'jet' && engine.wet === undefined;
+  for (const speed of early ? [110, 130, 150, 170, 190] : [220, 250, 280, 300, 320]) {
     const t = airborne(id, altitude, speed);
     t.cmd.boost = rating === 'emergency';
     const pilot = holder(t, altitude);

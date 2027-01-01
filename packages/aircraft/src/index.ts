@@ -9,11 +9,15 @@ import { ERAS, type Era } from './eras.ts';
 import { f16a } from './f16a.ts';
 import { f35a } from './f35a.ts';
 import { f4f4 } from './f4f4.ts';
+import { f4u1 } from './f4u1.ts';
 import { fokker7 } from './fokker7.ts';
+import { fw190a8 } from './fw190a8.ts';
 import { g4m1 } from './g4m1.ts';
 import { he111h3 } from './he111h3.ts';
 import { hurricane1 } from './hurricane1.ts';
 import { ju87b2 } from './ju87b2.ts';
+import { ki43 } from './ki43.ts';
+import { me262 } from './me262.ts';
 import { mig29 } from './mig29.ts';
 import { mustang3 } from './mustang3.ts';
 import { re8 } from './re8.ts';
@@ -62,6 +66,10 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   fokker7,
   hurricane1,
   ju87b2,
+  f4u1,
+  ki43,
+  fw190a8,
+  me262,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');
@@ -85,10 +93,11 @@ export const typeOf = (role: Role, side: Side, year: Year): AircraftId | null =>
   }) ?? null;
 /** Some engines had no rating for emergencies: theirs repeats the one for combat. */
 export const hasEmergency = ({ engine: e }: AircraftSpec): boolean =>
-  e.kind === 'jet' ||
-  e.emergency.power.some(
-    ([h, kw], i) => kw !== e.combat.power[i]?.[1] || h !== e.combat.power[i]?.[0],
-  );
+  e.kind === 'jet'
+    ? e.wet !== undefined
+    : e.emergency.power.some(
+        ([h, kw], i) => kw !== e.combat.power[i]?.[1] || h !== e.combat.power[i]?.[0],
+      );
 /** Engines that the air cools have no coolant to watch or to lose. */
 export const hasCoolant = ({ engine: e }: AircraftSpec): boolean =>
   e.kind !== 'jet' && e.cooling !== 'air' && e.layout !== 'radial' && e.layout !== 'rotary';

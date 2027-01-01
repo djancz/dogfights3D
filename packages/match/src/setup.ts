@@ -170,7 +170,11 @@ export const fromFields = (s: MatchSetup, type: AircraftId): boolean =>
   s.mode === 'carriers'
     ? AIRCRAFT[type].gear.hook === true
     : (s.mode === 'team' || s.mode === 'free') &&
-      MAPS[mapOf(s.year)].fields.some((f) => f.side === AIRCRAFT[type].side);
+      MAPS[mapOf(s.year)].fields.some(
+        (f) =>
+          f.side === AIRCRAFT[type].side &&
+          (AIRCRAFT[type].engine.kind !== 'jet' || f.surface === 'concrete'),
+      );
 
 /** Aircraft a member of a team may choose. */
 export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
@@ -181,5 +185,6 @@ export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
           flewIn(AIRCRAFT[id], setup.year) &&
           // Only there is something afloat for the torpedoes of both sides.
           (AIRCRAFT[id].role !== 'torpedoBomber' || setup.mode === 'carriers') &&
+          (AIRCRAFT[id].gear.hook === true || setup.mode !== 'carriers') &&
           (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
       );

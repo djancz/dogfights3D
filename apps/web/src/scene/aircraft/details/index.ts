@@ -14,7 +14,9 @@ import { buildHurricane } from './hurricane.ts';
 import { jetDetails } from './jets.ts';
 import { buildMustang } from './mustang.ts';
 import { Bench, FRAME, pilot, type Trim } from './parts.ts';
+import { buildCorsair, buildHayabusa, buildWuerger } from './radials.ts';
 import { rigging } from './rigging.ts';
+import { buildSchwalbe } from './schwalbe.ts';
 import { buildSpitfire } from './spitfire.ts';
 import { buildStuka } from './stuka.ts';
 import { benz, observer, raf } from './two-seat.ts';
@@ -36,6 +38,10 @@ const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = 
   tbf1: buildAvenger,
   hurricane1: buildHurricane,
   ju87b2: buildStuka,
+  f4u1: buildCorsair,
+  ki43: buildHayabusa,
+  fw190a8: buildWuerger,
+  me262: buildSchwalbe,
 };
 
 /** Engines that show outside of the hull, except the rotaries under their cowlings. */
@@ -54,14 +60,15 @@ export function details(
   shape: Shape,
 ): Bench & { crew: Trim[]; screen?: ReturnType<typeof openCockpit>; rotor?: Trim[] } {
   const { engine, gear } = AIRCRAFT[id];
-  if (engine.kind === 'jet') return jetDetails(id, shape);
+  if (shape.jet) return jetDetails(id, shape);
   const b = new Bench();
   if (shape.openCockpit) {
     rigging(id, shape, b);
     armament(id, b, shape);
     sight(id, b, shape);
     const screen = openCockpit(b, shape);
-    const rotor = engine.layout === 'rotary' ? rotary(id, shape, b) : undefined;
+    const rotor =
+      engine.kind !== 'jet' && engine.layout === 'rotary' ? rotary(id, shape, b) : undefined;
     ENGINES[id]?.(b, shape);
     const crew = [...flyer(shape), ...(shape.observer ? observer(b, shape) : [])];
     return Object.assign(b, { crew, screen, rotor });

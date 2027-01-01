@@ -22,8 +22,10 @@ function offTarget(t: TestAircraft, aim: { x: number; y: number; z: number }): n
 }
 
 describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
-  // Speeds of the Second World War; older aircraft fly in proportion.
-  const { pace } = eraOf(id);
+  // Speeds of the Second World War; older aircraft fly in proportion, and the first jets faster.
+  const { engine } = AIRCRAFT[id];
+  const early = engine.kind === 'jet' && engine.wet === undefined;
+  const pace = eraOf(id).pace * (early ? 1.45 : 1);
   it.each([
     [80, 20, 0],
     [120, 90, 0],
@@ -35,7 +37,7 @@ describe.each(FIGHTER_IDS)('instructor in the %s', (id) => {
   ])('at %i m/s brings the nose %i° round and %i° up', (speed, heading, pitch) => {
     const t = airborne(id, 3500, speed * pace);
     // Nor has their power enough for a long climb as steep.
-    const aim = direction(heading, pitch > 5 ? pitch * pace : pitch);
+    const aim = direction(heading, pitch > 5 ? pitch * (early ? 0.6 : pace) : pitch);
     let worst = 0;
     let stall = 0;
     // Nothing turns round quickly at the speed of a jet, and without its afterburner it would lose that.

@@ -145,6 +145,7 @@ export function stepFlight(
       add(force, force, part);
       cross(arm, f.at, part);
       add(moment, moment, arm);
+      if (f.flapBack > 0) moment.x -= load * f.slope * f.flap * s.flaps * f.flapBack;
       strip += k.cl * share;
       if (f.part === 'leftWing' || f.part === 'rightWing') stalled += k.stalled * share * f.area;
     }

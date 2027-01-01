@@ -16,7 +16,7 @@ describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
     const t = takeOff(id, LEVEL_GROUND);
     expect(t.whole).toBe(true);
     expect(t.run).toBeGreaterThan(150 * eraOf(id).reach - 10);
-    expect(t.run).toBeLessThan(isJet(id) ? 1100 : 700 * eraOf(id).reach);
+    expect(t.run).toBeLessThan(isJet(id) ? 1200 : 700 * eraOf(id).reach);
     expect(t.aside).toBeLessThan(8);
     expect(t.height).toBeGreaterThan(20);
   });
@@ -59,7 +59,8 @@ it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (ty
   const on = isJet(type) ? harz : land;
   const field = on.fields[0]!;
   const [sin, cos] = [Math.sin(field.heading), Math.cos(field.heading)];
-  const speed = { 1918: 30, 1940: 48, 1942: 48, 1944: 56, 1989: 88, 2020: 88 }[AIRCRAFT[type].year];
+  const usual = { 1918: 30, 1940: 48, 1942: 48, 1944: 56, 1989: 88, 2020: 88 }[AIRCRAFT[type].year];
+  const speed = type === 'me262' ? 64 : usual;
   for (const rise of [0.03, -0.08, -0.3]) {
     const world = new World({
       seed: 1,

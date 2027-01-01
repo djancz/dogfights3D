@@ -78,7 +78,10 @@ export function yearOf({ year, aircraft }: Pick<QuickBattle, 'year' | 'aircraft'
 /** Where an aircraft may fight its battle; a torpedo needs the ships of the enemy. */
 export const mapsOfBattle = (b: Pick<QuickBattle, 'year' | 'aircraft'>): readonly MapId[] => {
   const maps = mapsOf(yearOf(b));
-  return AIRCRAFT[b.aircraft].role === 'torpedoBomber' ? maps.filter(atSea) : maps;
+  const { role, gear } = AIRCRAFT[b.aircraft];
+  if (role === 'torpedoBomber') return maps.filter(atSea);
+  // Without a hook nobody goes to sea.
+  return gear.hook ? maps : maps.filter((m) => !atSea(m));
 };
 
 /** The map of a battle: the chosen one, if that year was fought over it. */

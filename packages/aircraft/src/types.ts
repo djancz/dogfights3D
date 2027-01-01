@@ -32,7 +32,11 @@ export type AircraftId =
   | 'spad13'
   | 'fokker7'
   | 'hurricane1'
-  | 'ju87b2';
+  | 'ju87b2'
+  | 'f4u1'
+  | 'ki43'
+  | 'fw190a8'
+  | 'me262';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU' | 'FR';
 /**
@@ -89,8 +93,12 @@ export interface WingSpec {
   vortexDrag?: number;
   /** Ailerons between these fractions of the half span. */
   aileron: { from: number; to: number };
-  /** Flaps from the root to this fraction of the half span. */
-  flap: { to: number; clGain: number; cdGain: number };
+  /**
+   * Flaps from the root to this fraction of the half span. Their lift acts `back` metres behind the
+   * quarter chord. It matters for a swept wing, whose flaps stand ahead of the rest of it. A jet with
+   * flaps that cost much drag takes off with the share `start` of them.
+   */
+  flap: { to: number; clGain: number; cdGain: number; back?: number; start?: number };
   /** Height of the wing root against the centre of gravity. */
   rootY: number;
   /** Station z of the quarter-chord line, where the wing is drawn and hit; at the root when it is swept. */
@@ -122,7 +130,10 @@ export interface EngineRating {
   heat: number;
 }
 
-/** A turbofan with an afterburner. Thrust is given for one engine standing still at sea level. */
+/**
+ * A jet engine: a turbofan with an afterburner, or without one an early turbojet. Thrust is given for one
+ * engine standing still at sea level.
+ */
 export interface JetSpec {
   kind: 'jet';
   name: string;
@@ -130,10 +141,14 @@ export interface JetSpec {
   mounts: readonly { x: number; y: number; z: number }[];
   /** Thrust (kN) at full power without and with the afterburner. */
   dry: number;
-  wet: number;
+  wet?: number;
   /** Fuel (kg) for a newton of thrust and an hour. */
   burnsDry: number;
-  burnsWet: number;
+  burnsWet?: number;
+  /** Seconds from idle to full power; 3.2 when nothing is given. */
+  spool?: number;
+  /** The thrust falls with this power of the density of the air; 0.7 when nothing is given. */
+  lapse?: number;
 }
 
 export interface EngineSpec {
@@ -309,6 +324,8 @@ export type WeaponId =
   | 'mg131'
   | 'mg151'
   | 'mg15'
+  | 'ho103'
+  | 'mk108'
   | 'type97'
   | 'type99'
   | 'browning30'

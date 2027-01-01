@@ -105,8 +105,8 @@ function flightRows(f: HudFrame): Row[] {
     ],
     [t('Load'), `${fx(s.load, 1)} g`, Math.abs(s.blackout) > 0.35 ? WARN : INK],
   ];
-  if (f.plane.sensors) {
-    // Nothing to cool, but fuel that the afterburner drinks, and the speed of sound to watch.
+  if (spec.engine.kind === 'jet') {
+    // Nothing to cool, but fuel that runs out fast, and the speed of sound to watch.
     const fuel = s.fuel / spec.mass.fuel;
     rows[3] = [
       t('Fuel'),
