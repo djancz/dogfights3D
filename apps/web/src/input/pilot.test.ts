@@ -1,7 +1,9 @@
 import { AIRCRAFT, type AircraftId } from '@df3d/aircraft';
 import { quat, vec } from '@df3d/shared';
 import { buildAirframe, createFlight, stepControls } from '@df3d/sim';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { AimFrame } from '../game/aim-frame.ts';
+import { DEFAULT_SETTINGS } from '../game/settings.ts';
 import type { Keys } from './keys.ts';
 import type { Mouse } from './mouse.ts';
 import type { Pad } from './pad.ts';
@@ -30,4 +32,32 @@ it('starts without a lever that would keep the dive brakes shut where the wheels
   expect(opened('d3a1')).toBe(1);
   // Whoever can pull the wheels up has to do it first.
   expect(opened('sbd3')).toBe(0);
+});
+
+it('keeps its hands off after the controls were given away, however the mouse was moved before', () => {
+  vi.stubGlobal('navigator', {});
+  let dx = 0;
+  const mouse = { locked: true, take: () => ({ dx, dy: 0, wheel: 0 }) };
+  const keys = { takePressed: () => [], isHeld: () => false, axis: () => 0 };
+  const input = new PilotInput(
+    ...[keys as unknown as Keys, mouse as unknown as Mouse, { read: () => null } as unknown as Pad],
+    new Touch(),
+  );
+  /** Whether anybody steers while the mouse moves so many pixels in every picture. */
+  const steers = (pixels: number, pictures: number): boolean => {
+    dx = pixels;
+    let steered = false;
+    for (let i = 0; i < pictures; i++) {
+      input.update(1 / 60, new AimFrame(), DEFAULT_SETTINGS);
+      steered ||= input.steered;
+    }
+    return steered;
+  };
+  expect(steers(40, 10)).toBe(true);
+  input.letGo();
+  expect(input.steered).toBe(false);
+  // The hand comes to rest, and then lies still.
+  expect(steers(40, 10)).toBe(false);
+  expect(steers(0, 120)).toBe(false);
+  expect(steers(40, 3)).toBe(true);
 });

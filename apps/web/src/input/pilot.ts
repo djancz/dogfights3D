@@ -113,9 +113,14 @@ export class PilotInput {
     this.touch.latched.clear();
   }
 
-  /** The player has just given the controls away: what his hands still do does not take them back. */
+  /**
+   * The player has just given the controls away: neither what his hands still do nor what they did
+   * before takes them back.
+   */
   letGo(): void {
     this.lettingGo = LETS_GO;
+    this.shoved = 0;
+    this.steered = false;
   }
 
   /** Changes to the next kind of missile, from a button that does something else as well. */
@@ -148,7 +153,8 @@ export class PilotInput {
     this.held = touch.holds('steer') || touch.holds('fire');
     this.drag = { x: f.dx, y: settings.invertTouch ? -f.dy : f.dy };
     this.shoved = Math.max(0, this.shoved - 4 * SHOVE * dt);
-    if (mouse.locked && !keys.isHeld('look')) this.shoved += Math.abs(m.dx) + Math.abs(m.dy);
+    if (mouse.locked && !keys.isHeld('look') && this.lettingGo <= 0)
+      this.shoved += Math.abs(m.dx) + Math.abs(m.dy);
     if (pad?.touched || upDown !== 0 || f.stick) this.scheme = 'stick';
     else if ((moved && mouse.locked) || dragged) this.scheme = 'mouse';
 
