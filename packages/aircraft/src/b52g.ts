@@ -72,6 +72,7 @@ export const b52g: AircraftSpec = {
     tail: { y: -3.1, z: -10.5, radius: 0.7 },
     tailRetracts: true,
     nose: true,
+    steers: 0.6,
     stroke: 0.5,
     sink: 3.2,
   },

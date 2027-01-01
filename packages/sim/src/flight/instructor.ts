@@ -474,6 +474,8 @@ function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
   return clamp((3.2 * astray(s, cmd)) / quick - 2.4 * turning * quick, -1, 1);
 }
 
+/** A giant (m/s) is set down more firmly: the air under its long wings would carry it past the strip. */
+const GIANT_DOWN = 1.1;
 /** Vertical speed (m/s) between which an aircraft is set down on a ship. */
 const ONTO_DECK = [-3.2, -2.3] as const;
 
@@ -487,7 +489,8 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const high = Math.max(0, s.touch.clearance - frame.gear.standing);
   // As the pilot points, but never faster than the height left allows, and never away again. A deck
   // is too short to hold off over it: the aircraft is flown down onto the wires.
-  const [fast, slow] = s.touch.deck ? ONTO_DECK : [-0.5 - 0.36 * high, -0.5 - 0.3 * high];
+  const gently = (spec.limits.flown ?? 9) < 3 ? GIANT_DOWN : 0.5;
+  const [fast, slow] = s.touch.deck ? ONTO_DECK : [-gently - 0.36 * high, -gently - 0.3 * high];
   const climb = clamp(speed * Math.sin(riseOf(cmd)), fast, slow);
   unrotate(up, s.attitude, gravityUp);
   const wing = (s.health.leftWing + s.health.rightWing) / 2;

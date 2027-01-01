@@ -85,6 +85,7 @@ export const tu95m: AircraftSpec = {
     tail: { y: -4.35, z: -12.6, radius: 0.55 },
     tailRetracts: true,
     nose: true,
+    steers: 0.6,
     stroke: 0.5,
     sink: 3.2,
   },

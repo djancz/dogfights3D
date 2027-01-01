@@ -314,6 +314,8 @@ than those of the fighters.
 - **Tu-95M.** Four turbines drive two propellers each that turn against each other (`direction: 0`): no torque, no gyroscope. The
   power counts the push of the exhaust in. How it falls with the height is an estimate.
 - Both may be loaded with 1.8 g only, so the instructor turns them with less bank and never pushes them below a third of their weight.
+- At a walking pace the wheel under their nose swings out by 34 degrees instead of 8, so that they can turn around on a strip. They
+  are set down with 1.1 m/s: held off as long as a fighter, they would float past half of the strip.
 
 ### Carrier aircraft of 1942
 

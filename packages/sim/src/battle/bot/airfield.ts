@@ -114,6 +114,7 @@ export function headHome(p: Plane, ground: Ground): FieldTask | null {
 
 /** Metres of the strip a take-off needs, and of a deck, into the wind of the ship's own speed. */
 const RUN = 380;
+const GIANT_RUN = 1500;
 const DECK_RUN = 110;
 /** Faster than this (m/s) over the deck a take-off is under way. */
 const ROLLS = 6;
@@ -135,12 +136,27 @@ export function leaveFrom(p: Plane, ground: Ground, now: number): FieldTask | nu
     if (!rolls && along > f.length / 2 - DECK_RUN) return null;
     return { field, reversed, stage: rolls ? 'leaving' : 'waiting', lane: across, from: now + 2 };
   }
-  if (along > f.length / 2 - RUN * eraOf(p.type).reach) return null;
+  const run = isHeavy(AIRCRAFT[p.type]) ? GIANT_RUN : RUN * eraOf(p.type).reach;
+  if (along > f.length / 2 - run) return null;
   return { field, reversed, stage: 'waiting', lane: across, from: now + 2 };
 }
 
 const towards = (from: Vec3, x: number, y: number, z: number): Vec3 =>
   normalize(vec(), sub(vec(), vec(x, y, z), from));
+
+/** Farther aside (rad) than this nobody aims with a giant: it would pull up before it banks. */
+const ASIDE = 0.8;
+
+/** The same aim, but never so far aside that a giant climbs instead of turning. */
+function turnFlat(p: Plane, aim: Vec3): Vec3 {
+  const { x, z } = p.flight.velocity;
+  const present = Math.atan2(x, -z);
+  const aside = wrapAngle(Math.atan2(aim.x, -aim.z) - present);
+  if (Math.abs(aside) <= ASIDE) return aim;
+  const course = present + clamp(aside, -ASIDE, ASIDE);
+  const flat = Math.hypot(aim.x, aim.z);
+  return vec(Math.sin(course) * flat, aim.y, -Math.cos(course) * flat);
+}
 
 /**
  * Flies the part of a sortie that has to do with a strip. Returns false when the bot is free to
@@ -231,7 +247,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const easy = heavy
     ? t.stage === 'outbound'
       ? 2.2
-      : 1.65
+      : 1.55
     : jet
       ? t.stage === 'outbound'
         ? 2.9
@@ -244,7 +260,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const slow = speed < (jet ? 1.85 : 1.4) * stall;
     if (jet) c.effort = 0.5;
     // A clean aircraft hardly slows down by itself: the wheels go out early to brake it.
-    const fast = speed > (jet ? 2.5 : 2) * stall;
+    const fast = speed > (jet ? 2.5 : heavy ? 1.75 : 2) * stall;
     c.gear = t.stage === 'inbound' && speed > 1.75 * stall && speed < 2.6 * stall;
     c.brakes = false;
     c.boost = t.stage === 'outbound' && speed < 2.4 * stall && weak(spec);
@@ -278,11 +294,15 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const height =
       base.y + (cruise ? 600 : Math.min(left, final + 400 * reach) * glide + 40) + stack;
     const steepest = slow ? 0.07 : 0.15;
-    // The nose of a B-52 points down in level flight: what counts for a giant is its path.
-    const nose = heavy ? p.flight.angle - frame.wingRigging : 0;
-    const drop =
-      clamp(height - position.y, (heavy ? -0.085 : -0.16) * flat, steepest * flat) + nose * flat;
-    const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
+    // The nose of a B-52 points down in level flight: what counts for a giant is its path. In a
+    // bank the angle of its wings leads around the turn and not up.
+    const upright = rotate(vec(), p.flight.attitude, vec(0, 1, 0)).y;
+    const nose = heavy ? (p.flight.angle - frame.wingRigging) * upright : 0;
+    // It slows down only as long as it hardly sinks.
+    const sinks = heavy ? (t.stage === 'inbound' && fast ? 0.04 : 0.085) : 0.16;
+    const drop = clamp(height - position.y, -sinks * flat, steepest * flat) + nose * flat;
+    const there = towards(position, goal.x, position.y + drop, goal.z);
+    const aim = avoidOthers(p, s, heavy ? turnFlat(p, there) : there);
     c.aim = clearGround(p, s, aim, mind.skill);
     if (cruise && !slow) c.gear = false;
     c.throttle =
@@ -291,7 +311,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
         : cruise
           ? 0.88
           : clamp(
-              0.55 + ((easy * stall - speed) * 0.04) / pace,
+              0.55 + ((easy * stall - speed) * (heavy ? 0.1 : 0.04)) / pace,
               jet ? 0.25 : fast || heavy ? 0 : 0.15,
               0.85,
             );
@@ -340,7 +360,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const most = slow || left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
   // An engine that takes long to answer is kept turning: from idle it would help too late.
   const least = heavy && speed > approach + 8 ? 0 : keptTurning(spec);
-  c.brakes = heavy && !over && speed > approach + 12;
+  c.brakes = heavy && speed > (over ? 1.1 * stall : approach + 12);
   c.throttle = over
     ? 0
     : clamp(0.4 + ((approach - speed) * 0.1) / pace, least, Math.max(most, least));

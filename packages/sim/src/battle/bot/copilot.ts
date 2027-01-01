@@ -31,11 +31,16 @@ function wayBack(p: Plane, ground: Ground): Vec3 | null {
   return vec(Math.sin(f.heading) * back, 0, -Math.cos(f.heading) * back);
 }
 
-/** Where to steer while turning to `back`: over the middle of the strip, where there is room. */
-function roundTo(back: Vec3, p: Plane, ground: Ground): Vec3 {
+/** The side of the strip with more room: the way to it leads over the middle. */
+function roomier(p: Plane, ground: Ground): number {
+  const f = homeField(p, ground);
+  return f && onField(f, p.flight.position.x, p.flight.position.z).across > 0 ? -1 : 1;
+}
+
+/** Where to steer while turning to `back` by way of one side of the strip. */
+function roundTo(back: Vec3, side: number, p: Plane, ground: Ground): Vec3 {
   const f = homeField(p, ground);
   if (!f || dot(noseOf(p), back) > 0.2) return back;
-  const side = onField(f, p.flight.position.x, p.flight.position.z).across > 0 ? -1 : 1;
   const [x, z] = [Math.cos(f.heading) * side, Math.sin(f.heading) * side];
   return normalize(vec(), vec(back.x + x, 0, back.z + z));
 }
@@ -49,6 +54,8 @@ export class Copilot {
   private job: 'home' | 'leave' | null = null;
   private mind: BotMind | null = null;
   private plane = 0;
+  /** The side by way of which he turns around; 0 before he does. */
+  private side = 0;
   private frame: Airframe | null = null;
   private readonly rng: Rng = createRng(1);
 
@@ -69,6 +76,7 @@ export class Copilot {
     this.job = this.offers(p, ground, now);
     if (!this.job) return false;
     this.plane = p.id;
+    this.side = 0;
     this.frame = buildAirframe(AIRCRAFT[p.type]);
     this.mind = createMind(0.9, [], 0, vec(), this.rng);
     this.mind.mode = this.job === 'home' ? 'home' : 'cruise';
@@ -121,7 +129,8 @@ export class Copilot {
     c.pitch = c.roll = c.yaw = 0;
     c.boost = c.brakes = c.flaps = false;
     c.gear = true;
-    c.aim = roundTo(back, p, ground);
+    this.side ||= roomier(p, ground);
+    c.aim = roundTo(back, this.side, p, ground);
     c.throttle = clamp(0.3 + (TAXI - groundSpeed(p, ground)) * 0.08, 0, 0.6);
     return true;
   }

@@ -131,7 +131,7 @@ test('a B-52 drops its load over Novaya Zemlya', async ({ page }) => {
   const left = await play(page, (g) => {
     g.run(2);
     g.paint();
-    return { bombs: g.player().plane.bombs, falling: g.session.bombs.length };
+    return { bombs: g.player().plane.bombs, falling: g.session.world.bombs.length };
   });
   await page.keyboard.up('KeyT');
   expect(left.bombs).toBeLessThan(20);

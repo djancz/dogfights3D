@@ -226,6 +226,8 @@ export interface GearSpec {
   tailRetracts: boolean;
   /** The third wheel stands under the nose, and steers there. */
   nose?: true;
+  /** How far (rad) that wheel swings at a walking pace, where it does so farther than usual. */
+  steers?: number;
   /**
    * The legs do not fold; their drag counts in `cd0`. The lever then only tells the instructor that
    * the pilot wants to land.
