@@ -320,6 +320,12 @@ function assist(
 const weightOf = (s: FlightState, frame: Airframe): number =>
   (frame.spec.mass.loaded + s.burden.mass) * GRAVITY;
 
+/** What the wings have to carry: foreplanes take a part of the weight. */
+function forWings(s: FlightState, { foreplanes }: Airframe, weight: number, q: number): number {
+  if (!foreplanes) return weight;
+  return weight - q * foreplanes.lift * (s.angle + foreplanes.turn * s.controls.pitch);
+}
+
 /** What the instructor does close to the ground. */
 type Phase = 'flight' | 'roll' | 'climb-out' | 'approach' | 'flare';
 
@@ -339,7 +345,9 @@ export function stallSpeed(frame: Airframe, rho: number, burden = 0): number {
 
 /** How far (rad) the nose of a jet is raised to leave the runway. */
 const ROTATION = 0.2;
-const raisedNose = ({ gear }: Airframe): number => Math.min(ROTATION, gear.scrape - 0.045);
+/** Angle (rad) that stays between the tail and the runway. */
+const CLEAR = 0.045;
+const raisedNose = ({ gear }: Airframe): number => Math.min(ROTATION, gear.scrape - CLEAR);
 
 /** Throttle above which a pilot near the ground wants to climb away. */
 const LEAVING = 0.62;
@@ -400,7 +408,9 @@ const climbOut = (cmd: PilotCommand): PilotCommand => withRise(cmd, Math.max(ris
 function onPath(s: FlightState, frame: Airframe, cmd: PilotCommand, q: number): PilotCommand {
   const { spec } = frame;
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
-  const needed = weightOf(s, frame) / (q * spec.wing.area * frame.wingSlope * Math.max(wing, 0.3));
+  const needed =
+    forWings(s, frame, weightOf(s, frame), q) /
+    (q * spec.wing.area * frame.wingSlope * Math.max(wing, 0.3));
   const most = usable(s, frame);
   const nose = Math.min(needed, most * 0.9) - s.flaps * frame.flapAngle - frame.wingRigging;
   // Too slow to hold the path: rather sink with some speed in hand than drop at the stall.
@@ -482,9 +492,11 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const wing = (s.health.leftWing + s.health.rightWing) / 2;
   const liftPerAngle = q * spec.wing.area * frame.wingSlope * wing;
   const load = clamp(1 + (1.6 * (climb - s.velocity.y)) / GRAVITY, 0.75, 1.8);
-  const angle = Math.min((load * weight) / liftPerAngle, usable(s, frame) * 0.97);
+  const carried = forWings(s, frame, load * weight, q);
+  const angle = Math.min(carried / liftPerAngle, usable(s, frame) * 0.97);
   const path = ((s.load - up.y) * GRAVITY) / speed;
   want.pitch = clamp(path + ANGLE_RATE * (angle - s.flaps * frame.flapAngle - s.angle), -0.3, 0.5);
   // Higher than this a jet would strike the runway with its nozzles.
-  if (frame.gear.nose) want.pitch = Math.min(want.pitch, 2 * (raisedNose(frame) - noseOver(s)));
+  if (frame.gear.nose)
+    want.pitch = Math.min(want.pitch, 2 * (frame.gear.scrape - CLEAR - noseOver(s)));
 }

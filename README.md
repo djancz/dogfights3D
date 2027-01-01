@@ -31,10 +31,10 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
   bomb of half a ton, brakes that hold it in a steep dive, and a gunner behind the pilot.
 - **Later in the war**: the bent-winged Corsair and the nimble Ki-43 over Guadalcanal; over the Channel the Fw 190, which rolls
   faster than anybody, and the Me 262, a jet that nobody catches and that takes a long time to answer the lever.
-- **Autumn 1989**: F-16A, MiG-29 and Su-27 over the border between the two German states, with afterburners, shock waves
-  and concrete runways. Heat seekers growl in the headphones, radar missiles follow the echo of your radar or their own,
-  and flares, chaff and a turn across the beam shake them off. The F-35A flies in an exercise of our days. Speeds follow published
-  figures; what missiles and radars can do is a guess and says so.
+- **Autumn 1989**: F-16A, F-15C, MiG-29, Su-27 and the old MiG-21bis over the border between the two German states, with
+  afterburners, shock waves and concrete runways. Heat seekers growl in the headphones, radar missiles follow the echo of your radar or their own,
+  and flares, chaff and a turn across the beam shake them off. In an exercise of our days fly the F-35A,
+  the Gripen in Czech colours and the Su-57. Speeds follow published figures; what missiles and radars can do is a guess and says so.
 - **Fly with the mouse** and let the instructor move the controls, use a controller, or switch the
   instructor off and hold the stick yourself.
 - **Fly on a phone**: one thumb steers, the other one shoots, and only the buttons the aircraft needs at the

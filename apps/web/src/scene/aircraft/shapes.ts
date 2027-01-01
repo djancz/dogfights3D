@@ -3,7 +3,9 @@ import { drawnPlan, tailPlan, wingPlan, type Shape } from './plans.ts';
 import { albatros, biplane7, camel, dr1, se5a, spad } from './shapes-1918.ts';
 import { hurricane, stuka } from './shapes-1940.ts';
 import { schwalbe } from './shapes-early-jets.ts';
+import { felon, fishbed } from './shapes-jets-delta.ts';
 import { flanker, fulcrum } from './shapes-jets-east.ts';
+import { eagle, gripen } from './shapes-jets-late.ts';
 import { f16, lightning } from './shapes-jets.ts';
 import { dfw5, re8 } from './shapes-two-seat.ts';
 import { betty, dauntless } from './shapes-bombers.ts';
@@ -489,4 +491,8 @@ export const SHAPES: Record<AircraftId, Shape> = {
   mig29: fulcrum,
   su27: flanker,
   f35a: lightning,
+  f15c: eagle,
+  mig21bis: fishbed,
+  jas39c: gripen,
+  su57: felon,
 };

@@ -13,6 +13,7 @@ import { HEINKEL_EXTENT, paintHeinkel } from './paint/he111.ts';
 import { MUSTANG_EXTENT, paintMustang } from './paint/mustang.ts';
 import { F16_PAINT } from './paint/f16.ts';
 import { F35_PAINT } from './paint/f35.ts';
+import { F15_PAINT, GRIPEN_PAINT, MIG21_PAINT, SU57_PAINT } from './paint/jets-late.ts';
 import { MIG29_PAINT } from './paint/mig29.ts';
 import { SU27_PAINT } from './paint/su27.ts';
 import { paintSheet, skinGlsl, type Extent, type Painter } from './paint/sheet.ts';
@@ -64,6 +65,10 @@ export const LIVERIES: Record<AircraftId, { extent: Extent; painter: Painter }> 
   mig29: MIG29_PAINT,
   su27: SU27_PAINT,
   f35a: F35_PAINT,
+  f15c: F15_PAINT,
+  mig21bis: MIG21_PAINT,
+  jas39c: GRIPEN_PAINT,
+  su57: SU57_PAINT,
 };
 
 const sheets = new Sheets(400e6);

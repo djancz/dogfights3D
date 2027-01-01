@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { loadLand } from './land.ts';
 
 const land = await loadLand('harz');
-const JETS = ['f16a', 'mig29', 'su27', 'f35a'] as const;
+const JETS = ['f16a', 'mig29', 'su27', 'f35a', 'f15c', 'mig21bis', 'jas39c', 'su57'] as const;
 
 function until(world: World, seconds: number, done: () => boolean): void {
   while (world.time < seconds && !done()) {
@@ -16,7 +16,8 @@ function until(world: World, seconds: number, done: () => boolean): void {
 
 const fieldsOf = (type: AircraftId) => land.fields.filter((f) => f.side === AIRCRAFT[type].side);
 
-describe.concurrent.each(JETS)('bots in the %s', (type) => {
+// They share one thread, so each of them also waits for the others.
+describe.concurrent.each(JETS)('bots in the %s', { timeout: 400_000 }, (type) => {
   const { side } = AIRCRAFT[type];
 
   it('take off in pairs, keep together and come home', () => {

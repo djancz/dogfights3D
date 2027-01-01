@@ -73,7 +73,7 @@ export function upright(
   return g.rotateZ(down ? -turn : turn).translate(side * at.x, at.y, 0);
 }
 
-/** A tailplane that turns as a whole, and one or two fins with their rudders. */
+/** A tailplane that turns as a whole, or foreplanes, and one or two fins with their rudders. */
 export function jetTail(shape: Shape, joints: Joints, loose: Loose, skin: THREE.Material): void {
   const { tailplane, fin, finBase } = shape;
   const { slab, fins, rudder } = shape.jet!;
@@ -88,7 +88,9 @@ export function jetTail(shape: Shape, joints: Joints, loose: Loose, skin: THREE.
       skin,
       ends[side > 0 ? 0 : 1],
       ends[side > 0 ? 1 : 0],
-      (s) => (-s.controls.pitch * 0.4 - side * s.controls.roll * 0.1) * s.health.elevator,
+      slab.post < 0
+        ? (s) => s.controls.pitch * 0.35 * s.health.elevator
+        : (s) => (-s.controls.pitch * 0.4 - side * s.controls.roll * 0.1) * s.health.elevator,
     );
   }
   const place = { x: fins.x, y: finBase };

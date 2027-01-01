@@ -9,7 +9,7 @@ import type { Bench, Trim } from './parts.ts';
 
 /** Missiles that hang in bays are not seen. */
 export const hidden = (id: AircraftId, missile: string): boolean =>
-  id === 'f35a' && missile === 'aim120';
+  id === 'su57' || (id === 'f35a' && missile === 'aim120');
 
 /** The part of the aircraft a missile hangs on. */
 export function holderOf(id: AircraftId, x: number): 'leftWing' | 'rightWing' | 'hull' {

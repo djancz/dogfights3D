@@ -24,6 +24,10 @@ const SEATS: Partial<Record<AircraftId, Seat>> = {
   mig29: { sideStick: false, wide: 0.66, low: -0.56, high: -0.2, glass: [0.2, 0.22] },
   su27: { sideStick: false, wide: 0.68, low: -0.575, high: -0.205, glass: [0.21, 0.23] },
   f35a: { sideStick: true, wide: 0.68, low: -0.57, high: -0.2 },
+  f15c: { sideStick: false, wide: 0.7, low: -0.565, high: -0.2, glass: [0.22, 0.24] },
+  mig21bis: { sideStick: false, wide: 0.58, low: -0.55, high: -0.19, glass: [0.12, 0.13] },
+  jas39c: { sideStick: false, wide: 0.66, low: -0.56, high: -0.2, glass: [0.24, 0.24] },
+  su57: { sideStick: false, wide: 0.72, low: -0.575, high: -0.205, glass: [0.24, 0.24] },
 };
 
 /** Distance from the eye to the panel. */

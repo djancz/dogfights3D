@@ -36,9 +36,13 @@ export type AircraftId =
   | 'f4u1'
   | 'ki43'
   | 'fw190a8'
-  | 'me262';
+  | 'me262'
+  | 'f15c'
+  | 'mig21bis'
+  | 'jas39c'
+  | 'su57';
 export type Side = 'allies' | 'axis';
-export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU' | 'FR';
+export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU' | 'FR' | 'CZ';
 /**
  * The spring over the Somme, the two summers over the Channel and the autumn over Guadalcanal, the last
  * year of the divided Germany, and an exercise of our days.
@@ -114,7 +118,7 @@ export interface WingSpec {
 export interface TailSpec {
   area: number;
   span: number;
-  /** Distance of its aerodynamic centre behind and above the centre of gravity. */
+  /** Distance of its aerodynamic centre behind and above the centre of gravity; foreplanes stand ahead. */
   back: number;
   up: number;
   clMax: number;
@@ -317,6 +321,8 @@ export type WeaponId =
   | 'm61'
   | 'gsh301'
   | 'gau22'
+  | 'gsh23'
+  | 'bk27'
   | 'browning303'
   | 'browning50'
   | 'mg17'

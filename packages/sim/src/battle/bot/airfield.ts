@@ -1,6 +1,6 @@
-import { AIRCRAFT, eraOf } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, type AircraftSpec } from '@df3d/aircraft';
 import { clamp, length, normalize, rotate, sub, vec, wrapAngle, type Vec3 } from '@df3d/shared';
-import { density, fromField, onField, type Field, type Ground } from '@df3d/world';
+import { density, fromField, GRAVITY, onField, type Field, type Ground } from '@df3d/world';
 import { usable } from '../decks.ts';
 import { groundSpeed } from '../landing.ts';
 import { stallSpeed, type Airframe } from '../../flight/index.ts';
@@ -170,6 +170,12 @@ export function useField(p: Plane, mind: BotMind, s: Surroundings, frame: Airfra
   return true;
 }
 
+/** Jets that hardly climb without their afterburner take off with it, and fly their circuits so. */
+function weak({ engine: e, mass }: AircraftSpec): boolean {
+  if (e.kind !== 'jet' || e.wet === undefined) return false;
+  return e.dry * e.mounts.length * 1000 < 0.55 * mass.loaded * GRAVITY;
+}
+
 function leave(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame: Airframe): boolean {
   const f = used(s.ground, t);
   const { position, touch } = p.flight;
@@ -180,6 +186,7 @@ function leave(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame: Ai
   c.flaps = false;
   c.brakes = t.stage === 'waiting';
   c.throttle = t.stage === 'waiting' ? 0 : 1;
+  c.boost = t.stage === 'leaving' && weak(AIRCRAFT[p.type]);
   const ahead = fromField(f, place.along + 500, t.lane);
   const rise = AIRCRAFT[p.type].role === 'bomber' ? 38 : 75;
   c.aim = towards(position, ahead.x, position.y + (high > 10 ? rise : 0), ahead.z);
@@ -221,6 +228,7 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const fast = speed > (jet ? 2.5 : 2) * stall;
     c.gear = t.stage === 'inbound' && speed > 1.75 * stall && speed < 2.6 * stall;
     c.brakes = false;
+    c.boost = t.stage === 'outbound' && speed < 2.4 * stall && weak(spec);
     // After a missed approach the flaps carry until there is speed again.
     c.flaps = slow && p.flight.flaps > 0.3;
     let goal: { x: number; y: number; z: number };
@@ -255,11 +263,16 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
     const aim = avoidOthers(p, s, towards(position, goal.x, position.y + drop, goal.z));
     c.aim = clearGround(p, s, aim, mind.skill);
     if (cruise && !slow) c.gear = false;
-    c.throttle = slow
-      ? 1
-      : cruise
-        ? 0.88
-        : clamp(0.55 + ((easy * stall - speed) * 0.04) / pace, jet ? 0.25 : fast ? 0 : 0.15, 0.85);
+    c.throttle =
+      slow || c.boost
+        ? 1
+        : cruise
+          ? 0.88
+          : clamp(
+              0.55 + ((easy * stall - speed) * 0.04) / pace,
+              jet ? 0.25 : fast ? 0 : 0.15,
+              0.85,
+            );
     const lined = left < final + 900 * reach && Math.abs(place.across - t.lane) < 260;
     const high = position.y - (base.y + left * glide);
     const near = high > -70 * reach && high < 170 * Math.sqrt(reach);
@@ -298,7 +311,9 @@ function comeHome(p: Plane, mind: BotMind, t: FieldTask, s: Surroundings, frame:
   const path = Math.max(base.y + Math.max(0, left - far) * glide + 2, hill);
   c.aim = towards(position, ahead.x, over ? position.y - far * 0.04 : path, ahead.z);
   const approach = stall * (left > 1500 * reach ? 1.45 : jet ? 1.27 : 1.18);
-  const most = left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
+  // Slender wings brake so much at a large angle that little power would not hold the speed.
+  const slow = speed < approach - 3 * pace && touch.clearance > 60;
+  const most = slow || left > 1200 * reach || position.y < base.y + left * glide - 12 ? 1 : 0.6;
   // An engine that takes long to answer is kept turning: from idle it would help too late.
   const least = spec.engine.kind === 'jet' && (spec.engine.spool ?? 0) > 5 ? 0.42 : 0;
   c.throttle = over

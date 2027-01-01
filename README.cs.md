@@ -31,10 +31,11 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
   brzdami, které ho udrží ve střemhlavém letu, a střelcem za zády pilota.
 - **Později ve válce**: nad Guadalcanalem Corsair se zalomeným křídlem a mrštný Ki-43, nad kanálem Fw 190, který se otáčí
   kolem osy rychleji než kdokoli, a proudový Me 262, kterého nikdo nedohoní a který na páku plynu odpovídá dlouho.
-- **Podzim 1989**: F-16A, MiG-29 a Su-27 nad hranicí dvou německých států, s forsáží, rázovými vlnami a betonovými drahami.
+- **Podzim 1989**: F-16A, F-15C, MiG-29, Su-27 a starý MiG-21bis nad hranicí dvou německých států, s forsáží, rázovými vlnami
+  a betonovými drahami.
   Tepelné hlavy raket vrčí ve sluchátkách, radarové rakety letí za odrazem tvého nebo vlastního radaru a setřeseš je
-  světlicemi, dipóly a zatáčkou napříč paprskem. F-35A létá ve cvičení z dneška. Rychlosti odpovídají zveřejněným
-  údajům; co umějí rakety a radary, je odhad a hra to přiznává.
+  světlicemi, dipóly a zatáčkou napříč paprskem. Ve cvičení z dneška létají F-35A, Gripen v českých barvách
+  a Su-57. Rychlosti odpovídají zveřejněným údajům; co umějí rakety a radary, je odhad a hra to přiznává.
 - **Letíš myší** a kormidly hýbe instruktor, nebo gamepadem. Instruktora jde i vypnout a držet páku sám.
 - **Létej na telefonu**: jeden palec řídí, druhý střílí a na displeji jsou jen tlačítka, která letadlo zrovna
   potřebuje. Mise, kariéry i online bitvy proti hráčům s myší jsou stejné.

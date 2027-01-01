@@ -44,6 +44,8 @@ const TRACER: Readonly<Record<WeaponId, THREE.Color>> = {
   bofors: colour(0xff7040, 20),
   m61: colour(0xffb070, 15),
   gau22: colour(0xffb070, 17),
+  gsh23: colour(0xffa860, 16),
+  bk27: colour(0xffb070, 18),
   gsh301: colour(0xffa050, 20),
 };
 

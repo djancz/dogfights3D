@@ -59,6 +59,7 @@ describe.concurrent('the copilot', () => {
     ['me262', 'dover'],
     ['camel', 'somme'],
     ['f16a', 'harz'],
+    ['mig21bis', 'harz'],
     ['f4f4', 'guadalcanal'],
     ['f4f4', 'stewart'],
     ['a6m2', 'stewart'],
