@@ -165,12 +165,24 @@ export function camouflage(
   const small = document.createElement('canvas');
   small.width = wide;
   small.height = high;
-  const s = small.getContext('2d')!;
+  const s = small.getContext('2d', { willReadFrequently: true })!;
+  // A rectangle for every cell is slow, and takes gigabytes of memory on a heavy bomber.
+  const image = s.createImageData(wide, high);
+  const cells = new Uint32Array(image.data.buffer);
+  const known = new Map<string, number>();
+  const read = (style: string): number => {
+    s.fillStyle = style;
+    s.fillRect(0, 0, 1, 1);
+    const cell = new Uint32Array(s.getImageData(0, 0, 1, 1).data.buffer)[0]!;
+    known.set(style, cell);
+    return cell;
+  };
   for (let i = 0; i < wide; i++)
     for (let k = 0; k < high; k++) {
-      s.fillStyle = colourAt(from[0] + (i + 0.5) * step, from[1] + (k + 0.5) * step);
-      s.fillRect(i, k, 1, 1);
+      const style = colourAt(from[0] + (i + 0.5) * step, from[1] + (k + 0.5) * step);
+      cells[k * wide + i] = known.get(style) ?? read(style);
     }
+  s.putImageData(image, 0, 0);
   const [x0, y0] = d.place(...from);
   const [x1, y1] = d.place(from[0] + wide * step, from[1] + high * step);
   const g = d.colour;
