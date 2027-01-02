@@ -40,6 +40,9 @@ export class AircraftModel {
     turning: THREE.Group;
     blades: THREE.Mesh;
     disc: THREE.Mesh;
+    /** The engine it sits on, and −1 for the one that turns against its neighbour. */
+    engine: number;
+    way: 1 | -1;
   }[] = [];
   private readonly blur = new THREE.MeshBasicMaterial({
     color: 0x20201c,
@@ -208,8 +211,11 @@ export class AircraftModel {
     const { spinner } = shape;
     if (spec.engine.kind === 'jet' || !spinner) return;
     const p = spec.engine.propeller;
-    const parts = propellerParts(shape, spinner, p.diameter / 2, p.blades);
-    for (const mount of spec.engine.mounts) {
+    // Two propellers behind one another share the blades.
+    const pair = p.direction === 0;
+    const parts = propellerParts(shape, spinner, p.diameter / 2, pair ? p.blades / 2 : p.blades);
+    const first = spec.engine.mounts[0]!.z;
+    spec.engine.mounts.forEach((mount, engine) => {
       const turning = new THREE.Group();
       const blades = new THREE.Mesh(parts.blades, plain);
       const disc = new THREE.Mesh(parts.disc, this.blur);
@@ -219,7 +225,7 @@ export class AircraftModel {
       turning.position.set(
         mount.x,
         shape.openCockpit || spec.engine.mounts.length > 1 ? mount.y : 0,
-        spinner.base,
+        spinner.base + mount.z - first,
       );
       if (extra.rotor)
         this.joints.solid(
@@ -229,8 +235,18 @@ export class AircraftModel {
         );
       if (shape.openCockpit) hub.castShadow = blades.castShadow = true;
       this.group.add(turning);
-      this.propellers.push({ turning, blades, disc });
-    }
+      this.propellers.push({ turning, blades, disc, engine, way: 1 });
+      if (!pair) return;
+      const behind = new THREE.Group();
+      const others = new THREE.Mesh(parts.blades, plain);
+      const ring = new THREE.Mesh(parts.disc, this.blur);
+      behind.add(others, ring);
+      behind.position.copy(turning.position).z += 0.55;
+      // Their blades are twisted the other way.
+      others.scale.x = -1;
+      this.group.add(behind);
+      this.propellers.push({ turning: behind, blades: others, disc: ring, engine, way: -1 });
+    });
   }
 
   /**
@@ -298,9 +314,9 @@ export class AircraftModel {
     // Faster than the eye: slow the blades down to a shimmer and let the disc take over.
     const blur = THREE.MathUtils.clamp((s.rpm * gear - 200) / 400, 0, 1);
     this.blur.opacity = 0.13 * blur;
-    this.propellers.forEach((p, i) => {
-      const running = s.health.engines[i]! > 0;
-      p.turning.rotation.z -= running ? Math.min(turn, 0.9) : 0;
+    this.propellers.forEach((p) => {
+      const running = s.health.engines[p.engine]! > 0;
+      p.turning.rotation.z -= running ? p.way * Math.min(turn, 0.9) : 0;
       p.blades.visible = !running || blur < 1;
       p.disc.visible = running;
     });
@@ -499,7 +515,8 @@ function propellerParts(
       : cone;
     return { spinner: paint(spinner, look.colour), blades, disc };
   }
-  const blade = new THREE.BoxGeometry(0.2, radius - 0.2, 0.035, 1, 6, 1);
+  const wide = Math.max(1, radius / 2);
+  const blade = new THREE.BoxGeometry(0.2 * wide, radius - 0.2, 0.035 * wide, 1, 6, 1);
   blade.translate(0, radius / 2 + 0.1, 0);
   const at = blade.getAttribute('position');
   for (let i = 0; i < at.count; i++) {

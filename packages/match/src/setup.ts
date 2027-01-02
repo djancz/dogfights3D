@@ -76,7 +76,7 @@ export const DEFAULT_MATCH: MatchSetup = {
 
 /** Values the menu offers; nothing else is accepted from outside either. */
 export const CHOICES = {
-  year: [1918, 1940, 1942, 1944, 1952, 1989, 2020],
+  year: [1918, 1940, 1942, 1944, 1952, 1961, 1989, 2020],
   planes: {
     team: [1, 2, 3, 4, 5, 6, 8],
     free: [2, 3, 4, 6, 8, 10, 12],
@@ -186,5 +186,7 @@ export const typesFor = (setup: MatchSetup, team: number): AircraftId[] =>
           // Only there is something afloat for the torpedoes of both sides.
           (AIRCRAFT[id].role !== 'torpedoBomber' || setup.mode === 'carriers') &&
           (AIRCRAFT[id].gear.hook === true || setup.mode !== 'carriers') &&
+          // Heavy bombers have nothing to do in a battle of fighters.
+          AIRCRAFT[id].role !== 'bomber' &&
           (setup.mode === 'free' || TEAM[AIRCRAFT[id].side] === team),
       );

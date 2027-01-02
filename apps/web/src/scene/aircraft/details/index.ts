@@ -8,6 +8,7 @@ import { flyer, openCockpit, sight } from './cockpit-1918.ts';
 import { hispano, mercedes, rotary, upright, viper } from './engines-1918.ts';
 import { buildDauntless } from './dauntless.ts';
 import { tailWheel } from './gear.ts';
+import { buildBear, buildStratofortress } from './giants.ts';
 import { armament } from './guns-1918.ts';
 import { buildHeinkel } from './he111.ts';
 import { buildHurricane } from './hurricane.ts';
@@ -45,6 +46,8 @@ const BUILDERS: Partial<Record<AircraftId, (b: Bench, shape: Shape) => void>> = 
   me262: buildSchwalbe,
   f86f: buildSabre,
   mig15bis: buildFagot,
+  b52g: buildStratofortress,
+  tu95m: buildBear,
 };
 
 /** Engines that show outside of the hull, except the rotaries under their cowlings. */

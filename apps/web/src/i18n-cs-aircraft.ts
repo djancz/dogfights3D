@@ -14,6 +14,10 @@ export const CS_AIRCRAFT: Record<string, string> = {
     'Padá rychleji a otáčí se kolem osy líp než MiG, který mu ale ustoupá. Nahoru za ním neleť.',
   'It climbs and turns up high like nobody else. In a fast dive its controls turn stiff, and it has few rounds.':
     'Ve výšce stoupá a točí jako nikdo jiný. V rychlém pádu ale ztuhne řízení a střel má málo.',
+  'Everything takes long with it. Begin a turn early, and mind the speed on the way down.':
+    'Všechno s ním trvá dlouho. Zatáčku začni včas a cestou dolů hlídej rychlost.',
+  'The fastest aircraft with propellers there ever was. Two of them turn against each other on every engine.':
+    'Nejrychlejší vrtulové letadlo všech dob. Na každém motoru se proti sobě točí dvě vrtule.',
   'In 1989 a wing of them stood at Bitburg, west of the Rhine.':
     'V roce 1989 jich celé křídlo stálo v Bitburgu na západ od Rýna.',
   'Older than all others here: a short-sighted radar, and it loses its speed in a turn. Strike once and leave.':

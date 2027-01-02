@@ -9,10 +9,11 @@ const BLUE = '#1f3157';
 const RED = '#a8302a';
 
 /** Sheets of bare aluminium, none of them quite like the next. */
-const metal =
-  (seed: number) =>
+export const metal =
+  (seed: number, size = 1) =>
   (a: number, b: number): string => {
-    const sheet = Math.floor(a / 0.62 + 40) * 31 + Math.floor(b / 0.85 + 40) * 17 + seed;
+    const sheet =
+      Math.floor(a / (0.62 * size) + 40) * 31 + Math.floor(b / (0.85 * size) + 40) * 17 + seed;
     return ['#b7bbba', '#bdc1bf', '#b1b6b5', '#babdbb'][sheet % 4]!;
   };
 
@@ -28,7 +29,7 @@ const box = (d: Drawing, a0: number, a1: number, b0: number, b1: number, colour:
   );
 
 /** The star of the United States with its bars and the red stripe in them. */
-function starAndBars(d: Drawing, at: Point, r: number, up: Point): void {
+export function starAndBars(d: Drawing, at: Point, r: number, up: Point): void {
   const across: Point = [up[1], -up[0]];
   const bar = (s: number, x0: number, x1: number, y0: number, y1: number, colour: string): void => {
     const p = (x: number, y: number): Point => [

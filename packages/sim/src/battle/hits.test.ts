@@ -15,7 +15,8 @@ describe.each(AIRCRAFT_IDS)('bullets against the %s', (id) => {
     const [px, , pz] = pilot.a;
     expect(shoot(px, 4, pz, px, -4, pz)).toBe('pilot');
     const half = spec.wing.span / 2;
-    const x = half * 0.7;
+    // Outside of all engines.
+    const x = half * 0.77;
     const z = spec.wing.quarterZ + swept(spec, x);
     expect(shoot(x, -4, z, x, 4, z)).toBe('rightWing');
     expect(shoot(-x, 4, z, -x, -4, z)).toBe('leftWing');

@@ -10,13 +10,16 @@ const land = await loadLand('dover');
 const harz = await loadLand('harz');
 const lands = [land, await loadLand('guadalcanal'), harz];
 const isJet = (id: AircraftId): boolean => AIRCRAFT[id].engine.kind === 'jet';
+/** The bombers of 1961 need a runway of almost three kilometres. */
+const isGiant = (id: AircraftId): boolean => AIRCRAFT[id].length > 30;
 
 describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
   it('takes off straight and climbs away', () => {
     const t = takeOff(id, LEVEL_GROUND);
     expect(t.whole).toBe(true);
     expect(t.run).toBeGreaterThan(150 * eraOf(id).reach - 10);
-    expect(t.run).toBeLessThan(isJet(id) ? 1200 : 700 * eraOf(id).reach);
+    const run = isGiant(id) ? 1700 : isJet(id) ? 1200 : 700 * eraOf(id).reach;
+    expect(t.run).toBeLessThan(run);
     expect(t.aside).toBeLessThan(8);
     expect(t.height).toBeGreaterThan(20);
   });
@@ -26,7 +29,7 @@ describe.each(AIRCRAFT_IDS)('on level grass the %s', (id) => {
     expect(l.whole).toBe(true);
     expect(l.sink).toBeLessThan(isJet(id) ? 2.6 : 1.8);
     // Half of the length of what it lands on.
-    expect(l.stopped).toBeLessThan(isJet(id) ? 1100 : 450);
+    expect(l.stopped).toBeLessThan(isGiant(id) ? 2200 : isJet(id) ? 1100 : 450);
     expect(l.aside).toBeLessThan(10);
   });
 });
@@ -59,7 +62,7 @@ it.each(FIGHTER_IDS)('the instructor lands the %s wherever the pilot looks', (ty
   const on = isJet(type) ? harz : land;
   const field = on.fields[0]!;
   const [sin, cos] = [Math.sin(field.heading), Math.cos(field.heading)];
-  const usual = { 1918: 30, 1940: 48, 1942: 48, 1944: 56, 1952: 64, 1989: 88, 2020: 88 }[
+  const usual = { 1918: 30, 1940: 48, 1942: 48, 1944: 56, 1952: 64, 1961: 64, 1989: 88, 2020: 88 }[
     AIRCRAFT[type].year
   ];
   const speed = type === 'me262' ? 64 : usual;

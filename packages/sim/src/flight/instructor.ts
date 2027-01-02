@@ -205,10 +205,9 @@ function assist(
   const most = Math.min(pulled, 0.7 * spec.limits.loadPositive);
   const largest = Math.min(stallAngle, (most * effort ** 1.5 * weight) / liftPerAngle);
   const float = spec.engine.kind !== 'jet' && spec.engine.carburettor === 'float';
-  const smallest = Math.max(
-    -0.5 * frame.stallAngle,
-    ((float ? 0.12 : -1.2) * weight) / liftPerAngle,
-  );
+  // Nobody pushes a giant until its crew floats under the roof.
+  const lightest = pulled < 3 ? 0.35 : float ? 0.12 : -1.2;
+  const smallest = Math.max(-0.5 * frame.stallAngle, (lightest * weight) / liftPerAngle);
   // Rotation of the flight path; holding an angle of attack means turning with it.
   const path = ((s.load - up.y) * GRAVITY) / speed;
   const jet = spec.engine.kind === 'jet';
@@ -274,7 +273,9 @@ function assist(
     const eager = spec.controls.eager ?? EAGER;
     const urge = Math.min(eager, 2 * eager * rollMost);
     const miss = Math.sqrt(missRight * missRight + missAbove * missAbove);
-    const turn = Math.min(speed * urge * miss, pulled * GRAVITY * 1.5);
+    // An airliner of its time that may not be loaded with two g has to turn with less bank.
+    const hardest = pulled < 3 ? Math.sqrt(pulled * pulled - 1) : pulled * 1.5;
+    const turn = Math.min(speed * urge * miss, hardest * GRAVITY);
     let liftRight = up.x * GRAVITY + speed * aimRight;
     let liftUp = up.y * GRAVITY + speed * aimUp;
     if (miss > 1e-6) {
@@ -473,6 +474,8 @@ function steer(s: FlightState, cmd: PilotCommand, speed: number): number {
   return clamp((3.2 * astray(s, cmd)) / quick - 2.4 * turning * quick, -1, 1);
 }
 
+/** A giant (m/s) is set down more firmly: the air under its long wings would carry it past the strip. */
+const GIANT_DOWN = 1.1;
 /** Vertical speed (m/s) between which an aircraft is set down on a ship. */
 const ONTO_DECK = [-3.2, -2.3] as const;
 
@@ -486,7 +489,8 @@ function flare(s: FlightState, frame: Airframe, cmd: PilotCommand, speed: number
   const high = Math.max(0, s.touch.clearance - frame.gear.standing);
   // As the pilot points, but never faster than the height left allows, and never away again. A deck
   // is too short to hold off over it: the aircraft is flown down onto the wires.
-  const [fast, slow] = s.touch.deck ? ONTO_DECK : [-0.5 - 0.36 * high, -0.5 - 0.3 * high];
+  const gently = (spec.limits.flown ?? 9) < 3 ? GIANT_DOWN : 0.5;
+  const [fast, slow] = s.touch.deck ? ONTO_DECK : [-gently - 0.36 * high, -gently - 0.3 * high];
   const climb = clamp(speed * Math.sin(riseOf(cmd)), fast, slow);
   unrotate(up, s.attitude, gravityUp);
   const wing = (s.health.leftWing + s.health.rightWing) / 2;

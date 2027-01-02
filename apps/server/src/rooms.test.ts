@@ -277,7 +277,7 @@ it('shows open rooms to everybody, unless the owner does not want that', () => {
     { code: cy.room().code, setup: { mode: 'mission' }, stage: 'lobby', players: 1, places: 2 },
     { code: ada.room().code, setup: { mode: 'team' }, stage: 'battle', players: 1, places: 4 },
   ]);
-  expect(list![0]!.name).toMatch(/^[A-Z][A-Za-z-]+ \d{1,2}$/);
+  expect(list![0]!.name).toMatch(/^[A-Z][A-Za-z-]+ \d{1,3}$/);
   expect(JSON.stringify(list)).not.toContain('Pilot');
   bo.say({ t: 'setup', open: true, setup: SMALL });
   expect(rooms.list.rooms!.length).toBe(3);

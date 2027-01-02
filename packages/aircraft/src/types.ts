@@ -42,14 +42,17 @@ export type AircraftId =
   | 'jas39c'
   | 'su57'
   | 'f86f'
-  | 'mig15bis';
+  | 'mig15bis'
+  | 'b52g'
+  | 'tu95m';
 export type Side = 'allies' | 'axis';
 export type Nation = 'GB' | 'DE' | 'US' | 'JP' | 'NL' | 'SU' | 'FR' | 'CZ';
 /**
  * The spring over the Somme, the two summers over the Channel and the autumn over Guadalcanal, the last
- * year of the divided Germany, and an exercise of our days. Between them the jets over the Yalu.
+ * year of the divided Germany, and an exercise of our days. Between them the jets over the
+ * Yalu, and the bombers over the Arctic.
  */
-export type Year = 1918 | 1940 | 1942 | 1944 | 1952 | 1989 | 2020;
+export type Year = 1918 | 1940 | 1942 | 1944 | 1952 | 1961 | 1989 | 2020;
 
 /** How far a group of numbers can be trusted. */
 export type Provenance = 'verified' | 'derived' | 'estimated';
@@ -162,7 +165,7 @@ export interface EngineSpec {
   name: string;
   cylinders: number;
   /** The cylinders of a rotary turn with the propeller, and count in its moment of inertia. */
-  layout: 'vee' | 'inverted-vee' | 'radial' | 'inline' | 'rotary';
+  layout: 'vee' | 'inverted-vee' | 'radial' | 'inline' | 'rotary' | 'turbine';
   /** Air is usual for radial and rotary engines, a liquid for all others. */
   cooling?: 'air';
   /** Slowest running (rpm); 900 when nothing is given. */
@@ -187,8 +190,8 @@ export interface EngineSpec {
      * Slower, in a climb, they hold it back. Absent for propellers that keep the rpm constant.
      */
     fixedFor?: number;
-    /** 1 = clockwise seen from the cockpit. */
-    direction: 1 | -1;
+    /** 1 = clockwise seen from the cockpit; 0 = two that turn against each other, without any torque. */
+    direction: 1 | -1 | 0;
     inertia: number;
   };
 }
@@ -223,6 +226,8 @@ export interface GearSpec {
   tailRetracts: boolean;
   /** The third wheel stands under the nose, and steers there. */
   nose?: true;
+  /** How far (rad) that wheel swings at a walking pace, where it does so farther than usual. */
+  steers?: number;
   /**
    * The legs do not fold; their drag counts in `cd0`. The lever then only tells the instructor that
    * the pilot wants to land.
@@ -328,6 +333,7 @@ export type WeaponId =
   | 'browning50m3'
   | 'nr23'
   | 'n37'
+  | 'am23'
   | 'browning303'
   | 'browning50'
   | 'mg17'
@@ -390,6 +396,8 @@ export interface AircraftSpec {
   nation: Nation;
   side: Side;
   role: Role;
+  /** A bomber that a player can fly; all others are left to bots. */
+  piloted?: true;
   /** Battles of this year are its own. */
   year: Year;
   /** Other years in which it still flew. */

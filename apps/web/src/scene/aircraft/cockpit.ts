@@ -46,6 +46,8 @@ export const FITTINGS: Record<
   f35a: { wall: 0x3c4042, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
   mig29: { wall: 0x4f8a86, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   su27: { wall: 0x4f8f90, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
+  b52g: { wall: 0x4a4e4f, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600] },
+  tu95m: { wall: 0x7f8c8b, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000] },
   f86f: { wall: 0x3f4344, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
   mig15bis: { wall: 0x7f8c8b, grip: 'pistol', boost: '', speeds: [200, 400, 600, 800, 1000, 1200] },
   f15c: { wall: 0x4b5052, grip: 'pistol', boost: '', speeds: [100, 200, 300, 400, 500, 600, 700] },
@@ -444,25 +446,27 @@ export class Cockpit {
     add(edge.scale(1, 0.4, 1.6), dark, 0, 0.41, -0.385);
     add(new THREE.BoxGeometry(0.72, 0.02, 0.14), dark, 0, 0.532, -0.45);
 
-    // Reflector sight on its bracket.
-    add(new THREE.BoxGeometry(0.07, 0.06, 0.1), black, 0, 0.568, -0.36);
-    add(new THREE.CylinderGeometry(0.03, 0.034, 0.03, 18), black, 0, 0.61, -0.36);
-    const glass = add(
-      new THREE.PlaneGeometry(0.085, 0.085),
-      new THREE.MeshBasicMaterial({
-        color: 0xb8d0c8,
-        transparent: true,
-        opacity: 0.09,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-      0,
-      0.668,
-      -0.36,
-    );
-    glass.rotation.x = 0.72;
-    for (const x of [-0.045, 0.045])
-      add(new THREE.BoxGeometry(0.004, 0.1, 0.05), black, x, 0.65, -0.36);
+    // Reflector sight on its bracket; a bomber has no use for it.
+    if (AIRCRAFT[s.type].guns.length > 0) {
+      add(new THREE.BoxGeometry(0.07, 0.06, 0.1), black, 0, 0.568, -0.36);
+      add(new THREE.CylinderGeometry(0.03, 0.034, 0.03, 18), black, 0, 0.61, -0.36);
+      const glass = add(
+        new THREE.PlaneGeometry(0.085, 0.085),
+        new THREE.MeshBasicMaterial({
+          color: 0xb8d0c8,
+          transparent: true,
+          opacity: 0.09,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+        0,
+        0.668,
+        -0.36,
+      );
+      glass.rotation.x = 0.72;
+      for (const x of [-0.045, 0.045])
+        add(new THREE.BoxGeometry(0.004, 0.1, 0.05), black, x, 0.65, -0.36);
+    }
 
     // Stick with a ring grip, as in the Spitfire, or a pistol grip.
     this.stick.position.set(0, -0.34, -0.12);

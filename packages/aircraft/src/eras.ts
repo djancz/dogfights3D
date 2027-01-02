@@ -35,6 +35,7 @@ export const ERAS: Readonly<Record<Year, Era>> = {
   1942: { ...SECOND_WAR, dive: 0.85 },
   1944: SECOND_WAR,
   1952: { pace: 1.55, reach: 1.5, sight: 1.25, altitudes: [2000, 5000, 9000] },
+  1961: { pace: 1.6, reach: 2, sight: 1.6, altitudes: [3000, 7000, 11_000] },
   1989: JETS,
   2020: JETS,
 };

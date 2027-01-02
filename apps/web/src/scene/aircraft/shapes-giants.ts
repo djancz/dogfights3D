@@ -1,0 +1,113 @@
+import { drawnPlan, wingPlan, type Shape } from './plans.ts';
+
+/** A slab-sided hull with a high wing and a short, broad fin. */
+export const stratofortress: Shape = {
+  fuselage: [
+    { z: -22.1, top: -0.5, bottom: -0.95, half: 0.12 },
+    { z: -21.6, top: 0.08, bottom: -1.38, half: 0.72 },
+    { z: -20.9, top: 0.62, bottom: -1.62, half: 1.12, roundTop: 2.1, roundBottom: 2.3 },
+    { z: -20, top: 1.08, bottom: -1.75, half: 1.35, roundTop: 2.4, roundBottom: 2.6 },
+    { z: -18.9, top: 1.72, bottom: -1.83, half: 1.46, roundTop: 2.3, roundBottom: 2.8 },
+    { z: -17.6, top: 1.88, bottom: -1.86, half: 1.5, roundTop: 2.4, roundBottom: 2.9 },
+    { z: -8, top: 1.9, bottom: -1.87, half: 1.52, roundTop: 2.5, roundBottom: 3 },
+    { z: 4, top: 1.9, bottom: -1.86, half: 1.52, roundTop: 2.5, roundBottom: 3 },
+    { z: 10, top: 1.9, bottom: -1.72, half: 1.48, roundTop: 2.4, roundBottom: 2.8 },
+    { z: 16, top: 1.88, bottom: -1.02, half: 1.24, roundTop: 2.2, roundBottom: 2.3 },
+    { z: 21, top: 1.76, bottom: -0.32, half: 0.92 },
+    { z: 24.4, top: 1.5, bottom: 0.05, half: 0.64 },
+    { z: 25.6, top: 1.1, bottom: 0.25, half: 0.4 },
+  ],
+  canopy: [
+    { z: -21, top: 0.66, bottom: 0.35, half: 0.45, waist: 0.5 },
+    { z: -20.6, top: 1.14, bottom: 0.35, half: 0.86, waist: 0.55, roundTop: 2.5 },
+    { z: -20, top: 1.62, bottom: 0.35, half: 1.05, waist: 0.7, roundTop: 2.6 },
+    { z: -19.3, top: 1.86, bottom: 0.35, half: 1.12, waist: 0.8, roundTop: 2.6 },
+    { z: -18.6, top: 1.93, bottom: 0.35, half: 1.1, waist: 0.9, roundTop: 2.5 },
+    { z: -17.8, top: 1.86, bottom: 0.35, half: 0.95, waist: 0.9 },
+  ],
+  wing: wingPlan('b52g', { rounds: 0.985 }),
+  tailplane: drawnPlan({
+    span: 7.925,
+    y: 0.5,
+    droop: -0.35,
+    straight: true,
+    thickness: 0.1,
+    edges: [
+      [0, 15.3, 24.1],
+      [0.96, 21.3, 24.5],
+      [1, 21.8, 24.5],
+    ],
+  }),
+  fin: drawnPlan({
+    span: 6.6,
+    straight: true,
+    thickness: 0.1,
+    edges: [
+      [0, 13.4, 24.2],
+      [0.12, 15.4, 24.4],
+      [0.95, 20.6, 25.3],
+      [1, 21.3, 25.3],
+    ],
+  }),
+  finBase: 1.6,
+  hinge: { aileron: 0.8, elevator: 0.86, rudder: 0.86, flap: 0.74 },
+  aileron: { from: 0.64, to: 0.8 },
+  flapTo: 0.62,
+  eye: { x: 0, y: 1.32, z: -19.7 },
+  leg: { pivot: { x: 1.15, y: -1.4, z: 2.6 }, folds: 'inward', door: 0xc9ccc9, wheelWidth: 0.55 },
+};
+
+/** Long and thin, with four engines whose nacelles reach far ahead of the wing. */
+export const bear: Shape = {
+  fuselage: [
+    { z: -23.9, top: -0.22, bottom: -0.68, half: 0.2 },
+    { z: -23.2, top: 0.32, bottom: -1.02, half: 0.7 },
+    { z: -22.1, top: 0.86, bottom: -1.3, half: 1.12 },
+    { z: -21, top: 1.2, bottom: -1.42, half: 1.34 },
+    { z: -19.6, top: 1.42, bottom: -1.45, half: 1.45 },
+    { z: -10, top: 1.45, bottom: -1.45, half: 1.45 },
+    { z: 8, top: 1.45, bottom: -1.42, half: 1.44 },
+    { z: 13, top: 1.42, bottom: -1.08, half: 1.24 },
+    { z: 17.5, top: 1.32, bottom: -0.45, half: 0.92 },
+    { z: 20.8, top: 1.16, bottom: 0.0, half: 0.62 },
+    { z: 22.2, top: 0.95, bottom: 0.28, half: 0.36 },
+  ],
+  canopy: [
+    { z: -22, top: 0.92, bottom: 0.5, half: 0.35, waist: 0.7 },
+    { z: -21.5, top: 1.4, bottom: 0.5, half: 0.8, waist: 0.75, roundTop: 2.4 },
+    { z: -20.8, top: 1.84, bottom: 0.5, half: 0.98, waist: 0.85, roundTop: 2.5 },
+    { z: -20, top: 1.98, bottom: 0.5, half: 1.0, waist: 0.95, roundTop: 2.4 },
+    { z: -19.1, top: 1.86, bottom: 0.5, half: 0.88, waist: 1 },
+    { z: -18.2, top: 1.58, bottom: 0.5, half: 0.55, waist: 1.05 },
+  ],
+  spinner: { tip: -9.75, base: -8.55, radius: 0.62, colour: 0xb3b7b5 },
+  wing: wingPlan('tu95m', { rounds: 0.985 }),
+  tailplane: drawnPlan({
+    span: 7.39,
+    y: 0.95,
+    straight: true,
+    thickness: 0.1,
+    edges: [
+      [0, 14.7, 20.2],
+      [0.96, 19.9, 22.2],
+      [1, 20.5, 22.2],
+    ],
+  }),
+  fin: drawnPlan({
+    span: 7.2,
+    straight: true,
+    thickness: 0.1,
+    edges: [
+      [0, 9.8, 20.6],
+      [0.16, 13.6, 21],
+      [0.95, 19.4, 23],
+      [1, 20.1, 23],
+    ],
+  }),
+  finBase: 1.1,
+  hinge: { aileron: 0.76, elevator: 0.7, rudder: 0.72, flap: 0.74 },
+  aileron: { from: 0.6, to: 0.95 },
+  flapTo: 0.56,
+  eye: { x: 0, y: 1.42, z: -20.45 },
+  leg: { pivot: { x: 6.3, y: -0.9, z: 2 }, folds: 'back', door: 0xb9bdbb, wheelWidth: 0.6 },
+};

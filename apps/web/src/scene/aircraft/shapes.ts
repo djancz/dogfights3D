@@ -6,6 +6,7 @@ import { schwalbe } from './shapes-early-jets.ts';
 import { felon, fishbed } from './shapes-jets-delta.ts';
 import { flanker, fulcrum } from './shapes-jets-east.ts';
 import { eagle, gripen } from './shapes-jets-late.ts';
+import { bear, stratofortress } from './shapes-giants.ts';
 import { fagot, sabre } from './shapes-korea.ts';
 import { f16, lightning } from './shapes-jets.ts';
 import { dfw5, re8 } from './shapes-two-seat.ts';
@@ -498,4 +499,6 @@ export const SHAPES: Record<AircraftId, Shape> = {
   su57: felon,
   f86f: sabre,
   mig15bis: fagot,
+  b52g: stratofortress,
+  tu95m: bear,
 };

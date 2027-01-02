@@ -33,15 +33,18 @@ export class Terrain {
   private readonly box = new THREE.Box3();
   private readonly half: number;
   private readonly root: number;
+  private readonly levels: number;
   private readonly highest: number;
   private readonly shades = new Shades();
   private count = 0;
 
   constructor(land: Land, air: Air, clouds: CloudLayer) {
     const { spec } = land;
-    this.half = land.halfWidth;
+    this.half = Math.max(land.halfWidth, land.halfDepth);
+    // A map that is larger than the others needs more levels above.
+    this.levels = LEVELS + 2 + (this.half > 100_000 ? 2 : 0);
     this.highest = land.heights.reduce((m, h) => Math.max(m, h), 0) + 5;
-    this.root = FINEST * GRID * 2 ** LEVELS * 4;
+    this.root = FINEST * GRID * 2 ** this.levels;
     const t = landTextures(land);
     const lines = linesOf(spec);
     this.uniforms = {
@@ -112,7 +115,7 @@ export class Terrain {
     );
     this.count = 0;
     const r = this.root / 2;
-    this.split(-r, -r, this.root, LEVELS + 2, camera.position);
+    this.split(-r, -r, this.root, this.levels, camera.position);
     this.geometry.instanceCount = this.count;
     this.patches.clearUpdateRanges();
     this.patches.addUpdateRange(0, this.count * 4);
@@ -315,7 +318,7 @@ void main() {
 
   float ragged = px < 60.0 ? (vnoise(vWorld.xz / 19.0) - 0.5) * 0.1 : 0.0;
   float wet = smoothstep(0.49, 0.53, shape.z + ragged);
-#if !defined(MODERN) && !defined(PADDIES)
+#if !defined(MODERN) && !defined(PADDIES) && !defined(ARCTIC)
   wet *= 1.0 - smoothstep(0.7, 1.6, vHeight);
 #endif
   vec3 c = vec3(0.0);
@@ -340,7 +343,7 @@ void main() {
     /* surf */
     float line = shape.z + ragged * 0.6 + 0.025 * sin(uTime * 0.6 + vWorld.x * 0.02);
     float foam = smoothstep(0.62, 0.55, line) * (0.45 + 0.55 * vnoise(vWorld.xz / 5.0 + uTime * 0.2));
-#ifdef PADDIES
+#if defined(PADDIES) || defined(ARCTIC)
     /* Tides without surf, and lakes high above the sea. */
     foam *= 0.25 * (1.0 - smoothstep(0.7, 1.6, vHeight));
 #endif

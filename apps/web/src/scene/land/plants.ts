@@ -214,6 +214,8 @@ const TROPICAL: readonly Plant[] = [
 export const PLANTS: Readonly<Record<Climate, readonly Plant[]>> = {
   temperate: TEMPERATE,
   tropical: TROPICAL,
+  // Nothing there grows higher than a hand.
+  arctic: [],
 };
 
 /** A small stand of broken trunks. Only the tall ones keep a stub of a branch. */

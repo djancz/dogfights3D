@@ -3,7 +3,7 @@ import { clamp, smoothstep, type Vec3 } from '@df3d/shared';
 export type WeatherId = 'clear' | 'scattered' | 'broken' | 'overcast';
 export const WEATHER_IDS: readonly WeatherId[] = ['clear', 'scattered', 'broken', 'overcast'];
 
-export type Climate = 'temperate' | 'tropical';
+export type Climate = 'temperate' | 'tropical' | 'arctic';
 
 /** The sky of a battle. Heights in metres above the sea. */
 export interface Weather {
@@ -29,6 +29,13 @@ export const WEATHERS: Record<Climate, Record<WeatherId, Weather>> = {
     scattered: { id: 'scattered', cover: 0.3, base: 700, top: 3100, haze: 0.85 },
     broken: { id: 'broken', cover: 0.52, base: 650, top: 3900, haze: 1.3 },
     overcast: { id: 'overcast', cover: 0.88, base: 600, top: 2900, haze: 2.1 },
+  },
+  // Cold, dry air: flat clouds low over the sea, and a sight that goes on for ever.
+  arctic: {
+    clear: { id: 'clear', cover: 0.1, base: 900, top: 1500, haze: 0.45 },
+    scattered: { id: 'scattered', cover: 0.3, base: 800, top: 1700, haze: 0.6 },
+    broken: { id: 'broken', cover: 0.58, base: 700, top: 1900, haze: 1 },
+    overcast: { id: 'overcast', cover: 0.92, base: 600, top: 1700, haze: 1.8 },
   },
 };
 

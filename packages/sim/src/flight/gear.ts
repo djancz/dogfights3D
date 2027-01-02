@@ -47,6 +47,8 @@ export interface Undercarriage {
   brakes: number;
   /** The third wheel is under the nose. */
   nose: boolean;
+  /** Its farthest swing at a walking pace, as a share of that of a tail wheel. */
+  steers: number;
   /** Angle of the nose (rad) at which the tail would scrape the ground. */
   scrape: number;
   /** Where the hook hangs from; null without one. */
@@ -117,6 +119,7 @@ export function buildGear(spec: AircraftSpec): Undercarriage {
     tailDrag: gear.skid ? SKID : ROLLING,
     brakes: gear.skid ? 0 : gear.nose ? DISCS : BRAKED,
     nose: gear.nose ?? false,
+    steers: gear.steers === undefined ? NOSE_STEERING : gear.steers / STEERING,
     scrape: Math.min(
       ...hull
         .filter((p) => p.z > main.z + 1)
@@ -147,6 +150,9 @@ const RUIN = 100;
 const STEERING = 0.4;
 /** A nose wheel turns less: it steers at high speeds. */
 const NOSE_STEERING = 0.35;
+/** Speeds (m/s) between which wheels that swing far out turn back to that. */
+const WALKS = 8;
+const RUNS = 20;
 
 const normal = vec();
 const at = vec();
@@ -217,7 +223,7 @@ export function touchGround(
     const stop = Math.max(0, depth - w.stroke) * w.spring * 7;
     const load = Math.max(0, depth * w.spring + stop + sinking * w.damping);
     // Turning the nose right means that the tail runs out to the left, or the nose to the right.
-    const swing = i === 2 ? s.controls.yaw * STEERING * (u.nose ? -NOSE_STEERING : 1) : 0;
+    const swing = i === 2 ? s.controls.yaw * STEERING * (u.nose ? -noseSwing(u, s) : 1) : 0;
     addScaled(ahead, scale(ahead, nose, Math.cos(swing)), right, -Math.sin(swing));
     cross(side, ahead, normal);
     const along = dot(motion, ahead);
@@ -254,6 +260,13 @@ export function touchGround(
     if (s.health.engines[i]! > 0 && reachDown(s, ground, p) > 0.04) s.health.engines[i] = 0;
   });
   if (deck) holdBack(s, u, deck, sum, dt);
+}
+
+/** Farthest swing of a wheel under the nose: a giant turns on a strip only at a walking pace. */
+function noseSwing(u: Undercarriage, { velocity: v }: FlightState): number {
+  if (u.steers <= NOSE_STEERING) return NOSE_STEERING;
+  const quick = clamp((Math.hypot(v.x, v.z) - WALKS) / (RUNS - WALKS), 0, 1);
+  return u.steers + (NOSE_STEERING - u.steers) * quick;
 }
 
 /** From the way of `nose` to the one that leads onto the middle of a deck and along it. */

@@ -3,7 +3,7 @@ import type { Owner } from './ground.ts';
 import type { DayTime } from './sun.ts';
 import type { Climate } from './weather.ts';
 
-export type MapId = 'dover' | 'guadalcanal' | 'somme' | 'harz' | 'stewart' | 'yalu';
+export type MapId = 'dover' | 'guadalcanal' | 'somme' | 'harz' | 'stewart' | 'yalu' | 'novaya';
 
 /** Latitude and longitude. */
 export type Spot = readonly [number, number];
@@ -46,7 +46,10 @@ export interface MapSpec {
   wasteland?: readonly Spot[];
 }
 
-/** What grows or stands on a sample. In the tropics `crops` are plantations of coconut palms. */
+/**
+ * What grows or stands on a sample. In the tropics `crops` are plantations of coconut palms, in the
+ * arctic they are glaciers.
+ */
 export const COVER = {
   water: 0,
   grass: 1,

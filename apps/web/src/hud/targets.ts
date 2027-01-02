@@ -39,11 +39,12 @@ export interface GroundMark {
 }
 
 /** How far (m) ground targets are marked: with bombs on board from much farther. */
-const LOOKOUT = { bombs: 9000, guns: 2600 };
+const LOOKOUT = { bomber: 60_000, bombs: 9000, guns: 2600 };
 
 /** The nearest enemy things worth an attack. */
 export function groundMarks(session: Session, own: Plane, from: Vec3, most = 9): GroundMark[] {
-  const reach = own.bombs > 0 ? LOOKOUT.bombs : LOOKOUT.guns;
+  const { role } = AIRCRAFT[own.type];
+  const reach = own.bombs === 0 ? LOOKOUT.guns : role === 'bomber' ? LOOKOUT.bomber : LOOKOUT.bombs;
   const shown = session.story && shownIn(session.story, own.team);
   return session.things
     .filter((t) => t.team !== own.team && t.status === 'whole')

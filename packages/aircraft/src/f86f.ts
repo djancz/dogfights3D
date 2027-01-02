@@ -14,6 +14,7 @@ export const f86f: AircraftSpec = {
   side: 'allies',
   role: 'fighter',
   year: 1952,
+  also: [1961],
   remark: msg(
     'It dives faster and rolls better than the MiG, which climbs away from it. Do not follow one upwards.',
   ),

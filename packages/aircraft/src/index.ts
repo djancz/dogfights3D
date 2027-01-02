@@ -34,7 +34,9 @@ import { su27 } from './su27.ts';
 import { su57 } from './su57.ts';
 import { d3a1 } from './d3a1.ts';
 import { b5n2 } from './b5n2.ts';
+import { b52g } from './b52g.ts';
 import { tbf1 } from './tbf1.ts';
+import { tu95m } from './tu95m.ts';
 import type { AircraftId, AircraftSpec, Role, Side, Year } from './types.ts';
 
 export * from './eras.ts';
@@ -82,11 +84,15 @@ export const AIRCRAFT: Record<AircraftId, AircraftSpec> = {
   su57,
   f86f,
   mig15bis,
+  b52g,
+  tu95m,
 };
 export const AIRCRAFT_IDS = Object.keys(AIRCRAFT) as AircraftId[];
 export const FIGHTER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role === 'fighter');
 /** Aircraft a player can fly. */
-export const PLAYER_IDS = AIRCRAFT_IDS.filter((id) => AIRCRAFT[id].role !== 'bomber');
+export const PLAYER_IDS = AIRCRAFT_IDS.filter(
+  (id) => AIRCRAFT[id].role !== 'bomber' || AIRCRAFT[id].piloted,
+);
 export const flewIn = (spec: AircraftSpec, year: Year): boolean =>
   spec.year === year || (spec.also?.includes(year) ?? false);
 /** The fighters one side flew in a year, the usual one first. */

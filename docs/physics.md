@@ -302,6 +302,21 @@ than those of the fighters.
 - **Weapons.** Six machine guns with 1800 rounds against three cannon with 200. One hit of the 37 mm gun does the most, but it fires
   slowly and its shells drop early.
 
+### Heavy bombers
+
+| Aircraft | Figure            | Reference | Tolerance | Source                              |
+| -------- | ----------------- | --------- | --------- | ----------------------------------- |
+| B-52G    | speed at 10,700 m | 254.5 m/s | 5 %       | Mach 0.86, US Air Force             |
+| Tu-95M   | speed at 7000 m   | 251.4 m/s | 5 %       | published, values differ by a tenth |
+
+- **B-52G.** Eight turbojets, taken without the injection of water that helped at the take-off. It has no ailerons, only spoilers, so it
+  rolls slowly. The wing is set at six degrees: in level flight the nose points down. Its many wheels are simplified to three legs.
+- **Tu-95M.** Four turbines drive two propellers each that turn against each other (`direction: 0`): no torque, no gyroscope. The
+  power counts the push of the exhaust in. How it falls with the height is an estimate.
+- Both may be loaded with 1.8 g only, so the instructor turns them with less bank and never pushes them below a third of their weight.
+- At a walking pace the wheel under their nose swings out by 34 degrees instead of 8, so that they can turn around on a strip. They
+  are set down with 1.1 m/s: held off as long as a fighter, they would float past half of the strip.
+
 ### Carrier aircraft of 1942
 
 - **Val.** Francillon and Profile No. 241 give the production proportions and 209 knots at 3000 m.

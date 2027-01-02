@@ -14,6 +14,7 @@ export const mig15bis: AircraftSpec = {
   side: 'axis',
   role: 'fighter',
   year: 1952,
+  also: [1961],
   remark: msg(
     'It climbs and turns up high like nobody else. In a fast dive its controls turn stiff, and it has few rounds.',
   ),

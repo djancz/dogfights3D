@@ -1,4 +1,5 @@
 import type { MapSpec } from '@df3d/world';
+import { ARCTIC_GLSL } from './arctic-glsl.ts';
 import { CONCRETE_GLSL, COVERAGE_GLSL } from './concrete-glsl.ts';
 import { FRONT_GLSL } from './front-glsl.ts';
 import { linesOf } from './lines.ts';
@@ -44,7 +45,7 @@ vec3 runway(vec3 turf, vec2 q, vec2 size, float px) {
   float seam = 1.0 - smoothstep(0.03, 0.03 + max(px, 0.05), abs(fract(q.y / 3.05 + 0.5 * step(0.5, fract(q.x / 0.76))) - 0.5) * 3.05);
   vec3 mats = vec3(0.20, 0.185, 0.16) * (0.85 + 0.3 * vnoise(q / 4.0)) * (1.0 - 0.3 * seam * (1.0 - smoothstep(0.2, 0.8, px)));
   gravel = mix(gravel, mats, step(size.y * 0.3, q.y + 2.0 * ragged * step(1.0, px)));
-#ifdef PADDIES
+#ifdef CAST
   /* here it is concrete, cast in slabs */
   vec2 joint = abs(fract(q / 7.5) - 0.5) * 7.5;
   float gap = 1.0 - smoothstep(0.08, 0.08 + max(px, 0.05), 3.75 - max(joint.x, joint.y));
@@ -96,6 +97,10 @@ vec3 airfield(vec2 p, vec3 c, float px, inout float smooth_) {
     float chalk = max(max(edge * dash * step(a.y, size.y), corner), ring) * min(1.0, 2.6 / max(px, 0.1));
     turf = mix(turf, vec3(0.62), 0.85 * chalk);
 #endif
+#endif
+#ifdef ARCTIC
+    /* no grass: the ploughs have scraped the gravel bare */
+    turf = mix(c, vec3(0.150, 0.136, 0.115) * (0.85 + 0.3 * vnoise(p / 9.0)), 0.72);
 #endif
     if (uStripSize[i].z > 0.5) turf = runway(turf, q, size, px);
     c = mix(c, turf, green);
@@ -311,6 +316,11 @@ Ground groundAt(vec2 p, vec3 n, float height, vec4 cover, float coast, float px)
 /** Colours of land and sea: `groundAt` and the two colours of the water. */
 export function groundGlsl(spec: MapSpec): string {
   if (spec.climate === 'tropical') return `${NOISE_GLSL}${STRIP_GLSL}${TROPIC_GLSL}`;
+  if (spec.climate === 'arctic')
+    return `
+    #define ARCTIC
+    #define CAST
+    ${NOISE_GLSL}${STRIP_GLSL}${ARCTIC_GLSL}`;
   const day = spec.season.day;
   if (spec.modern)
     return `
@@ -326,7 +336,7 @@ export function groundGlsl(spec: MapSpec): string {
     ${MODERN_GLSL}`;
   const spring = Math.max(0, Math.min(1, (day - 45) / 45, (190 - day) / 65));
   return `
-    ${spec.front ? '#define FRONT' : spec.paddies ? '#define PADDIES' : '#define CHALK'}
+    ${spec.front ? '#define FRONT' : spec.paddies ? '#define PADDIES\n#define CAST' : '#define CHALK'}
     ${spring > 0 ? `#define SPRING ${spring.toFixed(3)}` : ''}
     ${NOISE_GLSL}
     ${STRIP_GLSL}

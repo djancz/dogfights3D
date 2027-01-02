@@ -7,6 +7,7 @@ export * from './maps/dover.ts';
 export * from './maps/guadalcanal.ts';
 export * from './maps/harz.ts';
 export * from './maps/index.ts';
+export * from './maps/novaya.ts';
 export * from './maps/somme.ts';
 export * from './maps/stewart.ts';
 export * from './maps/yalu.ts';

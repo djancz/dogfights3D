@@ -1,4 +1,4 @@
-import { AIRCRAFT, eraOf, TARGETS } from '@df3d/aircraft';
+import { AIRCRAFT, eraOf, TARGETS, type AircraftSpec } from '@df3d/aircraft';
 import {
   addScaled,
   clamp,
@@ -32,6 +32,9 @@ export function keepFlying(p: Plane, throttle: number, most = 1): number {
   const least = ((mass.loaded + burden.mass) * GRAVITY) / (wing.area * wing.clMaxRoot);
   return q < 1.25 * least ? 1 : q < 1.8 * least ? most : throttle;
 }
+
+/** Bombers and transports that break under loads every fighter bears. */
+export const isHeavy = (spec: AircraftSpec): boolean => (spec.limits.flown ?? 9) < 3;
 
 /** Gives up a dive before the air tears the aircraft apart. */
 export function respectLimits(p: Plane, aim: Vec3): Vec3 {
@@ -130,7 +133,8 @@ export function clearGround(p: Plane, s: Surroundings, aim: Vec3, skill: number)
 
   const q = 0.5 * density(f.position.y) * speed * speed;
   const weight = spec.mass.loaded * 9.81;
-  const load = clamp((q * spec.wing.area * spec.wing.clMaxRoot * 0.85) / weight, 1.3, 5.2);
+  const most = Math.min(spec.limits.flown ?? 5.2, 5.2);
+  const load = clamp((q * spec.wing.area * spec.wing.clMaxRoot * 0.85) / weight, 1.3, most);
   const radius = (speed * speed) / ((load - 0.6) * 9.81);
   const roll =
     ((2 * spec.controls.rollHelix * speed) / spec.wing.span) *
