@@ -26,6 +26,7 @@ const NOTHING = {
   things: [],
   bombs: [],
   missiles: [],
+  bursts: [],
   events: [],
 };
 const plane = (type = AIRCRAFT_IDS[0]!, id = 7) => {
@@ -217,7 +218,7 @@ describe('snapshots', () => {
       { kind: 'bailout', plane: 1, at, velocity: at },
       { kind: 'strike', thing: 1001, by: 2, weapon: 'browning303', at },
       { kind: 'gunfire', thing: 1001, at },
-      { kind: 'bomb', plane: 1, at },
+      { kind: 'bomb', plane: 1, at, kt: 170 },
       { kind: 'blast', cause: 'flak', at, radius: 12, surface: 'water' },
       { kind: 'destroyed', thing: 1001, by: 1, at },
       { kind: 'away', thing: 1001 },

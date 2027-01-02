@@ -1,15 +1,23 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { fromFields, hasSides, typesFor, type MatchSetup } from '@df3d/match';
+import {
+  fromFields,
+  hasSides,
+  mapOfMatch,
+  typesFor,
+  weaponsFor,
+  type MatchSetup,
+} from '@df3d/match';
 import type { Member, RoomView, Wish } from '@df3d/net';
-import { TEAM } from '@df3d/sim';
+import { TEAM, type Special } from '@df3d/sim';
 import { useRef, useState } from 'react';
 import type { Game } from '../game/game.ts';
 import { resultOfMatch, rowsOf, teamName, type TableRow } from '../game/match-view.ts';
 import type { Online } from '../game/session.ts';
 import { t } from '../i18n.ts';
 import type { Line } from '../net/line.ts';
-import { loads, Remark } from './Battle.tsx';
+import { Remark } from './Battle.tsx';
 import { Choice } from './Choice.tsx';
+import { LoadChoice } from './LoadChoice.tsx';
 import { TroubleNote, WayBack } from './Online.tsx';
 import { Orders, SetupChoice, setupText, sideName } from './RoomSetup.tsx';
 
@@ -72,7 +80,9 @@ function Invitation(p: { code: string }) {
 export function WishChoice(p: {
   setup: MatchSetup;
   team: number | null;
-  wish: Pick<Wish, 'type' | 'start' | 'bombs'>;
+  wish: Pick<Wish, 'type' | 'start' | 'bombs' | 'special'>;
+  /** Nuclear bombs the team has left; left out: the battle has not begun. */
+  left?: number;
   change(next: Partial<Wish>): void;
 }) {
   const { setup, wish, change } = p;
@@ -86,7 +96,11 @@ export function WishChoice(p: {
           value={wish.type}
           options={types.map((id) => [id, AIRCRAFT[id].shortName] as const)}
           change={(id) =>
-            change({ type: id, ...(AIRCRAFT[id].role !== 'fighter' ? { bombs: true } : {}) })
+            change({
+              type: id,
+              special: null,
+              ...(AIRCRAFT[id].role !== 'fighter' ? { bombs: true } : {}),
+            })
           }
         />
       )}
@@ -105,13 +119,19 @@ export function WishChoice(p: {
           change={(start) => change({ start })}
         />
       )}
-      {AIRCRAFT[type].bombs && (
-        <Choice
-          label={t('Load|weapons')}
-          value={wish.bombs ? 'bombs' : 'none'}
-          options={loads()}
-          change={(v) => change({ bombs: v === 'bombs' })}
-        />
+      <LoadChoice
+        aircraft={type}
+        bombs={wish.bombs}
+        special={wish.special}
+        weapons={p.left === 0 ? [] : weaponsFor(setup, mapOfMatch(setup), type)}
+        change={change}
+      />
+      {p.left !== undefined && setup.nuclear !== 'none' && (
+        <p className="small">
+          {t('Nuclear bombs your team has left: {n}. Whoever kills his own people loses points.', {
+            n: p.left,
+          })}
+        </p>
       )}
     </>
   );
@@ -247,6 +267,7 @@ export function NextFlight(p: { game: Game; online: Online }) {
     type: seat?.type ?? typesFor(setup, TEAM.allies)[0]!,
     start: seat?.start ?? ('air' as const),
     bombs: seat?.bombs ?? false,
+    special: null as Special | null,
   });
   return (
     <main className="panel">
@@ -259,6 +280,7 @@ export function NextFlight(p: { game: Game; online: Online }) {
           setup={setup}
           team={seat?.team ?? null}
           wish={wish}
+          left={online.table?.nukes.find(([team]) => team === seat?.team)?.[1] ?? 0}
           change={(next) => {
             setWish({ ...wish, ...next });
             game.line.say({ t: 'wish', wish: next });

@@ -89,9 +89,15 @@ it('lets a mission or a scenario decide what belongs to it', () => {
   expect(readSetup({ mode: 'assault', planes: 8 }).planes).toBe(4);
 });
 
-it('offers no mission with nuclear bombs, and takes none from a client that asks for one', () => {
-  for (const id of ['largest', 'as-designed', 'nobody-through']) {
+it('offers only missions with a wing for several to fly together', () => {
+  for (const id of ['largest', 'as-designed']) {
     expect(TOGETHER.some((m) => m.id === id)).toBe(false);
     expect(readSetup({ mode: 'mission', mission: id }).mission).toBe(DEFAULT_MATCH.mission);
   }
+  // Its aircraft was nine years old by then.
+  expect(readSetup({ mode: 'mission', mission: 'nobody-through' })).toMatchObject({
+    year: 1961,
+    planes: 3,
+    nuclear: 'none',
+  });
 });

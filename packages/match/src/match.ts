@@ -2,13 +2,18 @@ import { AIRCRAFT, eraOf, type AircraftId } from '@df3d/aircraft';
 import type { Story } from '@df3d/campaign';
 import { clamp, createRng, type Rng, type Vec3 } from '@df3d/shared';
 import {
+  burdenOf,
   condition,
+  harmless,
+  isHeavy,
   SKILLS,
+  warningFor,
   World,
   type BattleEvent,
   type Entry,
   type Placement,
   type Plane,
+  type Special,
   type WorldSetup,
 } from '@df3d/sim';
 import { indicatedToTrue, type Field, type Ground } from '@df3d/world';
@@ -17,14 +22,17 @@ import { Carriers } from './modes/carriers.ts';
 import { free } from './modes/free.ts';
 import { team } from './modes/team.ts';
 import { Together } from './modes/together.ts';
+import { NUKES, outOfBlast, weaponsFor } from './nuclear.ts';
 import { arenaOf, freeSlot, outOfBattle, type Arena, type Place } from './places.ts';
-import { fromFields, typesFor, type MatchSetup, type ModeId } from './setup.ts';
+import { fromFields, mapOfMatch, typesFor, type MatchSetup, type ModeId } from './setup.ts';
 
 /** What a pilot takes when he starts the next time. */
 export interface Choice {
   type: AircraftId;
   start: 'air' | 'field';
   bombs: boolean;
+  /** A nuclear bomb in place of the others, if the rules allow it and the team has one left. */
+  special: Special | null;
 }
 
 /** One place in a battle: whoever has it flies one aircraft after the other. */
@@ -126,6 +134,8 @@ export class Match {
   readonly seats: Seat[];
   /** Aircraft every team has left, those in the air among them. */
   readonly stock = new Map<number, number>();
+  /** Nuclear bombs every team has left. */
+  readonly nukes = new Map<number, number>();
   end: MatchEnd | null = null;
   /** Time at which it was decided. */
   decided = Infinity;
@@ -135,6 +145,8 @@ export class Match {
   /** Who flew an aircraft last, by its number. */
   private readonly owner = new Map<number, Seat>();
   private readonly ended = new Map<number, number>();
+  /** Aircraft that carry a nuclear bomb of their team and have not dropped it. */
+  private readonly unused = new Set<number>();
 
   constructor(setup: MatchSetup, ground: Ground, seed: number, sight?: WorldSetup['sight']) {
     this.setup = setup;
@@ -156,6 +168,7 @@ export class Match {
       wanted: null,
       start: 'air',
       bombs: false,
+      special: null,
       player: null,
       away: false,
       plane: 0,
@@ -167,6 +180,8 @@ export class Match {
     for (const { team: t } of this.seats) {
       const stock = this.mode.stock ? this.mode.stock(t) : setup.stock;
       if (stock !== null) this.stock.set(t, stock);
+      if (setup.nuclear !== 'none')
+        this.nukes.set(t, NUKES[setup.mode === 'free' ? 'free' : 'team']);
     }
   }
 
@@ -240,6 +255,19 @@ export class Match {
     if (c.type && typesFor(this.setup, s.team).includes(c.type)) s.type = s.wanted = c.type;
     if (c.start && fromFields(this.setup, s.type)) s.start = c.start;
     if (c.bombs !== undefined) s.bombs = c.bombs;
+    if (c.special !== undefined) s.special = c.special;
+    s.special = this.allowed(s);
+  }
+
+  /** The nuclear bomb a player has asked for; null when the rules do not know it. */
+  private allowed({ special, type }: Seat): Special | null {
+    if (!special) return null;
+    const map = this.world.ground.map ?? mapOfMatch(this.setup);
+    return (
+      weaponsFor(this.setup, map, type).find(
+        (w) => w.weapon === special.weapon && w.kt === special.kt,
+      ) ?? null
+    );
   }
 
   /** The player wants to start again as soon as he may. */
@@ -250,13 +278,21 @@ export class Match {
   /** Whether a player may end his flight here without a loss: nobody is near who could stop him. */
   mayLeave(s: Seat): boolean {
     const p = this.planeOf(s);
-    if (!s.flying || p?.status !== 'flying' || this.hunted(p)) return false;
+    if (!s.flying || p?.status !== 'flying' || this.hunted(p) || this.caught(p)) return false;
     return this.mode.mayLeave?.(this, s) ?? outOfBattle(p, this.world.planes, this.arena);
   }
 
   /** A missile is after it: nobody leaves the battle from under it. */
   private hunted(p: Plane): boolean {
     return this.world.missiles.some((m) => m.target === p.id && m.fooled === 0);
+  }
+
+  /** A nuclear bomb falls, or its wave comes, and flying on would not be enough to live through it. */
+  private caught(p: Plane): boolean {
+    const { bombs, bursts, ground } = this.world;
+    if (bombs.some((b) => b.kt > 0 && b.by === p.id)) return true;
+    const w = warningFor(p, bombs, bursts.list, ground);
+    return w !== null && !harmless(w);
   }
 
   /** Flies home, out of the battle; the aircraft is saved. */
@@ -275,6 +311,7 @@ export class Match {
     for (const e of this.world.drainEvents()) {
       this.events.push(e);
       if (e.kind === 'lost') this.credit(e.by, e.plane);
+      if (e.kind === 'serviced') this.reload(this.world.plane(e.plane));
       if (e.kind === 'destroyed') {
         const by = this.owner.get(e.by);
         if (by && by.team !== this.world.thing(e.thing)?.team) by.destroyed++;
@@ -291,7 +328,36 @@ export class Match {
 
   private credit(by: number, plane: number): void {
     const winner = this.owner.get(by);
-    if (winner && winner.team !== this.world.plane(plane)?.team) winner.victories++;
+    if (!winner) return;
+    if (winner.team !== this.world.plane(plane)?.team) winner.victories++;
+    // Nobody is forgiven who takes his own people with him. That he is lost himself counts anyway.
+    else if (by !== plane && this.world.bursts.list.some((b) => b.by === by)) winner.victories--;
+  }
+
+  /** On the airfield there is a new nuclear bomb only as long as the team has any. */
+  private reload(p: Plane | undefined): void {
+    if (!p?.special) return;
+    const left = this.nukes.get(p.team) ?? 0;
+    if (this.unused.has(p.id)) return;
+    if (left > 0) {
+      this.nukes.set(p.team, left - 1);
+      this.unused.add(p.id);
+    } else {
+      p.bombs = 0;
+      p.flight.burden = burdenOf(p);
+    }
+  }
+
+  /** Follows the nuclear bombs that still hang where they were. */
+  private count(): void {
+    for (const id of this.unused) {
+      const p = this.world.plane(id);
+      if (p && p.bombs === p.load && p.status === 'flying') continue;
+      this.unused.delete(id);
+      // Brought home, it is there for somebody else.
+      if (p && !p.lost && p.bombs === p.load)
+        this.nukes.set(p.team, (this.nukes.get(p.team) ?? 0) + 1);
+    }
   }
 
   /** Whether anybody flies from this place: a player, or a bot for him. */
@@ -324,6 +390,7 @@ export class Match {
 
   private manage(): void {
     this.mode.watch?.(this);
+    this.count();
     for (const s of this.seats) {
       if (s.flying) this.follow(s);
       else if (!this.end && this.taken(s) && this.time >= s.back) {
@@ -361,6 +428,17 @@ export class Match {
     s.type = this.byHand(s) ? (s.wanted ?? s.type) : s.usual;
     const spec = AIRCRAFT[s.type];
     const place = this.mode.place(this, s, first);
+    const clear = outOfBlast(this.world, place.position, isHeavy(spec));
+    // The wave has to pass first.
+    if (!clear) return;
+    if (clear !== place.position) {
+      // Pushed aside by an explosion, nobody begins with his nose towards it.
+      const { x, z } = place.position;
+      place.heading = Math.atan2(clear.x - x, -(clear.z - z));
+      place.position = clear;
+    }
+    const left = this.nukes.get(s.team) ?? 0;
+    const special = this.byHand(s) && left > 0 ? this.allowed(s) : null;
     const leader = first ? this.mode.leader?.(this, s) : null;
     const index = leader ? this.world.planes.findIndex((p) => p.id === leader.plane) : -1;
     const field = this.arena.home[spec.side] ?? this.deckOf(s);
@@ -379,6 +457,7 @@ export class Match {
       skill: this.skill(s),
       route: this.route(s),
       ...(s.bombs ? { bombs: true } : {}),
+      ...(special ? { special } : {}),
       ...(index < 0 ? {} : { leader: index }),
       ...(field && slot !== null ? { parked: { field: field.name, slot } } : {}),
       ...this.mode.entry?.(this, s, first),
@@ -391,6 +470,12 @@ export class Match {
     s.flying = true;
     s.ready = false;
     this.owner.set(p.id, s);
+    if (!special) return;
+    // Every single one counts, also below an aircraft that has room for four.
+    p.load = p.bombs = 1;
+    p.flight.burden = burdenOf(p);
+    this.nukes.set(s.team, left - 1);
+    this.unused.add(p.id);
   }
 
   /** The ship of a side, for whoever can come back to it. */
@@ -434,7 +519,8 @@ export class Match {
       if (this.world.bombs.some((b) => b.by === p.id && b.run >= 0)) continue;
       this.world.clearAway(p);
       this.ended.delete(p.id);
-      this.owner.delete(p.id);
+      // Its bomb may still win, or its wave.
+      if (!p.special) this.owner.delete(p.id);
       for (const s of this.seats) if (s.plane === p.id) s.plane = 0;
     }
   }

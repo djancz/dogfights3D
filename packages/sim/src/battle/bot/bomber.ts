@@ -19,6 +19,7 @@ import type { Projectiles } from '../projectiles.ts';
 import type { BattleEvent, Plane } from '../types.ts';
 import type { Surroundings } from './fighter.ts';
 import { aimBombs, bombingCourse } from './attack.ts';
+import { roundabout } from './flee.ts';
 import { leaderOf } from './lead.ts';
 import type { BotMind, Lookout } from './mind.ts';
 import { believed } from './perception.ts';
@@ -61,18 +62,6 @@ export function flyBomber(p: Plane, mind: BotMind, s: Surroundings): void {
   }
   c.aim = clearGround(p, s, aim, mind.skill);
   aimBombs(p, mind, s);
-}
-
-/** A giant does not turn on the spot: it is led around, never told to go where its tail points. */
-const WIDEST = degToRad(50);
-function roundabout(aim: Vec3, level: Vec3): Vec3 {
-  const flat = Math.hypot(aim.x, aim.z);
-  const side = level.x * aim.z - level.z * aim.x;
-  const off = Math.atan2(side, level.x * aim.x + level.z * aim.z);
-  if (Math.abs(off) < WIDEST) return aim;
-  const a = Math.sign(off) * WIDEST;
-  const [cos, sin] = [Math.cos(a) * flat, Math.sin(a) * flat];
-  return vec(level.x * cos - level.z * sin, aim.y, level.x * sin + level.z * cos);
 }
 
 const facing = vec();

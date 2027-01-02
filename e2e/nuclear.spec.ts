@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { open, play } from './game.ts';
+import { open, play, type TestOnline } from './game.ts';
+import { ask, player, take } from './players.ts';
 
 test('a Tu-95 drops 100 megatons, and the flash outshines everything unless it is dimmed', async ({
   page,
@@ -62,4 +63,47 @@ test('free flight offers every power an aircraft could carry', async ({ page }) 
     return { type, special };
   });
   expect(seen).toEqual({ type: 'f16a', special: { weapon: 'b61', kt: 0.3 } });
+});
+
+test('a founder allows nuclear bombs, and everybody in the room sees the explosion', async ({
+  browser,
+}) => {
+  test.setTimeout(360_000);
+  const page = await player(browser, '/?test', 'en');
+  await page.getByRole('button', { name: 'Online battle' }).click();
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByRole('button', { name: 'Open a room for friends' }).click();
+  const rules = page.getByRole('group', { name: 'Nuclear weapons' });
+  await expect(rules).toBeHidden();
+  await page.getByText('Autumn 1989', { exact: true }).click();
+  await expect(page.getByText('B61', { exact: true })).toBeHidden();
+  await rules.getByText('Up to 50 kt', { exact: true }).click();
+  await page.getByText('NATO', { exact: true }).click();
+  await page.getByText('F-16A', { exact: true }).click();
+  await page.getByText('B61', { exact: true }).click();
+  const power = page.getByRole('group', { name: 'Power of the explosion' });
+  await expect(power.getByText('10 kt', { exact: true })).toBeVisible();
+  await expect(power.getByText('170 kt', { exact: true })).toBeHidden();
+  const code = await ask(page, (g) => g.line.room!.code);
+  const guest = await player(browser, `/?test&room=${code}`, 'en');
+  await guest.getByLabel('Your name').fill('Bo');
+  await guest.getByRole('button', { name: /Join room/ }).click();
+  await expect(guest.getByText(/Nuclear weapons: Up to 50 kt/)).toBeVisible();
+  await page.getByRole('button', { name: 'Begin the battle' }).click();
+  await expect
+    .poll(() => ask(page, (g) => g.player()?.plane.special), { timeout: 90_000 })
+    .toEqual({ weapon: 'b61', kt: 10 });
+  await expect
+    .poll(() => ask(guest, (g) => g.player()?.plane.type), { timeout: 90_000 })
+    .toBeTruthy();
+  await take(page);
+  await page.keyboard.down('KeyT');
+  const falling = (g: TestOnline) => g.session.bombs.filter((b) => b.kt > 0).length;
+  await expect.poll(() => ask(guest, falling)).toBe(1);
+  await page.keyboard.up('KeyT');
+  // About a minute under the parachute, on the clock of the server.
+  for (const p of [page, guest])
+    await expect
+      .poll(() => ask(p, (g) => g.session.bursts.map((b) => b.kt)), { timeout: 150_000 })
+      .toEqual([10]);
 });

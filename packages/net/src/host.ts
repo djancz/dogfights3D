@@ -2,8 +2,10 @@ import { TARGETS } from '@df3d/aircraft';
 import { distance, type Vec3 } from '@df3d/shared';
 import {
   TICK_RATE,
+  faded,
   isThing,
   type BattleEvent,
+  type Burst,
   type PilotCommand,
   type Plane,
   type Thing,
@@ -12,6 +14,7 @@ import type { Match, Seat } from '@df3d/match';
 import { readCommands, type TimedCommand } from './command.ts';
 import {
   packBomb,
+  packBurst,
   packEvent,
   packIntro,
   packMissile,
@@ -42,6 +45,8 @@ interface Client {
   /** What the client has been told of: names by aircraft, state by thing. */
   names: Map<number, string>;
   things: Map<number, string>;
+  /** Nuclear explosions he knows of, and the step in which he was told last. */
+  bursts: Map<number, number>;
 }
 
 /**
@@ -66,6 +71,7 @@ export class BattleHost {
       heard: this.match.world.tick,
       names: new Map(),
       things: new Map(),
+      bursts: new Map(),
     });
   }
 
@@ -144,6 +150,7 @@ export class BattleHost {
             things: world.things.filter((t) => news(c, t)).map(packThing),
             bombs,
             missiles,
+            bursts: world.bursts.list.filter((b) => remind(c, b, world.tick)).map(packBurst),
             events: events
               .filter(({ at }) => !at || !from || distance(at, from) < EARSHOT)
               .map(({ bytes }) => bytes),
@@ -168,6 +175,14 @@ function news(c: Client, t: Thing): boolean {
   const state = `${t.status} ${t.speed} ${hurt}`;
   if (c.things.get(t.id) === state) return false;
   c.things.set(t.id, state);
+  return true;
+}
+
+/** A client lets a wave run by himself. He is told of it at once and then every second, until it fades. */
+function remind(c: Client, b: Burst, tick: number): boolean {
+  const last = c.bursts.get(b.id);
+  if (last !== undefined && (faded(b) || tick - last < TICK_RATE)) return false;
+  c.bursts.set(b.id, tick);
   return true;
 }
 

@@ -37,7 +37,8 @@ Guadalcanal and from the decks of carriers in 1942, and with jets over the Harz 
   propellers that turn against each other on the other; a bomb aimer who counts the seconds to the release, and gunners in the tail.
 - **Nuclear weapons** for the aircraft that really carried them, from 0.3 kilotons below an F-16 to the 100 megatons for which the largest
   bomb of all was designed. The flash comes at once, the shock wave minutes later, and the display tells whether you get away. Three
-  missions over the test range on Novaya Zemlya; no mission is aimed at a town. A setting dims the flash.
+  missions over the test range on Novaya Zemlya; no mission is aimed at a town. Online they are off unless the founder of a battle
+  allows them. A setting dims the flash.
 - **Autumn 1989**: F-16A, F-15C, MiG-29, Su-27 and the old MiG-21bis over the border between the two German states, with
   afterburners, shock waves and concrete runways. Heat seekers growl in the headphones, radar missiles follow the echo of your radar or their own,
   and flares, chaff and a turn across the beam shake them off. In an exercise of our days fly the F-35A,

@@ -161,6 +161,7 @@ export class Room {
       type: typesFor(this.setup, TEAM.allies)[0]!,
       start: 'air',
       bombs: false,
+      special: null,
       away: false,
     };
     this.people.set(person.id, { person, member, seat: null, called: -CALL_EVERY });
@@ -321,7 +322,8 @@ export class Room {
     const p = this.people.get(id)!;
     const { team, ...choice } = p.member;
     const match = this.host!.match;
-    const wish = { type: choice.type, start: choice.start, bombs: choice.bombs };
+    const { type, start, bombs, special } = choice;
+    const wish = { type, start, bombs, special };
     p.seat =
       (team !== null && hasSides(this.setup)
         ? match.join(p.member.name, { ...wish, team })
@@ -371,7 +373,12 @@ export class Room {
   }
 
   private tellRoom(): void {
-    this.tellAll({ t: 'room', room: this.view() });
+    const room = this.view();
+    // What somebody takes along is his secret until it hangs below his aircraft.
+    for (const { person } of this.people.values()) {
+      const members = room.members.map((m) => (m.id === person.id ? m : { ...m, special: null }));
+      person.tell({ t: 'room', room: { ...room, members } });
+    }
   }
 
   private tellAll(m: ServerMessage): void {

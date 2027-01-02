@@ -108,6 +108,8 @@ export interface TestOnline {
       goals: { team?: number; guards: boolean; now: number }[];
     } | null;
     ground: { map: string };
+    bombs: { kt: number }[];
+    bursts: { kt: number }[];
     views(): { plane: TestPlane & { id: number } }[];
   };
 }

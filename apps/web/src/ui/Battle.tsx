@@ -7,7 +7,6 @@ import {
   flewIn,
   PLAYER_IDS,
   type AircraftId,
-  type NuclearId,
   type Year,
 } from '@df3d/aircraft';
 import type { Special } from '@df3d/sim';
@@ -24,6 +23,7 @@ import {
 import { msg, t } from '../i18n.ts';
 import { powerText } from '../readings.ts';
 import { Choice } from './Choice.tsx';
+import { LoadChoice, loads, specials, type Load } from './LoadChoice.tsx';
 
 const counts = (from: number, to: number): [number, string][] =>
   Array.from({ length: to - from + 1 }, (_, i) => [from + i, String(from + i)]);
@@ -48,22 +48,6 @@ export const MAP_NAMES: Readonly<Record<MapId, string>> = {
   yalu: msg('MiG Alley at the Yalu'),
   novaya: msg('Novaya Zemlya'),
 };
-
-/** Guns only, bombs, or one of the nuclear weapons its type was made to carry. */
-type Carried = 'none' | 'bombs' | NuclearId;
-
-/** The nuclear weapons of an aircraft with their powers; nothing for all that never had any. */
-const specials = (id: AircraftId): readonly { weapon: NuclearId; yields: readonly number[] }[] =>
-  (AIRCRAFT[id].nuclear ?? []).map(({ weapon }) => ({
-    weapon,
-    yields: BOMBS[weapon].nuclear!.yields,
-  }));
-
-export type Load = 'none' | 'bombs';
-export const loads = (): [Load, string][] => [
-  ['none', t('Guns only')],
-  ['bombs', t('Guns and bombs')],
-];
 
 /** Weather and time of day, for every page that sets up a battle. */
 export function SkyChoice(p: Conditions & { change(next: Partial<Conditions>): void }) {
@@ -99,51 +83,6 @@ export function SkyChoice(p: Conditions & { change(next: Partial<Conditions>): v
 export function Remark({ of }: { of: AircraftId }) {
   const { remark } = AIRCRAFT[of];
   return remark ? <p className="remark">{t(remark)}</p> : null;
-}
-
-/** What hangs below the wings, and how strong it is if that can be set. */
-function LoadChoice({
-  battle: { aircraft, bombs, special },
-  change,
-}: {
-  battle: QuickBattle;
-  change(next: Partial<QuickBattle>): void;
-}) {
-  const own = specials(aircraft);
-  const { bombs: usual, role } = AIRCRAFT[aircraft];
-  const options: [Carried, string][] = [
-    ...loads().filter(([l]) => (l === 'none' ? role === 'fighter' : usual !== null)),
-    ...own.map((n): [Carried, string] => [n.weapon, BOMBS[n.weapon].name]),
-  ];
-  if (options.length < 2) return null;
-  const taken = own.find((n) => n.weapon === special?.weapon);
-  return (
-    <>
-      <Choice
-        label={t('Load|weapons')}
-        value={taken ? taken.weapon : bombs ? 'bombs' : 'none'}
-        options={options}
-        change={(v) => {
-          const next = own.find((n) => n.weapon === v);
-          change(
-            next
-              ? { bombs: true, special: { weapon: next.weapon, kt: next.yields[0]! } }
-              : { bombs: v === 'bombs', special: null },
-          );
-        }}
-      />
-      {taken && taken.yields.length > 1 && (
-        <Choice
-          label={t('Power of the explosion')}
-          value={special!.kt}
-          options={[...taken.yields]
-            .sort((a, b) => a - b)
-            .map((kt) => [kt, powerText(kt)] as const)}
-          change={(kt) => change({ special: { weapon: taken.weapon, kt } })}
-        />
-      )}
-    </>
-  );
 }
 
 export function BattlePage(p: {
@@ -234,7 +173,13 @@ export function BattlePage(p: {
           change={(bombers) => change({ bombers })}
         />
       )}
-      <LoadChoice battle={b} change={change} />
+      <LoadChoice
+        aircraft={b.aircraft}
+        bombs={b.bombs}
+        special={b.special ?? null}
+        weapons={specials(b.aircraft)}
+        change={change}
+      />
       <Choice
         label={t('Enemy pilots')}
         value={b.level}
@@ -332,19 +277,15 @@ export function FreeFlightPage(p: {
         ? PLAYER_IDS.filter((id) => specials(id).length > 0).map((id) => (
             <section key={id} className="hangar">
               <h3>{AIRCRAFT[id].name}</h3>
-              {specials(id).flatMap(({ weapon, yields }) =>
-                [...yields]
-                  .sort((a, b) => a - b)
-                  .map((kt) => (
-                    <button
-                      key={`${weapon} ${kt}`}
-                      disabled={start === 'field' && !parks(id)}
-                      onClick={() => p.start(id, start === 'field', true, map, { weapon, kt })}
-                    >
-                      {`${BOMBS[weapon].name} · ${powerText(kt)}`}
-                    </button>
-                  )),
-              )}
+              {specials(id).map((special) => (
+                <button
+                  key={`${special.weapon} ${special.kt}`}
+                  disabled={start === 'field' && !parks(id)}
+                  onClick={() => p.start(id, start === 'field', true, map, special)}
+                >
+                  {`${BOMBS[special.weapon].name} · ${powerText(special.kt)}`}
+                </button>
+              ))}
             </section>
           ))
         : years().map(([year, name]) => (

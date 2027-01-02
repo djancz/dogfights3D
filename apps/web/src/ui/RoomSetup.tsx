@@ -2,16 +2,20 @@ import { altitudeIn, ERAS } from '@df3d/aircraft';
 import { missionById, MISSIONS } from '@df3d/campaign';
 import {
   CHOICES,
+  mapOfMatch,
+  rulesFor,
   SCENARIO_IDS,
   SCENARIOS,
   TOGETHER,
   type BotLevel,
   type MatchSetup,
   type ModeId,
+  type NuclearRule,
 } from '@df3d/match';
 import { TEAM } from '@df3d/sim';
 import { teamName } from '../game/match-view.ts';
 import { t } from '../i18n.ts';
+import { powerText } from '../readings.ts';
 import { SkyChoice, years } from './Battle.tsx';
 import { Choice } from './Choice.tsx';
 import { Briefing, dayOf, LEVEL_NAMES, MissionChoices } from './Missions.tsx';
@@ -72,10 +76,18 @@ function MissionPick(p: { setup: MatchSetup; change: Change }) {
   );
 }
 
+const ruleText = (r: NuclearRule): string =>
+  r === 'none'
+    ? t('None|nuclear weapons')
+    : r === 'tactical'
+      ? t('Up to {power}', { power: powerText(50) })
+      : t('Without a limit');
+
 /** Aircraft, time and limits of the battles that have no story of their own. */
 function BattleChoice(p: { setup: MatchSetup; change: Change }) {
   const { setup: s, change } = p;
   const solo = s.mode === 'free';
+  const rules = rulesFor(s, mapOfMatch(s));
   return (
     <>
       <Choice
@@ -111,6 +123,14 @@ function BattleChoice(p: { setup: MatchSetup; change: Change }) {
         options={same<number>(ERAS[s.year].altitudes, ' m')}
         change={(altitude) => change({ altitude })}
       />
+      {rules.length > 1 && (
+        <Choice
+          label={t('Nuclear weapons')}
+          value={s.nuclear}
+          options={rules.map((r) => [r, ruleText(r)] as const)}
+          change={(nuclear) => change({ nuclear })}
+        />
+      )}
       {!solo && (
         <Choice
           label={t('Anti-aircraft guns')}
@@ -199,7 +219,9 @@ export function setupText(s: MatchSetup): string {
               target: s.target,
             })
           : t('Teams of {n}, {stock} aircraft in stock', { n: s.planes, stock: s.stock });
-      return `${what}; ${s.year}, ${s.altitude} m, ${s.minutes} min`;
+      const nuclear =
+        s.nuclear === 'none' ? '' : `; ${t('Nuclear weapons')}: ${ruleText(s.nuclear)}`;
+      return `${what}; ${s.year}, ${s.altitude} m, ${s.minutes} min${nuclear}`;
     }
   }
 }

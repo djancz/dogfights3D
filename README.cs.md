@@ -37,7 +37,7 @@ a s proudovými letadly nad Harzem v roce 1989, v prohlížeči a se skutečným
   které se po dvou točí proti sobě; pumometčík odpočítává vteřiny do shozu a na zádi sedí střelci.
 - **Atomové zbraně** pro letadla, která je opravdu nosila, od 0,3 kilotuny pod F-16 po 100 megatun, na které byla navržená
   největší puma ze všech. Záblesk přijde hned, tlaková vlna až za minuty a displej řekne, jestli stihneš uletět. Tři mise nad střelnicí
-  na Nové zemi; žádná mise nemíří na město. Záblesk jde v nastavení ztlumit.
+  na Nové zemi; žádná mise nemíří na město. Online jsou vypnuté, dokud je zakladatel bitvy nepovolí. Záblesk jde v nastavení ztlumit.
 - **Podzim 1989**: F-16A, F-15C, MiG-29, Su-27 a starý MiG-21bis nad hranicí dvou německých států, s forsáží, rázovými vlnami
   a betonovými drahami.
   Tepelné hlavy raket vrčí ve sluchátkách, radarové rakety letí za odrazem tvého nebo vlastního radaru a setřeseš je

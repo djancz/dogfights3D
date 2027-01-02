@@ -93,6 +93,8 @@ export interface BotMind extends Lookout {
   /** Number of the missile whose smoke he has seen last, 0 = none so far. */
   smoke: number;
   attack: Attack | null;
+  /** Place of a nuclear explosion to get away from. */
+  dread: Vec3 | null;
 }
 
 /** Whether an aircraft is of the kind somebody is after. */
@@ -150,5 +152,6 @@ export function createMind(
     meadow: null,
     smoke: 0,
     attack: null,
+    dread: null,
   };
 }

@@ -1,4 +1,3 @@
-import { AIRCRAFT } from '@df3d/aircraft';
 import { mapOf, scaled, shownIn } from '@df3d/campaign';
 import {
   TOGETHER,
@@ -53,7 +52,7 @@ describe('a mission together', () => {
         expect(placesOf(m.setup)).toBe(m.seats.length);
         expect(m.seats.length).toBeGreaterThanOrEqual(2);
         expect(m.setup).toMatchObject({
-          year: AIRCRAFT[mission.own.type].year,
+          year: Number(mission.date.slice(0, 4)),
           weather: mission.weather,
           time: mission.time,
         });

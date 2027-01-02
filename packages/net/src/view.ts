@@ -7,13 +7,15 @@ export interface MatchView {
   time: number;
   left: number;
   stock: [team: number, left: number][];
+  /** Nuclear bombs left to each team. */
+  nukes: [team: number, left: number][];
   seats: SeatView[];
   /** Goals, radio and the way, in a battle that has them. */
   story: Story | null;
   end: MatchEnd | null;
 }
 
-export interface SeatView extends Omit<Seat, 'shots' | 'hits' | 'usual' | 'wanted'> {
+export interface SeatView extends Omit<Seat, 'shots' | 'hits' | 'usual' | 'wanted' | 'special'> {
   /** The flight may end here without a loss. */
   mayLeave: boolean;
 }
@@ -38,11 +40,14 @@ export function viewOf(m: Match): MatchView {
     time: tenth(m.time),
     left: tenth(m.left),
     stock: [...m.stock],
-    seats: m.seats.map(({ shots: _, hits: __, usual: ___, wanted: ____, ...s }) => ({
-      ...s,
-      back: tenth(s.back),
-      mayLeave: m.mayLeave(m.seat(s.id)!),
-    })),
+    nukes: [...m.nukes],
+    seats: m.seats.map(
+      ({ shots: _, hits: __, usual: ___, wanted: ____, special: _____, ...s }) => ({
+        ...s,
+        back: tenth(s.back),
+        mayLeave: m.mayLeave(m.seat(s.id)!),
+      }),
+    ),
     story: storyOf(m),
     end: m.end,
   };

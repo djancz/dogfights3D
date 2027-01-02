@@ -20,6 +20,8 @@ export interface Warning {
   flash: number;
   cool: number;
   kt: number;
+  /** Where it goes off, or has gone off. */
+  from: Vec3;
 }
 
 /** So far (m) from an explosion of this power an aircraft at its height comes to no harm. */
@@ -72,6 +74,7 @@ function forecast(p: Plane, kt: number, at: Vec3, time: number): Warning {
     safe: safeFrom(p, kt),
     cool: coolDistance(kt, isHeavy(AIRCRAFT[p.type])),
     kt,
+    from: at,
     ...meet(p, at, time, 0),
   };
 }
@@ -109,7 +112,7 @@ export function warningFor(
     const { wave, caught, flash } = meet(p, b.at, 0, b.radius);
     if (overpressure(b.kt, caught, position.y) < SHAKEN * 0.2) continue;
     const safe = safeFrom(p, b.kt);
-    take({ burst: -b.age, wave, away, caught, safe, flash, cool: 0, kt: b.kt });
+    take({ burst: -b.age, wave, away, caught, safe, flash, cool: 0, kt: b.kt, from: b.at });
   }
   return first;
 }
