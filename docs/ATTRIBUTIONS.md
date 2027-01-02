@@ -70,6 +70,10 @@ Sims and Benson classes are published figures; heights, wires, islands and what 
 `docs/physics.md`. The battle takes its place and its ships from the articles on the battles of the Eastern Solomons and of the Santa Cruz
 Islands in Wikipedia; its course is invented.
 
+For the nuclear weapons: S. Glasstone and P. J. Dolan, _The Effects of Nuclear Weapons_ (US Department of Defense and Energy Research
+and Development Administration, 1977, public domain), and the fit of the blast wave by G. F. Kinney and K. J. Graham. Weights, sizes and
+powers of the bombs, the flight of 30 October 1961 and the loss of the RB-47H on 1 July 1960 follow published figures and Wikipedia.
+
 For 1918: Martlesham Heath trials of the Camel F.1/3, of S.E.5a B4862 and of the R.E.8 (M.108B), and German type
 tests of the Albatros D.Va and D.F.W. C.V, quoted from J. M. Bruce, J. Herris and others; the flight of a
 Fokker Dr.I on 9 April 1918 from _Technische Berichte_ III/5 in the translation NACA TN 147; a period weight

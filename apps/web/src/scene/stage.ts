@@ -8,6 +8,7 @@ import { AircraftModel } from './aircraft/model.ts';
 import type { CameraPose, View } from './camera.ts';
 import { CloudLayer } from './clouds/layer.ts';
 import { CloudVolume } from './clouds/volume.ts';
+import { Blasts } from './effects/blasts.ts';
 import { FallingBombs } from './effects/bombs.ts';
 import { Debris } from './effects/debris.ts';
 import { Effects } from './effects/effects.ts';
@@ -52,6 +53,9 @@ export class Stage {
   private readonly debris = new Debris();
   private readonly bombs = new FallingBombs(this.air);
   private readonly missiles = new FlyingMissiles(this.air);
+  private readonly blasts: Blasts;
+  /** Light of a nuclear flash on the aircraft; dark at all other times. */
+  private readonly glare = new THREE.DirectionalLight(0xfff2e0, 0);
   private readonly environment: THREE.PMREMGenerator;
   /** How the graphics card tells near from far. */
   readonly depth: DepthMode;
@@ -65,6 +69,7 @@ export class Stage {
   private volume: CloudVolume | null = null;
   private scenery: Scenery | null = null;
   private readonly bounce = new THREE.Color();
+  private readonly looking = new THREE.Vector3();
   private scale = 1;
   private size = { width: 4, height: 4 };
 
@@ -88,7 +93,8 @@ export class Stage {
     this.depth = renderer.capabilities.reversedDepthBuffer ? 'reversed' : 'logarithmic';
     this.environment = new THREE.PMREMGenerator(renderer);
     this.frame = new Frame(quality);
-    this.world.add(this.air.dome, this.landSun, this.landFill);
+    this.blasts = new Blasts(this.air, quality.mushroom);
+    this.world.add(this.air.dome, this.landSun, this.landFill, this.blasts.group);
     const { sun } = this;
     sun.castShadow = true;
     const s = sun.shadow.camera;
@@ -99,7 +105,7 @@ export class Stage {
     sun.shadow.normalBias = 0.025;
     sun.shadow.mapSize.setScalar(quality.shadowMap);
     this.craft.add(sun, sun.target, this.fill, this.effects.group, this.debris.group);
-    this.craft.add(this.bombs.group, this.missiles.group);
+    this.craft.add(this.bombs.group, this.missiles.group, this.glare, this.glare.target);
     // Three.js sends shapes and pictures again; what the card had drawn itself has to be drawn anew.
     canvas.addEventListener('webglcontextrestored', () => {
       this.air.redraw();
@@ -126,6 +132,7 @@ export class Stage {
     this.sun.shadow.mapSize.setScalar(quality.shadowMap);
     if (this.layer) this.buildClouds(this.layer);
     if (this.scenery) this.plant(this.scenery.land);
+    this.blasts.setDetail(quality.mushroom);
     this.resize(this.size.width, this.size.height);
   }
 
@@ -140,7 +147,7 @@ export class Stage {
         this.world.remove(this.terrain.mesh);
         this.terrain.dispose();
       }
-      this.terrain = new Terrain(s.land, this.air, this.layer);
+      this.terrain = new Terrain(s.land, this.air, this.layer, this.blasts.scars);
       this.world.add(this.terrain.mesh);
       this.light();
       this.plant(s.land);
@@ -272,6 +279,11 @@ export class Stage {
     this.objects?.update(session);
     this.bombs.update(session.bombs, session.ahead - TICK);
     this.missiles.update(session.missiles, session.ahead - TICK);
+    const { ground } = session;
+    this.blasts.update(session.bursts, (x, z) => ground.height(x, z), camera.position, dt);
+    const { light, way } = this.blasts.flash;
+    this.glare.position.copy(this.glare.target.position).add(way);
+    this.glare.intensity = Math.min(light, 14) * 12;
     this.landLight();
     this.place(session, view, layer, dt, focus);
     this.effects.update(session, this.air, camera.position);
@@ -285,6 +297,16 @@ export class Stage {
     renderer.render(this.craft, camera);
     frame.develop(renderer, this.exposure());
     renderer.setRenderTarget(null);
+  }
+
+  /** How much of the picture the flash of an explosion takes, 0…1; less for those who asked for it. */
+  glareIn(soft: boolean): number {
+    const { light, way } = this.blasts.flash;
+    if (light < 0.01) return 0;
+    const ahead = this.camera.getWorldDirection(this.looking).dot(way);
+    const seen = light * (0.3 + 0.7 * THREE.MathUtils.smoothstep(ahead, -0.2, 0.75));
+    const share = 1 - Math.exp(-((seen / 11) ** 0.75));
+    return share * (soft ? 0.18 : 0.98);
   }
 
   private landLight(): void {
@@ -319,7 +341,7 @@ export class Stage {
     for (const v of views) {
       let m = this.models.get(v.plane.id);
       if (!m) {
-        m = new AircraftModel(v.plane.type, air, this.quality.sheet);
+        m = new AircraftModel(v.plane.type, air, this.quality.sheet, v.plane.special);
         this.models.set(v.plane.id, m);
         this.craft.add(m.group);
       }

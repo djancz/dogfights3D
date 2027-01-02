@@ -109,6 +109,7 @@ export const f86f: AircraftSpec = {
   ],
   turrets: [],
   bombs: null,
+  nuclear: [{ weapon: 'mk12', places: [[-2.1, -0.95, -0.4]] }],
   hull: [
     { module: 'engine', a: [0, 0.18, 0.9], b: [0, 0.02, 4.4], r: 0.45 },
     { module: 'tank', a: [0, -0.3, -1.1], b: [0, -0.25, 0.5], r: 0.45 },

@@ -33,7 +33,8 @@ import { flyFighter, tremble, type Surroundings } from './bot/fighter.ts';
 import { createGunner, createMind, takeOrders, type Orders } from './bot/mind.ts';
 import { followWithEyes, lookAround, type Sight } from './bot/perception.ts';
 import { nearEdge } from './bot/safety.ts';
-import { burdenOf, dropBomb, fall, type Bomb } from './bombs.ts';
+import { burdenOf, burstHeight, dropBomb, fall, loadOf, specialFor, type Bomb } from './bombs.ts';
+import { Bursts } from './bursts.ts';
 import { Arsenal } from './arsenal.ts';
 import { carry, hasDeck, Sea } from './decks.ts';
 import {
@@ -70,11 +71,9 @@ import { TEAM, type BattleEvent, type Entry, type Plane } from './types.ts';
 
 export const TICK_RATE = 120;
 export const TICK = 1 / TICK_RATE;
-/** Bots decide every so many steps and look around less often still. */
+/** Bots decide every so many steps, instruments too; bots look around less often still. */
 const THINK_EVERY = 6;
 const LOOK_EVERY = 30;
-/** Instruments look around every so many steps. */
-const SENSE_EVERY = 6;
 
 export interface WorldSetup {
   seed: number;
@@ -86,13 +85,10 @@ export interface WorldSetup {
 
 /** What a gunner behind a player can do. */
 const GUNNER = 0.6;
-
 /** No railway of a map climbs higher (m). */
 const HILLS = 400;
-
 /** Seconds after which an aircraft that has landed on a ship is taken below. */
 const LIFT = 9;
-
 /** Aircraft suffer this share of the damage of an explosion; they are light and move with it. */
 const BLAST_ON_PLANES = 0.25;
 
@@ -127,6 +123,7 @@ export function newPlane(
     bombs: 0,
     load: 0,
     bombPause: 0,
+    special: null,
     sensors: sensorsFor(spec),
     unarmed: false,
     victories: 0,
@@ -145,6 +142,8 @@ export class World {
   readonly things: Thing[] = [];
   readonly shots = new Projectiles();
   readonly bombs: Bomb[] = [];
+  /** Nuclear explosions, their waves and clouds. */
+  readonly bursts: Bursts;
   /** Guided missiles, decoys and the instruments that go with them. */
   private readonly arsenal: Arsenal;
   private readonly shells: Shell[] = [];
@@ -180,6 +179,7 @@ export class World {
     };
     const { planes, ground, sight, rng, report } = this;
     this.arsenal = new Arsenal({ planes, ground, sight, rng, report, present });
+    this.bursts = new Bursts({ rng, report, hurt: (t, amount, by) => this.hurt(t, amount, by) });
     for (const p of setup.things ?? []) this.place(p);
     for (const e of setup.entries) this.enter(e);
   }
@@ -211,7 +211,8 @@ export class World {
       unrotate(slot, leader.flight.attitude, sub(slot, e.position, leader.flight.position));
     const plane = newPlane(this.nextId++, e, flight);
     plane.cooldown = plane.cooldown.map(() => this.rng.range(0, 0.06));
-    plane.load = e.bombs ? (spec.bombs?.places.length ?? 0) : 0;
+    plane.special = specialFor(e.type, e.special);
+    plane.load = e.bombs || plane.special ? (loadOf(plane)?.places.length ?? 0) : 0;
     if (e.pilot === 'bot')
       plane.mind = createMind(e.skill ?? 0.5, e.route ?? [], leader?.id ?? 0, slot, this.rng);
     else if (spec.turrets.length > 0) plane.gunner = createGunner(e.skill ?? GUNNER);
@@ -356,7 +357,7 @@ export class World {
       missiles: this.missiles,
       sight: this.sight,
     };
-    if (this.tick % SENSE_EVERY === 0) this.arsenal.sense(SENSE_EVERY * TICK);
+    if (this.tick % THINK_EVERY === 0) this.arsenal.sense(THINK_EVERY * TICK);
     for (const p of this.planes) {
       if (p.status === 'down' && this.sea) this.stow(p);
       if (p.status === 'gone' || p.status === 'down') continue;
@@ -382,6 +383,7 @@ export class World {
     this.stepThings();
     this.sea?.sail();
     this.stepBombs();
+    this.bursts.step(this.planes, this.things, TICK);
     this.arsenal.step(this.tick, TICK);
     this.meetEachOther();
     this.shots.move(TICK);
@@ -568,7 +570,7 @@ export class World {
     if (!bomb) return;
     this.nextBomb++;
     this.bombs.push(bomb);
-    p.bombPause = AIRCRAFT[p.type].bombs!.every;
+    p.bombPause = loadOf(p)!.every;
     p.flight.burden = burdenOf(p);
     this.report({ kind: 'bomb', plane: p.id, at: { ...bomb.at } });
   }
@@ -621,7 +623,7 @@ export class World {
       if (m.landed) m.delay -= TICK;
       else {
         const { x, y, z } = m.at;
-        fall(m.kind, m.at, m.velocity, TICK);
+        fall(m.kind, m.at, m.velocity, TICK, m.age);
         for (const t of this.things) {
           if (t.status !== 'whole' && t.status !== 'falling') continue;
           const r = thingReach(t.kind) + 4;
@@ -635,6 +637,7 @@ export class World {
           break;
         }
         const h = this.ground.height(m.at.x, m.at.z);
+        if (m.kt > 0 && m.at.y <= h + burstHeight(m.kind)) m.landed = true;
         if (m.at.y <= h) {
           m.at.y = h;
           m.landed = true;
@@ -652,7 +655,8 @@ export class World {
       }
       if (!m.landed || m.delay > 0) continue;
       this.bombs.splice(i, 1);
-      this.explode(m.at, BOMBS[m.kind].blast, m.by, 'bomb');
+      if (m.kt > 0) this.bursts.light(m, this.ground);
+      else this.explode(m.at, BOMBS[m.kind].blast, m.by, 'bomb');
     }
   }
 

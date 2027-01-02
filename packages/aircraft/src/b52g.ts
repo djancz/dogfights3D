@@ -151,6 +151,34 @@ export const b52g: AircraftSpec = {
     tail: 190,
     armour: 0.5,
   },
+  nuclear: [
+    {
+      weapon: 'b28',
+      places: [
+        [-0.45, -1.2, -1.8],
+        [0.45, -1.2, -1.8],
+        [-0.45, -1.2, 2.2],
+        [0.45, -1.2, 2.2],
+      ],
+      inside: true,
+    },
+    {
+      weapon: 'b53',
+      places: [
+        [0, -1.2, -2],
+        [0, -1.2, 2.4],
+      ],
+      inside: true,
+    },
+    {
+      weapon: 'b41',
+      places: [
+        [0, -1.2, -2],
+        [0, -1.2, 2.4],
+      ],
+      inside: true,
+    },
+  ],
   references: [
     {
       kind: 'speed',

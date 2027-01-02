@@ -1,4 +1,4 @@
-import type { BlastSpec } from './targets.ts';
+import type { BlastSpec } from './bombs.ts';
 import type { Source } from './types.ts';
 
 /** Guided missiles as data. */

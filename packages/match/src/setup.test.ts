@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { SCENARIOS } from './scenarios.ts';
-import { DEFAULT_MATCH, fromFields, placesOf, readSetup, typesFor } from './setup.ts';
+import { DEFAULT_MATCH, fromFields, placesOf, readSetup, TOGETHER, typesFor } from './setup.ts';
 
 it('takes a setup from outside item by item', () => {
   expect(readSetup(null)).toEqual(DEFAULT_MATCH);
@@ -87,4 +87,11 @@ it('lets a mission or a scenario decide what belongs to it', () => {
   expect(assault).toMatchObject({ year: 1944, planes: 6, minutes: SCENARIOS.ramp.minutes });
   expect(placesOf(assault)).toBe(12);
   expect(readSetup({ mode: 'assault', planes: 8 }).planes).toBe(4);
+});
+
+it('offers no mission with nuclear bombs, and takes none from a client that asks for one', () => {
+  for (const id of ['largest', 'as-designed', 'nobody-through']) {
+    expect(TOGETHER.some((m) => m.id === id)).toBe(false);
+    expect(readSetup({ mode: 'mission', mission: id }).mission).toBe(DEFAULT_MATCH.mission);
+  }
 });

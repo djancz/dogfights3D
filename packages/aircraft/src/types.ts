@@ -1,5 +1,5 @@
 import type { MissileLoad, SensorSpec } from './missiles.ts';
-import type { BombId } from './targets.ts';
+import type { BombId, NuclearId } from './bombs.ts';
 
 /**
  * Aircraft as data. SI units; angles in degrees here, converted once when the
@@ -292,6 +292,14 @@ export interface BombLoad {
   every: number;
 }
 
+/** Nuclear bombs of one kind, and where they hang. */
+export interface NuclearLoad {
+  weapon: NuclearId;
+  places: readonly (readonly [number, number, number])[];
+  /** Hangs in a bay, out of sight. */
+  inside?: true;
+}
+
 /** What a bullet can find inside the hull. */
 export type Module = 'engine' | 'tank' | 'radiator' | 'pilot' | 'body';
 
@@ -448,6 +456,8 @@ export interface AircraftSpec {
   /** A gunner sits with his back to the pilot and tells him what comes from behind. */
   watchesAstern?: true;
   bombs: BombLoad | null;
+  /** Nuclear bombs it was made to carry, in place of all other bombs. */
+  nuclear?: readonly NuclearLoad[];
   /** Guided missiles, those for close range first, and what finds targets for them. */
   missiles?: readonly MissileLoad[];
   sensors?: SensorSpec;

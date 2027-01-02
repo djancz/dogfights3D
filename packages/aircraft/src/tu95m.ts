@@ -147,6 +147,11 @@ export const tu95m: AircraftSpec = {
     counted: true,
     every: 0.35,
   },
+  nuclear: [
+    { weapon: 'rds37', places: [[0, -0.9, 0.4]], inside: true },
+    // Too large for the bay: its doors were taken off, and half of it hung below the hull.
+    { weapon: 'an602', places: [[0, -1.35, 0.4]] },
+  ],
   hull: [
     ...(
       [

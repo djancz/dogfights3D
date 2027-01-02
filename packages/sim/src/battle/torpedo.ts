@@ -1,7 +1,7 @@
-import { AIRCRAFT, BOMBS, TARGETS, type BombId, type BombSpec } from '@df3d/aircraft';
+import { BOMBS, TARGETS, type BombId, type BombSpec } from '@df3d/aircraft';
 import { set, vec, type Vec3 } from '@df3d/shared';
 import { GRAVITY, type Ground } from '@df3d/world';
-import type { Bomb } from './bombs.ts';
+import { loadOf, type Bomb } from './bombs.ts';
 import { enterThing, heartOf, inThing, thingReach, type Thing } from './things.ts';
 import type { Plane } from './types.ts';
 
@@ -13,7 +13,7 @@ export const torpedoOf = (kind: BombId): BombSpec['torpedo'] => BOMBS[kind].torp
 
 /** Whether an aircraft carries one now. */
 export function hasTorpedo(p: Plane): boolean {
-  const load = AIRCRAFT[p.type].bombs;
+  const load = loadOf(p);
   return p.bombs > 0 && load !== null && torpedoOf(load.bomb) !== undefined;
 }
 
@@ -80,7 +80,7 @@ const falling = (height: number): number =>
  * how many seconds. Null when the ship is out of reach.
  */
 export function meetingPoint(p: Plane, t: Thing): { at: Vec3; time: number; run: number } | null {
-  const load = AIRCRAFT[p.type].bombs;
+  const load = loadOf(p);
   const torpedo = load && torpedoOf(load.bomb);
   if (!torpedo) return null;
   const { position, velocity } = p.flight;

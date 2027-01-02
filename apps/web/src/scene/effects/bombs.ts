@@ -52,32 +52,80 @@ export function bombShape(kind: BombId): THREE.BufferGeometry {
   return g;
 }
 
-export const bombPaint = (): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color: 0x39403a, roughness: 0.7, side: THREE.DoubleSide });
+export const bombPaint = (nuclear = false): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({
+    color: nuclear ? 0x9ba19c : 0x39403a,
+    roughness: nuclear ? 0.45 : 0.7,
+    side: THREE.DoubleSide,
+  });
+
+/** Half a sphere of silk with its cords, for a canopy one metre wide; it opens towards −z. */
+function canopy(): THREE.BufferGeometry {
+  const silk = new THREE.SphereGeometry(1, 28, 9, 0, Math.PI * 2, 0, 1.3).rotateX(Math.PI / 2);
+  const parts = [silk.translate(0, 0, 1.55).toNonIndexed()];
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const cord = new THREE.CylinderGeometry(0.004, 0.004, 2.05, 3, 1, true);
+    cord
+      .translate(0, 1.02, 0)
+      .rotateX(Math.PI / 2 - 0.49)
+      .rotateZ(a);
+    parts.push(cord.toNonIndexed());
+  }
+  for (const p of parts) p.deleteAttribute('uv');
+  const g = mergeGeometries(parts);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Radius (m) of the parachute that lets a bomb sink as slowly as it does. */
+function silkOf(kind: BombId): number {
+  const { mass, nuclear } = BOMBS[kind];
+  if (!nuclear?.sinks) return 0;
+  return Math.sqrt((2 * mass * 9.81) / (0.74 * nuclear.sinks ** 2 * 0.8 * Math.PI));
+}
 
 /** Bombs on their way down. */
 export class FallingBombs {
   readonly group = new THREE.Group();
   private readonly kinds = new Map<BombId, THREE.InstancedMesh>();
   private readonly material: THREE.MeshStandardMaterial;
+  private readonly special: THREE.MeshStandardMaterial;
+  private readonly silk: THREE.InstancedMesh;
   private readonly matrix = new THREE.Matrix4();
   private readonly turn = new THREE.Quaternion();
   private readonly at = new THREE.Vector3();
   private readonly along = new THREE.Vector3();
   private readonly size = new THREE.Vector3(1, 1, 1);
+  private readonly wide = new THREE.Vector3(1, 1, 1);
 
   constructor(air: Air) {
     this.material = inAir(bombPaint(), air, createVeil(), 'bombs');
+    this.special = inAir(bombPaint(true), air, createVeil(), 'bombs');
+    const white = new THREE.MeshStandardMaterial({
+      color: 0xe6e2d8,
+      roughness: 0.9,
+      side: THREE.DoubleSide,
+    });
+    this.silk = new THREE.InstancedMesh(canopy(), inAir(white, air, createVeil(), 'silk'), 8);
+    this.silk.frustumCulled = false;
+    this.silk.count = 0;
+    this.group.add(this.silk);
   }
 
   update(bombs: readonly Bomb[], late: number): void {
     for (const m of this.kinds.values()) m.count = 0;
+    this.silk.count = 0;
     for (const b of bombs) {
       // In the water only the trail of bubbles shows where it is.
       if (b.run >= 0) continue;
       let m = this.kinds.get(b.kind);
       if (!m) {
-        m = new THREE.InstancedMesh(bombShape(b.kind), this.material, MOST);
+        m = new THREE.InstancedMesh(
+          bombShape(b.kind),
+          b.kt > 0 ? this.special : this.material,
+          MOST,
+        );
         m.frustumCulled = false;
         m.count = 0;
         this.kinds.set(b.kind, m);
@@ -91,6 +139,11 @@ export class FallingBombs {
       this.turn.setFromUnitVectors(AHEAD, this.along);
       m.setMatrixAt(m.count++, this.matrix.compose(this.at, this.turn, this.size));
       m.instanceMatrix.needsUpdate = true;
+      const wide = silkOf(b.kind) * Math.min(1, Math.max(0, (b.age - 1.5) / 8)) ** 1.5;
+      if (wide <= 0 || this.silk.count >= 8) continue;
+      this.wide.setScalar(wide);
+      this.silk.setMatrixAt(this.silk.count++, this.matrix.compose(this.at, this.turn, this.wide));
+      this.silk.instanceMatrix.needsUpdate = true;
     }
   }
 }

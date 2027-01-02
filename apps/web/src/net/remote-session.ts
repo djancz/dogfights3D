@@ -6,6 +6,7 @@ import {
   TICK,
   type BattleEvent,
   type Bomb,
+  type Burst,
   type Missile,
   type PilotCommand,
   type Projectiles,
@@ -65,6 +66,11 @@ export class RemoteSession implements Session, Online {
 
   get things(): readonly Thing[] {
     return this.mirror.things;
+  }
+
+  /** The founder of a room cannot allow nuclear bombs yet. */
+  get bursts(): readonly Burst[] {
+    return [];
   }
 
   get bombs(): readonly Bomb[] {

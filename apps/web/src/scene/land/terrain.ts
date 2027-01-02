@@ -1,6 +1,7 @@
 import type { Land } from '@df3d/world';
 import * as THREE from 'three';
 import { HAZE_GLSL, type Air } from '../air/air.ts';
+import { SCAR_GLSL, type ScarUniforms } from '../effects/blasts.ts';
 import type { CloudLayer } from '../clouds/layer.ts';
 import type { PlaneView } from '../../game/session.ts';
 import { craterTexture } from './craters.ts';
@@ -38,7 +39,7 @@ export class Terrain {
   private readonly shades = new Shades();
   private count = 0;
 
-  constructor(land: Land, air: Air, clouds: CloudLayer) {
+  constructor(land: Land, air: Air, clouds: CloudLayer, scars: ScarUniforms) {
     const { spec } = land;
     this.half = Math.max(land.halfWidth, land.halfDepth);
     // A map that is larger than the others needs more levels above.
@@ -51,6 +52,7 @@ export class Terrain {
       ...air.uniforms,
       ...clouds.uniforms,
       ...this.shades.uniforms,
+      ...scars,
       ...strips(land),
       ...(spec.front && {
         ...frontTexture(spec, spec.front),
@@ -97,6 +99,7 @@ export class Terrain {
           ${HAZE_GLSL}
           ${clouds.glsl}
           ${groundGlsl(spec)}
+          ${SCAR_GLSL}
           ${SHADES_GLSL}
           ${FRAGMENT}`,
       }),
@@ -324,9 +327,11 @@ void main() {
   vec3 c = vec3(0.0);
   if (wet < 0.999) {
     Ground g = groundAt(vWorld.xz, n, vHeight, texture2D(uCover, uv), shape.w, px);
+    g.albedo = scarred(vWorld.xz, g.albedo, px);
     vec3 m = normalize(vec3(n.x + g.bump.x, n.y, n.z + g.bump.y));
     float sun = max(dot(m, uSunDir), 0.0);
     c = g.albedo * (uSunLight * sun * shade * 0.3183 + uSkyAmbient * (0.55 + 0.45 * m.y));
+    c += g.albedo * uFlash.w * vec3(3.8, 3.6, 3.3) * (0.15 + 0.85 * max(dot(m, uFlash.xyz), 0.0));
 #ifdef FRONT
     if (g.pool > 0.01) {
       vec3 half_ = normalize(v + uSunDir);

@@ -46,7 +46,7 @@ export const RANGE: Theatre = {
       ? [
           ...ground.fields.flatMap(fieldGuns),
           ...ground.fields.flatMap((f) =>
-            battery('axis', f.x - 1900, f.z - 600, [
+            battery('axis', f.x - 1700, f.z - 900, [
               'heavyGun',
               'heavyGun',
               'heavyGun',

@@ -18,6 +18,7 @@ export interface TestPlane {
   grounded: boolean;
   still: number;
   bombs: number;
+  special: { weapon: string; kt: number } | null;
   damage: { fire: number };
   sensors: { left: number[]; chosen: number; target: number; lock: number; flares: number } | null;
   flight: {
@@ -44,7 +45,7 @@ export interface TestGame {
   paint(): void;
   bench(settle: number, measure: number): Promise<void>;
   settings: { quality: string };
-  stage: { quality: { id: string } };
+  stage: { quality: { id: string }; glareIn(soft: boolean): number };
   player(): { plane: TestPlane };
   session: {
     time: number;
@@ -53,7 +54,8 @@ export interface TestGame {
     world: {
       planes: TestPlane[];
       missiles: { target: number }[];
-      bombs: { run: number }[];
+      bombs: { run: number; kt: number; age: number; at: Vec }[];
+      bursts: { list: { kt: number }[] };
       things: {
         kind: string;
         status: string;

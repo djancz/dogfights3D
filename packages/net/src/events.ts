@@ -1,5 +1,5 @@
 import type { Vec3 } from '@df3d/shared';
-import { MISSILE_IDS } from '@df3d/aircraft';
+import { BOMBS, MISSILE_IDS } from '@df3d/aircraft';
 import { WEAPON_LIST, type BattleEvent } from '@df3d/sim';
 import type { Reader, Writer } from './bytes.ts';
 
@@ -48,6 +48,7 @@ const WEAPON = one(WEAPON_LIST);
 const PARTS = one(['leftWing', 'rightWing', 'tailplane', 'fin', 'fuselage']);
 const CAUSE = one(['bomb', 'flak', 'thing', 'missile']);
 const MISSILE = one(MISSILE_IDS);
+const BOMB = one(Object.keys(BOMBS));
 const DECOY = one(['flare', 'chaff']);
 const SURFACE = one(['air', 'land', 'water']);
 
@@ -70,6 +71,8 @@ const KINDS: { readonly [K in BattleEvent['kind']]: Fields<K> } = {
   launch: { plane: ID, missile: MISSILE, target: ID, at: AT },
   decoy: { plane: ID, decoy: DECOY, at: AT, velocity: SPEED },
   blast: { cause: CAUSE, at: AT, radius: AMOUNT, surface: SURFACE },
+  burst: { by: ID, bomb: BOMB, kt: AMOUNT, at: AT, height: AMOUNT },
+  shock: { plane: ID, by: ID, share: AMOUNT, from: AT },
   destroyed: { thing: ID, by: ID, at: AT },
   away: { thing: ID },
   left: { plane: ID },

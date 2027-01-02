@@ -1,6 +1,7 @@
 import { AIRCRAFT } from '@df3d/aircraft';
-import { mapOf, MISSIONS, scaled, shownIn } from '@df3d/campaign';
+import { mapOf, scaled, shownIn } from '@df3d/campaign';
 import {
+  TOGETHER,
   ASSAULT_PLANES,
   DEFAULT_MATCH,
   mapOfMatch,
@@ -45,7 +46,7 @@ const flying = (m: Match): Plane[] => m.world.planes.filter((p) => p.status === 
 
 describe('a mission together', () => {
   it('has a place for everybody of the flight, in its own year and weather', () => {
-    for (const mission of MISSIONS)
+    for (const mission of TOGETHER)
       for (const level of [0, 1, 2] as const) {
         const m = battle({ mode: 'mission', mission: mission.id, level });
         expect(m.seats.length).toBe(1 + scaled(mission.own.wingmen, level));

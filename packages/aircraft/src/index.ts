@@ -39,8 +39,10 @@ import { tbf1 } from './tbf1.ts';
 import { tu95m } from './tu95m.ts';
 import type { AircraftId, AircraftSpec, Role, Side, Year } from './types.ts';
 
+export * from './bombs.ts';
 export * from './eras.ts';
 export * from './missiles.ts';
+export * from './nuclear.ts';
 export * from './targets.ts';
 export * from './types.ts';
 export * from './units.ts';

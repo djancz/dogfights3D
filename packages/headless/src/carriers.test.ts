@@ -584,6 +584,7 @@ describe('the sea by the Stewart Islands', async () => {
       delay: 0,
       landed: false,
       run: 400,
+      kt: 0,
     });
   };
 
@@ -657,6 +658,7 @@ describe('the sea by the Stewart Islands', async () => {
       delay: 0,
       landed: false,
       run: -1,
+      kt: 0,
     });
     while (!m.end && m.time < 10) m.step();
     expect(m.end).toEqual({ team: 1, why: 'goals' });
