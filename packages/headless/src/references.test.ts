@@ -53,17 +53,24 @@ describe('the fighters of 1944 differ as the tactical trials found', () => {
     expect(g!).toBeGreaterThan(m!);
   });
 
-  it('the Focke-Wulf rolls faster than all others, and nobody is as fast as the Me 262', () => {
-    const others = FIGHTER_IDS.filter((id) => eraOf(id).pace === 1 && id !== 'fw190a8');
-    for (const speed of [100, 130])
-      for (const id of others)
-        expect(rollRate('fw190a8', speed), `${id} at ${speed}`).toBeGreaterThan(
-          rollRate(id, speed),
-        );
-    for (const id of others)
+  const modern = FIGHTER_IDS.filter((id) => eraOf(id).pace === 1);
+
+  it('the Focke-Wulf rolls faster than all others', () => {
+    for (const speed of [100, 130]) {
+      const best = rollRate('fw190a8', speed);
+      for (const id of modern)
+        if (id !== 'fw190a8')
+          expect(best, `${id} at ${speed}`).toBeGreaterThan(rollRate(id, speed));
+    }
+  });
+
+  it('nobody is as fast as the Me 262, and everybody turns tighter', () => {
+    const fastest = levelSpeed('me262', 6000);
+    const { radius } = bestTurn('me262', 3000);
+    for (const id of modern)
       if (id !== 'me262') {
-        expect(levelSpeed('me262', 6000) - levelSpeed(id, 6000)).toBeGreaterThan(30);
-        expect(bestTurn('me262', 3000).radius).toBeGreaterThan(bestTurn(id, 3000).radius);
+        expect(fastest - levelSpeed(id, 6000), id).toBeGreaterThan(30);
+        expect(radius, id).toBeGreaterThan(bestTurn(id, 3000).radius);
       }
   });
 
